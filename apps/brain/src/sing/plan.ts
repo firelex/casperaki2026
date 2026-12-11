@@ -8,7 +8,7 @@
 // Pure: reads the song only.
 
 import { generatedSections, generatorParams, playedMelodyOf, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
-import { laneSungNotes, laneTimedNotes, leadSungNotes, restAfterOf, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
+import { backingShift as songBackingShift, BackingShiftError, laneSungNotes, laneTimedNotes, leadSungNotes, restAfterOf, sungSection, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
 
 /** A failure the user sees as the Sing task's reason. */
 export class SingError extends Error {
@@ -20,9 +20,6 @@ export class SingError extends Error {
 
 export const LEAD_TRACK = 'Vocal';
 export const BACKING_TRACKS = ['Backing vocals 1', 'Backing vocals 2'] as const;
-/** Every sung backing note must lie within F3..A5. */
-const LOWEST_SUNG = 53;
-const HIGHEST_SUNG = 81;
 
 /** A note of the Vocal lane as SoulX sings it (song-schema sung-lines.ts). */
 export type SungNote = SongSungNote;
@@ -49,8 +46,6 @@ export interface SingPlan {
 }
 
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const noteName = (midi: number) => `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 
 /** A lane's vocal notes in a section with their words and phonemes (beats from the section start); a note without
  *  either is a SingError ("write lyrics first"). */
@@ -63,7 +58,7 @@ function asSingError<T>(read: () => T): T {
   try {
     return read();
   } catch (e) {
-    if (e instanceof SungNotesError) throw new SingError(e.message);
+    if (e instanceof SungNotesError || e instanceof BackingShiftError) throw new SingError(e.message);
     throw e;
   }
 }
@@ -97,38 +92,14 @@ export function checkSectionsGenerated(song: Song, sections: readonly string[]):
   }
 }
 
-const median = (xs: readonly number[]): number => {
-  const v = [...xs].sort((a, b) => a - b);
-  const mid = v.length / 2;
-  return v.length % 2 ? v[Math.floor(mid)]! : (v[mid - 1]! + v[mid]!) / 2;
-};
-
-/** Whole-octave shifts a backing line may take, lowest first (a tie goes to the lower). */
-const BACKING_SHIFTS = [-24, -12, 0, 12, 24] as const;
-
-/**
- * A backing line's own octave (semitones added to its lane notes): the shift whose median note is nearest the lead's
- * median in the same section, among shifts that keep every note of the line within F3..A5; a tie goes to the lower
- * shift. No shift fits → SingError naming the line (`where`: "<track> in <section>") and its range.
- */
+/** Whole-octave shift a backing line takes (song-schema backingShift); no shift fits → SingError. */
 export function backingShift(line: readonly number[], lead: readonly number[], where: string): number {
-  if (line.length === 0) throw new Error(`${where}: a backing line without notes`);
-  if (lead.length === 0) throw new Error(`${where}: no lead in the section to place the backing line against`);
-  const lo = Math.min(...line);
-  const hi = Math.max(...line);
-  const leadMedian = median(lead);
-  const lineMedian = median(line);
-  let best: number | undefined;
-  for (const d of BACKING_SHIFTS) {
-    if (lo + d < LOWEST_SUNG || hi + d > HIGHEST_SUNG) continue;
-    if (best === undefined || Math.abs(lineMedian + d - leadMedian) < Math.abs(lineMedian + best - leadMedian)) best = d;
+  try {
+    return songBackingShift(line, lead, where);
+  } catch (e) {
+    if (e instanceof BackingShiftError) throw new SingError(e.message);
+    throw e;
   }
-  if (best === undefined) {
-    throw new SingError(
-      `${where} spans ${noteName(lo)}-${noteName(hi)}, which no octave shift puts within the singable range ${noteName(LOWEST_SUNG)}-${noteName(HIGHEST_SUNG)}`,
-    );
-  }
-  return best;
 }
 
 /** A section's lead notes as the singer gets them: the singer's phrasing (owner 2026-12-06) in songs made with the
@@ -171,25 +142,8 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
   const sungAs = new Map<string, string>(); // what a section sings (its key) -> the first section that sings it
   for (const s of sung) {
     const own = song.songStructure.find((x) => x.name === s.name)!;
-    const written = laneNotes(song, s.name, LEAD_TRACK);
-    const { notes } = sungNotesOf(song, s.name);
-    // A backing note on a lead note's rhythm takes that note's phrased timing.
-    const timing = new Map(written.map((n, i) => [`${n.start}:${n.duration}`, notes[i]!]));
-    const lines: SingPlan['backings'] = [];
-    for (const track of BACKING_TRACKS) {
-      const line = lanePitches(song, s.name, track).map((n) => {
-        const to = timing.get(`${n.start}:${n.duration}`);
-        return to ? { ...n, start: to.start, duration: to.duration } : n;
-      });
-      if (line.length === 0) continue;
-      const shift = backingShift(
-        line.map((n) => n.midi),
-        notes.map((n) => n.midi),
-        `${track} in ${s.name}`,
-      );
-      lines.push({ track, segment: s.name, shift, notes: line.map((n) => ({ ...n, midi: n.midi + shift })) });
-    }
-    const key = JSON.stringify([own.bars.length, notes, lines.map((l) => [l.track, l.notes])]);
+    const { key, notes, backings: shifted } = asSingError(() => sungSection(song, s.name));
+    const lines: SingPlan['backings'] = shifted.map((b) => ({ ...b, segment: s.name }));
     const first = sungAs.get(key);
     if (first !== undefined) {
       reuses.push({ segment: s.name, from: first });

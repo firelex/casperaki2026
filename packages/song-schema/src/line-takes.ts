@@ -1,7 +1,7 @@
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { stableStringify } from './canonical/stringify.js';
-import { laneTimedNotes, leadSungNotes, LEAD_LANE, sungLines, SungNotesError, type SungNote } from './sung-lines.js';
+import { laneSungNotes, laneTimedNotes, leadSungNotes, LEAD_LANE, sungLines, SungNotesError, type SungNote } from './sung-lines.js';
 
 // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): which lines of a sung take are out of date.
 // Pure and browser-safe (no node: imports): the hash is passed in (node:crypto in vocal-takes.ts, WebCrypto in the web).
@@ -80,39 +80,90 @@ export function restAfterOf(song: Song, segment: string): number | null {
   return null;
 }
 
-/** What Sing sings a section as: its length, the lead notes as sung and the backing lines on the lead's phrased
- *  timing. Sections with the same key share one take (plan.ts `reuses`); the backings' octave shift follows from the
- *  line and the lead, so it needs no place in the key. */
-function sungKey(song: Song, segment: string): string {
+const median = (xs: readonly number[]): number => {
+  const v = [...xs].sort((a, b) => a - b);
+  const mid = v.length / 2;
+  return v.length % 2 ? v[Math.floor(mid)]! : (v[mid - 1]! + v[mid]!) / 2;
+};
+
+/** Every sung backing note must lie within F3..A5. */
+const LOWEST_SUNG = 53;
+const HIGHEST_SUNG = 81;
+/** Whole-octave shifts a backing line may take, lowest first (a tie goes to the lower). */
+const BACKING_SHIFTS = [-24, -12, 0, 12, 24] as const;
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = (midi: number) => `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+
+/** No octave shift puts a backing line within the singable range. */
+export class BackingShiftError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BackingShiftError';
+  }
+}
+
+/**
+ * A backing line's own octave (semitones added to its lane notes): the shift whose median note is nearest the lead's
+ * median in the same section, among shifts that keep every note of the line within F3..A5; a tie goes to the lower
+ * shift. No shift fits: BackingShiftError naming the line (`where`: "<track> in <section>") and its range.
+ */
+export function backingShift(line: readonly number[], lead: readonly number[], where: string): number {
+  if (line.length === 0) throw new Error(`${where}: a backing line without notes`);
+  if (lead.length === 0) throw new Error(`${where}: no lead in the section to place the backing line against`);
+  const lo = Math.min(...line);
+  const hi = Math.max(...line);
+  const leadMedian = median(lead);
+  const lineMedian = median(line);
+  let best: number | undefined;
+  for (const d of BACKING_SHIFTS) {
+    if (lo + d < LOWEST_SUNG || hi + d > HIGHEST_SUNG) continue;
+    if (best === undefined || Math.abs(lineMedian + d - leadMedian) < Math.abs(lineMedian + best - leadMedian)) best = d;
+  }
+  if (best === undefined) {
+    throw new BackingShiftError(
+      `${where} spans ${noteName(lo)}-${noteName(hi)}, which no octave shift puts within the singable range ${noteName(LOWEST_SUNG)}-${noteName(HIGHEST_SUNG)}`,
+    );
+  }
+  return best;
+}
+
+/** What Sing sings a section as: the lead notes as sung and the backing lines on the lead's phrased timing, each moved
+ *  by its octave shift; `key` says what the section sings (length, lead, backings). Sections with the same key share
+ *  one take (plan.ts `reuses`, takeSections): the one copy of the rule. */
+export function sungSection(song: Song, segment: string): { key: string; notes: SungNote[]; backings: { track: string; shift: number; notes: { start: number; duration: number; midi: number }[] }[] } {
   const own = song.songStructure.find((x) => x.name === segment);
-  if (!own) throw new Error(`sungKey: song has no segment "${segment}" in songStructure`);
+  if (!own) throw new Error(`sungSection: song has no segment "${segment}" in songStructure`);
+  const written = laneSungNotes(song, segment, LEAD_LANE);
   const { notes } = leadSungNotes(song, segment);
-  const written = laneTimedNotes(song, segment, LEAD_LANE);
+  // A backing note on a lead note's rhythm takes that note's phrased timing.
   const timing = new Map(written.map((n, i) => [`${n.start}:${n.duration}`, notes[i]!]));
-  const lines = BACKING_LANES.map((track) => [
-    track,
-    laneTimedNotes(song, segment, track).map((n) => {
+  const backings: { track: string; shift: number; notes: { start: number; duration: number; midi: number }[] }[] = [];
+  for (const track of BACKING_LANES) {
+    const line = laneTimedNotes(song, segment, track).map((n) => {
       const to = timing.get(`${n.start}:${n.duration}`);
       return to ? { ...n, start: to.start, duration: to.duration } : n;
-    }),
-  ]).filter(([, line]) => (line as unknown[]).length > 0);
-  return stableStringify([own.bars.length, notes, lines]);
+    });
+    if (line.length === 0) continue;
+    const shift = backingShift(line.map((n) => n.midi), notes.map((n) => n.midi), `${track} in ${segment}`);
+    backings.push({ track, shift, notes: line.map((n) => ({ ...n, midi: n.midi + shift })) });
+  }
+  return { key: stableStringify([own.bars.length, notes, backings.map((l) => [l.track, l.notes])]), notes, backings };
 }
 
 /** The sections that share a take with `segment` (itself included): every section with a melody sung exactly as it is
  *  (same length, same lead notes and words, same backing lines). */
 export function takeSections(song: Song, segment: string): string[] {
-  const key = sungKey(song, segment);
+  const key = sungSection(song, segment).key;
   return song.songStructure
     .map((s) => s.name)
     .filter((name) => {
       if (name === segment) return true;
       if (laneTimedNotes(song, name, LEAD_LANE).length === 0) return false;
       try {
-        return sungKey(song, name) === key;
+        return sungSection(song, name).key === key;
       } catch (e) {
-        // a section whose notes lack words cannot be sung yet, so it shares no take
-        if (e instanceof SungNotesError) return false;
+        // a section that cannot be sung yet (notes without words, a backing line out of range) shares no take
+        if (e instanceof SungNotesError || e instanceof BackingShiftError) return false;
         throw e;
       }
     });
