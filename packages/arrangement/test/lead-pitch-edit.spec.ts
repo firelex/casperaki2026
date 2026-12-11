@@ -46,6 +46,27 @@ describe('setLeadPitch', () => {
     for (const v of sections(written, 'verse')) expect(lead(moved, v)).toEqual(lead(written, v));
   });
 
+  it('carries a move to the other sections of its kind with parts of their own, where they sang the same pitch there (2026-12-11)', () => {
+    const chosen = (song: Song) => (song.generator!.params as { params: { chosenMelodies: Record<string, { bars: number; notes: { start: number; midi: number }[] }> } }).params.chosenMelodies;
+    const verse = chosen(written)['verse']!;
+    const [v1, v2] = sections(written, 'verse');
+    const n = verse.notes[2]!;
+    const other = verse.notes[3]!;
+    // verse 2 sings the same melody but one note differs (as verses with their own words do)
+    const v2notes = verse.notes.map((x) => (x === other ? { ...x, midi: x.midi + 1 } : x));
+    const own = { ...chosen(written), [v1!]: verse, [v2!]: { ...verse, notes: v2notes } };
+    delete (own as Record<string, unknown>)['verse'];
+    const g = written.generator!;
+    const split = { ...written, generator: { ...g, params: { ...(g.params as object), params: { ...(g.params as { params: object }).params, chosenMelodies: own } } } } as Song;
+    const moved = setLeadPitch(split, { section: v1!, start: n.start, midi: n.midi + 2 });
+    expect(chosen(moved)[v2!]!.notes.find((x) => x.start === n.start)!.midi).toBe(n.midi + 2);
+    // a note verse 2 sings at another pitch stays its own
+    const again = setLeadPitch(split, { section: v1!, start: other.start, midi: other.midi + 3 });
+    expect(chosen(again)[v1!]!.notes.find((x) => x.start === other.start)!.midi).toBe(other.midi + 3);
+    expect(chosen(again)[v2!]!.notes.find((x) => x.start === other.start)!.midi).toBe(other.midi + 1);
+    expect(lead(moved, v2!).find((x) => x.start % 64 === n.start)?.midi).toBe(n.midi + 2);
+  });
+
   it('moves a played note in its section only', () => {
     const [c1, c2] = sections(written, 'chorus');
     const played = setLeadMelody(written, { sections: [c1!, c2!], notes: [{ start: 0, duration: 1, midi: 64 }, { start: 1, duration: 1, midi: 65 }] });

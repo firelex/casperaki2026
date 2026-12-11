@@ -18,7 +18,9 @@ const EPS = 1e-6;
  * Where the section's lead comes from decides what else moves with it, as with its words:
  * - a melody played in from a MIDI keyboard, or a sung melody transcribed back: that section's note only;
  * - a chosen melody (the generator's): its part, so every section singing that part (every chorus) and every repeat
- *   of its pattern inside them.
+ *   of its pattern inside them; and where sections of the same kind have parts of their own (verse1, verse2), the
+ *   note at the same place in theirs when it has the same pitch as the moved one had (owner 2026-12-11: a change in
+ *   verse 1 did not carry over to verse 2).
  * The vocal tracks and the parts that follow the melody are regenerated in those sections. Refused (400): an unknown
  * section, no lead note starting there, a pitch that is not a MIDI note.
  */
@@ -48,8 +50,21 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
   if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
   const melody = chosen[part]!;
   const at = start % (melody.bars * BEATS_PER_BAR);
-  inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes: moved(melody.notes, at) } };
-  // The sections singing this part: the part's own section, or every section of the type without a part of its own.
-  const sings = (name: string) => (part === name ? true : part === segmentType(name) && !(name in chosen));
+  const was = melody.notes.find((n) => Math.abs(n.start - at) < EPS);
+  if (!was) throw noNote();
+  const next = { ...chosen, [part]: { ...melody, notes: moved(melody.notes, at) } };
+  // The parts of the other sections of this kind (verse2 for verse1): their note at the same place, when it was the
+  // same pitch, moves too.
+  const kin = Object.keys(chosen).filter((other) => other !== part && segmentType(other) === segmentType(part));
+  for (const other of kin) {
+    const m = chosen[other]!;
+    const there = start % (m.bars * BEATS_PER_BAR);
+    const same = m.notes.find((n) => Math.abs(n.start - there) < EPS);
+    if (same && same.midi === was.midi) next[other] = { ...m, notes: moved(m.notes, there) };
+  }
+  inner[CHOSEN_MELODIES_PARAM] = next;
+  const changed = new Set([part, ...kin.filter((o) => next[o] !== chosen[o])]);
+  // The sections singing a changed part: the part's own section, or every section of the type without a part of its own.
+  const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
   return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
 }
