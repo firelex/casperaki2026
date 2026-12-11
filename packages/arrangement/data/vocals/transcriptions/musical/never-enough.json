@@ -8,6 +8,67 @@
   "timeSignature": "4/4",
   "tempo": 64,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Contrasting buildup to the first refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Main refrain through the first title cadence."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar interrupts the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "The title cadence resolves in full meter."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "Repeated vocal tags build toward the return of the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Written-out return of the main refrain with a full-meter title cadence."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 10,
+      "notes": "Expanded vocal tags through the final full-meter held chord and fermata."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar marked freely, completing the unaccompanied tag."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Final sustained piano cadence in full meter."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

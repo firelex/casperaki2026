@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 82,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 3,
+      "notes": "Three written opening bars with fermatas."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza in two four-bar phrases."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Contrasting buildup with a pickup into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written-out stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Buildup returns with an extra bar before the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Refrain variation leads into a short linking phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 1,
+      "notes": "Two compact sung questions and the pickup into the new key."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "F",
+      "notes": "Final refrain moves up a semitone to F."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Held cadence and the final piano bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

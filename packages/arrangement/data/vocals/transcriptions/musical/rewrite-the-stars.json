@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 125,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Phillip opens directly with the verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Extended buildup, with the refrain pickup just before the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Phillip sings the first printed refrain. Pass the To Coda sign on this visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Written-out accompaniment before Anne enters."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Anne answers with a new stanza over the verse accompaniment."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Anne's extended buildup ends at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Anne uses the alternate refrain lyric. The coda supplies the final bar."
+    },
+    {
+      "type": "Bridge",
+      "bars": 11,
+      "notes": "The singers exchange lines, then sustain the cadence through the last refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out duet refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Play the marked two-bar turnaround twice."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Anne reprises the opening melody with an altered ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

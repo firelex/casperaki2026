@@ -8,6 +8,63 @@
   "timeSignature": "4/4",
   "tempo": 136,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Instrumental riff before Donna enters."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 12,
+      "notes": "Contrasting progression and the buildup into the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "notes": "Title refrain and first-ending sung cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Instrumental riff through the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 12,
+      "notes": "Same buildup on the second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "notes": "Title refrain through the alternate sung ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Written instrumental break before the shortened buildup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Written-out return of the latter buildup phrase, ending at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "notes": "Play sixteen bars from the segno, then finish the refrain in the two-bar coda."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
