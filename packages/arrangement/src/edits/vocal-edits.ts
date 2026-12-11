@@ -798,7 +798,7 @@ const samePlayedNotes = (a: readonly SungNote[], b: readonly SungNote[]): boolea
 /**
  * Words typed note by note on a played section (owner 2026-12-11: a played melody's words change only on its own
  * notes): the syllables go onto its played notes, and onto the same notes of every played section of its type whose
- * played melody is identical; the recorded lyrics stay as they are, and no line count is judged. What Sing sang there
+ * played melody is identical (a verse alone: its words are its own); the recorded lyrics stay as they are, and no line count is judged. What Sing sang there
  * (sungAs) goes. Unknown words, or a word that does not split over its notes, are refused (400).
  */
 function editPlayedSyllables(working: Song, section: string, syllables: readonly string[], played: SungMelody): Song {
@@ -810,7 +810,9 @@ function editPlayedSyllables(working: Song, section: string, syllables: readonly
   const notes = [...played[section]!].sort((a, b) => a.start - b.start);
   const worded: SungNote[] = notes.map(({ start, duration, midi }, i) => ({ start, duration, midi, word: split.syllables[i]!.fullWord, phonemes: [...split.syllables[i]!.vocaloidPhonemes] }));
   const type = segmentType(section);
-  const names = new Set(Object.keys(played).filter((n) => n === section || (segmentType(n) === type && samePlayedNotes([...played[n]!].sort((a, b) => a.start - b.start), notes))));
+  // A verse's words are its own (OWN_WORDS_TYPES, review 2026-12-11): they go onto this verse only.
+  const shares = !OWN_WORDS_TYPES.has(type);
+  const names = new Set(Object.keys(played).filter((n) => n === section || (shares && segmentType(n) === type && samePlayedNotes([...played[n]!].sort((a, b) => a.start - b.start), notes))));
   const base = generatorParams(working);
   const inner: Record<string, unknown> = { ...(base.params ?? {}), [PLAYED_MELODY_PARAM]: { ...played, ...Object.fromEntries([...names].map((n) => [n, worded])) } };
   const as = Object.fromEntries(Object.entries(sungAsOf(base.params)).filter(([name]) => !names.has(name)));

@@ -121,7 +121,9 @@ describe('refitLyrics', () => {
 
   // The written-lyrics path spells "every day" on three notes E- vry Day (written-lyrics.spec: "every" is sung ev-ry).
   it('refitLyrics puts the lyrics on the played notes in order', () => {
-    const lyrics = applyWrittenLyrics(three, { chorus1: ['every day', ...LYRICS.chorus.slice(1)] });
+    // Every chorus sings the same words; each section is refitted with its own recorded lines.
+    const everyDay = ['every day', ...LYRICS.chorus.slice(1)];
+    const lyrics = applyWrittenLyrics(three, { chorus1: everyDay, chorus2: everyDay, chorus3: everyDay });
     // Words typed in the Lyrics window change only the recorded lyrics: the played notes have none yet.
     for (const n of lead(lyrics, 'chorus1')) expect(n.word).toBeUndefined();
     const { song, dropped } = refitLyrics(lyrics, ['chorus1', 'chorus2']);
@@ -237,5 +239,81 @@ describe('Write lyrics never drops the played melody of a section it was given n
   it('applyLyricsFirst for the type keeps the played notes', () => {
     const out = applyLyricsFirst(one, { chorus: ['Hold me', ...LYRICS.chorus.slice(1)] });
     expect(lead(out, 'chorus1')).toEqual(lead(one, 'chorus1'));
+  });
+});
+
+describe('every verse keeps its own words (review I2)', () => {
+  const verses = sungSections(base).filter((s) => s.type === 'verse').map((s) => s.name);
+  const VERSE_2 = ['Now your jacket on my chair', 'I miss you now and then', 'I tell myself I do not care', 'But I want you back again'];
+  const MORE = [
+    ['Walking home the long way round', 'Counting every car', 'Every light is on in town', 'I wonder where you are'],
+    ['Friday night and no one calls', 'I do not mind at all', 'Dancing in the empty hall', 'Watching shadows fall'],
+  ];
+  const own: Record<string, readonly string[]> = { ...LYRICS };
+  delete own.verse;
+  verses.forEach((v, i) => { own[v] = i === 0 ? LYRICS.verse : i === 1 ? VERSE_2 : MORE[(i - 2) % MORE.length]!; });
+  const twoVerses = applyLyricsFirst(base, own);
+  const [v1, v2] = verses as [string, string];
+  const playedVerses = setLeadMelody(twoVerses, { sections: [v1, v2], notes: NOTES });
+  const words = (song: Song, s: string) => lead(song, s).map((n) => n.word);
+
+  it('the song has two verses of one length to test with', () => {
+    expect(verses.length).toBeGreaterThanOrEqual(2);
+    expect(writtenLyricsOf(inner(twoVerses) as Record<string, unknown>)[v2]).toEqual(VERSE_2);
+  });
+
+  it('Refit lyrics puts each verse its own words', () => {
+    const { song } = refitLyrics(playedVerses, [v1, v2]);
+    expect(words(song, v1)).toEqual(words(refitLyrics(playedVerses, [v1]).song, v1));
+    expect(words(song, v2)).toEqual(words(refitLyrics(playedVerses, [v2]).song, v2));
+    expect(words(song, v1)).toEqual(['Saw', 'Your', 'Phone', 'Light']);
+    expect(words(song, v2)).toEqual(['Now', 'Your', 'Jack-', 'et']);
+  });
+
+  it('Refit lyrics over choruses still gives every chorus the chorus words', () => {
+    const { song } = refitLyrics(setLeadMelody(written, { sections: ['chorus1', 'chorus2'], notes: NOTES }), ['chorus1', 'chorus2']);
+    for (const s of ['chorus1', 'chorus2']) expect(words(song, s)).toEqual(['You', 'Got-', 'ta', 'Feel']);
+  });
+
+  it('Refit lyrics names the section that has no words', () => {
+    const none = setLeadMelody(base, { sections: [v1, v2], notes: NOTES });
+    const someWords = { ...none, generator: { ...none.generator!, params: { ...none.generator!.params, params: { ...inner(none), lyrics: { [v1]: LYRICS.verse } } } } } as Song;
+    let caught: unknown;
+    try {
+      refitLyrics(someWords, [v1, v2]);
+    } catch (e) {
+      caught = e;
+    }
+    expect((caught as TrackEditError).code).toBe('no_lyrics');
+    expect((caught as TrackEditError).message).toBe(`Write lyrics first: ${v2} has no words to fit onto the notes.`);
+  });
+
+  it('a word typed on verse 1 leaves verse 2 alone', () => {
+    const { song } = refitLyrics(playedVerses, [v1, v2]);
+    const out = editLyricSyllables(song, v1, ['Hel-', 'lo', '-', 'world']);
+    expect(words(out, v1)).toEqual(['Hel-', 'lo', '-', 'world']);
+    expect(lead(out, v2)).toEqual(lead(song, v2));
+  });
+
+  it('a word typed on chorus 1 still goes to every chorus with the same notes', () => {
+    const two = setLeadMelody(written, { sections: ['chorus1', 'chorus2'], notes: NOTES });
+    const out = editLyricSyllables(two, 'chorus1', ['Hel-', 'lo', '-', 'world']);
+    expect(words(out, 'chorus2')).toEqual(['Hel-', 'lo', '-', 'world']);
+  });
+});
+
+describe('a sung section played over keeps its words for Refit (review M4)', () => {
+  it('the words the sung melody carried are recorded as the section\'s lyrics', () => {
+    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES.slice(0, 3) });
+    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(['Hello world']);
+    const { song } = refitLyrics(out, ['chorus1']);
+    expect(lead(song, 'chorus1').map((n) => n.word)).toEqual(['Hel-', 'lo', 'World']);
+  });
+
+  it('recorded lyrics of a sung section stay as they were', () => {
+    const lines = ['Hold me now', ...LYRICS.chorus.slice(1)];
+    const withWords = { ...helloWorld, generator: { ...helloWorld.generator!, params: { ...helloWorld.generator!.params, params: { ...inner(helloWorld), lyrics: { chorus1: lines } } } } } as Song;
+    const out = setLeadMelody(withWords, { sections: ['chorus1'], notes: NOTES });
+    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(lines);
   });
 });
