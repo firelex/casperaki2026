@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 160,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Drum groove with the vocal pickup in the fourth bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build into the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two-part refrain and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate verse at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return of the build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two-part refrain with the shared second and third ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "Repeated title chants through the To Coda marking."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Spoken break over drums."
+    },
+    {
+      "type": "Rap",
+      "bars": 10,
+      "notes": "Rhythmic vocal and ad-libs, ending with D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final title refrain at the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "Return of the title chants before the coda jump."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "First pass through the coda chants and first ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Second pass with the alternate ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final unaccompanied barline after the last chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 86,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening groove and spoken calls."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Sung lead-in to the hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed stanza at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Return of the lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain with the second ending and pickup into the rap."
+    },
+    {
+      "type": "Rap",
+      "bars": 12,
+      "notes": "Guest rap, including the stripped-back closing bars."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First closing refrain with the first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain with the second ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Wordless vocals and a last title echo."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
