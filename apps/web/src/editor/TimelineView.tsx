@@ -8,7 +8,6 @@ import { producedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { PianoVoice } from '../audio/pianoVoice';
-import { click } from '../audio/recorder';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -37,6 +36,7 @@ import type { ExportItem } from '../export/ExportMenu';
 import { buildSongMidi } from '../export/midi';
 import { encodeWav24 } from '../export/wav';
 import { drumBarNotes, patternSong, trackSong } from './sequencer/preview';
+import { detailPlan, heldRecorder, playsAlone, songBeatInSection, startDetailPlay, useSolo } from './sequencer/soloPlay';
 import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
@@ -471,10 +471,19 @@ export function TimelineView() {
   // The detail window has its own player (patternPlayer): its loop, playhead
   // and transport have nothing to do with the song's.
   const pattern = useLiveState(patternPlayer);
+  // Solo off (Task 9): the detail view plays the whole song on the song's player instead, the section from the cursor.
+  /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
+   *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
+  const [learnMode, setLearnMode] = useState(false);
+  const [solo, setSolo] = useSolo();
+  const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
+  const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });
+  const detailSection = detailOpen ? model?.sections[detailOpen.section] : undefined;
   // (While an edit is swapped in, the previous version keeps playing: still "playing".)
-  const previewPlaying = pattern.status === 'playing';
+  const previewPlaying = alone ? pattern.status === 'playing' : live.status === 'playing';
   const previewLoaded = pattern.key !== undefined && pattern.status !== 'loading' && pattern.status !== 'idle';
   const previewSeconds = useLivePosition(pattern.status === 'playing', patternPlayer);
+  const songSecondsNow = useLivePosition(!alone && live.status === 'playing');
 
   // What the engine plays for the open pattern (pitched tracks): its own
   // resolver's notes, so the piano roll shows chord voicings exactly as heard.
@@ -569,9 +578,6 @@ export function TimelineView() {
     },
   ];
 
-  /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
-   *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
-  const [learnMode, setLearnMode] = useState(false);
   const grand = useMemo(() => {
     // (Drums keep their kit: Learn for drums plays the bar as it is.)
     if (!preview || preview.isVocal || !learnMode || model?.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
@@ -592,16 +598,16 @@ export function TimelineView() {
   /** The detail window's Play: loop `from`–`to` (seconds into the pattern); `resume` (Space in Learn): go on from where
    *  it was paused rather than from `from`. */
   const playPreview = useCallback(
-    (from: number, to: number, resume = false) => {
-      if (!playKey) throw new Error('No pattern is open.');
-      // One thing plays at a time: the song pauses where it is.
-      void livePlayer.pause();
-      patternPlayer.setLoopRange({ start: from, end: to });
-      patternPlayer.setLooping(true);
-      if (patternPlayer.isLoaded(playKey) && !resume) patternPlayer.seek(from);
-      void patternPlayer.play(playKey, playFetch);
+    (fromBeat: number, toBeat: number, resume = false) => {
+      if (!detailSection) throw new Error('No section is open.');
+      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar });
+      // One thing plays at a time: the other player pauses where it is.
+      startDetailPlay(plan, resume, {
+        pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
+        song: { player: livePlayer, key: liveKey, fetch: fetchPayload },
+      });
     },
-    [playKey, playFetch],
+    [alone, detailSection, previewSecondsPerBar, secondsPerBar, playKey, playFetch, liveKey, fetchPayload],
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
@@ -611,51 +617,40 @@ export function TimelineView() {
   const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
   const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;
 
-  /** The lead's take (MIDI keyboard recording, spec 2026-12-11): the detail window's player, its clock and its click.
-   *  The lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys". */
+  /** The lead's take (MIDI keyboard recording, spec 2026-12-11), on the player that plays: alone, the detail window's
+   *  (the lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys"); Solo off, the song's (ruling
+   *  R23: held and started the same way, on its own clock; the lead vocal track muted, its sung-take lanes with it). */
   const leadRecorder = useMemo<LeadRecorder | undefined>(() => {
-    if (!playKey) return undefined;
-    const PREVIEW_LEAD_LANE = 'Keys';
-    const secOf = (beat: number) => (beat / BEATS_PER_BAR) * previewSecondsPerBar;
-    return {
-      audioContext: () => patternPlayer.audioContext(),
-      ready: async () => {
-        void livePlayer.pause();
-        // The context runs the count-in: a pattern loaded and paused would play along with it, so it is dropped (it
-        // starts again from the payload already fetched).
-        patternPlayer.stop();
-        const resumed = patternPlayer.audioContext().resume();
-        await patternPlayer.prepareAndWait(playKey, playFetch, () => undefined);
-        await resumed;
-      },
-      click: (at, accent) => {
-        const osc = click(patternPlayer.audioContext(), at, accent);
-        return () => osc.stop();
-      },
-      wait: (ms) => new Promise((r) => window.setTimeout(r, Math.max(0, ms))),
-      arm: async (from, to) => {
-        patternPlayer.setLoopRange({ start: secOf(from), end: secOf(to) });
-        patternPlayer.setLooping(true);
-        await patternPlayer.play(playKey, playFetch, { hold: true });
-        const st = patternPlayer.getState();
-        if (st.status !== 'playing') throw new Error(st.error !== undefined ? st.error : `the pattern did not load (${st.status})`);
-        if (st.muted.includes(PREVIEW_LEAD_LANE) && !st.laneNames.includes(PREVIEW_LEAD_LANE)) {
-          throw new Error(`the lead's preview has no lane "${PREVIEW_LEAD_LANE}" to mute (lanes: ${st.laneNames.join(', ')})`);
-        }
-      },
-      startAt: (at) => patternPlayer.startHeld(at),
-      // A take stopped before its music began: the waiting engine is dropped (Play builds it again).
-      pause: () => (patternPlayer.startsIn() > 0 ? patternPlayer.stop() : void patternPlayer.pause()),
-      muteLead: (on) => patternPlayer.setMuted(PREVIEW_LEAD_LANE, on),
-      now: () => performance.now(),
-    };
-  }, [playKey, playFetch, previewSecondsPerBar]);
+    if (alone) {
+      if (!playKey) return undefined;
+      return heldRecorder({
+        player: patternPlayer,
+        other: livePlayer,
+        key: playKey,
+        fetch: playFetch,
+        secOf: (beat) => (beat / BEATS_PER_BAR) * previewSecondsPerBar,
+        lead: { lane: 'Keys' },
+      });
+    }
+    if (!liveKey || !detailSection) return undefined;
+    const sectionAt = detailSection.startBar * secondsPerBar;
+    return heldRecorder({
+      player: livePlayer,
+      other: patternPlayer,
+      key: liveKey,
+      fetch: fetchPayload,
+      secOf: (beat) => sectionAt + (beat / BEATS_PER_BAR) * secondsPerBar,
+      lead: { track: LEAD_VOCAL_NAME },
+    });
+  }, [alone, playKey, playFetch, previewSecondsPerBar, liveKey, fetchPayload, detailSection, secondsPerBar]);
 
-  /** Leaving the detail window: stop its player. The song's is untouched. */
+  /** Leaving the detail window: stop its player. The song's is untouched, unless it played for the window (Solo off):
+   *  then it pauses (its loop stays on the timeline's ruler, where it can be seen and cleared). */
   const endPreview = useCallback(() => {
     patternPlayer.stop();
     patternPlayer.setLoopRange(undefined);
-  }, []);
+    if (!alone) void livePlayer.pause();
+  }, [alone]);
 
   const loopSection = useCallback(
     (sec: SeqSection) => {
@@ -1872,7 +1867,7 @@ export function TimelineView() {
               : edits.runShown({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
           }
           songKey={viewSong.key}
-          bpm={previewAudioBpm}
+          bpm={alone ? previewAudioBpm : bpm}
           exportItems={
             preview
               ? exportItemsFor(patternPlayer, preview.key, fetchPreview, {
@@ -1895,11 +1890,24 @@ export function TimelineView() {
           learnKind={learnKind(defs.get(detailTrack.name)?.lowLevelType)}
           practiceBpm={practiceBpm}
           onPracticeBpm={setPracticeBpm}
-          previewBeat={previewLoaded ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR : undefined}
-          onPlay={(fromBeat, toBeat, resume) =>
-            playPreview((fromBeat / BEATS_PER_BAR) * previewSecondsPerBar, (toBeat / BEATS_PER_BAR) * previewSecondsPerBar, resume)
+          previewBeat={
+            alone
+              ? previewLoaded
+                ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR
+                : undefined
+              : isThisSong
+                ? songBeatInSection(songSecondsNow, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar)
+                : undefined
           }
-          onPause={() => void patternPlayer.pause()}
+          onPlay={playPreview}
+          onPause={() => void (alone ? patternPlayer : livePlayer).pause()}
+          solo={solo}
+          onSolo={(on) => {
+            // A switch while playing: what played stops; the next Play plays the other way.
+            void patternPlayer.pause();
+            if (!alone) void livePlayer.pause();
+            setSolo(on);
+          }}
           onNewPattern={() => newPattern(detailTrack.name)}
           onChangeSound={() => setDialog({ kind: 'sound', track: detailTrack.name })}
           editable={editable(detailTrack.name)}

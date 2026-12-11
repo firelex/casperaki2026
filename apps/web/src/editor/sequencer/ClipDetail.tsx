@@ -19,7 +19,8 @@ import { FretboardLearnView, GuitarChordChart } from './FretboardLearnView';
 import { DrumLearnView, DrumScore } from './DrumLearnView';
 import { useMetronome } from './metronome';
 import { PracticeControls } from './PracticeControls';
-import { patternPlayer } from '../../audio/livePlayer';
+import { livePlayer, patternPlayer } from '../../audio/livePlayer';
+import { playsAlone } from './soloPlay';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
@@ -63,6 +64,8 @@ export function ClipDetail({
   onPracticeBpm,
   onPlay,
   onPause,
+  solo,
+  onSolo,
   editable,
   soundChangeable,
   busy,
@@ -107,6 +110,10 @@ export function ClipDetail({
   practiceBpm: number | undefined;
   onPracticeBpm(bpm: number | undefined): void;
   onPause(): void;
+  /** Solo (remembered in this browser, on by default): on, Play plays this track alone; off, the whole song plays with
+   *  it, looping the section from the cursor (pitched tracks outside Learn; Learn and drums always play alone). */
+  solo: boolean;
+  onSolo(on: boolean): void;
   editable: boolean;
   soundChangeable: boolean;
   busy: boolean;
@@ -242,8 +249,10 @@ export function ClipDetail({
     bpm,
     recorder: lead?.recorder,
   });
-  // A take plays along with the click (its count-in is the controller's).
-  useMetronome({ click: ((learn && clickOn) || entry.recording === 'take') && previewPlaying, meter: 4, bpm, player: patternPlayer });
+  /** Whether Play plays this track alone (the pattern song on the detail player) or with the song (the song's player). */
+  const alone = playsAlone({ solo, learn, drums: track.isDrums });
+  // A take plays along with the click (its count-in is the controller's), on the clock of the player that plays.
+  useMetronome({ click: ((learn && clickOn) || entry.recording === 'take') && previewPlaying, meter: 4, bpm, player: alone ? patternPlayer : livePlayer });
   // The notes as edited are shown at once, before the brain answers.
   const shownNotes = useMemo(() => (entry.shown ? seqNotesOf(entry.shown, songNotes) : songNotes), [entry.shown, songNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
@@ -394,11 +403,12 @@ export function ClipDetail({
             type="button"
             onClick={entry.recording ? () => entry.stopRecording() : previewPlaying ? onPause : playPattern}
             className={`inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold ${previewPlaying ? 'bg-sky-400/25 text-sky-200' : 'bg-white text-black hover:bg-white/85'} disabled:opacity-40`}
-            title={`Loop ${sel ? 'the selection' : cursor !== undefined ? 'from the cursor' : 'this pattern'}, on its own (Space)${notesFromSong ? ', played on a piano: the engine does not sing yet' : ''}`}
+            title={`Loop ${sel ? 'the selection' : cursor !== undefined ? 'from the cursor' : 'this pattern'}, ${alone ? 'on its own' : 'with the rest of the song'} (Space)${notesFromSong && alone ? ', played on a piano: the engine does not sing yet' : ''}`}
           >
             <span aria-hidden="true">{previewPlaying ? '❚❚' : '▶'}</span>
             {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : cursor !== undefined ? 'from cursor' : 'pattern'}`}
           </button>
+          {!track.isDrums ? <SoloButton solo={solo} onSolo={onSolo} locked={takeLock ?? (learn ? 'Learn plays the part on its own' : undefined)} /> : null}
           {!track.isDrums ? (
             <Segmented<'roll' | 'score' | 'learn'>
               label="View"
@@ -742,6 +752,22 @@ export function Segmented<T extends string | number>({
         ))}
       </span>
     </span>
+  );
+}
+
+/** Solo: on, the track plays alone; off, with the rest of the song. `locked`: why it cannot change now. */
+export function SoloButton({ solo, onSolo, locked }: { solo: boolean; onSolo(on: boolean): void; locked: string | undefined }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSolo(!solo)}
+      disabled={locked !== undefined}
+      aria-pressed={solo}
+      title={locked ?? (solo ? 'Solo: this track plays on its own. Click to hear the rest of the song with it.' : 'This track plays with the rest of the song. Click to hear it on its own.')}
+      className={`h-8 rounded-full border px-3.5 text-[13px] font-semibold disabled:opacity-40 ${solo ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/25 text-white hover:border-white/60'}`}
+    >
+      Solo
+    </button>
   );
 }
 

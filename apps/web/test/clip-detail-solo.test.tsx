@@ -1,0 +1,219 @@
+// Solo in the detail view (MIDI keyboard note entry, Task 9): on, Play plays the open track alone (its pattern song on
+// the detail player), as before; off, the whole song plays on the song's player, looping the section from the cursor,
+// so the lead can be played in over the backing (a take too, ruling R23). The choice is remembered in this browser.
+// The web tests run in node without a DOM: the decision and the players' calls are tested with fake players and a fake
+// store, the button through its markup.
+import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { playRange, SoloButton } from '../src/editor/sequencer/ClipDetail';
+import {
+  detailPlan,
+  heldRecorder,
+  playsAlone,
+  readSolo,
+  SOLO_STORAGE,
+  songBeatInSection,
+  startDetailPlay,
+  writeSolo,
+  type DetailPlayer,
+  type TakePlayer,
+} from '../src/editor/sequencer/soloPlay';
+
+/** A player that writes down what it is asked to do. */
+function fakePlayer(loaded = true) {
+  const log: string[] = [];
+  const player: DetailPlayer = {
+    pause: () => {
+      log.push('pause');
+      return Promise.resolve();
+    },
+    setLoopRange: (r) => void log.push(r ? `loop ${r.start}-${r.end}` : 'loop none'),
+    setLooping: (on) => void log.push(`looping ${on}`),
+    isLoaded: () => loaded,
+    seek: (s) => void log.push(`seek ${s}`),
+    play: (key) => {
+      log.push(`play ${key}`);
+      return Promise.resolve();
+    },
+  };
+  return { player, log };
+}
+
+const fetch = () => Promise.reject(new Error('not fetched in this test'));
+
+/** 120 BPM: 2 s a bar, 0.5 s a beat. The section starts at bar 8 (16 s) and is 4 bars long. */
+const SONG_SPB = 2;
+const SECTION_START = 8;
+
+describe('Play in the detail view, Solo on and off', () => {
+  // The cursor at beat 6 of a 16-beat section: Play plays from the cursor to the section's end (playRange).
+  const [fromBeat, toBeat] = playRange(undefined, 6, 16);
+
+  it('Solo on: the pattern song loops from the cursor on the detail player; the song pauses', () => {
+    const pattern = fakePlayer();
+    const song = fakePlayer();
+    const plan = detailPlan({ alone: true, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
+    expect(plan).toEqual({ player: 'pattern', from: 3, to: 8 });
+    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch } });
+    expect(pattern.log).toEqual(['loop 3-8', 'looping true', 'seek 3', 'play preview:1']);
+    expect(song.log).toEqual(['pause']);
+  });
+
+  it('Solo off: the whole song loops the section from the cursor (song seconds) on the song player; the pattern pauses', () => {
+    const pattern = fakePlayer();
+    const song = fakePlayer(false);
+    const plan = detailPlan({ alone: false, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
+    // Bar 8 is 16 s in; beat 6 of the section is 3 s later; the section ends 8 s after its start.
+    expect(plan).toEqual({ player: 'song', from: 19, to: 24 });
+    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch } });
+    // Not loaded yet: play() starts at the loop's start by itself.
+    expect(song.log).toEqual(['loop 19-24', 'looping true', 'play song:1']);
+    expect(pattern.log).toEqual(['pause']);
+  });
+
+  it('Solo off: the whole song at its own tempo, whatever the practice tempo of the pattern', () => {
+    expect(detailPlan({ alone: false, fromBeat: 0, toBeat: 16, sectionStartBar: 1, patternSecondsPerBar: 4, songSecondsPerBar: SONG_SPB })).toEqual({ player: 'song', from: 2, to: 10 });
+  });
+
+  it('a song not ready to play is said, not skipped', () => {
+    const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: 4, sectionStartBar: 0, patternSecondsPerBar: 2, songSecondsPerBar: 2 });
+    expect(() =>
+      startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: fakePlayer().player, key: undefined, fetch } }),
+    ).toThrow('The song is not ready to play.');
+  });
+
+  it('Learn and drums play the track alone whatever Solo says', () => {
+    expect(playsAlone({ solo: false, learn: false, drums: false })).toBe(false);
+    expect(playsAlone({ solo: true, learn: false, drums: false })).toBe(true);
+    expect(playsAlone({ solo: false, learn: true, drums: false })).toBe(true);
+    expect(playsAlone({ solo: false, learn: false, drums: true })).toBe(true);
+  });
+
+  it("the song's playhead as a beat of the section, none outside it", () => {
+    expect(songBeatInSection(19, SECTION_START, 4, SONG_SPB)).toBe(6);
+    expect(songBeatInSection(15.9, SECTION_START, 4, SONG_SPB)).toBeUndefined();
+    expect(songBeatInSection(24, SECTION_START, 4, SONG_SPB)).toBeUndefined();
+  });
+});
+
+describe('Solo is remembered in this browser', () => {
+  function store() {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
+  }
+
+  it('on by default (the view played the track alone before Solo existed)', () => {
+    expect(readSolo(store())).toBe(true);
+  });
+
+  it('a choice survives a remount (read again from the store)', () => {
+    const s = store();
+    writeSolo(s, false);
+    expect(s.m.get(SOLO_STORAGE)).toBe('off');
+    expect(SOLO_STORAGE).toBe('casperaki.clipDetail.solo');
+    expect(readSolo(s)).toBe(false);
+    writeSolo(s, true);
+    expect(readSolo(s)).toBe(true);
+  });
+
+  it('a stored value that is not on or off is an error', () => {
+    const s = store();
+    s.m.set(SOLO_STORAGE, 'maybe');
+    expect(() => readSolo(s)).toThrow('"maybe"');
+  });
+});
+
+describe('a take with Solo off records over the whole song (R23)', () => {
+  function fakeTakePlayer(laneNames: string[], mutedAtStart: string[] = []) {
+    const log: string[] = [];
+    let muted = [...mutedAtStart];
+    const ctx = { currentTime: 5, resume: () => Promise.resolve() };
+    const player = {
+      audioContext: () => ctx as unknown as AudioContext,
+      pause: () => {
+        log.push('pause');
+        return Promise.resolve();
+      },
+      stop: () => void log.push('stop'),
+      prepareAndWait: (key: string) => {
+        log.push(`prepare ${key}`);
+        return Promise.resolve();
+      },
+      setLoopRange: (r: { start: number; end: number } | undefined) => void log.push(r ? `loop ${r.start}-${r.end}` : 'loop none'),
+      setLooping: (on: boolean) => void log.push(`looping ${on}`),
+      play: (key: string, _f: unknown, opts?: { hold?: boolean }) => {
+        log.push(`play ${key}${opts?.hold ? ' held' : ''}`);
+        return Promise.resolve();
+      },
+      getState: () => ({ status: 'playing', laneNames, muted, error: undefined }),
+      startHeld: (at: number) => {
+        log.push(`start at ${at}`);
+        return at;
+      },
+      startsIn: () => 0,
+      setMuted: (lane: string, on: boolean) => {
+        log.push(`${on ? 'mute' : 'unmute'} ${lane}`);
+        muted = on ? [...muted, lane] : muted.filter((l) => l !== lane);
+      },
+    } as unknown as TakePlayer;
+    return { player, log };
+  }
+
+  const secOf = (beat: number) => SECTION_START * SONG_SPB + (beat / 4) * SONG_SPB;
+
+  it('the song player is armed held over the section from the cursor, started at a set time; the pattern pauses', async () => {
+    const song = fakeTakePlayer(['Drums', 'Vocal', 'Vocal wet']);
+    const other = fakePlayer();
+    const rec = heldRecorder({ player: song.player, other: other.player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    await rec.ready();
+    await rec.arm(6, 16);
+    expect(rec.startAt(7)).toBe(7);
+    expect(other.log).toEqual(['pause']);
+    expect(song.log).toEqual(['stop', 'prepare song:1', 'loop 19-24', 'looping true', 'play song:1 held', 'start at 7']);
+  });
+
+  it("without Overdub the lead vocal track (its own and sung-take lanes follow it) is muted, then unmuted", () => {
+    const song = fakeTakePlayer(['Drums', 'Vocal', 'Vocal wet']);
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    rec.muteLead(true);
+    rec.muteLead(false);
+    expect(song.log).toEqual(['mute Vocal', 'unmute Vocal']);
+  });
+
+  it('a lead the mixer had muted already stays muted after the take', () => {
+    const song = fakeTakePlayer(['Vocal'], ['Vocal']);
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    rec.muteLead(true);
+    rec.muteLead(false);
+    expect(song.log).toEqual(['mute Vocal']);
+  });
+
+  it('a song with nothing sung (no lead lane) records: the lead is silent there anyway', async () => {
+    const song = fakeTakePlayer(['Drums']);
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    rec.muteLead(true);
+    await expect(rec.arm(0, 16)).resolves.toBeUndefined();
+  });
+
+  it("the pattern's piano preview lane must be there to be muted", async () => {
+    const pattern = fakeTakePlayer(['Drums']);
+    const rec = heldRecorder({ player: pattern.player, other: fakePlayer().player, key: 'p', fetch, secOf, lead: { lane: 'Keys' } });
+    rec.muteLead(true);
+    await expect(rec.arm(0, 16)).rejects.toThrow('no lane "Keys"');
+  });
+});
+
+describe('the Solo button', () => {
+  it('shows whether Solo is on', () => {
+    expect(renderToStaticMarkup(createElement(SoloButton, { solo: true, onSolo: () => undefined, locked: undefined }))).toContain('aria-pressed="true"');
+    expect(renderToStaticMarkup(createElement(SoloButton, { solo: false, onSolo: () => undefined, locked: undefined }))).toContain('aria-pressed="false"');
+  });
+
+  it('locked (a take, Learn): disabled, saying why', () => {
+    const html = renderToStaticMarkup(createElement(SoloButton, { solo: false, onSolo: () => undefined, locked: 'Not while a take is recorded: stop it first' }));
+    expect(html).toContain('disabled');
+    expect(html).toContain('Not while a take is recorded: stop it first');
+  });
+});
