@@ -356,9 +356,11 @@ export function ClipDetail({
         setCursor(cursorStep(cursor, dir, grid, beats));
         return;
       }
-      // The lead: Backspace takes out the note of the step before the cursor (not in the open word's box).
-      if (leadOn && e.key === 'Backspace' && !learn && !menuOpen && keyIsTheViews(e.target as Element | null) && entry.backspace()) {
-        e.preventDefault();
+      // The lead: Backspace takes out the note of the step before the cursor (not in the open word's box); neither it nor
+      // Delete reaches the page, which would ask to delete the Vocal track.
+      if (leadKeepsDeleteKey(e.key, e.target as Element | null, { leadOn })) {
+        e.stopPropagation();
+        if (e.key === 'Backspace' && !learn && !menuOpen && entry.backspace()) e.preventDefault();
         return;
       }
       if (e.code !== 'Space' || e.repeat) return;
@@ -942,6 +944,13 @@ export function cursorArrow(
   if (state.cursor === undefined || state.learn || state.menuOpen) return undefined;
   if (!keyIsTheViews(target)) return undefined;
   return key === 'ArrowRight' ? 1 : -1;
+}
+
+/** Whether Backspace or Delete pressed on `target` stays in the lead's detail view (review 2026-12-11): there Backspace
+ *  takes out a played note, and neither key may reach the page, which would ask to delete the Vocal track. A key typed
+ *  in a field (the open word) is the field's. */
+export function leadKeepsDeleteKey(key: string, target: Element | null, state: { leadOn: boolean }): boolean {
+  return state.leadOn && (key === 'Backspace' || key === 'Delete') && keyIsTheViews(target);
 }
 
 /** Whether a key pressed on `target` is the view's (the cursor's, step entry's): not when it is in a field (the open

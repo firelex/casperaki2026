@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, leadKeepsDeleteKey, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore } from '../src/editor/sequencer/Score';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
@@ -215,5 +215,18 @@ describe('the score cursor', () => {
     expect(eventAtOrBefore(evs, 1499.9)).toBe(1);
     expect(eventAtOrBefore(evs, 9000)).toBe(2);
     expect(eventAtOrBefore(evs, -1)).toBe(-1);
+  });
+});
+
+describe('Backspace and Delete in the lead\'s detail view stay in the view (review 2026-12-11)', () => {
+  const el = (tagName: string) => ({ tagName, isContentEditable: false, closest: () => null }) as unknown as Element;
+  it('on the lead they never reach the page (which would ask to delete the Vocal track)', () => {
+    expect(leadKeepsDeleteKey('Backspace', el('DIV'), { leadOn: true })).toBe(true);
+    expect(leadKeepsDeleteKey('Delete', null, { leadOn: true })).toBe(true);
+  });
+  it('another key, another track, or typing in the word box is left alone', () => {
+    expect(leadKeepsDeleteKey('KeyA', el('DIV'), { leadOn: true })).toBe(false);
+    expect(leadKeepsDeleteKey('Backspace', el('DIV'), { leadOn: false })).toBe(false);
+    expect(leadKeepsDeleteKey('Backspace', el('INPUT'), { leadOn: true })).toBe(false);
   });
 });
