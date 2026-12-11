@@ -7,6 +7,75 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 89,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Free opening gives way to the measured groove and vocal ad-libs."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Faster vocal phrasing builds to the chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain, in two four-bar phrases."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Contrasting sung refrain after the title hook."
+    },
+    {
+      "type": "Rap",
+      "bars": 8,
+      "notes": "First guest rap passage."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Two passes through the alternate rhythmic refrain."
+    },
+    {
+      "type": "Other",
+      "bars": 1,
+      "notes": "Short title pickup at the D.S. al Coda.",
+      "timeSignature": "2/4"
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno for the title refrain.",
+      "timeSignature": "4/4"
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Repeat the sung refrain and complete its final bar at the coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "New coda lyric over a version of the title refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Final alternating rhythmic refrain and sung responses."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Unaccompanied title cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

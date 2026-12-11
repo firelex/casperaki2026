@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 180,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano lead-in before the forward repeat."
+    },
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "First pass through the piano riff with the first ending."
+    },
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Second pass through the riff, taking the second ending into the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed stanza and pickup into the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two statements of the title refrain and response."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Two sung rhythmic phrases with echoed cadences."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting sung hook in two phrases."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Wordless turnaround, with D.S. al Coda in its last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Return to the segno and sing the second printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return of the title refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Return of the sung rhythmic phrases."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Return of the contrasting hook."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Play through the To Coda mark, then take the coda pickup in place of the D.S. bar."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "First pass through the coda and first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Second pass adds the printed vocal responses and takes the final ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

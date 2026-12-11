@@ -7,6 +7,73 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 105,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano groove with the title pickup at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain and its original ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Lead and answer vocals over the repeating groove."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Wordless hook and sung build leading to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Use the alternate lyric and take the coda for the last bar."
+    },
+    {
+      "type": "Rap",
+      "bars": 16,
+      "notes": "Piano accompaniment for the guest verse, with the words printed separately."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out return of the title refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "First pass through the short call-and-response with the first ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Repeat the call-and-response and take the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Trumpet solo."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Wordless vocal link after the trumpet solo."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final full title refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Repeated vocal echoes and bare title ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
