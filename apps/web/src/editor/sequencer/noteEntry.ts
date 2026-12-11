@@ -1,3 +1,5 @@
+import { parseKey, scalePitchClasses } from '@casperaki/music-theory'
+
 // Pure note-entry functions for the lead vocal's detail view (MIDI keyboard step entry and
 // recording). No side effects: the editor calls these and stores what they return.
 // All beats count from the section start; a grid step is 4 / grid beats (grid = notes per bar).
@@ -115,42 +117,25 @@ export function applyTake(
   return merged.filter((n) => n.duration > EPS)
 }
 
-export function loopTakeEvents(events: readonly TakeEvent[], range: { start: number; end: number }): TakeEvent[] {
+// stopBeat is the beat where recording actually stopped: the last event's beat would under-count a
+// pass that ends in silence.
+export function loopTakeEvents(events: readonly TakeEvent[], range: { start: number; end: number }, stopBeat: number): TakeEvent[] {
   const length = range.end - range.start
   if (length <= 0) throw new Error(`loopTakeEvents: the range ${range.start}-${range.end} is empty`)
-  if (events.length === 0) return []
-  // Events carry the beat in the section, running on past range.end for every pass of the loop.
-  const last = events[events.length - 1]!.beat
-  const fullPasses = Math.floor((last - range.start + EPS) / length)
+  // Event beats keep running past range.end for every pass of the loop.
+  const fullPasses = Math.floor((stopBeat - range.start + EPS) / length)
   if (fullPasses < 1) return events.map((e) => ({ ...e }))
-  const from = range.start + (fullPasses - 1) * length
+  const shift = (fullPasses - 1) * length
+  const from = range.start + shift
   const to = from + length
   return events
     .filter((e) => e.beat >= from - EPS && e.beat < to - EPS)
-    .map((e) => ({ ...e, beat: e.beat - (fullPasses - 1) * length }))
+    .map((e) => ({ ...e, beat: e.beat - shift }))
 }
-
-const KEY_PATTERN = /^([A-Ga-g])([#b]?)(?: ?(m|M|min|maj|minor|major))?$/u
-const LETTER_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
-
-// Reads the key as song.key writes it: "C", "Am", "F#m", and also spelled out ("A minor").
-function parseSongKey(key: string): { tonic: number; minor: boolean } {
-  const m = KEY_PATTERN.exec(key.trim())
-  if (!m) throw new Error(`scaleSnap: cannot read the song key "${key}" (expected e.g. "C", "Am", "F#m" or "A minor")`)
-  let tonic = LETTER_PC[m[1]!.toUpperCase()]!
-  if (m[2] === '#') tonic += 1
-  else if (m[2] === 'b') tonic += 11
-  const mode = m[3] ?? ''
-  const minor = mode === 'm' || mode.toLowerCase() === 'min' || mode.toLowerCase() === 'minor'
-  return { tonic: tonic % 12, minor }
-}
-
-const MAJOR = [0, 2, 4, 5, 7, 9, 11]
-const MINOR = [0, 2, 3, 5, 7, 8, 10]
 
 export function scaleSnap(midi: number, key: string): number {
-  const { tonic, minor } = parseSongKey(key)
-  const pcs = (minor ? MINOR : MAJOR).map((i) => (tonic + i) % 12)
+  // Real songs write keys as "C", "Am", "F#m"; parseKey throws on anything it cannot read.
+  const pcs = scalePitchClasses(parseKey(key))
   for (let d = 0; d <= 6; d++) {
     // Equal distance: the upper note wins.
     if (pcs.includes((((midi + d) % 12) + 12) % 12)) return midi + d

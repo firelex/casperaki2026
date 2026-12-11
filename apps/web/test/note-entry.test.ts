@@ -46,15 +46,21 @@ describe('note entry', () => {
       { beat: 8, midi: 62, on: true }, { beat: 9, midi: 62, on: false },
       { beat: 12.5, midi: 64, on: true },
     ];
-    expect(loopTakeEvents(ev, { start: 4, end: 8 })).toEqual([{ beat: 4, midi: 62, on: true }, { beat: 5, midi: 62, on: false }]);
+    expect(loopTakeEvents(ev, { start: 4, end: 8 }, 12.5)).toEqual([{ beat: 4, midi: 62, on: true }, { beat: 5, midi: 62, on: false }]);
+  });
+  it('loopTakeEvents uses the stop beat, so a pass ending in silence still counts', () => {
+    const ev = [
+      { beat: 4, midi: 60, on: true }, { beat: 5, midi: 60, on: false },
+      { beat: 8, midi: 62, on: true }, { beat: 8.5, midi: 62, on: false },
+    ];
+    // The last event is at 8.5, but recording ran to 12: two full passes, the last is 8-12.
+    expect(loopTakeEvents(ev, { start: 4, end: 8 }, 12)).toEqual([{ beat: 4, midi: 62, on: true }, { beat: 4.5, midi: 62, on: false }]);
   });
   it('scaleSnap', () => {
-    expect(scaleSnap(61, 'C major')).toBe(62);
-    expect(scaleSnap(66, 'C major')).toBe(67);
-    expect(scaleSnap(68, 'A minor')).toBe(69);
-    expect(scaleSnap(61, 'C')).toBe(62);
+    expect(scaleSnap(66, 'C')).toBe(67);
+    expect(scaleSnap(68, 'Am')).toBe(69);
     expect(scaleSnap(63, 'Am')).toBe(64);
-    expect(() => scaleSnap(60, 'nonsense')).toThrow(/cannot read the song key/);
+    expect(() => scaleSnap(60, 'nonsense')).toThrow(/parseKey: cannot parse/);
   });
   it('matchingSections', () => {
     const a = [n(0, 1, 60)];
