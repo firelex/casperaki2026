@@ -4,8 +4,8 @@ import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
 import { lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
 import type { SungNote } from './sung-lines.js';
-import { isOldStutter, vocalFxTakeOf } from './vocal-fx.js';
-import { fixedMoment, linesOf, momentsOnWords, TAKE_DELAY_MS } from './vocal-fx-moments.js';
+import { isOldStutter, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
+import { ONSET_LEAD_SEC, ONSET_SLACK_SEC, STUTTER_GAP_BEATS, SWELL_BEATS, TAKE_DELAY_MS } from './vocal-fx-moments.js';
 import type { TakeLine } from './line-takes.js';
 
 export { SUNG_TAKE_KINDS } from './vocal-take-input.js';
@@ -120,8 +120,7 @@ export function staleLineSilences(song: Song, take: AIArtifact): { startSec: num
 }
 
 /** Whether a vocal-fx patch plays: ticked on, not an old stutter (isOldStutter), and its take is there, unmuted and
- *  fresh, and (a take with lines) its first note (fxFirstNoteStart) lies in no out-of-date line (a current stale line, or
- *  a recorded line that no longer matches). */
+ *  fresh, and (a take with lines) the recorded line it was placed on (fxLineOf) still matches the song. */
 export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
   if (fx.muted === true) return false;
   if (fx.vocalFx === undefined) throw new Error(`isVocalFxPlaying: artifact "${fx.id}" has no vocalFx`);
@@ -130,34 +129,29 @@ export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
   if (take === undefined || take.muted === true) return false;
   if (!isTakeFresh(song, take)) return false;
   if (take.lines === undefined) return true;
-  const at = fxFirstNoteStart(song, fx);
-  const { stale, fresh } = staleLines(song, take);
-  const freshIdx = new Set(fresh.map((l) => l.index));
-  const holds = (l: { startBeat: number; endBeat: number }) => at >= l.startBeat - EPS && at < l.endBeat - EPS;
-  return !stale.some(holds) && !take.lines.some((l) => !freshIdx.has(l.index) && holds(l));
+  const line = fxLineOf(take.lines, fx, song.bpm);
+  return staleLines(song, take).fresh.some((l) => l.index === line.index);
 }
 
-const EPS = 1e-6;
+/** How far before its first note an effect's patch starts, in beats: a lead-in stutter STUTTER_GAP_BEATS, a reverse
+ *  swell SWELL_BEATS (vocal-fx-moments fixedMoment's anchors); an echo starts at its line's sung end, after it. */
+const LEAD_IN_BEATS: Partial<Record<VocalFxEffect, number>> = { stutter: STUTTER_GAP_BEATS, reverseSwell: SWELL_BEATS };
 
-/** The start (beats from the section start, as sung) of an effect's first note, the brain's rule for the line an effect
- *  is on (apps/brain/src/vocalFx/vocalFxTask.ts effectsAfterResing): the moment its words name among the section's sung
- *  lines (fixedMoment), or, when its words are sung there no more, the first sung note inside its patch. */
-function fxFirstNoteStart(song: Song, fx: AIArtifact): number {
-  const at = fx.attachedTo;
+/**
+ * The recorded line of a take an effect was placed on, from the effect's own patch (not from what the section was sung
+ * as, which a word edit drops): its patch start back in score time at the onset (vocal-fx-moments fixedMoment), moved
+ * on to its first note for a lead-in, is in the line that starts last at or before it (within the onset slack). An
+ * echo, which starts at its line's sung end, is on the line before it the same way. Throws when the patch lies before
+ * every recorded line.
+ */
+function fxLineOf(lines: readonly TakeLine[], fx: AIArtifact, bpm: number): TakeLine {
   const v = fx.vocalFx!;
-  if (at.scope !== 'segment') throw new Error(`isVocalFxPlaying: artifact "${fx.id}" is not attached to a segment`);
-  const lines = linesOf(song).filter((l) => l.segment === at.segment);
-  if (momentsOnWords(at.segment, v.effect, v.words, lines, '').length > 0) {
-    const m = fixedMoment({ id: fx.id, segment: at.segment, ...v }, lines, song.bpm);
-    return lines.find((l) => l.index === m.line)!.notes[m.firstNote]!.start;
+  const beatsOf = (sec: number) => (sec * bpm) / 60;
+  const point = beatsOf(v.startSec - TAKE_DELAY_MS / 1000 + ONSET_LEAD_SEC) + (LEAD_IN_BEATS[v.effect] ?? 0);
+  const reach = v.effect === 'echo' ? 0 : beatsOf(ONSET_SLACK_SEC);
+  const line = lines.filter((l) => l.startBeat <= point + reach).reduce<TakeLine | undefined>((a, l) => (a === undefined || l.startBeat > a.startBeat ? l : a), undefined);
+  if (line === undefined) {
+    throw new Error(`isVocalFxPlaying: the ${v.effect} "${fx.id}" starts at ${v.startSec} s, before every recorded line of its take`);
   }
-  const toBeat = (sec: number) => ((sec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
-  const from = toBeat(v.startSec);
-  const to = toBeat(v.endSec);
-  const first = lines.flatMap((l) => l.notes).sort((a, b) => a.start - b.start).find((n) => n.start >= from - EPS && n.start < to - EPS);
-  if (first === undefined) {
-    throw new Error(`isVocalFxPlaying: the ${v.effect} "${fx.id}" in ${at.segment} names words ("${v.words}") no longer sung there and has no sung note inside its patch (${v.startSec}-${v.endSec} s)`);
-  }
-  return first.start;
+  return line;
 }
-

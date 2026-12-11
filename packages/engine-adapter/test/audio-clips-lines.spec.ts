@@ -3,7 +3,7 @@
 import { currentLines, isTakeFresh, isVocalFxPlaying, LEAD_REST_SEC, leadSungNotes, lineFingerprint, sectionFingerprintForLines, sectionStartSec, vocalFxOf, vocalTakeFingerprint, type AIArtifact, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, applyVocalFx, orchestrate, wordlessMelodyAsPiano } from '@casperaki/arrangement';
+import { applyLyricsFirst, applyVocalFx, orchestrate, setLyricLines, wordlessMelodyAsPiano } from '@casperaki/arrangement';
 import { STAND_IN_PIANO_TRACK } from '@casperaki/song-schema';
 import { toEngineFixture } from '../src/index.js';
 
@@ -128,7 +128,7 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
   });
 
   it('an effect on the out-of-date line does not play; one on a fresh line does', () => {
-    // hard tunes on each line's second note; words that name no sung moment: the line is the first sung note in the patch
+    // hard tunes on each line's second note (an effect's line comes from its own patch)
     const at = (k: number) => {
       const n = LINES[k]!.notes[1]!;
       return { startSec: n.start * BEAT, endSec: (n.start + n.duration) * BEAT };
@@ -164,6 +164,36 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
     // its own line out of date: off
     const own = lineEdited(applyVocalFx(fresh, { patches: [swell], dropped: [] }), 1);
     expect(isVocalFxPlaying(own, vocalFxOf(own).find((f) => f.output.sha256 === 'e'.repeat(64))!)).toBe(false);
+  });
+
+  it('a word edit through the Lyrics window (which drops what the section was sung as): the hard tune on the edited line is off, the one on a fresh line plays, nothing throws', () => {
+    // "Know" (line 3, one note at beat 14) becomes "see"; line 0 is untouched
+    expect(LINES[3]!.notes.map((n) => n.word)).toEqual(['Know']);
+    const onset = (n: { start: number; duration: number }) => ({ startSec: n.start * BEAT - 0.03 + 0.006, endSec: (n.start + n.duration) * BEAT });
+    const patch = (n: { start: number; duration: number }, c: string) => ({
+      segment: SEG, sha256: c.repeat(64) as Sha256, durationSeconds: 0.3, takeSha256: LEAD_SHA as Sha256, on: true,
+      fx: { effect: 'hardTune' as const, mode: 'replace' as const, ...onset(n), words: 'w', reason: 'r' },
+    });
+    const withFx = applyVocalFx(fresh, { patches: [patch(LINES[0]!.notes[1]!, 'a'), patch(LINES[3]!.notes[0]!, 'b')], dropped: [] });
+    const edited = setLyricLines(withFx, SEG, ['Saw your phone light up again', 'A name I do not see', 'You said it was nothing', 'But I could see it show']);
+    const take = edited.aiArtifacts.find((a) => a.id === 'lead')!;
+    expect(isTakeFresh(edited, take)).toBe(true);
+    const fxOf = (song: Song, c: string) => vocalFxOf(song).find((f) => f.output.sha256 === c.repeat(64))!;
+    expect(isVocalFxPlaying(edited, fxOf(edited, 'a'))).toBe(true);
+    expect(isVocalFxPlaying(edited, fxOf(edited, 'b'))).toBe(false);
+    const keys = laneClips(edited, 'Vocal wet').map((c) => c.key);
+    expect(keys).toContain(`take-${'a'.repeat(64)}.ogg`);
+    expect(keys).not.toContain(`take-${'b'.repeat(64)}.ogg`);
+    // the edited line's note deleted as well: no throw, line 3's effect stays off. A deleted note changes the section's
+    // fingerprint (its vocal-note extras), so the whole take goes out of date and line 0's effect stops with it.
+    const deleted = structuredClone(edited);
+    const lane = deleted.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
+    const bar = lane.bars[3]!;
+    for (const k of Object.keys(bar.notes ?? {})) if (Number.parseFloat(k) === 2) bar.notes![k] = bar.notes![k]!.filter((e) => e.type !== 'vocalNote');
+    expect(isVocalFxPlaying(deleted, fxOf(deleted, 'b'))).toBe(false);
+    expect(isTakeFresh(deleted, take)).toBe(false);
+    expect(isVocalFxPlaying(deleted, fxOf(deleted, 'a'))).toBe(false);
+    expect(lanes(deleted).find((j) => j.name === 'Vocal wet')).toBeUndefined();
   });
 
   it('a word taken off a note makes the section wholly out of date: no lead clip, the whole section on the piano, effects off, nothing throws', () => {
