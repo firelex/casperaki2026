@@ -26,31 +26,62 @@ export interface TimedNote {
   readonly duration: number;
 }
 
+/** A note as the line rule needs it: its timing, pitch and syllable ("Li-" goes on into the next note, "-" is held). */
+export interface LineNote extends TimedNote {
+  readonly midi: number;
+  readonly word: string;
+}
+
 /**
- * The notes (sorted by start) split into the lines the singer sings one at a time, as note indexes: a line per
- * LINE_BARS-bar block of the section, split again at a rest of SPLIT_REST_BEATS or more. An exact port of
- * apps/models/services/vocals/pipeline/soulx.py phrase_groups; both run the table of test/fixtures/sung-lines.json.
+ * The notes (sorted by start) as runs of indexes, each sung as one note: a note going on with the word before it (that
+ * word's syllable ends in "-", or the note is held, "-") at the same pitch, straight on (starting no later than the
+ * run's end), joins that note's run. An exact port of soulx.py same_note_runs.
  */
-export function sungLines(notes: readonly TimedNote[]): number[][] {
-  const groups: number[][] = [];
+export function sameNoteRuns(notes: readonly LineNote[]): number[][] {
+  const runs: number[][] = [];
+  let openWord = false; // the last sung syllable ("Head-") goes on into the next note
+  let runEnd = 0;
   notes.forEach((n, i) => {
     const prev = notes[i - 1];
+    if (prev !== undefined && (openWord || n.word === '-') && n.midi === prev.midi && n.start <= runEnd + 1e-9) {
+      runs.at(-1)!.push(i);
+      runEnd = Math.max(runEnd, n.start + n.duration);
+    } else {
+      runs.push([i]);
+      runEnd = n.start + n.duration;
+    }
+    if (n.word !== '-') openWord = n.word.endsWith('-');
+  });
+  return runs;
+}
+
+/**
+ * The notes (sorted by start) split into the lines the singer sings one at a time, as note indexes: a line per
+ * LINE_BARS-bar block of the section, split again at a rest of SPLIT_REST_BEATS or more, a note sung as one with the
+ * note before it (sameNoteRuns) never starting one: a run goes by its first note's start and its last end. An exact
+ * port of apps/models/services/vocals/pipeline/soulx.py phrase_groups; both run the table of
+ * test/fixtures/sung-lines.json.
+ */
+export function sungLines(notes: readonly LineNote[]): number[][] {
+  const runs = sameNoteRuns(notes);
+  const heads = runs.map((r) => ({ start: notes[r[0]!]!.start, end: Math.max(...r.map((i) => notes[i]!.start + notes[i]!.duration)) }));
+  const groups: number[][] = [];
+  heads.forEach((n, k) => {
+    const prev = heads[k - 1];
     if (
       prev === undefined ||
       Math.floor(Math.floor(n.start / 4) / LINE_BARS) !== Math.floor(Math.floor(prev.start / 4) / LINE_BARS) ||
-      n.start - Math.min(prev.start + prev.duration, n.start) >= SPLIT_REST_BEATS
+      n.start - Math.min(prev.end, n.start) >= SPLIT_REST_BEATS
     ) {
       groups.push([]);
     }
-    groups[groups.length - 1]!.push(i);
+    groups.at(-1)!.push(...runs[k]!);
   });
   return groups;
 }
 
 /** A note of the Vocal lane as the singer gets it: beats from the section start, the lane's pitch, its word and phonemes. */
-export interface SungNote extends TimedNote {
-  readonly midi: number;
-  readonly word: string;
+export interface SungNote extends LineNote {
   readonly phonemes: readonly string[];
 }
 

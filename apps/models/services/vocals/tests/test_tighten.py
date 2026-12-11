@@ -28,7 +28,7 @@ def sung(starts_s, midis, length_s, *, consonant=True):
 
 
 def notes_of(beats, midis):
-    return [{"start": b, "duration": 1.0, "midi": m} for b, m in zip(beats, midis)]
+    return [{"start": b, "duration": 1.0, "midi": m, "word": "la"} for b, m in zip(beats, midis)]
 
 
 def vowels_near(y, times_s, midis, window=0.1):

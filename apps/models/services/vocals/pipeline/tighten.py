@@ -59,7 +59,8 @@ def vowel_start(t: np.ndarray, midi: np.ndarray, m: np.ndarray, target: float, p
 
 def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float) -> list[tuple[float, float]]:
     """[(time in the take, score time)] for the notes, phrase by phrase, plus the take's two ends.
-    notes: [{"start", "duration" (beats from the take's start), "midi"}]."""
+    notes: [{"start", "duration" (beats from the take's start), "midi", "word"}] (the word: the phrases are
+    soulx.phrase_groups, a held syllable sung with its word)."""
     from .soulx import phrase_groups
 
     t, midi = analysis(y, sr)

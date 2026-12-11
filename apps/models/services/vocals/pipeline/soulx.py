@@ -42,19 +42,54 @@ STOPS = ("K", "T", "P", "B", "D", "G")
 # pipeline.render_phrase.
 
 
+def _end(n) -> float:
+    return float(n["start"]) + float(n["duration"]) if "duration" in n else float(n["end"])
+
+
+def same_note_runs(notes) -> list[list[int]]:
+    """The notes (sorted by "start"; each with "start", "duration" or "end" (beats), "midi", "word") as SoulX is given
+    them, as runs of indexes: a note going on with the word before it (that word's syllable ends in "-", or the note
+    is held, "-") at the same pitch, straight on (starting no later than the run's end), joins that note's run and is
+    sung as one longer note with it (phrases). The one rule of song-schema's sungLines (sung-lines.ts)."""
+    runs: list[list[int]] = []
+    open_word, run_end = False, 0.0  # the last sung syllable ("Head-") goes on into the next note
+    for i, n in enumerate(notes):
+        word = n["word"]
+        prev = notes[i - 1] if i else None
+        if (prev is not None and (open_word or word == "-") and int(n["midi"]) == int(prev["midi"])
+                and float(n["start"]) <= run_end + 1e-9):
+            runs[-1].append(i)
+            run_end = max(run_end, _end(n))
+        else:
+            runs.append([i])
+            run_end = _end(n)
+        if word != "-":
+            open_word = word.endswith("-")
+    return runs
+
+
 def phrase_groups(notes) -> list[list[dict]]:
-    """The notes (sorted by "start", each with "start" and "duration" in beats) split into the phrases SoulX sings one
-    at a time: a phrase per LINE_BARS-bar lyric line, split again at a rest of SPLIT_REST_BEATS or more."""
+    """The notes (sorted by "start"; each with "start", "duration" (beats), "midi", "word") split into the phrases SoulX
+    sings one at a time, the sung lines: a phrase per LINE_BARS-bar lyric line, split again at a rest of
+    SPLIT_REST_BEATS or more, a note sung as one with the note before it (same_note_runs) never starting one: a run
+    goes by its first note's start and its last end. The rule of song-schema's sungLines (sung-lines.ts), both
+    pinned by the table packages/song-schema/test/fixtures/sung-lines.json."""
+    runs = same_note_runs(notes)
+    heads = [{"start": float(notes[r[0]]["start"]), "end": max(_end(notes[i]) for i in r)} for r in runs]
+    return [[notes[i] for k in g for i in runs[k]] for g in _timing_groups(heads)]
+
+
+def _timing_groups(notes) -> list[list[int]]:
+    """The notes (sorted by "start", each with "start" and "duration" or "end" in beats), as indexes, split at each
+    LINE_BARS-bar block and at a rest of SPLIT_REST_BEATS or more."""
     groups = []
     for i, n in enumerate(notes):
         start = float(n["start"])
         prev = notes[i - 1] if i else None
-        if prev is not None:
-            prev_end = float(prev["start"]) + float(prev["duration"]) if "duration" in prev else float(prev["end"])
         if (prev is None or int(start // 4) // LINE_BARS != int(float(prev["start"]) // 4) // LINE_BARS
-                or start - min(prev_end, start) >= SPLIT_REST_BEATS):
+                or start - min(_end(prev), start) >= SPLIT_REST_BEATS):
             groups.append([])
-        groups[-1].append(n)
+        groups[-1].append(i)
     return groups
 
 
@@ -110,19 +145,21 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
     # A word going on at the same pitch, straight on, is one longer note (owner 2026-12-06: "Li-" a beat and "ving" on
     # the same pitch came out "living ving" in two takes: SoulX sang the whole word on the first note and its end again
     # on the continuation). A rest inside the word keeps its notes apart.
+    # The runs are same_note_runs, the rule the sung lines are grouped by (phrase_groups).
     merged: list[dict] = []
-    for x in ns:
-        p = merged[-1] if merged else None
-        if p is not None and x["wid"] == p["wid"] and x["midi"] == p["midi"] and x["start"] <= p["end"] + 1e-9:
+    for run in same_note_runs(ns):
+        p = ns[run[0]]
+        for x in (ns[i] for i in run[1:]):
+            if x["wid"] != p["wid"]:
+                raise RuntimeError(f"{section}: the note at beat {x['start']:g} runs on from another word")
             p["end"] = max(p["end"], x["end"])
             p["beats"] += x["beats"]
             p["src"] = p["src"] + x["src"]
             if x["word"] != "-":
                 p["word"] = (p["word"][:-1] if p["word"].endswith("-") else p["word"]) + x["word"]
-            continue
-        merged.append(x)
+        merged.append(p)
     ns = merged
-    groups = phrase_groups(ns)
+    groups = [[ns[i] for i in g] for g in _timing_groups(ns)]
     for g in groups:
         g[0]["type"] = 2  # a phrase starts on a note of its own
     # Inside a word every note is sung up to the next one: a rest inside a word ("Ma- . ri-gold" in Marigold Static's

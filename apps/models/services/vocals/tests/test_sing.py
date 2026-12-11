@@ -311,12 +311,14 @@ def test_line_indexes_must_match_the_service_grouping():
     assert p["leads"][0]["lines"] == 2 and p["leads"][0]["only"] is None and p["leads"][0]["kept"] is None
 
 
-def test_a_word_held_over_a_line_boundary_cannot_be_split_into_lines():
-    # A held note ("-", same pitch, straight on) at bar 5: the service's grouping starts a new line there, but SoulX
-    # sings the held note as one longer note with the word before it, in the first line.
-    notes = [sung_note(12, 4, 64, "la"), sung_note(16, 2, 64, "-")]
-    with pytest.raises(ValueError, match="section verse1: .*sung as one phrase across lines 0 and 1"):
-        sing.check_params(with_section("verse1", section_bars=8, notes=notes, line_of_note=[0, 1]))
+def test_a_word_held_on_over_a_line_boundary_stays_in_its_line():
+    # A held note ("-", same pitch, straight on) at bar 5 is sung as one longer note with the word before it
+    # (soulx.same_note_runs): it never starts a line, whatever 4-bar block it falls in; the note after it does.
+    notes = [sung_note(12, 4, 64, "la"), sung_note(16, 2, 64, "-"), sung_note(18, 1, 65, "la")]
+    p = sing.check_params(with_section("verse1", section_bars=8, notes=notes, line_of_note=[0, 0, 1]))
+    assert p["leads"][0]["lines"] == 2  # the next note, at beat 18, starts the new line
+    with pytest.raises(ValueError, match=r"section verse1: note 2 \(beat 16\) is in line 1, but the service sings it in line 0"):
+        sing.check_params(with_section("verse1", section_bars=8, notes=notes, line_of_note=[0, 1, 1]))
 
 
 def kept_file(tmp_path, name, audio, sr=24000):

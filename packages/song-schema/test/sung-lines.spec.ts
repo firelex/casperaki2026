@@ -5,7 +5,7 @@ import { sungLines } from '../src/sung-lines.js';
 // The same table runs through soulx.phrase_groups in apps/models/services/vocals/tests/test_sung_lines_table.py.
 const table = JSON.parse(readFileSync(new URL('./fixtures/sung-lines.json', import.meta.url), 'utf8')) as {
   name: string;
-  notes: { start: number; duration: number }[];
+  notes: { start: number; duration: number; midi: number; word: string }[];
   groups: number[][];
 }[];
 

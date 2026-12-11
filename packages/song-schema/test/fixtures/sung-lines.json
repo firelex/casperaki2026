@@ -7,67 +7,418 @@
   {
     "name": "one 4-bar block, notes running on",
     "notes": [
-      { "start": 0, "duration": 1 },
-      { "start": 1, "duration": 1 },
-      { "start": 2, "duration": 2 },
-      { "start": 4, "duration": 4 },
-      { "start": 8, "duration": 4 },
-      { "start": 12, "duration": 3 }
+      {
+        "start": 0,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 1,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 2,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 4,
+        "duration": 4,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 8,
+        "duration": 4,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 3,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1, 2, 3, 4, 5]]
+    "groups": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ]
   },
   {
     "name": "a split at a rest of exactly one beat",
     "notes": [
-      { "start": 0, "duration": 1 },
-      { "start": 1, "duration": 1 },
-      { "start": 3, "duration": 1 }
+      {
+        "start": 0,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 1,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 3,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1], [2]]
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ]
   },
   {
     "name": "no split at a rest of 0.99 beats",
     "notes": [
-      { "start": 0, "duration": 1 },
-      { "start": 1.99, "duration": 1 }
+      {
+        "start": 0,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 1.99,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1]]
+    "groups": [
+      [
+        0,
+        1
+      ]
+    ]
   },
   {
     "name": "a block boundary at beat 16 splits without any rest",
     "notes": [
-      { "start": 14, "duration": 1 },
-      { "start": 15, "duration": 1 },
-      { "start": 16, "duration": 1 },
-      { "start": 17, "duration": 1 }
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1], [2, 3]]
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
   },
   {
     "name": "a note crossing beat 16 stays with its own block, the next note starts the new one",
     "notes": [
-      { "start": 15, "duration": 2 },
-      { "start": 17, "duration": 1 },
-      { "start": 18, "duration": 1 }
+      {
+        "start": 15,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 18,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0], [1, 2]]
+    "groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2
+      ]
+    ]
   },
   {
     "name": "a long note running past the next block start with a rest after it",
     "notes": [
-      { "start": 0, "duration": 4 },
-      { "start": 4.5, "duration": 1 },
-      { "start": 20, "duration": 1 },
-      { "start": 26, "duration": 1 }
+      {
+        "start": 0,
+        "duration": 4,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 4.5,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 20,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 26,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1], [2], [3]]
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ]
   },
   {
     "name": "an overlapping previous note never makes a negative rest",
     "notes": [
-      { "start": 0, "duration": 6 },
-      { "start": 2, "duration": 1 }
+      {
+        "start": 0,
+        "duration": 6,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 2,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
     ],
-    "groups": [[0, 1]]
+    "groups": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "name": "a held note (\"-\") at the same pitch straight on over beat 16 stays in its word's line; the next note starts the new one",
+    "notes": [
+      {
+        "start": 12,
+        "duration": 4,
+        "midi": 64,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 2,
+        "midi": 64,
+        "word": "-"
+      },
+      {
+        "start": 18,
+        "duration": 1,
+        "midi": 65,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "name": "\"Li-\" going on into \"ving\" at the same pitch straight on over beat 16 stays in the line; the next note starts the new one",
+    "notes": [
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 62,
+        "word": "Li-"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 62,
+        "word": "ving"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 64,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "name": "a word going on at another pitch over beat 16 splits there",
+    "notes": [
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 62,
+        "word": "Li-"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 64,
+        "word": "ving"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 64,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "a run's last end is the rest it is measured from, its first start the block",
+    "notes": [
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 62,
+        "word": "Li-"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 62,
+        "word": "ving"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 64,
+        "word": "la"
+      },
+      {
+        "start": 19,
+        "duration": 1,
+        "midi": 64,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "name": "a held note after a rest is not run on",
+    "notes": [
+      {
+        "start": 0,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 2,
+        "duration": 1,
+        "midi": 60,
+        "word": "-"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
   }
 ]
