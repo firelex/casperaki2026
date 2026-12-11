@@ -274,9 +274,10 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     const playedSong = ((await played.json()) as { song: Song }).song;
     const res = await post(`${h.url}/api/tracks/edit`, { song: playedSong, op: { kind: 'refitLyrics', section: 'chorus1', sections: ['chorus1'] } });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { song: Song; track: string; dropped: number };
+    const body = (await res.json()) as { song: Song; track: string; dropped: number; spare: number };
     expect(body.track).toBe('Vocal');
     expect(body.dropped).toBeGreaterThan(0);
+    expect(body.spare).toBe(0);
     const words = body.song.arrangement['chorus1']!.overrides['Vocal']!.bars!.flatMap((b) => Object.values(b.notes ?? {}).flatMap((evs) => (evs ?? []).map((e) => (e as { fullWord?: string }).fullWord)));
     expect(words).toEqual(['You', 'Got-', 'ta', 'Feel']);
     const bad = await post(`${h.url}/api/tracks/edit`, { song: playedSong, op: { kind: 'refitLyrics', section: 'chorus2', sections: ['chorus1'] } });

@@ -137,12 +137,14 @@ describe('refitLyrics', () => {
   it('refitLyrics reports dropped syllables', () => {
     const one = setLeadMelody(written, { sections: ['chorus1'], notes: NOTES });
     // The chorus is 23 syllables as the written-lyrics path sings them on few notes.
-    const { song, dropped } = refitLyrics(one, ['chorus1']);
+    const { song, dropped, spare } = refitLyrics(one, ['chorus1']);
     expect(lead(song, 'chorus1').map((n) => n.word)).toEqual(['You', 'Got-', 'ta', 'Feel']);
     expect(dropped).toBe(19);
+    expect(spare).toBe(0);
     const roomy = setLeadMelody(written, { sections: ['chorus1'], notes: Array.from({ length: 30 }, (_, i) => ({ start: i, duration: 1, midi: 60 })) });
     const fitted = refitLyrics(roomy, ['chorus1']);
     expect(fitted.dropped).toBe(0);
+    expect(fitted.spare).toBe(7);
     expect(lead(fitted.song, 'chorus1').filter((n) => n.word !== undefined)).toHaveLength(23);
     expect(lead(fitted.song, 'chorus1').slice(23).map((n) => n.word)).toEqual(Array(7).fill(undefined));
   });

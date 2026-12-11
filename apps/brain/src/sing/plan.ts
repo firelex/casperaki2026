@@ -232,11 +232,15 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
   return { sections, backings, reuses };
 }
 
-/** The sections to sing (`only`, else every section with a melody) whose lead is a played melody with no words on its
- *  notes yet (spec 2026-12-11-midi-keyboard-note-entry: words go onto played notes only through Refit lyrics, owner
- *  2026-12-11). Sing refuses them. */
-export function playedSectionsWithoutWords(song: Song, only?: readonly string[]): string[] {
+/** The sections to sing (`only`, else every section with a melody) whose lead is a played melody with notes that have
+ *  no word (spec 2026-12-11-midi-keyboard-note-entry: words go onto played notes only through Refit lyrics or typed on
+ *  them, owner 2026-12-11), in song order: how many notes lack one, of how many. Sing refuses them. */
+export function playedNotesWithoutWords(song: Song, only?: readonly string[]): { section: string; without: number; notes: number }[] {
   const played = playedMelodyOf(generatorParams(song).params);
   const sung = only ?? sungSections(song).map((s) => s.name);
-  return sung.filter((name) => played[name] !== undefined && played[name]!.every((n) => n.word === undefined));
+  return sung.flatMap((section) => {
+    const notes = played[section];
+    const without = notes?.filter((n) => n.word === undefined).length ?? 0;
+    return notes && without > 0 ? [{ section, without, notes: notes.length }] : [];
+  });
 }

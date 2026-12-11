@@ -82,11 +82,11 @@ export function setLeadMelody(working: Song, edit: { readonly sections: readonly
  * Refit lyrics (owner 2026-12-11: words go onto a played melody only when the user asks): the first section's lyrics
  * (its recorded lyric lines, else the words its lead sings now) split into syllables the way the written-lyrics path
  * splits them for that many notes (syllablesForNotes, sung short forms included), put onto the played notes of every
- * listed section in order. Spare notes get none; `dropped` is how many syllables were left over (the most of any
- * section). What Sing sang there (sungAs) goes, the recorded lyrics stay. Refused (400): no sections, a section without
+ * listed section in order. Spare notes get none; `dropped` is how many syllables were left over and `spare` how many
+ * notes got no syllable (each the most of any section), for the editor to say so. What Sing sang there (sungAs) goes, the recorded lyrics stay. Refused (400): no sections, a section without
  * a played melody, no words to fit.
  */
-export function refitLyrics(working: Song, sections: readonly string[]): { song: Song; dropped: number } {
+export function refitLyrics(working: Song, sections: readonly string[]): { song: Song; dropped: number; spare: number } {
   if (sections.length === 0) throw new TrackEditError(400, 'no_sections', 'Choose at least one section to refit the lyrics of.');
   const base = generatorParams(working);
   const played = playedMelodyOf(base.params);
@@ -97,11 +97,13 @@ export function refitLyrics(working: Song, sections: readonly string[]): { song:
   const lines = recorded ?? (sungSections(working).find((s) => s.name === first)?.words ?? []).filter((w) => w.trim());
   if (lines.length === 0) throw new TrackEditError(400, 'no_lyrics', `Write lyrics first: ${first} has no words to fit onto the notes.`);
   let dropped = 0;
+  let spare = 0;
   const refitted = Object.fromEntries(
     sections.map((name) => {
       const notes = played[name]!;
       const syllables = syllablesForNotes(lines, notes.length);
       dropped = Math.max(dropped, syllables.length - notes.length);
+      spare = Math.max(spare, notes.length - syllables.length);
       return [name, wordsOnNotes(notes, syllables)];
     }),
   );
@@ -110,5 +112,5 @@ export function refitLyrics(working: Song, sections: readonly string[]): { song:
   const as = Object.fromEntries(Object.entries(sungAsOf(base.params)).filter(([name]) => !names.has(name)));
   if (Object.keys(as).length > 0) inner[SUNG_AS_PARAM] = as;
   else delete inner[SUNG_AS_PARAM];
-  return { song: spliceVocalSections(working, { ...base, params: inner }, (name) => names.has(name)), dropped };
+  return { song: spliceVocalSections(working, { ...base, params: inner }, (name) => names.has(name)), dropped, spare };
 }

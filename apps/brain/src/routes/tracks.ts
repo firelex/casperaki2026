@@ -32,7 +32,8 @@
 //       | { kind: 'setLeadMelody', section, sections, notes }  the lead of `sections` played in from a MIDI keyboard
 //                                          (notes: beats from the section start; section: the one shown, among sections)
 //       | { kind: 'refitLyrics', section, sections }  the lyrics put onto the played notes of `sections` (Refit lyrics,
-//                                          owner 2026-12-11); the answer adds `dropped`, the syllables left over
+//                                          owner 2026-12-11); the answer adds `dropped` (syllables left over) and
+//                                          `spare` (notes without a syllable)
 //       | { kind: 'setSectionChords', sections, bars }  those sections' chords (one list a bar: 1, 2 or a chord a beat),
 //                                          every track there but the lead made again over them
 //     The edit is recorded in the song's generator block and only the edited
@@ -223,8 +224,8 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
         return res.status(400).json({ error: 'section_not_edited', message: `The section shown (${op.section}) is not among the sections to change (${op.sections.join(', ')}).` });
       }
       return run(res, () => {
-        const { song: refitted, dropped } = refitLyrics(song, op.sections);
-        return { song: refitted, track: 'Vocal', dropped };
+        const { song: refitted, dropped, spare } = refitLyrics(song, op.sections);
+        return { song: refitted, track: 'Vocal', dropped, spare };
       });
     }
     if (op.kind === 'setSectionChords') return run(res, () => ({ song: setSectionChords(song, op.sections, op.bars), track: 'Vocal' }));
