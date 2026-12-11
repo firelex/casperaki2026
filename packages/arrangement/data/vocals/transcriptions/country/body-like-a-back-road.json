@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental hook before the opening vocal."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "First written-out verse, including the chorus pickup in the final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Second written-out verse, including the return pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Title refrain from the segno. Pass the coda sign on this visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Brief instrumental break before the contrasting lyric."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Contrasting sung passage and pickup at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Seven bars from the segno followed by the three-bar expanded coda cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Written-out instrumental hook and final rest."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

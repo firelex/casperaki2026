@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 116,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Buildup begins with a pickup and leads to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Title refrain through the common sung cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First ending and turnaround to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the same repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Duet buildup returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Same refrain with the alternate printed lyric."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Second-ending guitar break and pickup into the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Contrasting vocal passage ending at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Final refrain from the segno. Jump at the coda sign."
+    },
+    {
+      "type": "Outro",
+      "bars": 19,
+      "notes": "Written-out title tags and closing piano cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

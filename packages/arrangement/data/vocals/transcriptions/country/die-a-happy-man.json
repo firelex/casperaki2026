@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 80,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental opening after a short pickup, with the first vocal pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Buildup ending with a pickup into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the first-ending cadence."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "First-ending vocal tag and pickup back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Same buildup leads back into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the alternate cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Second-ending guitar figure and bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting passage, including the sung pickup into the last refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain with new lyrics."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Written-out title tags, then the instrumental cadence and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

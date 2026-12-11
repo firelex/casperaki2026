@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 129,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental guitar figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two opening stanzas over the same progression."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Buildup from the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Guitar turnaround under the end of the vocal line."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two written-out stanzas ending at D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return to the segno with the second printed lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Six common bars followed by the two-bar coda cadence."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out second refrain in the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Guitar solo until the contrasting sung passage."
+    },
+    {
+      "type": "Bridge",
+      "bars": 10,
+      "notes": "Contrasting vocal passage, including the pickup to the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Expanded final refrain in two eight-bar phrases."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Closing title tags and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

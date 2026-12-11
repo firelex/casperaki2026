@@ -7,6 +7,74 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "First two sung phrases with a vocal handoff."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Alternating vocal lines and pickup into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "First duet refrain through its title cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Turnaround into the new key."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "key": "Ab",
+      "notes": "Second pair of sung phrases. The key changes to A-flat at the female vocal entrance."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Alternating vocals and pickup into the returning refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "First full refrain in A-flat."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Accompaniment continues after the final held vocal."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Short call-and-response passage before the last refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Lead-in bar carrying the title pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Final refrain from the marked repeat, including the first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Same refrain with the alternate ending and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

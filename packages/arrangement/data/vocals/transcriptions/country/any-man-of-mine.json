@@ -8,6 +8,69 @@
   "timeSignature": "2/2",
   "tempo": 176,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening vocal stanza before the accompaniment enters."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Vocal buildup and call-and-response before the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 19,
+      "notes": "Title refrain changes to a country two-beat feel and uses the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Riff continues to the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Return of the buildup and response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 20,
+      "notes": "Title refrain takes the second ending and holds the last title note into the solo lead-in."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Instrumental solo continues to the marked vocal return."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "Shortened written-out return of the call-and-response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 19,
+      "key": "Bb",
+      "notes": "Final title refrain rises a whole step to B-flat."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Printed ad libitum repeat-and-fade unit."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

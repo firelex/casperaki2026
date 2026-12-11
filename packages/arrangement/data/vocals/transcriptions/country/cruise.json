@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 160,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening title hook over a sparse accompaniment."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Full accompaniment enters, with the first verse pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Full refrain from the segno through the title return."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First-ending turnaround with the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain returns, passing the To Coda sign."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Second-ending instrumental break and bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 18,
+      "notes": "Contrasting narrative and a sparser sung lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Shorter written-out refrain, ending at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Full refrain from the segno. Take the coda at its sign."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Vocal tag and instrumental close in the coda."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

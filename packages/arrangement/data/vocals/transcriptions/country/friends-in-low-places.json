@@ -8,6 +8,63 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental opening with the first vocal pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "First printed verse, beginning at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Short buildup into the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Title refrain through the coda sign, passed this time."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 9,
+      "notes": "Written-out solo leads into the pickup at D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Second printed verse at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Title refrain with the coda jump after the held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "One-bar coda link to the final repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Coda refrain through the two-bar first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Repeat the coda refrain through the two-bar alternate ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

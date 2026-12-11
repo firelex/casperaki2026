@@ -8,6 +8,63 @@
   "timeSignature": "4/4",
   "tempo": 142,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 12,
+      "notes": "Four opening bars and eight bars of fiddle-style accompaniment before the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed verse at the forward-repeat passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Two connected refrain phrases before the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 9,
+      "notes": "First ending adds one bar before the eight-bar instrumental figure at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Same refrain before the alternate ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 9,
+      "notes": "Second-ending instrumental interlude and lead-in to the third verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Written-out third verse, with a lighter accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Full refrain returns in two eight-bar phrases."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out repeat of both refrain phrases."
+    },
+    {
+      "type": "Outro",
+      "bars": 17,
+      "notes": "Eight-bar instrumental unit played twice, then one sustained closing chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

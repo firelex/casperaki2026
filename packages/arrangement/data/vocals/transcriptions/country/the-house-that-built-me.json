@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 180,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 13,
+      "notes": "Instrumental opening before the first sung pickup bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 17,
+      "notes": "First written-out verse through the pickup into the repeated section."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 23,
+      "notes": "Title refrain from the segno through the held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "First-ending turnaround and pickup into the next verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 23,
+      "notes": "Returning refrain through the held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Alternate-ending turnaround with the bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 11,
+      "notes": "Contrasting sung passage from D minor through D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 23,
+      "notes": "Return to the segno. The coda supplies the last two bars of the sung cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 6,
+      "notes": "Written-out instrumental tail and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

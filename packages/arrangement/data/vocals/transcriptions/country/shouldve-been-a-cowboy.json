@@ -8,6 +8,63 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Instrumental opening, with the first verse pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 18,
+      "notes": "First printed lyric at the forward repeat, through the lead-in to the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Full title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "First ending carries the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 18,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Alternate ending sends the player to the segno."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 10,
+      "notes": "The score marks the D.S. return as an instrumental solo, ending at the next chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Final full refrain from the solo exit. Take the coda at its sign."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 5,
+      "notes": "Two written-out title calls in the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Play the two-bar instrumental repeat twice, then hold the last chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
