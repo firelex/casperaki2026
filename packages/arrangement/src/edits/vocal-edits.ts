@@ -21,10 +21,10 @@ import { ECHO_TYPES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-variants.js';
-import { SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody } from '../vocals/sung-melody.js';
+import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, wordsOnNotes, type SungMelody } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
-import { pronounce, sungLineSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
+import { pronounce, spokenSyllables, sungLineSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -99,13 +99,15 @@ export function paramsWithLyrics(params: GenerateParams, lyrics: WrittenLyrics):
   return withInner(params, inner);
 }
 
-/** The generator params without the sung melody of the sections of these types (new words no longer fit it). */
-function paramsWithoutSung(params: GenerateParams, types: ReadonlySet<string>): GenerateParams {
+/** The generator params without the sung melody of the sections of these types (new words no longer fit it).
+ *  `playedKept`: sections whose played melody stays (their new words go onto the played notes). */
+function paramsWithoutSung(params: GenerateParams, types: ReadonlySet<string>, playedKept: ReadonlySet<string> = new Set()): GenerateParams {
   const inner = { ...(params.params ?? {}) };
   let changed = false;
-  // The sung melody (a section's lead) and what Sing sang over a written lead (sungAs) both go.
-  for (const [key, sung] of [[SUNG_MELODY_PARAM, sungMelodyOf(params.params)], [SUNG_AS_PARAM, sungAsOf(params.params)]] as const) {
-    const kept = Object.fromEntries(Object.entries(sung).filter(([name]) => !types.has(segmentType(name))));
+  // The sung melody (a section's lead), what Sing sang over a written lead (sungAs) and a played melody (a section's
+  // lead played in from a MIDI keyboard) all go.
+  for (const [key, sung] of [[SUNG_MELODY_PARAM, sungMelodyOf(params.params)], [SUNG_AS_PARAM, sungAsOf(params.params)], [PLAYED_MELODY_PARAM, playedMelodyOf(params.params)]] as const) {
+    const kept = Object.fromEntries(Object.entries(sung).filter(([name]) => !types.has(segmentType(name)) || (key === PLAYED_MELODY_PARAM && playedKept.has(name))));
     if (Object.keys(kept).length === Object.keys(sung).length) continue;
     changed = true;
     if (Object.keys(kept).length > 0) inner[key] = kept;
@@ -165,7 +167,7 @@ export function writeMelody(working: Song, types?: readonly string[]): Song {
 /**
  * Write melody on a song that shows one (owner, 2026-11-27: it is always there, and the words just go): a new melody
  * in every sung type, or in the types chosen (`only`, owner 2026-11-28), (its next melody variant that changes the lead; a hummed chorus keeps the hum), the words, their
- * recut rhythms and the sung melody dropped, so the sung takes come out stale.
+ * recut rhythms and the sung and played melody dropped, so the sung takes come out stale.
  */
 function rewriteMelody(working: Song, only?: readonly string[]): Song {
   const params = generatorParams(working);
@@ -179,7 +181,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
   const types = only === undefined ? sung : new Set(only);
   const inner: Record<string, unknown> = { ...(params.params ?? {}) };
   if (only === undefined) {
-    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM, SUNG_AS_PARAM, SUB_PHRASES_PARAM]) delete inner[key];
+    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM, SUNG_AS_PARAM, PLAYED_MELODY_PARAM, SUB_PHRASES_PARAM]) delete inner[key];
   } else {
     // The chosen types' words, recut rhythms (by type or by section), rhythm variants and sung melody go.
     const keep = (key: string, of: (k: string) => string) => {
@@ -194,6 +196,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
     keep(RHYTHM_VARIANTS_PARAM, segmentType);
     keep(SUNG_MELODY_PARAM, segmentType);
     keep(SUNG_AS_PARAM, segmentType);
+    keep(PLAYED_MELODY_PARAM, segmentType);
     keep(SUB_PHRASES_PARAM, segmentType);
   }
   let next = withInner(params, inner);
@@ -228,12 +231,37 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
  */
 export function applyWrittenLyrics(working: Song, lyrics: WrittenLyrics): Song {
   const types = new Set(Object.keys(lyrics).map(segmentType));
-  return applyVocalParams(working, paramsWithoutSung(paramsWithLyrics(generatorParams(working), lyrics), types), types);
+  const base = generatorParams(working);
+  // A played section (spec 2026-12-11-midi-keyboard-note-entry) keeps its played notes: the new words go onto them in
+  // order. They are not recorded as written lyrics, which are fitted to the written melody underneath.
+  const played = playedMelodyOf(base.params);
+  const onPlayed = Object.fromEntries(Object.entries(lyrics).filter(([name]) => name in played));
+  const rest = Object.fromEntries(Object.entries(lyrics).filter(([name]) => !(name in played)));
+  const next = Object.keys(rest).length > 0 ? paramsWithLyrics(base, rest) : base;
+  return applyVocalParams(working, paramsWithPlayedWords(paramsWithoutSung(next, types, new Set(Object.keys(onPlayed))), onPlayed), types);
 }
 
-/** The working song regenerated with these params in the vocal tracks of the sections of these types (every section,
- *  showing the melody, when the song's vocal melody is hidden). */
-function applyVocalParams(working: Song, next: GenerateParams, types: ReadonlySet<string>): Song {
+/** The generator params with these lines' words put onto the played notes of their sections, in order (spare notes
+ *  get none, extra syllables are dropped); what Sing sang there (sungAs) goes, as the words changed. */
+function paramsWithPlayedWords(params: GenerateParams, lyrics: WrittenLyrics): GenerateParams {
+  if (Object.keys(lyrics).length === 0) return params;
+  const played = { ...playedMelodyOf(params.params) };
+  for (const [name, text] of Object.entries(lyrics)) {
+    const notes = played[name];
+    if (!notes) throw new Error(`paramsWithPlayedWords: ${name} has no played melody`);
+    played[name] = wordsOnNotes(notes, text.flatMap((line) => spokenSyllables(line)));
+  }
+  const inner: Record<string, unknown> = { ...(params.params ?? {}), [PLAYED_MELODY_PARAM]: played };
+  const as = Object.fromEntries(Object.entries(sungAsOf(params.params)).filter(([name]) => !(name in lyrics)));
+  if (Object.keys(as).length > 0) inner[SUNG_AS_PARAM] = as;
+  else delete inner[SUNG_AS_PARAM];
+  return withInner(params, inner);
+}
+
+/** The working song regenerated with these params in the vocal tracks of the sections `only` lets through (every
+ *  section, showing the melody, when the song's vocal melody is hidden), the parts that follow the melody too, the
+ *  params recorded. */
+export function spliceVocalSections(working: Song, next: GenerateParams, only: (section: string) => boolean): Song {
   const hidden = !vocalMelodyShown(working);
   const params = hidden ? paramsShowingMelody(next) : next;
   const regenerated = orchestrate(params);
@@ -241,9 +269,15 @@ function applyVocalParams(working: Song, next: GenerateParams, types: ReadonlySe
   let song = working;
   for (const track of vocalTracks(regenerated)) {
     if (!song.instrumentDefinitions.some((d) => d.name === track)) continue;
-    song = spliceTrack(song, regenerated, track, undefined, (name) => types.has(segmentType(name)));
+    song = spliceTrack(song, regenerated, track, undefined, only);
   }
-  return recordParams(refollow(song, regenerated, (name) => types.has(segmentType(name))), params);
+  return recordParams(refollow(song, regenerated, only), params);
+}
+
+/** The working song regenerated with these params in the vocal tracks of the sections of these types (every section,
+ *  showing the melody, when the song's vocal melody is hidden). */
+function applyVocalParams(working: Song, next: GenerateParams, types: ReadonlySet<string>): Song {
+  return spliceVocalSections(working, next, (name) => types.has(segmentType(name)));
 }
 
 const vocalSignature = (song: Song, type: string): string =>
@@ -391,7 +425,6 @@ export interface ApplySungOptions {
  */
 export function applySungVocals(working: Song, sung: { melody: SungMelody; takes: readonly SungTake[] }, opts: ApplySungOptions = {}): Song {
   const parsedMelody = SungMelodySchema.parse(sung.melody);
-  const hidden = !vocalMelodyShown(working);
   const base = generatorParams(working);
   const before = sungMelodyOf(base.params);
   // With keepWritten, the sections whose lead is not a sung melody record what was sung apart (sungAs).
@@ -403,20 +436,13 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
   const as = Object.fromEntries(Object.entries({ ...sungAsOf(base.params), ...apart }).filter(([name]) => !(name in melody)));
   if (Object.keys(as).length > 0) inner[SUNG_AS_PARAM] = as;
   else delete inner[SUNG_AS_PARAM];
-  const withMelody = withInner(base, inner);
-  const params = hidden ? paramsShowingMelody(withMelody) : withMelody;
-  const regenerated = orchestrate(params);
-  let song = working;
-  if (hidden) song = showVocals(working, regenerated);
-  else {
-    const names = new Set(Object.keys(melody));
-    for (const track of vocalTracks(regenerated)) {
-      if (!song.instrumentDefinitions.some((d) => d.name === track)) continue;
-      song = spliceTrack(song, regenerated, track, undefined, (name) => names.has(name));
-    }
-    song = refollow(song, regenerated, (name) => names.has(name));
-  }
-  song = recordParams(song, params);
+  // A played section counts as written (it is not in the sung melody): Sing records it apart above and keeps the
+  // played notes; Transcribe makes the transcription its lead, so its played melody goes.
+  const played = Object.fromEntries(Object.entries(playedMelodyOf(base.params)).filter(([name]) => !(name in melody)));
+  if (Object.keys(played).length > 0) inner[PLAYED_MELODY_PARAM] = played;
+  else delete inner[PLAYED_MELODY_PARAM];
+  const names = new Set(Object.keys(melody));
+  let song = spliceVocalSections(working, withInner(base, inner), (name) => names.has(name));
   const replaced = (a: AIArtifact) =>
     (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) &&
     (!opts.partial || (a.attachedTo.scope === 'segment' && parsedMelody[a.attachedTo.segment] !== undefined));
@@ -799,6 +825,10 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   if (unknown.length) throw new TrackEditError(400, 'unknown_words', `these words are not in the dictionary: ${[...new Set(unknown)].join(', ')}`);
   const type = segmentType(section);
   const sameWords = OWN_WORDS_TYPES.has(type) ? [section] : sungSections(working).filter((s) => s.type === type).map((s) => s.name);
+  // A played section (spec 2026-12-11-midi-keyboard-note-entry) keeps its notes: the words go onto them in order, in it
+  // and in every played section that sings the same words. Sections of the same words that are not played keep theirs.
+  const played = playedMelodyOf(generatorParams(working).params);
+  if (section in played) return applyWrittenLyrics(working, Object.fromEntries(sameWords.filter((n) => n in played).map((n) => [n, [...text]])));
   const fits = text.length === lines.length && text.every((t, i) => !t.includes('/') && sungLineSyllables(t, lines[i]!, true) !== undefined);
   if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
   if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });

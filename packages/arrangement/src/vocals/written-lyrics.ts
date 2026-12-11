@@ -350,6 +350,14 @@ function syllablesOf(words: readonly { p: Pronunciation }[]): SungSyllable[] {
   );
 }
 
+/** The line's syllables as spoken (each word's dictionary pronunciation, no notes to fit), for words put onto notes in
+ *  order (a played melody, edits/played-melody.ts). An error naming the words the dictionary does not know. */
+export function spokenSyllables(text: string): SungSyllable[] {
+  const { words, unknown } = parseLine(text);
+  if (unknown.length > 0) throw new Error(`words not in the pronunciation dictionary: ${unknown.join(', ')}`);
+  return syllablesOf(words);
+}
+
 /** The words split into their syllables as the dictionary has them ("sun·rise on my street"). */
 const spelled = (words: readonly { p: Pronunciation }[]) => words.map(({ p }) => p.syllables.join('·')).join(' ');
 
