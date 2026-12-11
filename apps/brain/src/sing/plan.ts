@@ -8,7 +8,7 @@
 // Pure: reads the song only.
 
 import { generatedSections, generatorParams, playedMelodyOf, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
-import { laneSungNotes, laneTimedNotes, leadSungNotes, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
+import { laneSungNotes, laneTimedNotes, leadSungNotes, restAfterOf, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
 
 /** A failure the user sees as the Sing task's reason. */
 export class SingError extends Error {
@@ -162,19 +162,8 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
   const lyrics = (generatorParams(song).params?.['lyrics'] ?? {}) as Readonly<Record<string, readonly unknown[] | undefined>>;
   if (sung.some((s) => !lyrics[s.name]?.length)) throw new SingError('Write lyrics first');
 
-  // Beats from each sung section's end to the next sung note (null: none after).
-  const structure = song.songStructure;
-  // The rest after a section runs to the next section with a melody, sung now or not.
-  const sungNames = new Set(all.map((s) => s.name));
-  const restAfterOf = (name: string): number | null => {
-    let beats = 0;
-    for (const next of structure.slice(structure.findIndex((x) => x.name === name) + 1)) {
-      const first = sungNames.has(next.name) ? laneNotes(song, next.name, LEAD_TRACK)[0] : undefined;
-      if (first) return beats + first.start;
-      beats += next.bars.length * 4;
-    }
-    return null;
-  };
+  // Beats from each sung section's end to the next sung note (null: none after): restAfterOf in song-schema, the
+  // same rule the line takes use. The rest runs to the next section with a melody, sung now or not.
   const least = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
   const sections: SingPlan['sections'] = [];
   const backings: SingPlan['backings'] = [];
@@ -205,11 +194,11 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
     if (first !== undefined) {
       reuses.push({ segment: s.name, from: first });
       const i = sections.findIndex((x) => x.segment === first);
-      sections[i] = { ...sections[i]!, restAfter: least(sections[i]!.restAfter, restAfterOf(s.name)) };
+      sections[i] = { ...sections[i]!, restAfter: least(sections[i]!.restAfter, restAfterOf(song, s.name)) };
       continue;
     }
     sungAs.set(key, s.name);
-    sections.push({ segment: s.name, sectionBars: own.bars.length, restAfter: restAfterOf(s.name), notes });
+    sections.push({ segment: s.name, sectionBars: own.bars.length, restAfter: restAfterOf(song, s.name), notes });
     backings.push(...lines);
   }
   return { sections, backings, reuses };

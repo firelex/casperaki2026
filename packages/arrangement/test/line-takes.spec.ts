@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { currentLines, isTakeFresh, lineCanonical, sectionCanonicalForLines, staleLines, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { currentLines, isTakeFresh, lineCanonical, sectionCanonicalForLines, restAfterOf, staleLines, takeSections, vocalTakeFingerprint, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { applyLyricsFirst, orchestrate } from '../src/index.js';
 
@@ -92,7 +92,41 @@ describe('staleLines', () => {
 
   it('an old take keeps whole-section staleness', () => {
     const { lines: _l, gainDb: _g, ...old } = take as AIArtifact & { lines?: unknown; gainDb?: unknown };
-    const oldTake = { ...old, conditioning: { hashes: [createHash('sha256').update(JSON.stringify(0)).digest('hex')] } } as unknown as AIArtifact;
-    expect(isTakeFresh(written, oldTake)).toBe(false);
+    const oldTake = { ...old, conditioning: { hashes: [vocalTakeFingerprint(written, SEG, 'Vocal')] } } as unknown as AIArtifact;
+    expect(isTakeFresh(written, oldTake)).toBe(true);
+    const l1 = lines[1]!;
+    const song = edited(written, (evs) => evs.map((x) => (x.start === l1.notes[0]!.start ? { ...x, e: { ...x.e, note: x.e.note + 2 } } : x)));
+    expect(isTakeFresh(song, oldTake)).toBe(false);
+  });
+});
+
+describe('a take shared by sections sung the same', () => {
+  it('fits the last line against the least rest after any of them: no line is stale without an edit', () => {
+    const names = written.songStructure.map((s) => s.name);
+    const choruses = names.filter((n) => n.replace(/[0-9]+$/u, '') === 'chorus');
+    expect(choruses.length).toBeGreaterThan(1);
+    const [c1, c2] = choruses as [string, string];
+    expect(takeSections(written, c1)).toContain(c2);
+    // c1 is followed by a sung section; c2 by nothing sung: strip every melody after c2
+    const song = structuredClone(written);
+    const last = names.indexOf(c2);
+    for (const n of names.slice(last + 1)) delete song.arrangement[n]!.overrides['Vocal'];
+    const rest = (n: string) => restAfterOf(song, n);
+    expect(rest(c2)).toBeNull();
+    expect(rest(c1)).not.toBeNull();
+    for (const c of [c1, c2]) {
+      const own = {
+        ...takeOf(song),
+        attachedTo: { scope: 'segment', segment: c, instrument: 'Vocal' },
+      } as unknown as AIArtifact;
+      const lines = currentLines(song, c).map((l, index) => ({
+        index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes, l.fitTo)),
+        uri: `vocal-take:${'a'.repeat(64)}.flac`, sha256: 'a'.repeat(64), startSample: 0, sampleRate: 24000,
+      }));
+      (own as unknown as { lines: unknown }).lines = lines;
+      expect(staleLines(song, own).stale).toEqual([]);
+    }
+    // both sections get the same last-line fitting, the one the singer got
+    expect(currentLines(song, c1).at(-1)!.fitTo).toBe(currentLines(song, c2).at(-1)!.fitTo);
   });
 });
