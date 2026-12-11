@@ -1559,7 +1559,7 @@ export class BackgroundTasks {
     const newId = songHash.slice(0, 16);
     const at = clock();
     store.put({ id: newId, song, canonical, hash: songHash, createdAt: at });
-    store.moveProject({ ownerId, fromSongId: songId, toSongId: newId, updatedAt: at });
+    store.moveProject({ ownerId, fromSongId: songId, toSongId: newId, updatedAt: at, label: `task:${task.kind}` });
     // Sing never changes the song's mix (owner 2026-12-05: "let's not allow Sing to change this going forward").
     store.setTaskState(id, { state: 'done', result: task.result, message: appliedNote(task, current.song), finishedAt: at });
     if (newId !== songId) this.deps.onSongReplaced?.(songId);

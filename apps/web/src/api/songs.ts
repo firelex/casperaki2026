@@ -47,7 +47,10 @@ export interface RenderInfo {
 }
 
 export interface Project {
+  /** The version the song is on now. */
   readonly id: string;
+  /** The song's own id: its address, the same through every save (owner 2026-12-11). */
+  readonly projectId: string;
   readonly title: string;
   readonly genre: string | null;
   readonly key: string;
@@ -94,6 +97,13 @@ export interface ReplayResult {
 
 const songPath = (id: string) => `/api/songs/${encodeURIComponent(id)}`;
 
+/** One kept version of a song: what made it ('created', 'edit', 'task:<kind>', 'back:<time>'). */
+export interface SongVersion {
+  readonly songId: string;
+  readonly at: string;
+  readonly label: string;
+}
+
 export class SongsApi {
   constructor(private readonly client: BrainClient = defaultBrainClient) {}
 
@@ -112,6 +122,21 @@ export class SongsApi {
 
   get(id: string, signal?: AbortSignal): Promise<GeneratedSong> {
     return this.client.get<GeneratedSong>(songPath(id), { signal });
+  }
+
+  /** The song at an address (its project id, or a version it is or was on), as it is now. */
+  getAt(key: string, signal?: AbortSignal): Promise<GeneratedSong> {
+    return this.client.get<GeneratedSong>(`/api/projects/${encodeURIComponent(key)}`, { signal });
+  }
+
+  /** The song's kept versions, newest first (the History tab). */
+  versions(key: string, signal?: AbortSignal): Promise<{ current: string; versions: SongVersion[] }> {
+    return this.client.get<{ current: string; versions: SongVersion[] }>(`/api/projects/${encodeURIComponent(key)}/versions`, { signal });
+  }
+
+  /** Back to a kept version: it becomes the newest. */
+  back(key: string, songId: string): Promise<GeneratedSong> {
+    return this.client.post<GeneratedSong>(`/api/projects/${encodeURIComponent(key)}/back`, { songId });
   }
 
   save(id: string, song: Song, title?: string): Promise<GeneratedSong> {
@@ -154,6 +179,8 @@ export const songsApi = new SongsApi();
 export const songsQueryKeys = {
   list: ['songs'] as const,
   song: (id: string) => ['song', id] as const,
+  at: (key: string) => ['song-at', key] as const,
+  versions: (key: string) => ['song-versions', key] as const,
   render: (id: string) => ['song', id, 'render'] as const,
   peaks: (id: string, bins: number) => ['song', id, 'peaks', bins] as const,
 };

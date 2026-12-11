@@ -238,6 +238,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           ...(config.vocalTakesDir ? { vocalTakesDir: config.vocalTakesDir } : {}),
         })
       : undefined);
+  // A version a song no longer keeps takes its render with it.
+  if (renders) store.onSongsDropped((ids) => ids.forEach((id) => renders.forget(id)));
   // DAW exports (stems / REAPER / Logic) next to the renders: <rendersDir>/../daw-exports.
   const dawExports = deps.dawExports ?? (config.sampleLibraryRoot
     ? new DawExportService({

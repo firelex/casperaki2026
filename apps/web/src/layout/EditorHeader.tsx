@@ -92,6 +92,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
         <nav className="flex rounded-[6px] border border-black/60 bg-[#1f2023] p-0.5" aria-label="Editor views">
           <TabLink active={tab === 'timeline'} onClick={() => setTab('timeline')}>Song</TabLink>
           <TabLink active={tab === 'video'} onClick={() => setTab('video')}>Music Video</TabLink>
+          <TabLink active={tab === 'history'} onClick={() => setTab('history')}>History</TabLink>
         </nav>
         <IconBtn label={replay.isPending ? 'Verifying…' : 'Verify determinism (replay)'} onClick={() => replay.mutate()} disabled={!activeSong || replay.isPending}>
           ⟳
@@ -241,5 +242,5 @@ function IconBtn({
 }
 
 function tab2Path(t: EditorTab): string {
-  return t === 'video' ? 'video' : 'timeline';
+  return t;
 }

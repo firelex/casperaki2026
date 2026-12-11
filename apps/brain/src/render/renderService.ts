@@ -104,6 +104,18 @@ export class RenderService {
     mkdirSync(config.rendersDir, { recursive: true });
   }
 
+  /** A version the song no longer keeps: its render goes (owner 2026-12-11: keep only the last 20 versions). A render
+   *  of it still queued or running is left to finish; its folder stays. */
+  forget(songId: string): void {
+    const state = this.status(songId)?.state;
+    if (state === 'queued' || state === 'running') {
+      console.warn(`[render] ${songId}: a version the song no longer keeps is still rendering; its folder stays`);
+      return;
+    }
+    this.statuses.delete(songId);
+    rmSync(this.dirFor(songId), { recursive: true, force: true });
+  }
+
   dirFor(songId: string): string {
     if (!/^[0-9a-f]{16}$/.test(songId)) throw new Error(`invalid song id: ${songId}`);
     return join(resolve(this.config.rendersDir), songId);

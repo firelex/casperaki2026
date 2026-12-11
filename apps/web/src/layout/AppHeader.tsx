@@ -22,7 +22,7 @@ function StudioNav() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { activeSong } = useSession();
-  const songPath = activeSong ? (lastSongPath?.startsWith(`/editor/${activeSong.id}/`) ? lastSongPath : `/editor/${activeSong.id}/timeline`) : undefined;
+  const songPath = activeSong ? (lastSongPath?.startsWith(`/editor/${activeSong.project.projectId}/`) ? lastSongPath : `/editor/${activeSong.project.projectId}/timeline`) : undefined;
   const links: SectionLink[] = [
     { label: 'Songs', to: '/studio', end: true },
     ...(activeSong && songPath ? [{ label: `♪ ${activeSong.project.title}`, to: songPath, title: `Back to ${activeSong.project.title}` }] : []),

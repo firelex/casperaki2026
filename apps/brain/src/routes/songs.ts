@@ -63,6 +63,8 @@ function sameLaneChange(a: LaneMixOverride | undefined, b: LaneMixOverride | und
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
 
+const BackBodySchema = z.object({ songId: z.string().regex(/^[0-9a-f]{16}$/u) }).strict();
+
 const SaveBodySchema = z
   .object({
     song: z.unknown(),
@@ -195,6 +197,37 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     }
     const { id, song, hash } = made;
     return res.status(201).json({ id, song, hash, project: projectJson(store.getProject(ownerOf(req), id)!, renders) });
+  });
+
+  // The song at its address (owner 2026-12-11): a project id, or a version id the project is or was on (an old
+  // address), gives the project's current version.
+  router.get('/api/projects/:key', (req, res) => {
+    const project = store.findProject(ownerOf(req), req.params.key);
+    const stored = project ? store.get(project.songId) : undefined;
+    if (!project || !stored) return res.status(404).json({ error: 'not_found', id: req.params.key });
+    return res.json({ id: stored.id, song: stored.song, hash: stored.hash, project: projectJson(project, renders) });
+  });
+
+  // The project's kept versions, newest first (the History tab).
+  router.get('/api/projects/:key/versions', (req, res) => {
+    const project = store.findProject(ownerOf(req), req.params.key);
+    if (!project) return res.status(404).json({ error: 'not_found', id: req.params.key });
+    return res.json({ current: project.songId, versions: store.listVersions(project.id) });
+  });
+
+  // Back to a kept version: it becomes the newest version (so going back is itself in the history).
+  router.post('/api/projects/:key/back', (req, res) => {
+    const body = BackBodySchema.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message ?? 'invalid body' });
+    const owner = ownerOf(req);
+    const project = store.findProject(owner, req.params.key);
+    if (!project) return res.status(404).json({ error: 'not_found', id: req.params.key });
+    const version = store.listVersions(project.id).find((v) => v.songId === body.data.songId);
+    if (!version) return res.status(404).json({ error: 'no_version', message: 'The song does not keep that version.' });
+    if (version.songId === project.songId) return res.status(409).json({ error: 'current', message: 'The song is on that version already.' });
+    store.moveProject({ ownerId: owner, fromSongId: project.songId, toSongId: version.songId, updatedAt: clock(), label: `back:${version.at}` });
+    const stored = store.get(version.songId)!;
+    return res.json({ id: stored.id, song: stored.song, hash: stored.hash, project: projectJson(store.getProject(owner, version.songId)!, renders) });
   });
 
   router.get('/api/songs/:id', (req, res) => {
@@ -469,6 +502,7 @@ function renderJson(songId: string, renders: RenderService | undefined): RenderJ
 function projectJson(p: ProjectRow, renders: RenderService | undefined) {
   return {
     id: p.songId,
+    projectId: p.id,
     title: p.title,
     genre: p.genre,
     key: p.key,

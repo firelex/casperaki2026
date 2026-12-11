@@ -14,6 +14,7 @@ export function makeFixtureSong(): GeneratedSong {
     hash: 'a'.repeat(64),
     project: {
       id: 'abc123def4567890',
+      projectId: 'f00dfeedf00dfeed',
       title: 'Test Track',
       genre: 'brightPop',
       key: 'C',

@@ -7,6 +7,7 @@
 // schema columns are deliberately close to what we'd want there so the
 // swap is mechanical.
 
+import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import Database, { type Database as BetterSqliteDatabase } from 'better-sqlite3';
@@ -26,6 +27,10 @@ export interface StoredSong {
  *  content-addressed and shared; ownership lives here. */
 export interface ProjectRow {
   readonly ownerId: string;
+  /** The project's own id: it never changes, whatever version the project is on (the song's address, owner
+   *  2026-12-11). */
+  readonly id: string;
+  /** The version the project is on now. */
   readonly songId: string;
   readonly title: string;
   readonly genre: string | null;
@@ -161,6 +166,16 @@ export interface TaskRow {
   readonly options: unknown;
 }
 
+/** How many versions a project keeps (owner 2026-12-11: "Maybe we only keep the last 20"). */
+export const KEPT_VERSIONS = 20;
+
+/** One of a project's versions: what made it ('created', 'edit', 'task:<kind>', 'back:<the time it went back to>'). */
+export interface ProjectVersion {
+  readonly songId: string;
+  readonly at: string;
+  readonly label: string;
+}
+
 export interface SongsStore {
   put(input: { id: string; song: Song; canonical: string; hash: string; createdAt: string }): void;
   get(id: string): StoredSong | undefined;
@@ -173,7 +188,13 @@ export interface SongsStore {
   /** Replace the song a project points at (an edit saved under a new
    *  content id), keeping its title and created date. Returns false if
    *  the owner has no project for `fromSongId`. */
-  moveProject(input: { ownerId: string; fromSongId: string; toSongId: string; updatedAt: string }): boolean;
+  moveProject(input: { ownerId: string; fromSongId: string; toSongId: string; updatedAt: string; label?: string }): boolean;
+  /** The owner's project with this project id, or the one this version is or was of (an old address). */
+  findProject(ownerId: string, key: string): ProjectRow | undefined;
+  /** A project's kept versions, newest first. */
+  listVersions(projectId: string): ProjectVersion[];
+  /** Called with the songs (versions) deleted when a project went past its kept versions or was deleted. */
+  onSongsDropped(listener: (songIds: readonly string[]) => void): void;
   renameProject(input: { ownerId: string; songId: string; title: string; updatedAt: string }): boolean;
   deleteProject(ownerId: string, songId: string): boolean;
   /** Sets the project's artwork state. False when there is no such project. */
@@ -242,6 +263,15 @@ const SONGS_SCHEMA = `
     PRIMARY KEY (owner_id, song_id)
   );
   CREATE INDEX IF NOT EXISTS projects_owner_updated ON projects(owner_id, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS project_versions (
+    seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT NOT NULL,
+    song_id    TEXT NOT NULL,
+    at         TEXT NOT NULL,
+    label      TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS project_versions_project ON project_versions(project_id, seq);
+  CREATE INDEX IF NOT EXISTS project_versions_song ON project_versions(song_id);
   CREATE TABLE IF NOT EXISTS suggestion_comments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     kind       TEXT NOT NULL CHECK (kind IN ('pattern', 'mix')),
@@ -302,6 +332,15 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   if (!projectCols.has('artwork_detail')) db.exec(`ALTER TABLE projects ADD COLUMN artwork_detail TEXT`);
   // What the lyrics are about (added 2026-12-11): later Write lyrics keep it.
   if (!projectCols.has('lyrics_about')) db.exec(`ALTER TABLE projects ADD COLUMN lyrics_about TEXT`);
+  // The project's own id (added 2026-12-11): the song's address, the same through every save. Older projects get one
+  // here, and their version as it is now becomes their first kept version.
+  if (!projectCols.has('id')) db.exec(`ALTER TABLE projects ADD COLUMN id TEXT`);
+  for (const row of db.prepare(`SELECT owner_id, song_id, updated_at FROM projects WHERE id IS NULL`).all() as Array<{ owner_id: string; song_id: string; updated_at: string }>) {
+    const id = newProjectId();
+    db.prepare(`UPDATE projects SET id = ? WHERE owner_id = ? AND song_id = ?`).run(id, row.owner_id, row.song_id);
+    db.prepare(`INSERT INTO project_versions (project_id, song_id, at, label) VALUES (?, ?, ?, 'edit')`).run(id, row.song_id, row.updated_at);
+  }
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS projects_id ON projects(id)`);
   // Task steps and model-service jobs (added 2026-11-25, the Sing task).
   const taskCols = new Set((db.prepare(`PRAGMA table_info(tasks)`).all() as Array<{ name: string }>).map((c) => c.name));
   if (!taskCols.has('steps')) db.exec(`ALTER TABLE tasks ADD COLUMN steps TEXT`);
@@ -316,11 +355,11 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   );
   const selectStmt = db.prepare(`SELECT * FROM songs WHERE id = ?`);
   const upsertProjectStmt = db.prepare(
-    `INSERT INTO projects (owner_id, song_id, title, created_at, updated_at)
-     VALUES (@ownerId, @songId, @title, @createdAt, @updatedAt)
+    `INSERT INTO projects (id, owner_id, song_id, title, created_at, updated_at)
+     VALUES (@id, @ownerId, @songId, @title, @createdAt, @updatedAt)
      ON CONFLICT(owner_id, song_id) DO UPDATE SET title = excluded.title, updated_at = excluded.updated_at`,
   );
-  const projectSelect = `SELECT p.owner_id, p.song_id, p.title, p.created_at, p.updated_at, p.mix_overrides, p.mix_updated_at,
+  const projectSelect = `SELECT p.id, p.owner_id, p.song_id, p.title, p.created_at, p.updated_at, p.mix_overrides, p.mix_updated_at,
                                 p.artwork_state, p.artwork_task, p.artwork_detail, p.lyrics_about,
                                 s.genre, s.key_text, s.bpm,
                                 json_extract(s.canonical, '$.songStructure') AS structure
@@ -344,16 +383,54 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       WHERE p.mix_overrides IS NOT NULL ORDER BY p.mix_updated_at DESC`,
   );
   const moveTasksStmt = db.prepare(`UPDATE tasks SET song_id = ? WHERE owner_id = ? AND song_id = ?`);
+  const addVersionStmt = db.prepare(`INSERT INTO project_versions (project_id, song_id, at, label) VALUES (?, ?, ?, ?)`);
+  const versionsStmt = db.prepare(`SELECT seq, song_id, at, label FROM project_versions WHERE project_id = ? ORDER BY seq DESC`);
+  const dropVersionStmt = db.prepare(`DELETE FROM project_versions WHERE seq = ?`);
+  const dropVersionsStmt = db.prepare(`DELETE FROM project_versions WHERE project_id = ?`);
+  const projectOfVersionStmt = db.prepare(
+    `SELECT p.song_id FROM project_versions v JOIN projects p ON p.id = v.project_id WHERE p.owner_id = ? AND v.song_id = ? ORDER BY v.seq DESC LIMIT 1`,
+  );
+  const getProjectByIdStmt = db.prepare(`${projectSelect} WHERE p.owner_id = ? AND p.id = ?`);
+  // A song still in use: a project is on it, a project keeps it, or a task names it (the tasks' own song, or in its
+  // input or options, as the casting tasks do).
+  const songInUseStmt = db.prepare(
+    `SELECT 1 FROM projects WHERE song_id = @id
+     UNION ALL SELECT 1 FROM project_versions WHERE song_id = @id
+     UNION ALL SELECT 1 FROM tasks WHERE song_id = @id OR instr(input, @id) > 0 OR instr(coalesce(options, ''), @id) > 0
+     LIMIT 1`,
+  );
+  const deleteSongStmt = db.prepare(`DELETE FROM songs WHERE id = ?`);
+  const droppedListeners: Array<(songIds: readonly string[]) => void> = [];
+  /** Deletes the songs of these ids no project or task uses any more: the ones deleted. */
+  const dropUnused = (songIds: Iterable<string>): string[] =>
+    [...new Set(songIds)].filter((id) => songInUseStmt.get({ id }) === undefined && deleteSongStmt.run(id).changes > 0);
+  /** Records a project's new version and drops the ones past the kept number: the songs deleted. */
+  const addVersion = (projectId: string, songId: string, at: string, label: string): string[] => {
+    addVersionStmt.run(projectId, songId, at, label);
+    const old = (versionsStmt.all(projectId) as Array<{ seq: number; song_id: string }>).slice(KEPT_VERSIONS);
+    for (const v of old) dropVersionStmt.run(v.seq);
+    return dropUnused(old.map((v) => v.song_id));
+  };
+  const announce = (dropped: readonly string[]) => {
+    if (dropped.length > 0) for (const l of droppedListeners) l(dropped);
+  };
+  const upsertProject = db.transaction((input: { ownerId: string; songId: string; title: string; createdAt: string; updatedAt: string }) => {
+    const existing = getProjectStmt.get(input.ownerId, input.songId) as ProjectDbRow | undefined;
+    const id = existing?.id ?? newProjectId();
+    upsertProjectStmt.run({ ...input, id });
+    return existing ? [] : addVersion(id, input.songId, input.createdAt, 'created');
+  });
   const moveProject = db.transaction(
-    (input: { ownerId: string; fromSongId: string; toSongId: string; updatedAt: string }): boolean => {
+    (input: { ownerId: string; fromSongId: string; toSongId: string; updatedAt: string; label?: string }): { moved: boolean; dropped: string[] } => {
       const from = getProjectStmt.get(input.ownerId, input.fromSongId) as ProjectDbRow | undefined;
-      if (!from) return false;
+      if (!from) return { moved: false, dropped: [] };
       if (input.fromSongId === input.toSongId) {
         renameProjectStmt.run(from.title, input.updatedAt, input.ownerId, input.fromSongId);
-        return true;
+        return { moved: true, dropped: [] };
       }
       deleteProjectStmt.run(input.ownerId, input.fromSongId);
       upsertProjectStmt.run({
+        id: from.id,
         ownerId: input.ownerId,
         songId: input.toSongId,
         title: from.title,
@@ -366,9 +443,17 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       setAboutStmt.run(from.lyrics_about, input.ownerId, input.toSongId);
       // Background tasks follow the project.
       moveTasksStmt.run(input.toSongId, input.ownerId, input.fromSongId);
-      return true;
+      return { moved: true, dropped: addVersion(from.id, input.toSongId, input.updatedAt, input.label ?? 'edit') };
     },
   );
+  const deleteProject = db.transaction((ownerId: string, songId: string): { deleted: boolean; dropped: string[] } => {
+    const row = getProjectStmt.get(ownerId, songId) as ProjectDbRow | undefined;
+    if (!row) return { deleted: false, dropped: [] };
+    const kept = (versionsStmt.all(row.id) as Array<{ song_id: string }>).map((v) => v.song_id);
+    deleteProjectStmt.run(ownerId, songId);
+    dropVersionsStmt.run(row.id);
+    return { deleted: true, dropped: dropUnused([songId, ...kept]) };
+  });
 
   return {
     put({ id, song, canonical, hash, createdAt }) {
@@ -407,7 +492,21 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       };
     },
     upsertProject(input) {
-      upsertProjectStmt.run(input);
+      announce(upsertProject(input));
+    },
+    findProject(ownerId, key) {
+      const byId = getProjectByIdStmt.get(ownerId, key) as ProjectDbRow | undefined;
+      if (byId) return toProjectRow(byId);
+      const current = getProjectStmt.get(ownerId, key) as ProjectDbRow | undefined;
+      if (current) return toProjectRow(current);
+      const was = projectOfVersionStmt.get(ownerId, key) as { song_id: string } | undefined;
+      return was ? toProjectRow(getProjectStmt.get(ownerId, was.song_id) as ProjectDbRow) : undefined;
+    },
+    listVersions(projectId) {
+      return (versionsStmt.all(projectId) as Array<{ song_id: string; at: string; label: string }>).map((v) => ({ songId: v.song_id, at: v.at, label: v.label }));
+    },
+    onSongsDropped(listener) {
+      droppedListeners.push(listener);
     },
     getProject(ownerId, songId) {
       const row = getProjectStmt.get(ownerId, songId) as ProjectDbRow | undefined;
@@ -417,7 +516,9 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       return (listProjectsStmt.all(ownerId) as ProjectDbRow[]).map(toProjectRow);
     },
     moveProject(input) {
-      return moveProject(input);
+      const { moved, dropped } = moveProject(input);
+      announce(dropped);
+      return moved;
     },
     setProjectLyricsAbout({ ownerId, songId, about }) {
       if (about.trim().length === 0) throw new Error('setProjectLyricsAbout: an empty topic');
@@ -484,7 +585,9 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       db.prepare('DELETE FROM pattern_reviews WHERE proposal_id = ?').run(proposalId);
     },
     deleteProject(ownerId, songId) {
-      return deleteProjectStmt.run(ownerId, songId).changes > 0;
+      const { deleted, dropped } = deleteProject(ownerId, songId);
+      announce(dropped);
+      return deleted;
     },
     setProjectArtwork({ ownerId, songId, artwork }) {
       const detail = artwork.state === 'done' ? artwork.file : artwork.state === 'failed' ? artwork.message : null;
@@ -603,6 +706,7 @@ function toTaskRow(row: TaskDbRow): TaskRow {
 }
 
 interface ProjectDbRow {
+  id: string;
   owner_id: string;
   song_id: string;
   title: string;
@@ -620,9 +724,15 @@ interface ProjectDbRow {
   lyrics_about: string | null;
 }
 
+/** A new project id: 16 hex characters, as long as a version id. */
+function newProjectId(): string {
+  return randomBytes(8).toString('hex');
+}
+
 function toProjectRow(row: ProjectDbRow): ProjectRow {
   return {
     ownerId: row.owner_id,
+    id: row.id,
     songId: row.song_id,
     title: row.title,
     genre: row.genre,

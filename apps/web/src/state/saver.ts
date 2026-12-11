@@ -89,6 +89,15 @@ export class Saver {
     this.moved.set(head, toId);
   }
 
+  /** The song went back to an earlier version `toId` (the History tab): it is the newest now, so its old link onward
+   *  goes (it would close a circle) and later saves go over it. */
+  wentBack(fromId: string, toId: string): void {
+    const head = this.versionOf(fromId);
+    if (head === toId) throw new Error(`Saver: the song is on "${toId}" already`);
+    this.moved.delete(toId);
+    this.moved.set(head, toId);
+  }
+
   /** The editor's state is about to change outside a render (a task's result put in; called before the state is
    *  set): saves wait for the page to render it. */
   stateChanged(): void {

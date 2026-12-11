@@ -8,10 +8,11 @@ import { StatusBar } from '../layout/StatusBar';
 import { MusicVideoView } from '../editor/MusicVideoView';
 import { AssistantPanel } from '../editor/AssistantPanel';
 import { TimelineView } from '../editor/TimelineView';
+import { HistoryView } from '../editor/HistoryView';
 import { songsApi, songsQueryKeys } from '../api/songs';
 import { useSession } from '../state/session';
 
-export type EditorTab = 'timeline' | 'video';
+export type EditorTab = 'timeline' | 'video' | 'history';
 
 /**
  * Editor screen, laid out like a DAW window:
@@ -28,18 +29,23 @@ export function EditorPage({ tab }: { tab: EditorTab }) {
   const navigate = useNavigate();
   const { activeSong, setActiveSong, applyEdit, canUndo, canRedo } = useSession();
 
+  // The address is the song's own id (owner 2026-12-11: "Can we not stay on a song?"); saves change only the version
+  // it is on. An old address (a version id) finds the song as it is now and is replaced by the song's.
+  const open = activeSong !== undefined && (activeSong.project.projectId === songId || activeSong.id === songId);
   const deepLink = useQuery({
-    queryKey: songsQueryKeys.song(songId ?? ''),
-    queryFn: ({ signal }) => songsApi.get(songId as string, signal),
-    enabled: Boolean(songId) && activeSong?.id !== songId,
+    queryKey: songsQueryKeys.at(songId ?? ''),
+    queryFn: ({ signal }) => songsApi.getAt(songId as string, signal),
+    enabled: Boolean(songId) && !open,
     retry: 0,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   useEffect(() => {
-    if (deepLink.data && deepLink.data.id !== activeSong?.id) {
-      setActiveSong(deepLink.data);
-    }
-  }, [deepLink.data, activeSong?.id, setActiveSong]);
+    if (!deepLink.data || open) return;
+    setActiveSong(deepLink.data);
+    if (songId !== deepLink.data.project.projectId) navigate(`/editor/${deepLink.data.project.projectId}/${tab}`, { replace: true });
+  }, [deepLink.data, open, setActiveSong, songId, tab, navigate]);
 
   // Keyboard tab switching — rory-fe Editor.vue `Digit1/2` (Song, Music Video) — plus
   // standard undo/redo for the edit session.
@@ -91,6 +97,7 @@ export function EditorPage({ tab }: { tab: EditorTab }) {
 
 function TabBody({ tab }: { tab: EditorTab }) {
   if (tab === 'video') return <MusicVideoView />;
+  if (tab === 'history') return <HistoryView />;
   // The Song tab: the tracks, with the song assistant alongside (collapsible).
   return (
     <div className="flex h-full min-h-0">

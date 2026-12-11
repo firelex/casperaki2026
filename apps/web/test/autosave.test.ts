@@ -309,6 +309,17 @@ describe('saves wait their turn and for the page', () => {
     expect(() => h.saver.switched('v9', 'v1')).toThrow(/older/u);
   });
 
+  it('going back to an earlier version (History) makes it the newest: later saves go over it', async () => {
+    const h = harness();
+    const done = h.saver.saveNow(songOf(101));
+    await flush();
+    h.puts[0]!.resolve('v1');
+    await done;
+    h.saver.wentBack('v0', 'v0');
+    expect([h.saver.versionOf('v0'), h.saver.versionOf('v1')]).toEqual(['v0', 'v0']);
+    expect(() => h.saver.wentBack('v1', 'v0')).toThrow(/already/u);
+  });
+
   it('a save that comes back to an earlier version (the same content, the same id) makes it the newest again', async () => {
     // versions are named by their content: editing back to what v0 was saves as v0 (owner 2026-12-10: Write lyrics
     // and Save failed with "the versions after ... go round in a circle")

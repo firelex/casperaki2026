@@ -302,7 +302,7 @@ export function ProjectsPage() {
               onToggleAll={(on) => setSelected(on ? new Set(filtered.map((p) => p.id)) : new Set())}
               liveKey={live.key}
               liveStatus={live.status}
-              onOpen={(p) => navigate(`/editor/${p.id}/timeline`)}
+              onOpen={(p) => navigate(`/editor/${p.projectId}/timeline`)}
               onTogglePlay={togglePlay}
               onPrepare={prepare}
             />
@@ -318,7 +318,7 @@ export function ProjectsPage() {
                     liveStep={isProjectKey(live.key, p.id) ? live.step : ''}
                     liveError={isProjectKey(live.key, p.id) ? live.error : undefined}
                     progress={isProjectKey(live.key, p.id) && live.durationSec > 0 ? livePos / live.durationSec : 0}
-                    onOpen={() => navigate(`/editor/${p.id}/timeline`)}
+                    onOpen={() => navigate(`/editor/${p.projectId}/timeline`)}
                     onDelete={() => removal.mutate(p.id)}
                     onRename={(title) => rename.mutate({ id: p.id, title })}
                     onRender={() => render.mutate(p.id)}

@@ -154,6 +154,7 @@ export function App() {
         <Route path="/editor/:songId/sound" element={<Navigate to="../timeline" relative="path" replace />} />
         <Route path="/editor/:songId/timeline" element={<EditorPage tab="timeline" />} />
         <Route path="/editor/:songId/video" element={<EditorPage tab="video" />} />
+        <Route path="/editor/:songId/history" element={<EditorPage tab="history" />} />
         {/* The Structure view was folded into the track view (sections are edited from the ruler). */}
         <Route path="/editor/:songId/structure" element={<StructureRedirect />} />
         <Route path="/sign-in" element={<Navigate to="/studio" replace />} />
