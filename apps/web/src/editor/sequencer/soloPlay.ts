@@ -10,6 +10,8 @@ import { click } from '../../audio/recorder';
 import { BEATS_PER_BAR } from '../sequencerModel';
 import type { LeadRecorder } from './useLeadEntry';
 
+type Fetch = Parameters<LivePlayer['play']>[1];
+
 /** Where the choice is remembered in this browser (between visits). */
 export const SOLO_STORAGE = 'casperaki.clipDetail.solo';
 
@@ -98,7 +100,9 @@ export function detailPlan(p: {
  * is put back when the song is given back (the view closes, Solo goes on).
  */
 export class SongLoan {
-  private saved: { loopRange: LoopRange | undefined; looping: boolean; position: number } | undefined;
+  private saved: { loopRange: LoopRange | undefined; looping: boolean; position: number; loaded: boolean } | undefined;
+  /** The song the view last played (key and fetch): what is loaded again when a take dropped the timeline's song. */
+  private cue: { key: string; fetch: Fetch } | undefined;
   private readonly listeners = new Set<() => void>();
 
   /** Whether the view started the song's player and has not given it back. */
@@ -106,25 +110,38 @@ export class SongLoan {
     return this.saved !== undefined;
   }
 
-  /** The view starts the song's player: the timeline's loop and playhead are put aside (the first time only; nothing
-   *  loaded: the playhead was at the start). */
-  borrow(player: Pick<LivePlayer, 'getState' | 'position'>): void {
+  /** The view starts the song's player with `cue` (the song it plays): the timeline's loop and playhead are put aside
+   *  (the first time only; nothing loaded: the playhead was at the start). */
+  borrow(player: Pick<LivePlayer, 'getState' | 'position'>, cue: { key: string; fetch: Fetch }): void {
+    this.cue = cue;
     if (this.saved) return;
     const st = player.getState();
-    this.saved = { loopRange: st.loopRange, looping: st.looping, position: st.key === undefined ? 0 : player.position() };
+    const loaded = st.key !== undefined;
+    this.saved = { loopRange: st.loopRange, looping: st.looping, position: loaded ? player.position() : 0, loaded };
     this.changed();
   }
 
   /** The view is done with the song: it stops what it started and puts the timeline's loop and playhead back (the
-   *  playhead last: the loop put back must not leave it at the loop's start). Not lent: nothing. */
-  giveBack(player: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'seek'>): void {
+   *  playhead last: the loop put back must not leave it at the loop's start). Not lent: nothing. A song the timeline
+   *  had loaded that a take dropped (the view closed in the count-in: the waiting engine is stopped; review
+   *  2026-12-11) is loaded again, held silent and paused, so the playhead can go back where it was. */
+  giveBack(player: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'seek' | 'getState' | 'play' | 'startsIn'>): void {
     const saved = this.saved;
     if (!saved) return;
     this.saved = undefined;
     void player.pause();
     player.setLoopRange(saved.loopRange);
     if (saved.loopRange) player.setLooping(saved.looping);
-    player.seek(saved.position);
+    if (saved.loaded && player.getState().key === undefined) {
+      const cue = this.cue;
+      if (!cue) throw new Error('giveBack: the song was lent without the song it played');
+      void player.play(cue.key, cue.fetch, { hold: true }).then(async () => {
+        // Still held (nobody pressed Play meanwhile): paused where the timeline was. A failed load shows on the player.
+        if (player.getState().key !== cue.key || player.startsIn() !== Infinity) return;
+        await player.pause();
+        player.seek(saved.position);
+      });
+    } else player.seek(saved.position);
     this.changed();
   }
 
@@ -150,7 +167,7 @@ export function isDetailDialog(dialog: { kind: string } | undefined): boolean {
  */
 export function endDetailView(o: {
   pattern: Pick<LivePlayer, 'stop' | 'setLoopRange'>;
-  song: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'seek'>;
+  song: Parameters<SongLoan['giveBack']>[0];
   loan: SongLoan;
   takeEnded: () => void;
 }): void {
@@ -161,8 +178,7 @@ export function endDetailView(o: {
 }
 
 /** The part of LivePlayer a detail Play uses (fakes stand in for tests). */
-export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play' | 'getState' | 'position'>;
-type Fetch = Parameters<LivePlayer['play']>[1];
+export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play' | 'getState' | 'position' | 'startsIn'>;
 
 /** Start a detail Play: one thing plays at a time (the other player pauses), the plan's range loops, from its start
  *  (`resume`: on from where it was paused). */
@@ -178,7 +194,7 @@ export function startDetailPlay(
   const off = plan.player === 'pattern' ? players.song : players.pattern;
   if (on.key === undefined) throw new Error(plan.player === 'pattern' ? 'No pattern is open.' : 'The song is not ready to play.');
   void off.player.pause();
-  if (plan.player === 'song') players.song.loan.borrow(on.player);
+  if (plan.player === 'song') players.song.loan.borrow(on.player, { key: on.key, fetch: on.fetch });
   on.player.setLoopRange({ start: plan.from, end: plan.to });
   on.player.setLooping(true);
   if (on.player.isLoaded(on.key) && !resume) on.player.seek(plan.from);
@@ -228,7 +244,7 @@ export function heldRecorder(o: {
     audioContext: () => player.audioContext(),
     ready: async () => {
       void o.other.pause();
-      o.loan?.borrow(player);
+      o.loan?.borrow(player, { key, fetch });
       // The context runs the count-in: a player loaded and paused would play along with it, so it is dropped (it starts
       // again from the payload already fetched).
       player.stop();

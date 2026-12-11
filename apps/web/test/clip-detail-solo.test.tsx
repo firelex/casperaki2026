@@ -52,6 +52,7 @@ function fakePlayer(
       state.looping = on;
     },
     isLoaded: () => loaded,
+    startsIn: () => 0,
     seek: (s: number) => void log.push(`seek ${s}`),
     play: (key: string) => {
       log.push(`play ${key}`);
@@ -368,9 +369,71 @@ describe('the view ends however it goes away (fix round 2)', () => {
     const song = fakePlayer(true, { loopRange: undefined, looping: false }, 42);
     song.state.key = undefined;
     const loan = new SongLoan();
-    loan.borrow(song.player);
+    loan.borrow(song.player, { key: 'song:1', fetch });
     loan.giveBack(song.player);
     expect(song.log).toEqual(['pause', 'loop none', 'seek 0']);
+  });
+
+  /** The song's player as a take uses it: stop() unloads it; play() loads it (held: silent and still, startsIn
+   *  Infinity, until started); pause() pauses what plays. */
+  function fakeSongForTake() {
+    const log: string[] = [];
+    const state = { key: 'song:0' as string | undefined, status: 'paused', loopRange: { start: 2, end: 6 } as { start: number; end: number } | undefined, looping: true, laneNames: ['Vocal'], muted: [] as string[], error: undefined };
+    let held = false;
+    const player = {
+      audioContext: () => ({ currentTime: 0, resume: () => Promise.resolve() }) as unknown as AudioContext,
+      getState: () => state,
+      position: () => 42,
+      stop: () => {
+        log.push('stop');
+        Object.assign(state, { key: undefined, status: 'idle' });
+        held = false;
+      },
+      pause: () => {
+        if (state.status === 'playing') {
+          log.push('pause');
+          state.status = 'paused';
+        }
+        return Promise.resolve();
+      },
+      prepareAndWait: () => Promise.resolve(),
+      setLoopRange: (r: { start: number; end: number } | undefined) => {
+        log.push(r ? `loop ${r.start}-${r.end}` : 'loop none');
+        state.loopRange = r;
+      },
+      setLooping: (on: boolean) => {
+        log.push(`looping ${on}`);
+        state.looping = on;
+      },
+      play: (key: string, _f: unknown, opts?: { hold?: boolean }) => {
+        log.push(`play ${key}${opts?.hold ? ' held' : ''}`);
+        Object.assign(state, { key, status: 'playing' });
+        held = opts?.hold === true;
+        return Promise.resolve();
+      },
+      startHeld: (at: number) => at,
+      startsIn: () => (held ? Infinity : 0),
+      setMuted: () => undefined,
+      seek: (sec: number) => void log.push(`seek ${sec}`),
+      isLoaded: (key: string) => state.key === key,
+    };
+    return { player, log, state };
+  }
+
+  it("closing the view in a take's count-in (Solo off) gives the timeline its song back: loaded, paused where it was, its loop back (review M1)", async () => {
+    const song = fakeSongForTake();
+    const pattern = fakePlayer();
+    const loan = new SongLoan();
+    const rec = heldRecorder({ player: song.player as unknown as TakePlayer, other: pattern.player, key: 'song:1', fetch, secOf: (b) => b, lead: { track: 'Vocal' }, muteMemo: { before: undefined }, loan });
+    await rec.ready();
+    await rec.arm(0, 4);
+    // The view closes before the take's music began: the child's release stops the held engine, then the page ends the view.
+    rec.pause();
+    song.log.length = 0;
+    endDetailView({ pattern: pattern.player as never, song: song.player as never, loan, takeEnded: () => undefined });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(song.log).toEqual(['loop 2-6', 'looping true', 'play song:1 held', 'pause', 'seek 42']);
+    expect(song.state).toMatchObject({ key: 'song:1', status: 'paused', loopRange: { start: 2, end: 6 }, looping: true });
   });
 });
 
