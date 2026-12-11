@@ -28,6 +28,7 @@ END_RAMP_S = 0.01  # at song tempo: a line's stop, against a click; not a fade
 # to the note's end ("place-a", owner 2026-12-11: "cut off the underlying word so it doesn't extend past the inserted
 # sound").
 SIB_FRAME_S, SIB_HOP_S, SIB_FLOOR_DB = 0.02, 0.005, -40.0
+SIB_EARLY_S = 0.15  # at song tempo: how early before its written place the "s" is looked for ("place": 40 ms early)
 RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: audio past its end
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
 STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it

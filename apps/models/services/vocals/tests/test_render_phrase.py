@@ -250,3 +250,16 @@ def test_a_hiss_before_the_vowel_is_not_the_final_s():
     sh_vowel = np.concatenate([x[int(0.5 * SR): int(0.6 * SR)], x[: int(0.5 * SR)]])
     assert rp.sibilant_end(sh_vowel, SR, 0.0, 0.6) is None
     assert rp.sibilant_end(np.concatenate([sh_vowel, x[int(0.5 * SR): int(0.6 * SR)]]), SR, 0.0, 0.7) == pytest.approx(0.7, abs=0.012)
+
+
+def test_the_final_s_is_looked_for_only_near_its_note(monkeypatch):
+    """Owner 2026-12-11: "shots" was cut after its "sh": looked for from the word's note, the "sh" after a late "the"
+    looked like the final "s". The search starts SIB_EARLY_S before the "s" note."""
+    seen = []
+    monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t: (seen.append((f, t)), None)[1])
+    bpm = 120.0
+    shots = {"start": 1.0, "duration": 2.0, "midi": 60, "word": "shots", "phonemes": ["sh", "aa1", "t", "s"]}
+    stub_singer().sing([n(0.0, 1.0), shots], bpm, 4, "chorus1")
+    (f, t), = seen
+    # at this tempo the line is sung at the song's: the "s" note is its last SIBILANT_S
+    assert t - f == pytest.approx(soulx.SIBILANT_S + rp.SIB_EARLY_S, abs=0.02)
