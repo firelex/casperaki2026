@@ -20,7 +20,21 @@ import { CHAT_THEME } from '../AssistantPanel';
 export function writingStatus(task: Pick<BackgroundTask, 'state'>, draft: LyricsDraft | undefined): string {
   if (task.state === 'ready') return 'Written. Putting the words into the song…';
   if (draft === undefined) return 'Starting the lyric writer…';
-  return draft.round === 1 ? 'Writing…' : `Fixing the lines the checks refused (try ${draft.round})…`;
+  const words = draft.sections.length > 0;
+  if (draft.round === 1) return words ? 'Writing…' : 'Thinking…';
+  return words ? `Fixing the lines the checks refused (try ${draft.round})…` : `Thinking about the lines the checks refused (try ${draft.round})…`;
+}
+
+/** The model's reasoning as it comes in, before the words: its last lines, faded, newest at the bottom. */
+export function ThinkingView({ text }: { text: string }) {
+  return (
+    <div aria-label="The lyric writer's thinking" className="max-h-48 overflow-hidden rounded-[8px] border border-white/10 bg-white/[0.03] px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]">
+      <p className="whitespace-pre-wrap text-[13px] italic leading-6 text-white/50">
+        {text}
+        <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" />
+      </p>
+    </div>
+  );
 }
 
 /** The words of the latest answer, as they come in: each part's finished lines, then the line being written. */
@@ -28,6 +42,7 @@ export function DraftView({ draft }: { draft: LyricsDraft | undefined }) {
   if (draft === undefined) return null;
   return (
     <div className="flex flex-col gap-5">
+      {draft.thinking !== undefined && draft.sections.length === 0 ? <ThinkingView text={draft.thinking} /> : null}
       {draft.sections.map((s) => (
         <section key={s.name} aria-label={s.name}>
           <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">{s.name}</h3>

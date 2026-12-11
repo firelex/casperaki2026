@@ -7,7 +7,7 @@ import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.
 import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
-import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
+import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, THINKING_TAIL, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
 
 const GOOD = {
@@ -169,6 +169,26 @@ describe('the words shown as they are written (owner 2026-12-05)', () => {
     expect(await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) })).toEqual(GOOD);
     expect(new Set(drafts.map((d) => d.round))).toEqual(new Set([1, 2]));
     expect(drafts.filter((d) => d.round === 1).at(-1)!.sections.map((x) => x.name)).toEqual(['Verse', 'Chorus']);
+    expect(drafts.at(-1)!.sections[0]!.lines).toEqual(GOOD.verse);
+  });
+
+  it('shows the reasoning as it comes, before the words (owner 2026-12-11: "you think it froze")', async () => {
+    const model: ChatModel = {
+      complete: () => Promise.reject(new Error('streaming was asked for')),
+      async stream(_messages, _options, onText, onReasoning) {
+        onReasoning!('The child wants ');
+        onReasoning!(`The child wants ${'x'.repeat(THINKING_TAIL)} the big chair.`);
+        const text = answer(GOOD);
+        onText(text);
+        return text;
+      },
+    };
+    const drafts: LyricsDraft[] = [];
+    await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) });
+    expect(drafts[0]).toEqual({ round: 1, sections: [], thinking: 'The child wants ' });
+    // cut to its end, from a whole word
+    expect(drafts[1]!.thinking!.length).toBeLessThanOrEqual(THINKING_TAIL);
+    expect(drafts[1]!.thinking).toBe('the big chair.');
     expect(drafts.at(-1)!.sections[0]!.lines).toEqual(GOOD.verse);
   });
 

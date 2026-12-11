@@ -84,6 +84,17 @@ export interface LyricsFirstRequest {
 export interface LyricsDraft {
   readonly round: number;
   readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
+  /** The model's reasoning so far in this answer, its last THINKING_TAIL characters (owner 2026-12-11: the window sat on
+   *  "Starting the lyric writer…" while the model reasoned, so it looked frozen). */
+  readonly thinking?: string;
+}
+
+/** How much of the reasoning a draft carries: its end, enough for a few lines in the Lyrics window. */
+export const THINKING_TAIL = 600;
+/** The reasoning's end for a draft: at most THINKING_TAIL characters, from a whole word when it is cut. */
+export function thinkingTail(reasoning: string): string {
+  if (reasoning.length <= THINKING_TAIL) return reasoning;
+  return reasoning.slice(-THINKING_TAIL).replace(/^\S*\s+/u, '');
 }
 
 const STRING = /"((?:[^"\\]|\\.)*)"/uy;
@@ -278,7 +289,21 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     const onDraft = r.onDraft;
     if (!onDraft) return model.complete(messages, { thinking });
     if (!model.stream) throw new Error('lyrics first: the language model cannot stream, so the words cannot be shown as they are written');
-    return model.stream(messages, { thinking }, (soFar) => onDraft({ round, sections: draftSections(soFar) }));
+    let thought = '';
+    let soFarText = '';
+    const send = () => onDraft({ round, sections: draftSections(soFarText), ...(thought ? { thinking: thinkingTail(thought) } : {}) });
+    return model.stream(
+      messages,
+      { thinking },
+      (soFar) => {
+        soFarText = soFar;
+        send();
+      },
+      (reasoning) => {
+        thought = reasoning;
+        send();
+      },
+    );
   };
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const text = await answer(round, REASONING);

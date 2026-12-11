@@ -7,6 +7,9 @@ export interface LyricsDraft {
   /** 1: the first draft; later: the writer fixing lines the checks refused. */
   readonly round: number;
   readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
+  /** The end of the model's reasoning so far in this answer (owner 2026-12-11: shown so the writer does not look
+   *  frozen while it thinks). */
+  readonly thinking?: string;
 }
 
 const drafts = new Map<string, LyricsDraft>();

@@ -25,6 +25,8 @@ export type BrainEvent =
       readonly songId: string | null;
       readonly round: number;
       readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
+      /** The end of the model's reasoning so far (lyricsFirst.ts LyricsDraft.thinking). */
+      readonly thinking?: string;
     }
   /** The judges' part of a stage casting submitted since the performance is made at submit (its castingSoundtrack task)
    *  is made, or failed (or can no longer be made: its script failed, or its soundtrack could not start). The live

@@ -10,8 +10,11 @@ import { putLyricsDraft } from '../src/state/lyricsDrafts';
 describe('the words as they are written', () => {
   it('says what the writer is doing', () => {
     expect(writingStatus({ state: 'running' }, undefined)).toBe('Starting the lyric writer…');
-    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 1, sections: [] })).toBe('Writing…');
-    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 3, sections: [] })).toMatch(/try 3/u);
+    // Before the words come, the model is thinking (owner 2026-12-11: "you think it froze").
+    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 1, sections: [], thinking: 'The child' })).toBe('Thinking…');
+    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 1, sections: [{ name: 'Verse', lines: [] }] })).toBe('Writing…');
+    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 3, sections: [] })).toMatch(/Thinking.*try 3/u);
+    expect(writingStatus({ state: 'running' }, { taskId: 't', round: 3, sections: [{ name: 'Verse', lines: [] }] })).toMatch(/Fixing.*try 3/u);
     expect(writingStatus({ state: 'ready' }, undefined)).toMatch(/Putting the words into the song/u);
   });
 
@@ -23,6 +26,14 @@ describe('the words as they are written', () => {
     expect(html).toContain('Saw your phone');
     expect(html).toContain('A na<span aria-hidden="true"');
     expect(html).toContain('Chorus');
+  });
+
+  it('shows the writer\'s thinking until the words come', () => {
+    const thinking = renderToStaticMarkup(createElement(DraftView, { draft: { taskId: 't', round: 1, sections: [], thinking: "The child dreams of dad's chair" } }));
+    expect(thinking).toContain('The lyric writer&#x27;s thinking');
+    expect(thinking).toContain('The child dreams of dad&#x27;s chair');
+    const words = renderToStaticMarkup(createElement(DraftView, { draft: { taskId: 't', round: 1, sections: [{ name: 'Verse 1', lines: ['Saw your phone'] }], thinking: 'x y' } }));
+    expect(words).not.toContain('thinking');
   });
 
   it('keeps the latest draft of each task', () => {
