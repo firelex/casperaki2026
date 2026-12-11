@@ -73,7 +73,7 @@ export function detailPlan(p: {
  * is put back when the song is given back (the view closes, Solo goes on).
  */
 export class SongLoan {
-  private saved: { loopRange: LoopRange | undefined; looping: boolean } | undefined;
+  private saved: { loopRange: LoopRange | undefined; looping: boolean; position: number } | undefined;
   private readonly listeners = new Set<() => void>();
 
   /** Whether the view started the song's player and has not given it back. */
@@ -81,22 +81,25 @@ export class SongLoan {
     return this.saved !== undefined;
   }
 
-  /** The view starts the song's player: the timeline's loop is put aside (the first time only). */
-  borrow(player: Pick<LivePlayer, 'getState'>): void {
+  /** The view starts the song's player: the timeline's loop and playhead are put aside (the first time only; nothing
+   *  loaded: the playhead was at the start). */
+  borrow(player: Pick<LivePlayer, 'getState' | 'position'>): void {
     if (this.saved) return;
     const st = player.getState();
-    this.saved = { loopRange: st.loopRange, looping: st.looping };
+    this.saved = { loopRange: st.loopRange, looping: st.looping, position: st.key === undefined ? 0 : player.position() };
     this.changed();
   }
 
-  /** The view is done with the song: it stops what it started and puts the timeline's loop back. Not lent: nothing. */
-  giveBack(player: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping'>): void {
+  /** The view is done with the song: it stops what it started and puts the timeline's loop and playhead back (the
+   *  playhead last: the loop put back must not leave it at the loop's start). Not lent: nothing. */
+  giveBack(player: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'seek'>): void {
     const saved = this.saved;
     if (!saved) return;
     this.saved = undefined;
     void player.pause();
     player.setLoopRange(saved.loopRange);
     if (saved.loopRange) player.setLooping(saved.looping);
+    player.seek(saved.position);
     this.changed();
   }
 
@@ -110,8 +113,30 @@ export class SongLoan {
   }
 }
 
+/** Whether the page's open dialog is the detail view (another dialog in its place, e.g. its Change sound…, ends it). */
+export function isDetailDialog(dialog: { kind: string } | undefined): boolean {
+  return dialog?.kind === 'detail';
+}
+
+/**
+ * The detail view went away, whatever ended it (its close button, Change sound… opening another dialog in its place,
+ * the page left): its own player stops, the song's player is given back as it was if the view started it, and no take
+ * locks the mixer any more. One place, run by the page whenever the view stops being shown and when the page unmounts.
+ */
+export function endDetailView(o: {
+  pattern: Pick<LivePlayer, 'stop' | 'setLoopRange'>;
+  song: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'seek'>;
+  loan: SongLoan;
+  takeEnded: () => void;
+}): void {
+  o.pattern.stop();
+  o.pattern.setLoopRange(undefined);
+  o.loan.giveBack(o.song);
+  o.takeEnded();
+}
+
 /** The part of LivePlayer a detail Play uses (fakes stand in for tests). */
-export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play' | 'getState'>;
+export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play' | 'getState' | 'position'>;
 type Fetch = Parameters<LivePlayer['play']>[1];
 
 /** Start a detail Play: one thing plays at a time (the other player pauses), the plan's range loops, from its start
@@ -150,7 +175,7 @@ export interface LeadMuteMemo {
 
 export type TakePlayer = Pick<
   LivePlayer,
-  'audioContext' | 'pause' | 'stop' | 'prepareAndWait' | 'setLoopRange' | 'setLooping' | 'play' | 'getState' | 'startHeld' | 'startsIn' | 'setMuted'
+  'audioContext' | 'pause' | 'stop' | 'prepareAndWait' | 'setLoopRange' | 'setLooping' | 'play' | 'getState' | 'startHeld' | 'startsIn' | 'setMuted' | 'position'
 >;
 
 /**

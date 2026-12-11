@@ -36,7 +36,7 @@ import type { ExportItem } from '../export/ExportMenu';
 import { buildSongMidi } from '../export/midi';
 import { encodeWav24 } from '../export/wav';
 import { drumBarNotes, patternSong, trackSong } from './sequencer/preview';
-import { detailPlan, heldRecorder, playsAlone, SongLoan, songBeatInSection, startDetailPlay, useSolo, type LeadMuteMemo } from './sequencer/soloPlay';
+import { detailPlan, endDetailView, heldRecorder, isDetailDialog, playsAlone, SongLoan, songBeatInSection, startDetailPlay, useSolo, type LeadMuteMemo } from './sequencer/soloPlay';
 import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
@@ -659,12 +659,17 @@ export function TimelineView() {
 
   /** Leaving the detail window: stop its player. The song's is untouched, unless the window started it (Solo off):
    *  then it pauses and the timeline's loop is put back as it was. */
-  const endPreview = useCallback(() => {
-    patternPlayer.stop();
-    patternPlayer.setLoopRange(undefined);
-    songLoan.giveBack(livePlayer);
-    setTakeOn(false);
-  }, [songLoan]);
+  const endPreview = useCallback(
+    () => endDetailView({ pattern: patternPlayer, song: livePlayer, loan: songLoan, takeEnded: () => setTakeOn(false) }),
+    [songLoan],
+  );
+  // Run whenever the detail view stops being shown, whatever closed it (its close button, Change sound… putting another
+  // dialog in its place), and when the page unmounts with it open: the song's player is module-wide and would play on.
+  const detailShown = isDetailDialog(dialog);
+  useEffect(() => {
+    if (!detailShown) return;
+    return endPreview;
+  }, [detailShown, endPreview]);
 
   const loopSection = useCallback(
     (sec: SeqSection) => {
@@ -1893,7 +1898,6 @@ export function TimelineView() {
               : []
           }
           onClose={() => {
-            endPreview();
             setDialog(undefined);
           }}
           previewPlaying={previewPlaying}

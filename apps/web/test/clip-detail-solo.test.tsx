@@ -10,7 +10,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { playRange, SoloButton } from '../src/editor/sequencer/ClipDetail';
 import {
   detailPlan,
+  endDetailView,
   heldRecorder,
+  isDetailDialog,
   playsAlone,
   readSolo,
   SongLoan,
@@ -23,12 +25,19 @@ import {
   type TakePlayer,
 } from '../src/editor/sequencer/soloPlay';
 
-/** A player that writes down what it is asked to do; `loop`: the timeline's loop it starts with. */
-function fakePlayer(loaded = true, loop: { loopRange: { start: number; end: number } | undefined; looping: boolean } = { loopRange: undefined, looping: false }) {
+/** A player that writes down what it is asked to do; `loop`: the timeline's loop it starts with; `at`: its playhead
+ *  (with a song loaded). */
+function fakePlayer(
+  loaded = true,
+  loop: { loopRange: { start: number; end: number } | undefined; looping: boolean } = { loopRange: undefined, looping: false },
+  at = 42,
+) {
   const log: string[] = [];
-  const state = { ...loop };
+  const state = { ...loop, key: 'song:0' as string | undefined };
   const player = {
     getState: () => state,
+    position: () => at,
+    stop: () => void log.push('stop'),
     pause: () => {
       log.push('pause');
       return Promise.resolve();
@@ -228,12 +237,13 @@ describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)'
     // A second Play (another cursor) does not put the view's own loop aside as the user's.
     startDetailPlay({ player: 'song', from: 20, to: 24 }, false, players);
     expect(loan.lent()).toBe(true);
-    expect(song.state).toEqual({ loopRange: { start: 20, end: 24 }, looping: true });
+    expect(song.state).toMatchObject({ loopRange: { start: 20, end: 24 }, looping: true });
     song.log.length = 0;
     loan.giveBack(song.player);
     expect(loan.lent()).toBe(false);
-    expect(song.log).toEqual(['pause', 'loop 2-6', 'looping true']);
-    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: true });
+    // The playhead last: where the timeline's was (42 s), not the loop's start.
+    expect(song.log).toEqual(['pause', 'loop 2-6', 'looping true', 'seek 42']);
+    expect(song.state).toMatchObject({ loopRange: { start: 2, end: 6 }, looping: true });
   });
 
   it('a timeline with no loop gets no loop back', () => {
@@ -241,7 +251,7 @@ describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)'
     const loan = new SongLoan();
     startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } });
     loan.giveBack(song.player);
-    expect(song.state).toEqual({ loopRange: undefined, looping: false });
+    expect(song.state).toMatchObject({ loopRange: undefined, looping: false });
   });
 
   it('a range the user had, not looping, stays not looping', () => {
@@ -249,7 +259,7 @@ describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)'
     const loan = new SongLoan();
     startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } });
     loan.giveBack(song.player);
-    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: false });
+    expect(song.state).toMatchObject({ loopRange: { start: 2, end: 6 }, looping: false });
   });
 
   it('the view never started the song (opened and closed while the timeline plays): nothing is touched', () => {
@@ -282,7 +292,7 @@ describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)'
     await rec.arm(0, 4);
     expect(song.state.loopRange).toEqual({ start: 0, end: 4 });
     loan.giveBack(song.player);
-    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: true });
+    expect(song.state).toMatchObject({ loopRange: { start: 2, end: 6 }, looping: true });
   });
 
   it('a recorder built again mid-take still keeps a Vocal the user had muted muted (the memo outlives it)', () => {
@@ -315,6 +325,52 @@ describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)'
     build().muteLead(true);
     build().muteLead(false);
     expect(muted).toEqual([]);
+  });
+});
+
+describe('the view ends however it goes away (fix round 2)', () => {
+  function afterSoloOffPlay() {
+    const song = fakePlayer(true, { loopRange: { start: 2, end: 6 }, looping: true }, 42);
+    const pattern = fakePlayer();
+    const loan = new SongLoan();
+    startDetailPlay({ player: 'song', from: 19, to: 24 }, false, { pattern: { player: pattern.player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } });
+    song.log.length = 0;
+    pattern.log.length = 0;
+    let takeOn = true;
+    const end = () => endDetailView({ pattern: pattern.player as never, song: song.player, loan, takeEnded: () => (takeOn = false) });
+    return { song, pattern, loan, end, takeOn: () => takeOn };
+  }
+
+  it("Change sound… puts another dialog in the detail view's place: that ends the view", () => {
+    expect(isDetailDialog({ kind: 'detail' })).toBe(true);
+    expect(isDetailDialog({ kind: 'sound' })).toBe(false);
+    expect(isDetailDialog(undefined)).toBe(false);
+  });
+
+  it('ending the view (Change sound…, close, or the page unmounting) gives the song back: paused, loop and playhead restored, no take lock', () => {
+    const v = afterSoloOffPlay();
+    v.end();
+    expect(v.pattern.log).toEqual(['stop', 'loop none']);
+    expect(v.song.log).toEqual(['pause', 'loop 2-6', 'looping true', 'seek 42']);
+    expect(v.loan.lent()).toBe(false);
+    expect(v.takeOn()).toBe(false);
+  });
+
+  it('ending it twice (the dialog goes, then the page unmounts) gives the song back once', () => {
+    const v = afterSoloOffPlay();
+    v.end();
+    v.song.log.length = 0;
+    v.end();
+    expect(v.song.log).toEqual([]);
+  });
+
+  it('a song that was not loaded before the view played it goes back to the start', () => {
+    const song = fakePlayer(true, { loopRange: undefined, looping: false }, 42);
+    song.state.key = undefined;
+    const loan = new SongLoan();
+    loan.borrow(song.player);
+    loan.giveBack(song.player);
+    expect(song.log).toEqual(['pause', 'loop none', 'seek 0']);
   });
 });
 
