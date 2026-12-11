@@ -26,6 +26,31 @@ export function writeSolo(store: Pick<Storage, 'setItem'>, on: boolean): void {
   store.setItem(SOLO_STORAGE, on ? 'on' : 'off');
 }
 
+/** Scale notes only (owner 2026-12-11): where the choice is remembered in this browser. */
+export const SCALE_ONLY_STORAGE = 'casperaki.clipDetail.scaleOnly';
+
+/** The stored choice. Never chosen: off (keys are played as pressed). */
+export function readScaleOnly(store: Pick<Storage, 'getItem'>): boolean {
+  const v = store.getItem(SCALE_ONLY_STORAGE);
+  if (v === null || v === 'off') return false;
+  if (v === 'on') return true;
+  throw new Error(`The stored Scale notes only setting (${SCALE_ONLY_STORAGE}) is "${v}", not "on" or "off".`);
+}
+
+export function writeScaleOnly(store: Pick<Storage, 'setItem'>, on: boolean): void {
+  store.setItem(SCALE_ONLY_STORAGE, on ? 'on' : 'off');
+}
+
+/** The detail view's Scale notes only, remembered in this browser. */
+export function useScaleOnly(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => readScaleOnly(window.localStorage));
+  const set = (next: boolean) => {
+    writeScaleOnly(window.localStorage, next);
+    setOn(next);
+  };
+  return [on, set];
+}
+
 /** The detail view's Solo, remembered in this browser. */
 export function useSolo(): [boolean, (on: boolean) => void] {
   const [solo, setSolo] = useState(() => readSolo(window.localStorage));

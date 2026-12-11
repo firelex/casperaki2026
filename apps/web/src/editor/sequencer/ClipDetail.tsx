@@ -20,7 +20,7 @@ import { DrumLearnView, DrumScore } from './DrumLearnView';
 import { useMetronome } from './metronome';
 import { PracticeControls } from './PracticeControls';
 import { livePlayer, patternPlayer } from '../../audio/livePlayer';
-import { playsAlone } from './soloPlay';
+import { playsAlone, useScaleOnly } from './soloPlay';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
@@ -228,6 +228,9 @@ export function ClipDetail({
   const [allMatching, setAllMatching] = useState(true);
   const matching = useMemo(() => (lead ? editTargets(lead.sections, section.name, true) : undefined), [lead, section.name]);
   const targets = matching && allMatching ? matching.sections : [section.name];
+  // Scale notes only (off until chosen, remembered in this browser): a key outside the song's key is moved to the nearest
+  // scale note before the piano sounds it and before it is stored.
+  const [scaleOnly, setScaleOnly] = useScaleOnly();
   const entry = useLeadEntry({
     enabled: leadOn,
     notes: songLead,
@@ -235,7 +238,7 @@ export function ClipDetail({
     grid,
     cursor,
     setCursor,
-    scaleKey: undefined,
+    scaleKey: scaleOnly ? songKey : undefined,
     playing: previewPlaying,
     piano: lead?.piano && 'voice' in lead.piano ? lead.piano.voice : undefined,
     ...(lead?.piano && 'voice' in lead.piano ? { unlock: lead.piano.unlock } : {}),
@@ -420,6 +423,7 @@ export function ClipDetail({
             {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : cursor !== undefined ? 'from cursor' : 'pattern'}`}
           </button>
           {!track.isDrums ? <SoloButton solo={solo} onSolo={onSolo} locked={takeLock ?? (learn ? 'Learn plays the part on its own' : undefined)} /> : null}
+          {leadOn ? <ScaleOnlyButton on={scaleOnly} onChange={setScaleOnly} locked={takeLock} /> : null}
           {!track.isDrums ? (
             <Segmented<'roll' | 'score' | 'learn'>
               label="View"
@@ -763,6 +767,22 @@ export function Segmented<T extends string | number>({
         ))}
       </span>
     </span>
+  );
+}
+
+/** Scale notes only: on, a key outside the song's key is moved to the nearest scale note. `locked`: why it cannot change now. */
+export function ScaleOnlyButton({ on, onChange, locked }: { on: boolean; onChange(on: boolean): void; locked: string | undefined }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!on)}
+      disabled={locked !== undefined}
+      aria-pressed={on}
+      title={locked ?? (on ? 'Scale notes only: keys outside the song\'s key are moved to the nearest scale note. Click to play every key as pressed.' : 'Keys are played as pressed. Click to move keys outside the song\'s key to the nearest scale note.')}
+      className={`h-8 rounded-full border px-3.5 text-[13px] font-semibold disabled:opacity-40 ${on ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/25 text-white hover:border-white/60'}`}
+    >
+      Scale notes only
+    </button>
   );
 }
 

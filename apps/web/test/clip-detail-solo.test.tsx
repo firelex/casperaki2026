@@ -386,3 +386,18 @@ describe('the Solo button', () => {
     expect(html).toContain('Not while a take is recorded: stop it first');
   });
 });
+
+describe('Scale notes only: remembered in this browser', () => {
+  const fake = (v: string | null) => ({ getItem: () => v });
+  it('off until chosen, then as stored; a stored value that is neither is an error', async () => {
+    const { readScaleOnly, writeScaleOnly, SCALE_ONLY_STORAGE } = await import('../src/editor/sequencer/soloPlay');
+    expect(SCALE_ONLY_STORAGE).toBe('casperaki.clipDetail.scaleOnly');
+    expect(readScaleOnly(fake(null))).toBe(false);
+    expect(readScaleOnly(fake('on'))).toBe(true);
+    expect(readScaleOnly(fake('off'))).toBe(false);
+    expect(() => readScaleOnly(fake('maybe'))).toThrow(/casperaki\.clipDetail\.scaleOnly/);
+    const set: string[] = [];
+    writeScaleOnly({ setItem: (k, v) => void set.push(`${k}=${v}`) }, true);
+    expect(set).toEqual(['casperaki.clipDetail.scaleOnly=on']);
+  });
+});

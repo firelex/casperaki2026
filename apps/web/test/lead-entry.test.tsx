@@ -355,3 +355,24 @@ describe('a refused edit puts the cursor back', () => {
     expect(t.entry.view().shown).toEqual([{ start: 1, duration: 0.5, midi: 64 }]);
   });
 });
+
+describe('Scale notes only', () => {
+  it('on in a C major song: key 61 sounds and is entered as 62; off, 61 stays 61', async () => {
+    const on = setup({ scaleKey: 'C' });
+    const midiOn = fakeMidi();
+    await on.entry.start(midiOn.nav);
+    midiOn.on(61, 100);
+    expect(on.piano.played).toEqual(['on 62 100']);
+    expect(on.entry.view().shown).toEqual([{ start: 0, duration: 0.5, midi: 62 }]);
+    midiOn.off(61);
+    // The note that sounded is the one released.
+    expect(on.piano.played).toEqual(['on 62 100', 'off 62']);
+
+    const off = setup();
+    const midiOff = fakeMidi();
+    await off.entry.start(midiOff.nav);
+    midiOff.on(61, 100);
+    expect(off.piano.played).toEqual(['on 61 100']);
+    expect(off.entry.view().shown).toEqual([{ start: 0, duration: 0.5, midi: 61 }]);
+  });
+});
