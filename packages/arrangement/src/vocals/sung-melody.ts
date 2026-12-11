@@ -14,7 +14,7 @@ import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 
 // The schema of the sung melody lives in @casperaki/song-schema/sung-melody (browser-safe: the web's Add vocal effect
 // menu reads the sung lines too); re-exported here, where it always was.
-export { SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
+export { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
 import type { SungNote } from '@casperaki/song-schema/sung-melody';
 
 const BEATS_PER_BAR = 4;

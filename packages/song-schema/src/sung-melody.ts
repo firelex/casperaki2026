@@ -45,6 +45,19 @@ export function sungMelodyOfSong(song: { readonly generator?: { readonly params?
   return sungMelodyOf(inner as Record<string, unknown>);
 }
 
+/** The played melody: the lead vocal of some sections as the owner played it in from a MIDI keyboard (spec
+ *  2026-12-11-midi-keyboard-note-entry), recorded in the generator block as `params.playedMelody`. Same shape as the sung
+ *  melody (section name → notes, usually without words); it is the section's lead the same way. A section never has
+ *  both a played and a sung melody. */
+export const PLAYED_MELODY_PARAM = 'playedMelody';
+
+/** The played melody in generator params (empty when the key is absent). */
+export function playedMelodyOf(params: Readonly<Record<string, unknown>> | undefined): SungMelody {
+  const raw = params?.[PLAYED_MELODY_PARAM];
+  if (raw === undefined) return {};
+  return SungMelodySchema.parse(raw);
+}
+
 /** What Sing sang, by section, in songs whose lead keeps the melody as written (owner 2026-12-06: "Let's keep the
  *  written melody"): the notes, words and phonemes the singer got. A section sung before this (or transcribed) has
  *  its sung melody (SUNG_MELODY_PARAM) as its lead instead; a section never has both. */
