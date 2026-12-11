@@ -53,7 +53,8 @@ def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> 
 
 
 def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float) -> float | None:
-    """Where the last sung "s" between from_s and to_s ends (seconds), or None when none is heard there. A frame is the
+    """Where the last sung "s" between from_s and to_s ends (seconds), or None when none is heard there after a voiced
+    frame (the word's vowel; a hiss before it, as the "sh" of "shots", is not the final "s"). A frame is the
     "s" when it is loud (within SIB_FLOOR_DB of the window's loudest frame) and its hiss (4-10 kHz) outweighs its voice
     (100-1500 Hz)."""
     i0, i1 = max(0, int(round(from_s * sr))), min(len(audio), int(round(to_s * sr)))
@@ -72,7 +73,11 @@ def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float) -> floa
     if loudest <= 0:
         return None
     floor = loudest * 10 ** (SIB_FLOOR_DB / 10)
-    sib = [k for k, tot, h, v in rows if tot >= floor and h > v]
+    # Only hiss after the word's vowel: a word may start with a hiss too ("shots": owner 2026-12-11, cut after its "sh").
+    voiced = [k for k, tot, h, v in rows if tot >= floor and v >= h]
+    if not voiced:
+        return None
+    sib = [k for k, tot, h, v in rows if tot >= floor and h > v and k > voiced[0]]
     if not sib:
         return None
     return (sib[-1] + (n + hop) // 2) / sr  # the middle of the last "s" frame, plus half a hop

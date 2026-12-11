@@ -242,3 +242,11 @@ def test_the_sung_s_end_is_found_before_the_vowel_comes_back():
 
 def test_no_s_heard_in_a_voiced_ending():
     assert rp.sibilant_end(vowel_s_vowel()[: int(0.5 * SR)], SR, 0.2, 0.5) is None
+
+
+def test_a_hiss_before_the_vowel_is_not_the_final_s():
+    """Owner 2026-12-11: "shots" was cut after its "sh" when SoulX sang no final "s"."""
+    x = vowel_s_vowel()
+    sh_vowel = np.concatenate([x[int(0.5 * SR): int(0.6 * SR)], x[: int(0.5 * SR)]])
+    assert rp.sibilant_end(sh_vowel, SR, 0.0, 0.6) is None
+    assert rp.sibilant_end(np.concatenate([sh_vowel, x[int(0.5 * SR): int(0.6 * SR)]]), SR, 0.0, 0.7) == pytest.approx(0.7, abs=0.012)
