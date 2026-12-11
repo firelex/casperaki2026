@@ -8,6 +8,7 @@ import { createRng } from '@casperaki/music-theory';
 
 import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, orchestrate } from '../src/index.js';
 import { recutRhythm } from '../src/vocals/recut.js';
+import { pronounceLine } from '../src/vocals/written-lyrics.js';
 import { freshParamsOfGenre } from '../src/context.js';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 import { repairMelody, tuneOnBeats } from '../src/vocals/catchy/repair.js';
@@ -326,6 +327,54 @@ describe('8: line forms from the bank', () => {
   });
 });
 
+describe('a line sung to an earlier line\'s rhythm still keeps its stresses (owner 2026-12-11, If I was boss)', () => {
+  it('"For every hard day" on "I\'ve watched him count the bills at night": "hard" is sung on a beat, not as a pickup', () => {
+    const line = [[0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1.5], [3.5, 0.5], [4, 1.5], [5.5, 0.5], [6, 1]];
+    const r = { id: 'boss', properties: { start: 0, end: 4, useOriginal: false, useRemix: true, source: { kind: 'casperaki' as const } }, melody: Object.fromEntries([...line, ...line.map(([b, d]) => [b! + 8, d!])].map(([b, d]) => [Number.isInteger(b) ? `${b}.0` : String(b), [{ note: 'c4', midi: 48, duration: d! }]])), chords: {} };
+    const words = ["I've watched him count the bills at night", 'For every hard day they get through'];
+    const schlager = { pickups: [true, true], midHolds: [true, true], cellNotes: new Set<string>(), echoFrom: [undefined, 0] };
+    // The song's marks, the bad one too ("For every / hard day"): stresses must hold even then.
+    const out = recutRhythm(r, words, { bpm: 120, bars: 4, phrasing: { runs: [true, true], sixteenths: false, stressPushes: true, subPhrases: [[2], [1]], schlager } });
+    // Line 2's notes: for, e-, -vry, hard, day, they, get, through.
+    const two = out.notes.slice(8);
+    expect(two).toHaveLength(8);
+    const hard = two[3]!;
+    expect(Number.isInteger(hard.start), `"hard" at beat ${hard.start}`).toBe(true);
+    expect(hard.duration).toBeGreaterThanOrEqual(1);
+    // A song without the mark (made before 2026-12-11) keeps its layout: "hard" the off-beat pickup it was.
+    const before = recutRhythm(r, words, { bpm: 120, bars: 4, phrasing: { runs: [true, true], sixteenths: false, subPhrases: [[2], [1]], schlager } });
+    expect(before.notes.slice(8)[3]!.start).toBe(11.5);
+  });
+});
+
+describe('no weak syllable on a push (owner 2026-12-11, If I was boss: "EMP-ty", "HEA-vy", "PU-shing" held after the beat)', () => {
+  it('the weak half of a word is never sung off the beat and longer than the note before it', () => {
+    const line = [[0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1.5], [3.5, 0.5], [4, 1.5], [5.5, 0.5], [6, 1]];
+    const r = { id: 'gym', properties: { start: 0, end: 8, useOriginal: false, useRemix: true, source: { kind: 'casperaki' as const } }, melody: Object.fromEntries([0, 8, 16, 24].flatMap((o) => line.map(([b, d]) => [b! + o, d!])).map(([b, d]) => [Number.isInteger(b) ? `${b}.0` : String(b), [{ note: 'c4', midi: 48, duration: d! }]])), chords: {} };
+    const words = ['The room is empty and nobody else knows', "I'm lifting heavy and I'm on my own", "The sweat drips down and I'm pushing along", "I'm winning now and I'm raising the bar"];
+    const schlager = { pickups: [true, true, true, true], midHolds: [true, true, true, true], cellNotes: new Set<string>(), echoFrom: [undefined, 0, undefined, 2] };
+    const out = recutRhythm(r, words, { bpm: 120, bars: 8, phrasing: { runs: [true, true, true, true], sixteenths: false, stressPushes: true, subPhrases: [[3], [2], [3], [2]], schlager } });
+    const weak = words.flatMap((l) => pronounceLine(l).flatMap((p) => p!.syllables.map((_, k) => p!.syllables.length > 1 && p!.stress[k] === 0)));
+    expect(weak).toHaveLength(out.notes.length);
+    const pushed = out.notes.filter((n, i) => weak[i] && n.start % 1 !== 0 && i > 0 && n.duration > out.notes[i - 1]!.duration);
+    expect(pushed).toEqual([]);
+  });
+});
+
+describe('a push takes the accent of the note before it (owner 2026-12-11, If I was boss: "lock the MAIN door")', () => {
+  it('a stressed word is not an eighth straight before a longer note off the beat, the line\'s sung-on end too', () => {
+    const line = [[0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1.5], [3.5, 0.5], [4, 1.5], [5.5, 0.5], [6, 0.5], [6.5, 1]];
+    const r = { id: 'door', properties: { start: 0, end: 4, useOriginal: false, useRemix: true, source: { kind: 'casperaki' as const } }, melody: Object.fromEntries([0, 8].flatMap((o) => line.map(([b, d]) => [b! + o, d!])).map(([b, d]) => [Number.isInteger(b) ? `${b}.0` : String(b), [{ note: 'c4', midi: 48, duration: d! }]])), chords: {} };
+    const words = ['I swipe my card and step into the hall', 'The lights are low and I lock the main door'];
+    const schlager = { pickups: [true, true], midHolds: [true, true], cellNotes: new Set<string>(), echoFrom: [undefined, 0] };
+    const out = recutRhythm(r, words, { bpm: 120, bars: 4, phrasing: { runs: [true, true], sixteenths: false, stressPushes: true, subPhrases: [[3], [3]], schlager } });
+    const main = out.notes.at(-2)!;
+    const door = out.notes.at(-1)!;
+    const robbed = door.start % 1 !== 0 && door.start === main.start + main.duration && Math.max(door.duration, 1) > main.duration;
+    expect(robbed, `main ${main.start}/${main.duration}, door ${door.start}/${door.duration}`).toBe(false);
+  });
+});
+
 describe('a fresh Schlager chorus with its words repeats something', () => {
   it('in most songs, a later chorus line sings an earlier one\'s tune (its ending aside)', () => {
     const chorus = ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If only for one single day'];
@@ -348,7 +397,8 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
       };
       if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
     }
-    expect(repeating).toBeGreaterThanOrEqual(5);
+    // 4 of 8 since stresses win over a repeated line's rhythm (owner 2026-12-11: "we don't want wrong stresses"); 5 before.
+    expect(repeating).toBeGreaterThanOrEqual(4);
   });
 });
 
