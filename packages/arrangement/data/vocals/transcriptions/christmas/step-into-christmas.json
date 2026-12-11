@@ -7,6 +7,140 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 144,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Instrumental opening. The segno follows the first bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 3,
+      "notes": "First printed verse at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short cadence within the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 5,
+      "timeSignature": "4/4",
+      "notes": "Verse continuation at the full meter."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Second short cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Held cadence and piano turnaround."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Contrasting buildup with a turnaround at the To Coda sign."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Main refrain through the first ending and pickup back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 3,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "First short cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 5,
+      "timeSignature": "4/4",
+      "notes": "Verse continuation."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Second short cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Held cadence and piano turnaround."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Second printed buildup. Pass To Coda again."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Main refrain before the wordless second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Starts at the second ending and continues through the wordless passage to D.S. al Coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Return to the segno and play the shared introduction figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 3,
+      "notes": "Opening verse lyric used again."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "First short cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 5,
+      "timeSignature": "4/4",
+      "notes": "Verse continuation."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Second short cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Held cadence and piano turnaround."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Buildup returns. Jump to the coda at its sign."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Printed repeat-and-fade unit with an optional one-bar ending."
+    }
+  ],
   "sections": [
     {
       "type": "Pre-chorus",

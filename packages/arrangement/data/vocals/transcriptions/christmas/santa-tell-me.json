@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental opening."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title chorus before the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Buildup over G, C, B minor and D."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the title chorus, ending at the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Same buildup with the second lyric where printed."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title chorus before the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting melody beginning over E minor and D."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Vocal responses over the chorus harmony lead into the final refrains."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Full refrain with the lead vocal marked ad libitum over the written vocal."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second closing refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final held syllable and rest."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

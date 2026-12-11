@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 144,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Slow piano opening and sung reindeer roll call. The closing bar switches to swing."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung title stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second sung stanza."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting Christmas Eve passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Closing title stanza through the ending shared by passes one and two."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 32,
+      "notes": "Second pass through the repeated form is marked instrumental solo."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third pass returns to the first sung stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza of the final pass."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Christmas Eve bridge returns."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Closing title stanza with the third ending and final cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

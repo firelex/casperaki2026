@@ -8,6 +8,73 @@
   "timeSignature": "2/2",
   "tempo": 160,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano chords lead into the opening chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Opening statement of the title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed verse at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Contrasting vocal buildup begins after the pickup in the preceding bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain from the segno through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed verse at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Second printed lyric over the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain through the alternate ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Instrumental ad libitum over the first half of the refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Repeat the instrumental passage with the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "Shortened return of the contrasting buildup leading to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final refrain from the segno, resolving via the first bar of the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Printed repeat-to-fade unit with vocal ad libitum."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,78 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 164,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza at the segno and forward repeat, after an opening partial bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second eight-bar stanza of the first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza of the second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out extra refrain. Pass the To Coda sign on this visit."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting address and cadence, followed by D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return to the segno using the first printed lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza of the return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the ending shared by the second and third passes."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out extra refrain with its final cadence supplied in the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Sung coda tag through the first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Repeated coda tag with the alternate last bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

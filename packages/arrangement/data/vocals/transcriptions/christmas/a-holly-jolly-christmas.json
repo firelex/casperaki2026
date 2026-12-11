@@ -7,6 +7,69 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 138,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Bell-like vocal opening."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Opening instrumental solo with a vocal pickup at the end."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza through the alternate ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting mistletoe passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return of the title melody with a new lyric and a pickup into the key change."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "key": "Db",
+      "notes": "Short title reprise up a semitone."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Second instrumental solo and the next verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Written-out return of the second stanza in the new key."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Written-out return of the mistletoe passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Last full title stanza through the lead-in to the bell figure."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Bell figure and final fermata. Play the marked two-bar repeat twice."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

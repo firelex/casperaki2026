@@ -7,6 +7,84 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 105,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction with a wordless vocal lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Opening title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed stanza with a different accompaniment."
+    },
+    {
+      "type": "Bridge",
+      "bars": 5,
+      "notes": "Contrasting party passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third printed stanza."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Saxophone solo over the verse progression."
+    },
+    {
+      "type": "Bridge",
+      "bars": 5,
+      "notes": "Written-out reprise of the party passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain returns in the opening key."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Short title echo before the intro figure returns."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Opening figure returns with wordless vocal and chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "B",
+      "notes": "Title refrain transposed up a whole step, through ending 1–2."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass in the new key with the same ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Third pass uses the alternate ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Final written-out title echoes."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Closing riff with wordless vocal and final chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -8,6 +8,38 @@
   "timeSignature": "4/4",
   "tempo": 140,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Unaccompanied title pickup before the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First Spanish refrain through the first ending and pickup back to the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second Spanish refrain through the alternate ending and lead-in to the English lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First English stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second English stanza, with the title pickup into D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final Spanish refrain from the segno, jumping to the two-bar coda for the last cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

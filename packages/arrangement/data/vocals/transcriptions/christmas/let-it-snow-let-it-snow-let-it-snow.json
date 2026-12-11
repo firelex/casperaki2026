@@ -7,6 +7,54 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 134,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction after an opening pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening stanza from the segno through its title cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza, followed by a vocal pickup into the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting melody centered on A-flat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric from the segno, with its final bar supplied by the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Instrumental continuation after the coda's opening vocal cadence."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Written-out bridge reprise with altered phrasing."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "key": "D",
+      "notes": "Expanded final stanza modulates up a semitone."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Instrumental close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental introduction after a short opening pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza of the first pass."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting middle passage using the first printed lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Title melody returns to close the first pass."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Repeat from the start of the verse with the second printed lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza of the second pass."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Same middle passage with the traffic-cop lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Closing stanza with the alternate lyric."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Two written-out rhythmic vocal tags after the backward repeat."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,88 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 164,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Bell-like instrumental opening and rubato vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Freely sung opening stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 3,
+      "notes": "Rubato buildup to the title cadence."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "notes": "Free title cadence before the faster accompaniment enters."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Swing tempo begins under the held vocal, then leads into the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two connected eight-bar stanzas at the new tempo. The segno is at the second stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Buildup through the To Coda sign, passed on the first visit."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Title refrain and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Alternate buildup lyric. Pass the coda sign again."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Title refrain with the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting melody starts on B7 and ends at D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third printed lyric from the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Final buildup, taking the coda this time."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Expanded title cadence in the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Printed repeat-and-fade unit, followed by an optional one-bar ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

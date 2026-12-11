@@ -8,6 +8,39 @@
   "timeSignature": "2/2",
   "tempo": 120,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "key": "G",
+      "notes": "First printed verse. The score opens directly with the voice."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar refrain phrases. Ending 1–2 supplies the pickup back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return through the shared ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Third printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final refrain with the third ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
