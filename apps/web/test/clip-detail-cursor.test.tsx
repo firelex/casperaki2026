@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorStep, PianoRoll, playRange, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorStep, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore } from '../src/editor/sequencer/Score';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
@@ -68,6 +68,50 @@ describe('the ruler: click for a cursor, drag for a selection', () => {
     pressRuler(press(100 + 2 * PX), { el, pxPerBeat: PX, beats: 4, grid: 8, onSel: (r) => got.push(r) });
     g.window!.dispatchEvent(pointer('pointerup', 100 + 2 * PX));
     expect(got).toEqual([undefined]);
+  });
+});
+
+describe('the note area: a click on empty space places the cursor', () => {
+  const g = globalThis as unknown as { window?: EventTarget };
+  let saved: unknown;
+  beforeEach(() => {
+    saved = g.window;
+    g.window = new EventTarget();
+  });
+  afterEach(() => {
+    g.window = saved as EventTarget | undefined;
+  });
+
+  const el = { getBoundingClientRect: () => ({ left: 100 }) } as unknown as HTMLElement;
+  // The pressed element: a note carries data-note, empty space does not.
+  const target = (onNote: boolean) => ({ closest: (q: string) => (onNote && q.includes('[data-note]') ? {} : null) });
+  function run(onNote: boolean, downX: number, upX: number, altKey = false) {
+    const got: { sel: (BarRange | undefined)[]; cursor: (number | undefined)[] } = { sel: [], cursor: [] };
+    pressNoteArea({ button: 0, clientX: downX, target: target(onNote), currentTarget: el } as never, {
+      el,
+      pxPerBeat: PX,
+      beats: 8,
+      grid: 8,
+      onSel: (r) => got.sel.push(r),
+      onCursor: (b) => got.cursor.push(b),
+    });
+    g.window!.dispatchEvent(pointer('pointerup', upX, altKey));
+    return got;
+  }
+
+  it('a click on empty space at beat 2.1 on grid 8 puts the cursor at 2 and clears the selection', () => {
+    const x = 100 + 2.1 * PX;
+    expect(run(false, x, x)).toEqual({ sel: [undefined], cursor: [2] });
+    expect(run(false, x, x, true).cursor[0]).toBeCloseTo(2.1, 9);
+  });
+
+  it('a click on a note does not move the cursor', () => {
+    const x = 100 + 2.1 * PX;
+    expect(run(true, x, x)).toEqual({ sel: [], cursor: [] });
+  });
+
+  it('a drag in the note area does not move the cursor', () => {
+    expect(run(false, 100 + 1 * PX, 100 + 3 * PX)).toEqual({ sel: [], cursor: [] });
   });
 });
 

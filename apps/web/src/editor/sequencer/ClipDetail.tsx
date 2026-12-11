@@ -7,7 +7,7 @@ import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
 import { resolveColor } from './layout';
 import { asSungView, type AsSung } from '../../api/asSung';
-import { beginRangeDrag, type BarRange } from './rangeDrag';
+import { beginRangeDrag, DRAG_THRESHOLD, type BarRange } from './rangeDrag';
 import { gridStep, snapBeat } from './noteEntry';
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
@@ -684,6 +684,28 @@ export function playRange(sel: BarRange | undefined, cursor: number | undefined,
   return [cursor ?? 0, patternBeats];
 }
 
+/**
+ * A press on the piano roll's note area (owner 2026-12-11: "set the cursor in the piano roll"; the ruler alone is easy
+ * to miss): released without a drag on empty space, it clears the selection and puts the cursor there, snapped like a
+ * ruler click (Alt: exactly there). A press on a note (its word), or on the open word's box, is left to them.
+ */
+export function pressNoteArea(
+  e: React.PointerEvent<HTMLElement>,
+  opts: { el: HTMLElement; pxPerBeat: number; beats: number; grid: Grid; onSel(range: BarRange | undefined): void; onCursor(beat: number | undefined): void },
+): void {
+  if (e.button !== 0) return;
+  if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
+  const { el, pxPerBeat, beats, grid, onSel, onCursor } = opts;
+  const x0 = e.clientX;
+  const up = (ev: PointerEvent) => {
+    window.removeEventListener('pointerup', up);
+    if (Math.abs(ev.clientX - x0) >= DRAG_THRESHOLD) return;
+    onSel(undefined);
+    onCursor(snapBeat((ev.clientX - el.getBoundingClientRect().left) / pxPerBeat, grid, ev.altKey, beats));
+  };
+  window.addEventListener('pointerup', up);
+}
+
 /** The cursor moved one grid step forward (1) or back (-1), kept within the section. */
 export function cursorStep(cursor: number, dir: 1 | -1, grid: Grid, beats: number): number {
   return Math.min(beats, Math.max(0, cursor + dir * gridStep(grid)));
@@ -1040,6 +1062,9 @@ export function PianoRoll({
         <div
           className="relative overflow-hidden"
           style={{ width: gridW, height }}
+          {...(selection.onCursor
+            ? { onPointerDown: (e: React.PointerEvent<HTMLElement>) => pressNoteArea(e, { el: e.currentTarget, pxPerBeat, beats, grid, onSel: selection.onSel, onCursor: selection.onCursor! }) }
+            : {})}
           {...(fx
             ? {
                 onContextMenu: (e: React.MouseEvent) => {

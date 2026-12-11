@@ -9,7 +9,7 @@ export interface BarRange {
 }
 
 /** Movement (px) before a press counts as a drag rather than a click. */
-const DRAG_THRESHOLD = 4;
+export const DRAG_THRESHOLD = 4;
 
 /** Snap a bar position to the zoom's grid (a beat or a bar), unless `exact`. */
 export function snapBar(bar: number, pxPerBar: number, totalBars: number, exact: boolean): number {
