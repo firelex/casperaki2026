@@ -24,6 +24,10 @@ import python_stretch as ps
 LINE_SYLLABLE_S = 0.4  # a line's median syllable, as sung
 MIN_SING_BPM = 70.0
 END_RAMP_S = 0.01  # at song tempo: a line's stop, against a click; not a fade
+# A line whose last word ends in "s" stops where its sung "s" ends: SoulX often sings the "s" early and then voices on
+# to the note's end ("place-a", owner 2026-12-11: "cut off the underlying word so it doesn't extend past the inserted
+# sound").
+SIB_FRAME_S, SIB_HOP_S, SIB_FLOOR_DB = 0.02, 0.005, -40.0
 RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: audio past its end
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
 STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it
@@ -46,6 +50,32 @@ def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> 
     y = np.array(audio[:i1], dtype=np.float32)
     y[i0:] *= (0.5 * (1 + np.cos(np.linspace(0.0, np.pi, i1 - i0)))).astype(np.float32)
     return y
+
+
+def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float) -> float | None:
+    """Where the last sung "s" between from_s and to_s ends (seconds), or None when none is heard there. A frame is the
+    "s" when it is loud (within SIB_FLOOR_DB of the window's loudest frame) and its hiss (4-10 kHz) outweighs its voice
+    (100-1500 Hz)."""
+    i0, i1 = max(0, int(round(from_s * sr))), min(len(audio), int(round(to_s * sr)))
+    n, hop = max(2, int(SIB_FRAME_S * sr)), max(1, int(SIB_HOP_S * sr))
+    if i1 - i0 < n:
+        raise ValueError(f"sibilant_end: {from_s:.3f}-{to_s:.3f} s is shorter than a frame")
+    f = np.fft.rfftfreq(n, 1.0 / sr)
+    hiss, voice = (f >= 4000) & (f <= 10000), (f >= 100) & (f <= 1500)
+    win = np.hanning(n)
+    starts = range(i0, i1 - n + 1, hop)
+    rows = []
+    for k in starts:
+        sp = np.abs(np.fft.rfft(np.asarray(audio[k:k + n], dtype=np.float64) * win)) ** 2
+        rows.append((k, sp.sum(), sp[hiss].sum(), sp[voice].sum()))
+    loudest = max(r[1] for r in rows)
+    if loudest <= 0:
+        return None
+    floor = loudest * 10 ** (SIB_FLOOR_DB / 10)
+    sib = [k for k, tot, h, v in rows if tot >= floor and h > v]
+    if not sib:
+        return None
+    return (sib[-1] + (n + hop) // 2) / sr  # the middle of the last "s" frame, plus half a hop
 
 
 def stretch_to(audio: np.ndarray, sr: int, n_out: int) -> np.ndarray:

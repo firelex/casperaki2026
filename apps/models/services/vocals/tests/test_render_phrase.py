@@ -222,3 +222,23 @@ def test_every_line_gets_a_second_of_silence_before_it_and_still_starts_on_its_b
     got = click_times(y, n=2)
     for g, beat in zip(got, (0.0, 16.0)):
         assert g == pytest.approx(beat * 60 / bpm, abs=0.01)
+
+
+def vowel_s_vowel(sr=SR):
+    """0.5 s voiced (a 220 Hz tone with harmonics), 0.1 s of hiss (an "s"), then 0.1 s voiced again."""
+    rng = np.random.default_rng(1)
+    t = np.arange(int(0.5 * sr)) / sr
+    vowel = sum(0.3 / h * np.sin(2 * np.pi * 220 * h * t) for h in range(1, 6)).astype(np.float32)
+    hiss = np.fft.irfft(np.where((np.fft.rfftfreq(int(0.1 * sr), 1 / sr) > 4000), 1.0, 0.0)
+                        * np.exp(2j * np.pi * rng.random(int(0.1 * sr) // 2 + 1)), int(0.1 * sr))
+    hiss = (0.3 * hiss / np.max(np.abs(hiss))).astype(np.float32)
+    return np.concatenate([vowel, hiss, vowel[: int(0.1 * sr)]])
+
+
+def test_the_sung_s_end_is_found_before_the_vowel_comes_back():
+    """Owner 2026-12-11: "place" sounded "place-a": SoulX sang the s early, then voiced on to the note's end."""
+    assert rp.sibilant_end(vowel_s_vowel(), SR, 0.3, 0.7) == pytest.approx(0.6, abs=0.012)
+
+
+def test_no_s_heard_in_a_voiced_ending():
+    assert rp.sibilant_end(vowel_s_vowel()[: int(0.5 * SR)], SR, 0.2, 0.5) is None

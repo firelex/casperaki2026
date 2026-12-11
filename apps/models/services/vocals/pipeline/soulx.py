@@ -306,6 +306,13 @@ class Singer:
                 # The next section's first sung note.
                 nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]
             a, end = rp.fit_last_note(a, self.sr, note_start, written_end, fade, nxt)
+            if p["phoneme"][-1] == "en_S":
+                # The line stops where its sung "s" ends, never later than its written end.
+                sib = rp.sibilant_end(a, self.sr, note_start, end)
+                if sib is None:
+                    print(f"[soulx] {section}: no final s heard in {p['text']!r}; the line ends at its written end", flush=True)
+                else:
+                    end = min(end, sib)
             a = rp.release(a, self.sr, end, fade)
             if sung != bpm:
                 a = rp.stretch_to(a, self.sr, int(round(len(a) * sung / bpm)))
