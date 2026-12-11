@@ -21,8 +21,8 @@ import { useMetronome } from './metronome';
 import { PracticeControls } from './PracticeControls';
 import { livePlayer, patternPlayer } from '../../audio/livePlayer';
 import { playsAlone, useScaleOnly } from './soloPlay';
-import { useChordProposal, type SetSectionChords } from './chordProposal';
-import { ChordProposalButtons, SectionChordLane } from './ChordLane';
+import { chordTargets, melodyFingerprint, useChordProposal, type SetSectionChords } from './chordProposal';
+import { ChordProposalButtons, ChordProposalStrip, SectionChordLane } from './ChordLane';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
@@ -261,11 +261,19 @@ export function ClipDetail({
     bpm,
     recorder: lead?.recorder,
   });
-  // Detect chords (lead only): a proposal in the chord lane, applied to the same sections as the melody edits.
+  // Detect chords (lead only): a proposal in the chord lane, applied to the same sections as the melody edits, less
+  // those of another length (the chords would not fit them; ruling R30). The melody as shown (edits on their way
+  // included) is its fingerprint: a proposal fitted to an older one is dropped.
+  const chordSections = useMemo(
+    () => (lead ? chordTargets(lead.sections, targets, clip.bars * BEATS_PER_BAR) : { sections: [section.name], leftOut: [] }),
+    [lead, targets, clip.bars, section.name],
+  );
   const chordProposal = useChordProposal({
     section: section.name,
     sectionBars: clip.bars,
-    sections: targets,
+    sections: chordSections.sections,
+    leftOut: chordSections.leftOut,
+    melody: melodyFingerprint(entry.shown ?? songLead),
     chordFit: (name, signal) => {
       if (!lead) throw new Error('Detect chords is only on the lead vocal.');
       return lead.chordFit(name, signal);
@@ -275,7 +283,8 @@ export function ClipDetail({
       return lead.onSetSectionChords(op);
     },
   });
-  // The lead's chord lane: the section's chords, or the proposal in their place until Apply or Cancel.
+  // The lead's chord lane over the piano roll: the section's chords, or the proposal in their place until Apply or
+  // Cancel (the score lays its bars out its own way: there the proposal is a strip of bars, ruling R29).
   const chordLane = leadOn ? (
     <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} proposal={chordProposal.bars} />
   ) : undefined;
@@ -631,7 +640,7 @@ export function ClipDetail({
             </div>
           ) : shownNotes.length > 0 && showScore ? (
             <>
-              {chordLane}
+              {leadOn && chordProposal.bars ? <ChordProposalStrip bars={chordProposal.bars} /> : null}
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <Score
                 notes={scoreNotes}

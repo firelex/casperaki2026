@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import type { SequencerModel } from '../sequencerModel';
 import { chordCellAt, chordCells, chordLabel, type ChordCell } from './chordCells';
 import { beginRangeDrag, snapBar, type BarRange } from './rangeDrag';
-import type { ChordProposalView } from './chordProposal';
+import { proposalText, type ChordProposalView } from './chordProposal';
 
 /**
  * The chord lane under the ruler: the chord symbols on the bar timeline,
@@ -204,5 +204,16 @@ export function ChordProposalButtons({
         Cancel
       </button>
     </span>
+  );
+}
+
+/** The proposal over the score: a strip of numbered bars ("1: C | 2: Am F"), which does not claim to line up with the
+ *  score's bars (the score lays them out its own way). */
+export function ChordProposalStrip({ bars }: { bars: readonly (readonly string[])[] }) {
+  return (
+    <p className="border-b border-line/60 bg-amber-300/10 px-5 py-2 font-mono text-[12px] text-amber-100" aria-label="Proposed chords">
+      <span className="mr-2 font-sans font-semibold text-amber-200">Proposed chords, by bar</span>
+      {proposalText(bars)}
+    </p>
   );
 }

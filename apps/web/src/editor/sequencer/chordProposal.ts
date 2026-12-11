@@ -16,8 +16,13 @@ export interface ChordProposalContext {
   /** The section shown: the one whose melody the chords are fitted to. */
   section: string;
   sectionBars: number;
-  /** The sections Apply changes (the shown one first). */
+  /** The sections Apply changes (the shown one first): the ones an edit changes that are as long as the shown one. */
   sections: readonly string[];
+  /** The ones an edit changes that are of another length: the chords do not fit them, so they are left as they are
+   *  (named in Apply's message). */
+  leftOut: readonly string[];
+  /** The shown section's melody as it is now (melodyFingerprint): a proposal fitted to another melody is dropped. */
+  melody: string;
   /** The brain's chords for the section's melody, a list a bar. */
   chordFit(section: string, signal: AbortSignal): Promise<{ bars: string[][] }>;
   /** The chords set, as one undoable edit of the song; rejects with why when it is refused. */
@@ -34,6 +39,44 @@ export interface ChordProposalView {
 }
 
 export type SetSectionChords = Extract<TrackEdit, { kind: 'setSectionChords' }>;
+
+export const MELODY_CHANGED = 'The melody changed since Detect chords: detect them again';
+
+/** The lead's notes as one string, so a proposal can tell whether the melody it was fitted to is still the one shown. */
+export function melodyFingerprint(notes: readonly { start: number; duration: number; midi: number }[]): string {
+  return [...notes]
+    .sort((a, b) => a.start - b.start || a.midi - b.midi)
+    .map((n) => `${n.start}:${n.duration}:${n.midi}`)
+    .join(' ');
+}
+
+/** The sections Apply sends: of the ones an edit changes (`targets`, the shown one first), those as long as the shown
+ *  one (`beats`); the brain refuses chords whose bar count differs from a section's, so the others are left out. */
+export function chordTargets(
+  sections: readonly { name: string; beats: number }[],
+  targets: readonly string[],
+  beats: number,
+): { sections: string[]; leftOut: string[] } {
+  const out = { sections: [] as string[], leftOut: [] as string[] };
+  for (const name of targets) {
+    const s = sections.find((x) => x.name === name);
+    if (!s) throw new Error(`chordTargets: the song has no section ${name}`);
+    (Math.abs(s.beats - beats) < 1e-9 ? out.sections : out.leftOut).push(name);
+  }
+  return out;
+}
+
+/** Apply's message: where the chords went, and the sections of another length left as they are. */
+export function appliedText(sections: readonly string[], leftOut: readonly string[]): string {
+  const set = `Chords set in ${listNames(sections)}`;
+  if (leftOut.length === 0) return set;
+  return `${set}; ${listNames(leftOut)} ${leftOut.length === 1 ? 'has another length and is' : 'have another length and are'} left as ${leftOut.length === 1 ? 'it is' : 'they are'}`;
+}
+
+/** The proposal as text a bar at a time ("1: C | 2: Am F"), for the score, whose bars the chord lane cannot line up with. */
+export function proposalText(bars: readonly (readonly string[])[]): string {
+  return bars.map((chords, i) => `${i + 1}: ${chords.join(' ')}`).join(' | ');
+}
 
 const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -57,11 +100,23 @@ export class ChordProposal {
   private message: ChordProposalView['message'];
   /** The request in flight: Cancel (or the view closing) stops it, and its answer is then not shown. */
   private asking: AbortController | undefined;
+  /** The melody (fingerprint) the proposal asked for or shown was fitted to. */
+  private fittedTo: string | undefined;
 
   constructor(private readonly changed: () => void) {}
 
+  /** Called on every render, so it changes the state without asking for another render: the view reads it next. */
   setContext(ctx: ChordProposalContext): void {
     this.ctx = ctx;
+    // Notes stepped in or recorded after Detect: the proposal fits a melody that is gone.
+    if (this.phase === 'shown' && ctx.melody !== this.fittedTo) this.stale();
+  }
+
+  private stale(): void {
+    this.phase = 'idle';
+    this.bars = undefined;
+    this.fittedTo = undefined;
+    this.message = { text: MELODY_CHANGED, error: true };
   }
 
   context(): ChordProposalContext {
@@ -75,18 +130,35 @@ export class ChordProposal {
 
   /** Asks the brain for chords that fit the section's melody; the answer is shown as the proposal. */
   detect(): void {
+    if (this.phase === 'applying') throw new Error('Detect chords: the chords applied are still on their way');
     const ctx = this.context();
     this.asking?.abort();
     const asking = new AbortController();
     this.asking = asking;
     this.phase = 'asking';
     this.bars = undefined;
+    this.fittedTo = ctx.melody;
     this.message = undefined;
+    let answer: Promise<{ bars: string[][] }>;
+    try {
+      answer = ctx.chordFit(ctx.section, asking.signal);
+    } catch (err) {
+      this.asking = undefined;
+      this.phase = 'idle';
+      this.message = { text: `Detect chords failed: ${errText(err)}`, error: true };
+      this.changed();
+      return;
+    }
     this.changed();
-    ctx.chordFit(ctx.section, asking.signal).then(
+    answer.then(
       (answer) => {
         if (this.asking !== asking) return;
         this.asking = undefined;
+        if (this.context().melody !== this.fittedTo) {
+          this.stale();
+          this.changed();
+          return;
+        }
         try {
           this.bars = checkBars(answer.bars, ctx.sectionBars);
           this.phase = 'shown';
@@ -113,6 +185,8 @@ export class ChordProposal {
     const bars = this.bars;
     if (this.phase !== 'shown' || !bars) throw new Error(`Apply chords: there is no proposal to apply (${this.phase})`);
     const sections = [...ctx.sections];
+    const leftOut = [...ctx.leftOut];
+    if (sections.length === 0) throw new Error('Apply chords: no section to apply them to');
     this.phase = 'applying';
     this.message = undefined;
     this.changed();
@@ -121,7 +195,8 @@ export class ChordProposal {
         if (this.bars !== bars) return;
         this.phase = 'idle';
         this.bars = undefined;
-        this.message = { text: `Chords set in ${listNames(sections)}`, error: false };
+        this.fittedTo = undefined;
+        this.message = { text: appliedText(sections, leftOut), error: false };
         this.changed();
       },
       (err: unknown) => {
@@ -141,6 +216,7 @@ export class ChordProposal {
     this.asking = undefined;
     this.phase = 'idle';
     this.bars = undefined;
+    this.fittedTo = undefined;
     this.message = undefined;
     this.changed();
   }

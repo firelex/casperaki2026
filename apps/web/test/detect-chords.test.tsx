@@ -7,8 +7,16 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { TrackEdit } from '../src/api/tracks';
-import { ChordProposalButtons, SectionChordLane } from '../src/editor/sequencer/ChordLane';
-import { ChordProposal, type ChordProposalContext } from '../src/editor/sequencer/chordProposal';
+import { ChordProposalButtons, ChordProposalStrip, SectionChordLane } from '../src/editor/sequencer/ChordLane';
+import {
+  appliedText,
+  chordTargets,
+  ChordProposal,
+  MELODY_CHANGED,
+  melodyFingerprint,
+  proposalText,
+  type ChordProposalContext,
+} from '../src/editor/sequencer/chordProposal';
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
@@ -33,6 +41,8 @@ function setup(over: Partial<ChordProposalContext> = {}) {
     section: 'Chorus 1',
     sectionBars: 2,
     sections: ['Chorus 1', 'Chorus 2'],
+    leftOut: [],
+    melody: 'C4 E4 G4',
     chordFit: (section, signal) => {
       const answer = deferred<{ bars: string[][] }>();
       asked.push({ section, signal, answer });
@@ -145,6 +155,100 @@ describe('Detect chords', () => {
     await tick();
     t.proposal.detect();
     expect(t.proposal.view()).toEqual({ phase: 'asking', bars: undefined, message: undefined });
+  });
+});
+
+describe('Detect chords, fix round 1', () => {
+  const shown = async () => {
+    const t = setup();
+    t.proposal.detect();
+    t.asked[0]!.answer.resolve({ bars: [['C'], ['G']] });
+    await tick();
+    return t;
+  };
+
+  it('drops a proposal once the melody changes, and says to detect again', async () => {
+    const t = await shown();
+    t.proposal.setContext({ ...t.proposal.context(), melody: 'C4 E4 G4 A4' });
+    expect(t.proposal.view()).toEqual({ phase: 'idle', bars: undefined, message: { text: MELODY_CHANGED, error: true } });
+    expect(MELODY_CHANGED).toBe('The melody changed since Detect chords: detect them again');
+    expect(() => t.proposal.apply()).toThrow(/no proposal/);
+    expect(t.ran).toEqual([]);
+  });
+
+  it('keeps the proposal while the melody stays the same', async () => {
+    const t = await shown();
+    t.proposal.setContext({ ...t.proposal.context() });
+    expect(t.proposal.view().phase).toBe('shown');
+  });
+
+  it('does not show an answer fitted to a melody changed while asking', async () => {
+    const t = setup();
+    t.proposal.detect();
+    t.proposal.setContext({ ...t.proposal.context(), melody: 'D4' });
+    t.asked[0]!.answer.resolve({ bars: [['C'], ['G']] });
+    await tick();
+    expect(t.proposal.view()).toEqual({ phase: 'idle', bars: undefined, message: { text: MELODY_CHANGED, error: true } });
+  });
+
+  it('refuses Detect while applied chords are on their way', async () => {
+    const t = await shown();
+    t.proposal.apply();
+    expect(() => t.proposal.detect()).toThrow(/still on their way/);
+    expect(t.asked).toHaveLength(1);
+    t.ran[0]!.answer.resolve();
+    await tick();
+    expect(t.proposal.view().message).toEqual({ text: 'Chords set in Chorus 1 and Chorus 2', error: false });
+  });
+
+  it('shows an error thrown before the request goes out', () => {
+    const t = setup({
+      chordFit: () => {
+        throw new Error('no song is open');
+      },
+    });
+    t.proposal.detect();
+    expect(t.proposal.view()).toEqual({ phase: 'idle', bars: undefined, message: { text: 'Detect chords failed: no song is open', error: true } });
+  });
+
+  it('applies to the matching sections as long as the shown one and names the ones left out', async () => {
+    const t = setup({ sections: ['Chorus 1'], leftOut: ['Chorus 3'] });
+    t.proposal.detect();
+    t.asked[0]!.answer.resolve({ bars: [['C'], ['G']] });
+    await tick();
+    t.proposal.apply();
+    expect(t.ran.map((r) => r.op)).toEqual([{ kind: 'setSectionChords', sections: ['Chorus 1'], bars: [['C'], ['G']] }]);
+    t.ran[0]!.answer.resolve();
+    await tick();
+    expect(t.proposal.view().message).toEqual({ text: 'Chords set in Chorus 1; Chorus 3 has another length and is left as it is', error: false });
+  });
+
+  it('splits the sections an edit changes by length', () => {
+    const sections = [
+      { name: 'Chorus 1', beats: 32 },
+      { name: 'Chorus 2', beats: 32 },
+      { name: 'Chorus 3', beats: 16 },
+      { name: 'Verse 1', beats: 16 },
+    ];
+    expect(chordTargets(sections, ['Chorus 1', 'Chorus 2', 'Chorus 3'], 32)).toEqual({ sections: ['Chorus 1', 'Chorus 2'], leftOut: ['Chorus 3'] });
+    expect(() => chordTargets(sections, ['Bridge'], 32)).toThrow(/no section Bridge/);
+    expect(appliedText(['Chorus 1'], ['Chorus 2', 'Chorus 3'])).toBe('Chords set in Chorus 1; Chorus 2 and Chorus 3 have another length and are left as they are');
+  });
+
+  it('fingerprints a melody by its notes, in time order', () => {
+    const a = melodyFingerprint([
+      { start: 1, duration: 1, midi: 64 },
+      { start: 0, duration: 1, midi: 60 },
+    ]);
+    expect(a).toBe(melodyFingerprint([{ start: 0, duration: 1, midi: 60 }, { start: 1, duration: 1, midi: 64 }]));
+    expect(a).not.toBe(melodyFingerprint([{ start: 0, duration: 1, midi: 60 }, { start: 1, duration: 1, midi: 65 }]));
+  });
+
+  it('shows the proposal over the score as a strip of numbered bars', () => {
+    expect(proposalText([['C'], ['Am', 'F']])).toBe('1: C | 2: Am F');
+    const html = renderToStaticMarkup(createElement(ChordProposalStrip, { bars: [['C'], ['Am', 'F']] }));
+    expect(html).toContain('1: C | 2: Am F');
+    expect(html).toContain('aria-label="Proposed chords"');
   });
 });
 
