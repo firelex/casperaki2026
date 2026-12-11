@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isTakeFresh, type Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, applySungVocals, applyWrittenLyrics, editLyricSyllables, orchestrate, setLeadMelody, setLyricLines, sungSections, TrackEditError, writeMelody, writtenLyricsOf, type SungTake } from '../src/index.js';
+import { applyLyricsFirst, applySungVocals, applyWrittenLyrics, editLyricSyllables, newMelody, newRhythm, orchestrate, setLeadMelody, setLyricLines, sungSections, TrackEditError, writeMelody, writtenLyricsOf, type SungTake } from '../src/index.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const LYRICS = {
@@ -34,6 +34,8 @@ const NOTES = [
   { start: 2, duration: 2, midi: 67 },
   { start: 4, duration: 2, midi: 69 },
 ];
+/** One note in each two bars: the played notes make as many lyric lines (one per two bars) as the written chorus. */
+const NOTES_PER_LINE = [0, 8, 16, 24].map((start, i) => ({ start, duration: 2, midi: 64 + i }));
 const take = (segment: string, track: string, n: string): SungTake => ({
   segment, track, kind: 'yue2-vocal', sha256: n.repeat(64), durationSeconds: 8, modelId: 'm-a-p/YuE2-3B', modelVersion: 'v1', seed: 1,
 });
@@ -115,7 +117,7 @@ describe('setLeadMelody', () => {
 });
 
 describe('the other vocal edits and a played section', () => {
-  const edited = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES });
+  const edited = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES_PER_LINE });
   const sungNotes = [
     { start: 0, duration: 1, midi: 63, word: 'You', phonemes: ['y', 'uw1'] },
     { start: 1, duration: 1, midi: 65, word: 'got-', phonemes: ['g', 'aa1'] },
@@ -156,7 +158,7 @@ describe('the other vocal edits and a played section', () => {
   // The written-lyrics path spells "every day" on three notes E- vry Day (written-lyrics.spec: sung ev-ry, two notes).
   it('words go onto played notes with the sung forms of the written-lyrics path ("every" is sung ev-ry)', () => {
     const three = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES.slice(0, 3) });
-    const out = setLyricLines(three, 'chorus1', ['every day']);
+    const out = setLyricLines(three, 'chorus1', ['every day', ...LYRICS.chorus.slice(1)]);
     for (const s of ['chorus1', 'chorus2', 'chorus3']) expect(lead(out, s).map((n) => [n.word, n.phonemes?.join(' ')])).toEqual([['E-', 'eh1'], ['vry', 'v r iy0'], ['Day', 'd ey1']]);
   });
 });
@@ -191,5 +193,24 @@ describe('Write lyrics never drops the played melody of a section it was given n
     const out = applyLyricsFirst(one, { chorus: ['Hold me', ...LYRICS.chorus.slice(1)] });
     expect(lead(out, 'chorus1').map((n) => [n.start, n.midi, n.duration])).toEqual(NOTES.map((n) => [n.start, n.midi, n.duration]));
     expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hold', 'Me', 'Take', 'Me']);
+  });
+});
+
+describe('a word edit with every chorus played keeps the words in step with the written melody under them', () => {
+  const all = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES });
+  const lines = ['Hold me now', ...LYRICS.chorus.slice(1)];
+
+  it('New melody and New rhythm (which drop the played melody) then lay the new words on the written melody', () => {
+    const out = setLyricLines(all, 'chorus1', lines);
+    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hold', 'Me', 'Now', 'Take']);
+    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(lines);
+    const melody = newMelody(out, 'chorus').song;
+    expect(sungSections(melody).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
+    const rhythm = newRhythm(out, 'chorus');
+    expect(sungSections(rhythm).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
+  });
+
+  it('words in fewer lines than the written melody has are refused (400) instead of being recorded out of step', () => {
+    refused(() => setLyricLines(all, 'chorus1', ['Hold me now', 'Never let me go away from here tonight my love']), 'line_count');
   });
 });

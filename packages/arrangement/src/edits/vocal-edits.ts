@@ -808,6 +808,13 @@ export function editLyricSyllables(working: Song, section: string, syllables: re
   return setLyricLines(working, section, text);
 }
 
+/** The song as the generator makes it without any played melody, showing the vocal melody: the written melody under
+ *  the played sections. */
+function writtenUnderPlayed(params: GenerateParams): Song {
+  const { [PLAYED_MELODY_PARAM]: _played, ...inner } = params.params ?? {};
+  return orchestrate(paramsShowingMelody(withInner(params, inner)));
+}
+
 /**
  * The song with the lead's words in `section` replaced line by line (the Lyrics window: a line typed by hand, or a
  * part the lyrics chat rewrote; owner 2026-12-05), put into every section that sings the same words (a verse alone,
@@ -817,7 +824,6 @@ export function editLyricSyllables(working: Song, section: string, syllables: re
 export function setLyricLines(working: Song, section: string, text: readonly string[]): Song {
   const bars = working.arrangement[section]?.overrides?.['Vocal']?.bars;
   if (!bars) throw new TrackEditError(400, 'no_lead', `${section} has no lead vocal to set the words of`);
-  const lines = lyricLines(bars as Parameters<typeof lyricLines>[0]);
   const empty = text.findIndex((t) => !t.trim());
   if (empty >= 0) throw new TrackEditError(400, 'empty_line', `line ${empty + 1} of ${section} has no words`);
   const unknown = text.flatMap((t) => wordsOfLine(t.replace(/\s*\/\s*/gu, ' ')).filter((w) => !pronounce(w)));
@@ -826,12 +832,16 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   const sameWords = OWN_WORDS_TYPES.has(type) ? [section] : sungSections(working).filter((s) => s.type === type).map((s) => s.name);
   // The words go to every section that sings them (owner 2026-11-28: "important to preserve the link"). A played
   // section (spec 2026-12-11-midi-keyboard-note-entry) keeps its notes and takes the words on them in order
-  // (applyWrittenLyrics, applyLyricsFirst); the others take them as below, judged on the notes of the first of them that
-  // is not played. With every one played, the words just go onto the notes (sub-phrase marks are for a written melody).
-  const played = playedMelodyOf(generatorParams(working).params);
+  // (applyWrittenLyrics, applyLyricsFirst); the words are judged on the written melody: the notes of the first section
+  // that is not played, or, with every one played, the written melody under them (the song made without its played
+  // melody). So the recorded words, and the type's recut rhythm with them, always fit the written melody, which a later
+  // New melody or New rhythm (dropping the played melody) lays them on.
+  const params = generatorParams(working);
+  const played = playedMelodyOf(params.params);
   const judged = sameWords.find((n) => !(n in played));
-  if (judged === undefined) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, text.map((t) => t.replace(/\s*\/\s*/gu, ' '))])));
-  const judgedLines = judged === section ? lines : lyricLines(working.arrangement[judged]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0]);
+  const judgedLines = lyricLines(
+    (judged !== undefined ? working : writtenUnderPlayed(params)).arrangement[judged ?? section]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0],
+  );
   const fits = text.length === judgedLines.length && text.every((t, i) => !t.includes('/') && sungLineSyllables(t, judgedLines[i]!, true) !== undefined);
   if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
   if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });
