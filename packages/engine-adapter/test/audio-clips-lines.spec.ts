@@ -184,16 +184,23 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
     const keys = laneClips(edited, 'Vocal wet').map((c) => c.key);
     expect(keys).toContain(`take-${'a'.repeat(64)}.ogg`);
     expect(keys).not.toContain(`take-${'b'.repeat(64)}.ogg`);
-    // the edited line's note deleted as well: no throw, line 3's effect stays off. A deleted note changes the section's
-    // fingerprint (its vocal-note extras), so the whole take goes out of date and line 0's effect stops with it.
+    // the edited line's note deleted as well: no throw. Only that line goes out of date (its recording is silenced,
+    // its effect stays off); the take stays fresh and line 0's effect keeps playing.
     const deleted = structuredClone(edited);
     const lane = deleted.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
     const bar = lane.bars[3]!;
     for (const k of Object.keys(bar.notes ?? {})) if (Number.parseFloat(k) === 2) bar.notes![k] = bar.notes![k]!.filter((e) => e.type !== 'vocalNote');
+    expect(isTakeFresh(deleted, take)).toBe(true);
     expect(isVocalFxPlaying(deleted, fxOf(deleted, 'b'))).toBe(false);
-    expect(isTakeFresh(deleted, take)).toBe(false);
-    expect(isVocalFxPlaying(deleted, fxOf(deleted, 'a'))).toBe(false);
-    expect(lanes(deleted).find((j) => j.name === 'Vocal wet')).toBeUndefined();
+    expect(isVocalFxPlaying(deleted, fxOf(deleted, 'a'))).toBe(true);
+    const left = laneClips(deleted, 'Vocal wet');
+    expect(left.map((c) => c.key)).toContain(`take-${'a'.repeat(64)}.ogg`);
+    expect(left.map((c) => c.key)).not.toContain(`take-${'b'.repeat(64)}.ogg`);
+    // the lead is silent over the deleted line's recording: from line 2's room (its fitTo) to line 4's recording start
+    const leadParts = left.filter((c) => c.key === `take-${LEAD_SHA}.ogg`);
+    const [before, after] = leadParts.slice(-2) as [Record<string, any>, Record<string, any>];
+    expect(before.startSec + before.durationSec - S).toBeCloseTo(LINES[2]!.fitTo! * BEAT, 9);
+    expect(after.startSec - S).toBeCloseTo(LINES[4]!.startBeat * BEAT - LEAD_REST_SEC, 9);
   });
 
   it('a word taken off a note makes the section wholly out of date: no lead clip, the whole section on the piano, effects off, nothing throws', () => {

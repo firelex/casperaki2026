@@ -106,6 +106,82 @@ describe('staleLines', () => {
     expect(r.fresh.map((f) => f.index)).toEqual(lines.map((_, i) => i).filter((i) => i !== at));
   });
 
+  const others = (at: number[]) => lines.map((_, i) => i).filter((i) => !at.includes(i));
+  const sung = (start: number, duration: number, note: number): { start: number; e: Ev } => ({
+    start, e: { type: 'vocalNote', note, duration, fullWord: 'la', vocaloidPhonemes: ['l', 'aa'] } as Ev,
+  });
+
+  it("deleting a lead note greys only its line; the take stays fresh", () => {
+    const at = lines.findIndex((l) => l.notes.length >= 2);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const gone = lines[at]!.notes.at(-1)!.start;
+    const song = edited(written, (evs) => evs.filter((x) => x.start !== gone));
+    expect(isTakeFresh(song, take)).toBe(true);
+    const r = staleLines(song, take);
+    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[at]!.startBeat]);
+    expect(r.fresh.map((f) => f.index)).toEqual(others([at]));
+  });
+
+  it('adding a note inside a line greys only that line; the take stays fresh', () => {
+    // a note cut in two: its second half a new note at another pitch, the line's span unchanged
+    const at = lines.findIndex((l) => l.notes.some((n) => n.duration >= 0.5));
+    expect(at).toBeGreaterThanOrEqual(0);
+    const n = lines[at]!.notes.find((x) => x.duration >= 0.5)!;
+    const half = n.duration / 2;
+    const song = edited(written, (evs) => [
+      ...evs.map((x) => (x.start === n.start ? { ...x, e: { ...x.e, duration: half } } : x)),
+      sung(n.start + half, half, n.midi + 1),
+    ]);
+    expect(isTakeFresh(song, take)).toBe(true);
+    const r = staleLines(song, take);
+    expect(r.stale).toEqual([{ startBeat: lines[at]!.startBeat, endBeat: lines[at]!.endBeat }]);
+    expect(r.fresh.map((f) => f.index)).toEqual(others([at]));
+  });
+
+  it('adding a note that splits a line (a rest of a beat or more appears) greys only the lines involved', () => {
+    // a note shortened to a quarter beat with a new quarter-beat note straight after: a rest of at least a beat before the next note
+    const room = (l: (typeof lines)[number], j: number) => j + 1 < l.notes.length && l.notes[j + 1]!.start - l.notes[j]!.start >= 1.5;
+    const at = lines.findIndex((l) => l.notes.some((_, j) => room(l, j)));
+    expect(at).toBeGreaterThanOrEqual(0);
+    const l = lines[at]!;
+    const n = l.notes[l.notes.findIndex((_, j) => room(l, j))]!;
+    const song = edited(written, (evs) => [
+      ...evs.map((x) => (x.start === n.start ? { ...x, e: { ...x.e, duration: 0.25 } } : x)),
+      sung(n.start + 0.25, 0.25, n.midi + 2),
+    ]);
+    expect(isTakeFresh(song, take)).toBe(true);
+    const r = staleLines(song, take);
+    expect(r.stale.length).toBe(2);
+    expect(r.stale[0]!.startBeat).toBe(l.startBeat);
+    expect(r.stale[0]!.endBeat).toBe(n.start + 0.5);
+    expect(r.stale[1]!.endBeat).toBe(l.endBeat);
+    expect(r.fresh.map((f) => f.index)).toEqual(others([at]));
+  });
+
+  it('adding a note in the rest between two lines makes a new line: it and the line before (less room) grey, the rest stay', () => {
+    const at = lines.findIndex((l, i) => i + 1 < lines.length && lines[i + 1]!.startBeat - l.endBeat >= 2.5);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const start = lines[at]!.endBeat + 1;
+    const song = edited(written, (evs) => [...evs, sung(start, 0.5, lines[at]!.notes[0]!.midi)]);
+    expect(isTakeFresh(song, take)).toBe(true);
+    const r = staleLines(song, take);
+    expect(r.stale).toEqual([{ startBeat: lines[at]!.startBeat, endBeat: lines[at]!.endBeat }, { startBeat: start, endBeat: start + 0.5 }]);
+    expect(r.fresh.map((f) => f.index)).toEqual(others([at]));
+  });
+
+  it("a lead note's display-only property (endOfPhrase) changes nothing", () => {
+    const song = edited(written, (evs) => evs.map((x) => ({ ...x, e: { ...x.e, endOfPhrase: !(x.e as { endOfPhrase?: boolean }).endOfPhrase } as Ev })));
+    expect(isTakeFresh(song, take)).toBe(true);
+    expect(staleLines(song, take).stale).toEqual([]);
+  });
+
+  it('a change to a non-lead event of the Vocal lane still makes the whole take stale', () => {
+    const song = structuredClone(written);
+    const lane = song.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, unknown[]> }[] };
+    (lane.bars[0]!.notes ??= {})['0'] = [...(lane.bars[0]!.notes!['0'] ?? []), { type: 'note', note: 60, duration: 1 }];
+    expect(isTakeFresh(song, take)).toBe(false);
+  });
+
   it('a tempo or chord change makes the whole take stale', () => {
     expect(isTakeFresh({ ...written, bpm: written.bpm + 5 }, take)).toBe(false);
     const chords = structuredClone(written);

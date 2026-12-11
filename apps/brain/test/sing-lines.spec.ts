@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { currentLines, leadSungNotes, restAfterOf, staleLines, sungSection, vocalFxOf, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { currentLines, isTakeFresh, leadSungNotes, restAfterOf, staleLines, sungSection, vocalFxOf, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { integratedLoudness } from '../src/audio/loudness.js';
@@ -172,6 +172,39 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     // the section sung as Sing sings it: the rest the shared rule gives, its backings
     expect(sent.rest_after_beats).toBe(planSinging(changed, ['verse1']).sections[0]!.restAfter);
     expect(params.backings.every((b) => b.segment === 'verse1')).toBe(true);
+  });
+
+  it('a deleted lead note greys only its line, which re-sings alone; the others are kept', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const before = currentLines(song, 'verse1');
+    const k = before.findIndex((l) => l.notes.length >= 2);
+    expect(k).toBeGreaterThanOrEqual(0);
+    // the written note sung as line k's last note (phrasing never reorders notes: the n-th written is the n-th sung)
+    const changed = structuredClone(song);
+    const last = before[k]!.notes.at(-1)!;
+    const at = leadSungNotes(changed, 'verse1').notes.findIndex((n) => n.start === last.start && n.midi === last.midi);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const bars = changed.arrangement['verse1']!.overrides!['Vocal']!.bars as unknown as { notes?: Record<string, Ev[]> }[];
+    const written = bars
+      .flatMap((bar, i) => Object.entries(bar.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => e.type === 'vocalNote').map((e) => ({ bar, beat, e, t: i * 4 + Number.parseFloat(beat) }))))
+      .sort((a, b) => a.t - b.t);
+    const gone = written[at]!;
+    gone.bar.notes![gone.beat] = gone.bar.notes![gone.beat]!.filter((e) => e !== gone.e);
+    const take = leadTake(changed, 'verse1');
+    expect(isTakeFresh(changed, take)).toBe(true);
+    const now = currentLines(changed, 'verse1');
+    expect(staleLines(changed, take).stale).toEqual([{ startBeat: now[k]!.startBeat, endBeat: now[k]!.endBeat }]);
+    const r = await startLines(h, await save(h, id, changed), changed, [{ section: 'verse1', indexes: [k] }]);
+    expect(r.status).toBe(201);
+    await h.tasks.idle();
+    const sent = (svc.jobs.at(-1)!.params as { sections: SentSection[] }).sections[0]!;
+    expect(sent.sing_lines).toEqual([k]);
+    expect(sent.kept_lines!.map((l) => l.index)).toEqual(now.map((_, i) => i).filter((i) => i !== k));
+    const saved = await songOf(h, await apply(h, (r.body.task as TaskJson).id));
+    const resung = leadTake(saved, 'verse1');
+    expect(isTakeFresh(saved, resung)).toBe(true);
+    expect(staleLines(saved, resung).stale).toEqual([]);
   });
 
   /** Edits line 0 of `edited` (one of two choruses sung alike) and re-sings only that line: the other chorus keeps its

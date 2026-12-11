@@ -39,10 +39,14 @@ export function roomStillFits(recorded: number | null, current: number | null): 
 }
 
 type LaneBar = { notes?: Record<string, readonly unknown[] | undefined> } & Record<string, unknown>;
-const VOCAL_NOTE_OWN = new Set(['note', 'start', 'duration', 'fullWord', 'vocaloidPhonemes']);
 
-/** The text a take with lines keeps as its section fingerprint: tempo, the section's bars with chords, and the Vocal
- *  lane without the lead notes' pitch, timing and words (the lines carry those). */
+/**
+ * The text a take with lines keeps as its section fingerprint: tempo, the section's bars with chords, and the Vocal
+ * lane without its lead notes (the lane's vocal notes), whose sung part each line's fingerprint carries (lineCanonical:
+ * start, duration, pitch, word, phonemes, all the singer gets). So adding, deleting or changing a lead note greys only
+ * the lines it is in (staleLinesWith); a lead note's other properties (endOfPhrase: where the lyrics view breaks a line)
+ * are display only and count nowhere. Any other event in the lane still counts, so does tempo and chords.
+ */
 export function sectionCanonicalForLines(song: Song, segment: string, track: string): string {
   const section = song.songStructure.find((s) => s.name === segment);
   if (!section) throw new Error(`sectionCanonicalForLines: song has no segment "${segment}" in songStructure`);
@@ -50,20 +54,15 @@ export function sectionCanonicalForLines(song: Song, segment: string, track: str
   if (!payload) throw new Error(`sectionCanonicalForLines: song has no arrangement for segment "${segment}"`);
   const lane = payload.overrides[track] as { bars?: LaneBar[] } | undefined;
   if (lane === undefined) return stableStringify({ bpm: song.bpm, bars: section.bars, lane: null });
+  // A bar without notes and one whose notes were all lead notes read the same: adding or deleting a lead note in an
+  // empty bar changes nothing here.
   const bars = (lane.bars ?? []).map((bar) => {
-    if (bar.notes === undefined) return bar;
     const notes: Record<string, unknown[]> = {};
-    const extras: string[] = [];
-    for (const [key, evs] of Object.entries(bar.notes)) {
-      const kept: unknown[] = [];
-      for (const e of evs ?? []) {
-        if ((e as { type?: string }).type === 'vocalNote') {
-          extras.push(stableStringify(Object.fromEntries(Object.entries(e as object).filter(([k]) => !VOCAL_NOTE_OWN.has(k)))));
-        } else kept.push(e);
-      }
+    for (const [key, evs] of Object.entries(bar.notes ?? {})) {
+      const kept = (evs ?? []).filter((e) => (e as { type?: string }).type !== 'vocalNote');
       if (kept.length > 0) notes[key] = kept;
     }
-    return { ...bar, notes, vocalNoteExtras: extras.sort() };
+    return { ...bar, notes };
   });
   return stableStringify({ bpm: song.bpm, bars: section.bars, lane: { ...lane, bars } });
 }
