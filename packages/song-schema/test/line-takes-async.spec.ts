@@ -79,6 +79,24 @@ describe('staleLinesAsync and isTakeFreshAsync give what staleLines and isTakeFr
     expect(isTakeFresh(wordless, take)).toBe(false);
   });
 
+  it('a section that cannot be sung (no lead notes left beside a backing line, or a backing line out of range) makes the whole take stale, nothing throws', async () => {
+    const backed = structuredClone(written);
+    backed.arrangement.verse!.overrides['Backing vocals 1'] = { bars: [{ notes: { '0': [note(64, 1, 'ah')] } }, { notes: {} }] } as never;
+    const backedTake = takeOf(backed);
+    expect(isTakeFresh(backed, backedTake)).toBe(true);
+    expect(await isTakeFreshAsync(backed, backedTake, shaAsync)).toBe(true);
+    // every lead note deleted, the backing line still there
+    const leadless = structuredClone(backed);
+    for (const bar of vocal(leadless).bars) bar.notes = {};
+    expect(isTakeFresh(leadless, backedTake)).toBe(false);
+    expect(await isTakeFreshAsync(leadless, backedTake, shaAsync)).toBe(false);
+    // the backing line spread wider than any octave shift can sing (C2 to C7)
+    const wide = structuredClone(backed);
+    (wide.arrangement.verse!.overrides['Backing vocals 1'] as unknown as { bars: { notes: Record<string, Ev[]> }[] }).bars[0]!.notes = { '0': [note(36, 1, 'ah')], '1': [note(96, 1, 'oh')] };
+    expect(isTakeFresh(wide, backedTake)).toBe(false);
+    expect(await isTakeFreshAsync(wide, backedTake, shaAsync)).toBe(false);
+  });
+
   it('an old take (no lines) keeps whole-section staleness', async () => {
     const { lines: _lines, gainDb: _g, singerId: _s, ...rest } = take as AIArtifact & { lines?: unknown; gainDb?: unknown; singerId?: unknown };
     void _lines;

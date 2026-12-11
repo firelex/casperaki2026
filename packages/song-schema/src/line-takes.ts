@@ -259,10 +259,27 @@ function leadHasWords(song: Song, segment: string, track: string): boolean {
   );
 }
 
+/** Whether a line take's section can be read as sung now: it has lead notes, each with its word and phonemes
+ *  (leadHasWords), and the section can be sung as it stands (sungSection: a backing line out of the singable range is a
+ *  BackingShiftError). Otherwise its lines cannot be told apart (currentLines, takeRestAfter) and the take is out of
+ *  date as a whole. */
+function leadSingable(song: Song, segment: string, track: string): boolean {
+  if (laneTimedNotes(song, segment, LEAD_LANE).length === 0) return false;
+  if (!leadHasWords(song, segment, track)) return false;
+  try {
+    sungSection(song, segment);
+    return true;
+  } catch (e) {
+    if (e instanceof SungNotesError || e instanceof BackingShiftError) return false;
+    throw e;
+  }
+}
+
 /** What a take's stored fingerprint (conditioning.hashes[0]) is compared against: the text to hash now, or null when
  *  the take is out of date whatever the hash. A take with lines: the section without its lead notes
- *  (sectionCanonicalForLines), out of date as a whole while its lead cannot be read as sung (a note without a word or
- *  its phonemes: its lines cannot be told apart until it has words again). A take without: tempo, chords and the
+ *  (sectionCanonicalForLines), out of date as a whole while its lead cannot be read as sung (leadSingable: no lead
+ *  notes, a note without a word or its phonemes, a backing line out of range: its lines cannot be told apart until it
+ *  can be sung again). A take without: tempo, chords and the
  *  track's whole lane (vocalTakeCanonical). */
 function takeFreshness(song: Song, artifact: AIArtifact): { stored: string; text: string | null } {
   const at = artifact.attachedTo;
@@ -274,7 +291,7 @@ function takeFreshness(song: Song, artifact: AIArtifact): { stored: string; text
     throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
   }
   if (artifact.lines !== undefined) {
-    return { stored, text: leadHasWords(song, at.segment, at.instrument) ? sectionCanonicalForLines(song, at.segment, at.instrument) : null };
+    return { stored, text: leadSingable(song, at.segment, at.instrument) ? sectionCanonicalForLines(song, at.segment, at.instrument) : null };
   }
   return { stored, text: vocalTakeCanonical(song, at.segment, at.instrument) };
 }

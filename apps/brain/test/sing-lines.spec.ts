@@ -167,6 +167,24 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(r).toMatchObject({ status: 409, body: { error: 'section_changed', message: 'The tempo or chords changed: sing the whole section' } });
   });
 
+  it('refuses a lines re-sing while a vocal effects run on the song is waiting to be applied, and takes it once that run is applied', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const fx = (await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song })).body.task as TaskJson;
+    await h.tasks.idle();
+    expect((await tasksOf(h)).find((t) => t.id === fx.id)!.state).toBe('ready');
+    const changed = changeLine(song, 'verse1', 0);
+    const sid = await save(h, id, changed);
+    const r = await startLines(h, sid, changed, [{ section: 'verse1', indexes: [0] }]);
+    expect(r).toMatchObject({ status: 409, body: { error: 'vocal_fx_open', message: 'Apply or discard the vocal effects run first, then re-sing' } });
+    // once the run is applied, the same re-sing starts
+    const applied = await apply(h, fx.id);
+    const after = changeLine(await songOf(h, applied), 'verse1', 0);
+    const r2 = await startLines(h, await save(h, applied, after), after, [{ section: 'verse1', indexes: [0] }]);
+    expect(r2.status).toBe(201);
+    await h.tasks.idle();
+  });
+
   it('refuses an index with no line', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);

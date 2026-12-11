@@ -1413,6 +1413,11 @@ export class BackgroundTasks {
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
       if (store.runningTask(ownerId, songId, 'transcribe')) throw new TaskError(409, 'already_transcribing', ALREADY_TRANSCRIBING);
       if (store.runningTask(ownerId, songId, 'writeLyrics')) throw new TaskError(409, 'already_writing_lyrics', ALREADY_WRITING_LYRICS);
+      // Applying a lines re-sing starts a vocal effects run on the re-sung lines, which a vocal effects run still running
+      // or waiting to be applied would refuse after the takes went in: refuse the re-sing up front instead.
+      if (o.sing?.lines !== undefined && store.activeTask(ownerId, songId, 'vocalFx')) {
+        throw new TaskError(409, 'vocal_fx_open', 'Apply or discard the vocal effects run first, then re-sing');
+      }
       if (!this.deps.sing) {
         throw new TaskError(503, 'no_vocals_service', 'Sing is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
       }

@@ -189,6 +189,22 @@ describe('staleLines', () => {
     expect(isTakeFresh(chords, take)).toBe(false);
   });
 
+  it('a section that cannot be sung makes the whole take stale, nothing throws: every lead note deleted beside a backing line, or a backing line out of range', () => {
+    // the backing sings the lead's own line (a copy of the Vocal lane)
+    const backed = structuredClone(written);
+    backed.arrangement[SEG]!.overrides['Backing vocals 1'] = structuredClone(backed.arrangement[SEG]!.overrides['Vocal']!);
+    const backedTake = takeOf(backed);
+    expect(isTakeFresh(backed, backedTake)).toBe(true);
+    expect(staleLines(backed, backedTake).stale).toEqual([]);
+    const leadless = edited(backed, () => []);
+    expect(isTakeFresh(leadless, backedTake)).toBe(false);
+    const wide = structuredClone(backed);
+    const bars = (wide.arrangement[SEG]!.overrides['Backing vocals 1']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] }).bars;
+    const first = Object.values(bars.find((b) => Object.values(b.notes ?? {}).some((evs) => evs.some((e) => e.type === 'vocalNote')))!.notes!).flat().find((e) => e.type === 'vocalNote')!;
+    first.note -= 36;
+    expect(isTakeFresh(wide, backedTake)).toBe(false);
+  });
+
   it('an old take keeps whole-section staleness', () => {
     const { lines: _l, gainDb: _g, singerId: _s, ...old } = take as AIArtifact & { lines?: unknown; gainDb?: unknown; singerId?: unknown };
     const oldTake = { ...old, conditioning: { hashes: [vocalTakeFingerprint(written, SEG, 'Vocal')] } } as unknown as AIArtifact;

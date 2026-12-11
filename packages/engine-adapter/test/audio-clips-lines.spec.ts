@@ -248,3 +248,55 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
     expect(c[1]!.offsetSec).toBeCloseTo(16 * BEAT, 9);
   });
 });
+
+describe('a line take whose section cannot be sung any more is wholly out of date, and the song still renders', () => {
+  const CH = written.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+  const BACK = 'Backing vocals 1';
+  const CH_SHA = 'd'.repeat(64);
+  /** A lead line take on `seg` as `base` sings it. */
+  const lineTake = (base: Song, seg: string, sha: string): AIArtifact =>
+    ({
+      id: `lead-${seg}`, kind: 'soulx-vocal', modelId: 'soulx-singer', modelVersion: '1',
+      conditioning: { hashes: [sectionFingerprintForLines(base, seg, 'Vocal')] },
+      output: { uri: `vocal-take:${sha}.ogg`, sha256: sha, durationSeconds: DUR },
+      attachedTo: { scope: 'segment', segment: seg, instrument: 'Vocal' },
+      lines: currentLines(base, seg).map((l, index) => ({
+        index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo,
+        uri: `vocal-take:${String(index % 10).repeat(64)}.wav`, sha256: String(index % 10).repeat(64), startSample: 0, sampleRate: 24000,
+      })),
+      gainDb: 0,
+      singerId: 's1',
+    }) as unknown as AIArtifact;
+  // the verse's backing sings the lead's own line (a copy of the Vocal lane)
+  const backed = structuredClone(written);
+  backed.arrangement[SEG]!.overrides[BACK] = structuredClone(backed.arrangement[SEG]!.overrides['Vocal']!);
+  const song = { ...backed, aiArtifacts: [lineTake(backed, SEG, LEAD_SHA), lineTake(backed, CH, CH_SHA)] } as Song;
+  const vocalNotes = (s: Song, track: string) =>
+    (s.arrangement[SEG]!.overrides[track]! as unknown as { bars: { notes?: Record<string, Ev[]> }[] }).bars.flatMap((b) => Object.values(b.notes ?? {}).flat()).filter((e) => e.type === 'vocalNote');
+  const segmentsPlayed = (s: Song) => laneClips(s, 'Vocal wet').map((c) => c.segment);
+
+  it('as sung: both sections play', () => {
+    expect(segmentsPlayed(song)).toEqual(expect.arrayContaining([SEG, CH]));
+  });
+
+  it('every lead note of the verse deleted, its backing line still there: the verse is wholly stale, the chorus plays, nothing throws', () => {
+    const leadless = structuredClone(song);
+    for (const bar of (leadless.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] }).bars) {
+      for (const k of Object.keys(bar.notes ?? {})) bar.notes![k] = bar.notes![k]!.filter((e) => e.type !== 'vocalNote');
+    }
+    expect(vocalNotes(leadless, BACK).length).toBeGreaterThan(0);
+    expect(isTakeFresh(leadless, song.aiArtifacts[0]!)).toBe(false);
+    const played = segmentsPlayed(leadless);
+    expect(played).not.toContain(SEG);
+    expect(played).toContain(CH);
+  });
+
+  it('the verse backing line moved out of the singable range: the verse is wholly stale, the chorus plays, nothing throws', () => {
+    const wide = structuredClone(song);
+    vocalNotes(wide, BACK)[0]!.note -= 36;
+    expect(isTakeFresh(wide, song.aiArtifacts[0]!)).toBe(false);
+    const played = segmentsPlayed(wide);
+    expect(played).not.toContain(SEG);
+    expect(played).toContain(CH);
+  });
+});
