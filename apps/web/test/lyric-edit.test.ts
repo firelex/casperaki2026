@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { lyricOrder, stepLyric, syllablesInOrder } from '../src/editor/sequencer/lyricEdit';
+import { lyricNotesKey, lyricOrder, stepLyric, syllablesInOrder } from '../src/editor/sequencer/lyricEdit';
 
 describe('lyrics edited on the notes', () => {
   const notes = [{ start: 2, label: 'lo' }, { start: 0, label: 'Hel-' }, { start: 4, label: 'world' }];
+
+  it('the open word stays open when the same notes come as a new list, and closes when they change (2026-12-11)', () => {
+    expect(lyricNotesKey(notes.map((n) => ({ ...n })))).toBe(lyricNotesKey(notes));
+    expect(lyricNotesKey([...notes.slice(0, 2), { start: 4, label: 'word' }])).not.toBe(lyricNotesKey(notes));
+    expect(lyricNotesKey([...notes.slice(0, 2), { start: 5, label: 'world' }])).not.toBe(lyricNotesKey(notes));
+  });
 
   it('Tab walks the notes in time order and stops at the ends', () => {
     const order = lyricOrder(notes);

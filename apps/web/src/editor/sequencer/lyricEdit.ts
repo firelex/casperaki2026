@@ -47,14 +47,22 @@ export interface LyricEdit {
   closeOne(): void;
 }
 
+/** What closes the open word when it changes: the notes' starts and words (not the list's identity). */
+export function lyricNotesKey(notes: readonly { readonly start: number; readonly label?: string | undefined }[]): string {
+  return notes.map((n) => `${n.start}:${n.label ?? ''}`).join('|');
+}
+
 export function useLyricEdit(notes: readonly { readonly start: number; readonly label?: string | undefined }[], onCommit: ((syllables: string[]) => void) | undefined): LyricEdit | undefined {
   const order = useMemo(() => lyricOrder(notes), [notes]);
   const [editing, setEditing] = useState<number | undefined>(undefined);
   const [draft, setDraft] = useState<Record<number, string>>({});
+  // Closed when the notes themselves change (an edit came back), not when the same notes arrive as a new list: the
+  // song view rebuilds the lead's list on every redraw, which closed the word right after it opened (2026-12-11).
+  const notesKey = lyricNotesKey(notes);
   useEffect(() => {
     setEditing(undefined);
     setDraft({});
-  }, [notes]);
+  }, [notesKey]);
   if (!onCommit) return undefined;
   return {
     order,
