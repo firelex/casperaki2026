@@ -41,6 +41,22 @@ describe('setSectionChords', () => {
     expect(notesOf(out, 'verse1', bassTrack)).toEqual(notesOf(base, 'verse1', bassTrack));
   });
 
+  it('a drum hit edited in the section survives Apply chords (review M2)', () => {
+    // A hand edit of the drums: chorus1's first bar loses every hit. The drums do not follow the chords, so they stay.
+    const drums = base.arrangement['chorus1']!.overrides['Drums']!;
+    const edited: Song = {
+      ...base,
+      arrangement: {
+        ...base.arrangement,
+        chorus1: { ...base.arrangement['chorus1']!, overrides: { ...base.arrangement['chorus1']!.overrides, Drums: { ...drums, bars: drums.bars!.map((b, i) => (i === 0 ? { ...b, notes: {} } : b)) } } },
+      },
+    };
+    expect(notesOf(edited, 'chorus1', 'Drums')).not.toEqual(notesOf(base, 'chorus1', 'Drums'));
+    const out = setSectionChords(edited, ['chorus1'], BARS);
+    expect(out.arrangement['chorus1']!.overrides['Drums']).toEqual(edited.arrangement['chorus1']!.overrides['Drums']);
+    expect(notesOf(out, 'chorus1', bassTrack)).not.toEqual(notesOf(edited, 'chorus1', bassTrack));
+  });
+
   it('refuses a bar count that does not match', () => {
     let caught: unknown;
     try {

@@ -1,6 +1,6 @@
 // Chords set for some sections (spec 2026-12-11-midi-keyboard-note-entry: the chords found for a melody played in
 // from a MIDI keyboard, or typed): recorded as the sections' given chords (params.chords, applied after every draw),
-// and every part of those sections made again over them. The lead keeps its notes: the chords follow the melody here,
+// and every part of those sections that follows the chords made again over them (the drums keep theirs). The lead keeps its notes: the chords follow the melody here,
 // not the other way round.
 
 import { beatsPerBar } from '@casperaki/music-theory';
@@ -11,10 +11,15 @@ import { orchestrate } from '../orchestrate/index.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, recordParams } from './vocal-edits.js';
 
+/** Whether a track's notes depend on the chords: every pitched track. The drums and the percussion loops do not, so
+ *  Apply chords keeps them as they are, hand edits included (review 2026-12-11, ruling R31). */
+const followsChords = (def: { readonly instrumentGroup?: string }): boolean =>
+  !(def.instrumentGroup?.endsWith('Drums') === true || def.instrumentGroup === 'percussion');
+
 /**
  * The song with `bars` (one chord list per bar: one chord for the whole bar, two for its halves, or one a beat) as the
  * chords of every section in `sections`, stored a chord per beat as the song's structure holds them, and every track
- * of those sections but the lead regenerated over them. Refused (400): no sections, a section listed twice or unknown,
+ * of those sections that follows the chords (not the lead, the drums or a percussion loop) regenerated over them. Refused (400): no sections, a section listed twice or unknown,
  * a bar count that differs from a section's, a bar whose chord count does not divide the bar, a chord that is not a
  * chord symbol.
  */
@@ -47,7 +52,7 @@ export function setSectionChords(working: Song, sections: readonly string[], bar
   const only = (name: string) => names.has(name);
   let song = working;
   for (const def of working.instrumentDefinitions) {
-    if (def.name === LEAD_VOCAL_TRACK || !generated.instrumentDefinitions.some((d) => d.name === def.name)) continue;
+    if (def.name === LEAD_VOCAL_TRACK || !followsChords(def) || !generated.instrumentDefinitions.some((d) => d.name === def.name)) continue;
     song = spliceTrack(song, generated, def.name, undefined, only);
   }
   const songStructure = song.songStructure.map((seg) => (only(seg.name) ? { ...seg, bars: seg.bars.map((bar, i) => ({ ...bar, chords: [...perBeat[i]!] })) } : seg));
