@@ -556,13 +556,28 @@ export class BackgroundTasks {
 
   /** Starts one of the song's jobs (the editor's buttons and the assistant), checked as `check` does. */
   startJob(ownerId: string, songId: string, song: Song, job: JobRequest): TaskRow {
-    const { kind, options } = this.prepareJob(ownerId, songId, song, job);
+    const prepared = this.prepareJob(ownerId, songId, song, job);
+    const { kind } = prepared;
     const id = randomUUID();
     const { store } = this.deps;
+    const options = kind === 'writeLyrics' ? this.lyricsAbout(ownerId, songId, prepared.options as WriteLyricsOptions | undefined) : prepared.options;
     store.insertTask({ id, ownerId, songId, kind, input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), ...(options !== undefined ? { options } : {}) });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** Write lyrics remembers what the song is about (owner 2026-12-11: a rewrite without it drew a new story): a topic
+   *  given is kept on the project; without one, the project's kept topic is the task's. */
+  private lyricsAbout(ownerId: string, songId: string, options: WriteLyricsOptions | undefined): WriteLyricsOptions | undefined {
+    const { store } = this.deps;
+    if (options?.about !== undefined) {
+      if (!store.setProjectLyricsAbout({ ownerId, songId, about: options.about })) throw new Error(`write lyrics: no project ${songId} to keep the topic on`);
+      return options;
+    }
+    const project = store.getProject(ownerId, songId);
+    if (!project) throw new Error(`write lyrics: no project ${songId}`);
+    return project.lyricsAbout === null ? options : { ...options, about: project.lyricsAbout };
   }
 
   /** A job's options, parsed and checked against the song and what runs (TaskError when it cannot start). */

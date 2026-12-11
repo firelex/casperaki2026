@@ -24,6 +24,7 @@ export function makeFixtureSong(): GeneratedSong {
       mixOverrides: null,
       mixUpdatedAt: null,
       artwork: null,
+    lyricsAbout: null,
       render: { state: 'none' },
     },
     song: {

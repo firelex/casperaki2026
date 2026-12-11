@@ -61,6 +61,8 @@ export interface Project {
   readonly mixUpdatedAt: string | null;
   /** The song's artwork, drawn in the background after its title (null: none, the brain has no image service). */
   readonly artwork: ProjectArtwork | null;
+  /** What the lyrics are about, as last given to Write lyrics (null: never given); later rewrites keep it. */
+  readonly lyricsAbout: string | null;
   readonly render: RenderInfo;
 }
 

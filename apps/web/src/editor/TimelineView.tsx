@@ -699,12 +699,12 @@ export function TimelineView() {
   };
   /** The Lyrics window (owner 2026-12-05): opens as Write lyrics starts, and from the Vocal track's menu. */
   const [lyricsOpen, setLyricsOpen] = useState(false);
-  const startTask = async (kind: 'writeLyrics', label: string, types?: string[]) => {
+  const startTask = async (kind: 'writeLyrics', label: string, types?: string[], about?: string) => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
     setTaskError(undefined);
     try {
       // on the saved song (unsaved edits saved first), like Sing and Rap
-      await onSaved((songId, song) => tasksApi.start(kind, songId, song, types));
+      await onSaved((songId, song) => tasksApi.start(kind, songId, song, types, about));
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
       setLyricsOpen(true);
     } catch (err) {
@@ -1050,9 +1050,9 @@ export function TimelineView() {
     setChoosingLyrics(melodyTypesOf(sung));
     return Promise.resolve();
   };
-  const writeLyricsOf = (types: string[]) => {
+  const writeLyricsOf = (types: string[], about: string | undefined) => {
     setChoosingLyrics(undefined);
-    void startTask('writeLyrics', 'Write lyrics', types);
+    void startTask('writeLyrics', 'Write lyrics', types, about);
   };
   /** Sing asks which singer first (SingerDialog), preselecting the one this song last sang with. */
   const [choosingSinger, setChoosingSinger] = useState(false);
@@ -1590,7 +1590,7 @@ export function TimelineView() {
         />
       ) : null}
       {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
-      {choosingLyrics ? <LyricsDialog types={choosingLyrics} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
+      {choosingLyrics ? <LyricsDialog types={choosingLyrics} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {lyricsOpen && viewSong && activeSong ? (
         <LyricsWindow
           song={viewSong}

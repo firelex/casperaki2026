@@ -478,6 +478,7 @@ function projectJson(p: ProjectRow, renders: RenderService | undefined) {
     sections: p.sections,
     mixOverrides: p.mixOverrides,
     mixUpdatedAt: p.mixUpdatedAt,
+    lyricsAbout: p.lyricsAbout,
     artwork:
       p.artwork === null
         ? null

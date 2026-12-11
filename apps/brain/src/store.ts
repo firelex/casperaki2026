@@ -41,6 +41,9 @@ export interface ProjectRow {
   readonly mixUpdatedAt: string | null;
   /** The song's artwork: being drawn, drawn (its file), or why drawing it failed (null = none asked for). */
   readonly artwork: ProjectArtwork | null;
+  /** What the song's lyrics are about, as the owner last said it for Write lyrics (null: never said); later rewrites
+   *  keep it (owner 2026-12-11). */
+  readonly lyricsAbout: string | null;
 }
 
 /** A project's artwork, drawn in the background (see artwork/tasks.ts). */
@@ -179,6 +182,9 @@ export interface SongsStore {
   projectOfArtworkTask(ownerId: string, task: string): ProjectRow | undefined;
   /** Every project whose artwork is still being drawn (resumed when the brain starts). */
   listDrawingArtwork(): ProjectRow[];
+  /** Sets what the project's lyrics are about (Write lyrics keeps it for later rewrites). False when there is no such
+   *  project. */
+  setProjectLyricsAbout(input: { ownerId: string; songId: string; about: string }): boolean;
   /** Save (or with null clear) a project's Pro-mode mix. Returns false if the owner has no such project. */
   setProjectMix(input: { ownerId: string; songId: string; mixOverrides: MixOverrides | null; updatedAt: string }): boolean;
   /** Every project with a Pro-mode mix, newest first (the suggestions page). */
@@ -294,6 +300,8 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   if (!projectCols.has('artwork_state')) db.exec(`ALTER TABLE projects ADD COLUMN artwork_state TEXT`);
   if (!projectCols.has('artwork_task')) db.exec(`ALTER TABLE projects ADD COLUMN artwork_task TEXT`);
   if (!projectCols.has('artwork_detail')) db.exec(`ALTER TABLE projects ADD COLUMN artwork_detail TEXT`);
+  // What the lyrics are about (added 2026-12-11): later Write lyrics keep it.
+  if (!projectCols.has('lyrics_about')) db.exec(`ALTER TABLE projects ADD COLUMN lyrics_about TEXT`);
   // Task steps and model-service jobs (added 2026-11-25, the Sing task).
   const taskCols = new Set((db.prepare(`PRAGMA table_info(tasks)`).all() as Array<{ name: string }>).map((c) => c.name));
   if (!taskCols.has('steps')) db.exec(`ALTER TABLE tasks ADD COLUMN steps TEXT`);
@@ -313,7 +321,7 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
      ON CONFLICT(owner_id, song_id) DO UPDATE SET title = excluded.title, updated_at = excluded.updated_at`,
   );
   const projectSelect = `SELECT p.owner_id, p.song_id, p.title, p.created_at, p.updated_at, p.mix_overrides, p.mix_updated_at,
-                                p.artwork_state, p.artwork_task, p.artwork_detail,
+                                p.artwork_state, p.artwork_task, p.artwork_detail, p.lyrics_about,
                                 s.genre, s.key_text, s.bpm,
                                 json_extract(s.canonical, '$.songStructure') AS structure
                            FROM projects p JOIN songs s ON s.id = p.song_id`;
@@ -329,6 +337,7 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   const artworkTaskStmt = db.prepare(`${projectSelect} WHERE p.owner_id = ? AND p.artwork_task = ?`);
   const drawingArtworkStmt = db.prepare(`${projectSelect} WHERE p.artwork_state = 'drawing'`);
   const setMixStmt = db.prepare(`UPDATE projects SET mix_overrides = ?, mix_updated_at = ? WHERE owner_id = ? AND song_id = ?`);
+  const setAboutStmt = db.prepare(`UPDATE projects SET lyrics_about = ? WHERE owner_id = ? AND song_id = ?`);
   const listMixesStmt = db.prepare(
     `SELECT p.owner_id, p.song_id, p.title, p.mix_overrides, p.mix_updated_at, s.genre, s.canonical
        FROM projects p JOIN songs s ON s.id = p.song_id
@@ -354,6 +363,7 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
       // The Pro-mode mix moves with the project.
       setMixStmt.run(from.mix_overrides, from.mix_updated_at, input.ownerId, input.toSongId);
       setArtworkStmt.run(from.artwork_state, from.artwork_task, from.artwork_detail, input.ownerId, input.toSongId);
+      setAboutStmt.run(from.lyrics_about, input.ownerId, input.toSongId);
       // Background tasks follow the project.
       moveTasksStmt.run(input.toSongId, input.ownerId, input.fromSongId);
       return true;
@@ -408,6 +418,10 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
     },
     moveProject(input) {
       return moveProject(input);
+    },
+    setProjectLyricsAbout({ ownerId, songId, about }) {
+      if (about.trim().length === 0) throw new Error('setProjectLyricsAbout: an empty topic');
+      return setAboutStmt.run(about.trim(), ownerId, songId).changes > 0;
     },
     setProjectMix({ ownerId, songId, mixOverrides, updatedAt }) {
       const json = mixOverrides === null ? null : JSON.stringify(MixOverridesSchema.parse(mixOverrides));
@@ -603,6 +617,7 @@ interface ProjectDbRow {
   artwork_state: string | null;
   artwork_task: string | null;
   artwork_detail: string | null;
+  lyrics_about: string | null;
 }
 
 function toProjectRow(row: ProjectDbRow): ProjectRow {
@@ -619,6 +634,7 @@ function toProjectRow(row: ProjectDbRow): ProjectRow {
     mixOverrides: row.mix_overrides === null ? null : MixOverridesSchema.parse(JSON.parse(row.mix_overrides)),
     mixUpdatedAt: row.mix_updated_at,
     artwork: artworkOf(row),
+    lyricsAbout: row.lyrics_about,
   };
 }
 

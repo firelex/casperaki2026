@@ -20,6 +20,16 @@ describe('starting jobs', () => {
     expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
   });
 
+  it('Write lyrics sends what the song is about when the About box has it (owner 2026-12-11)', async () => {
+    const post = vi.spyOn(defaultBrainClient, 'post').mockResolvedValue({ task: {} } as never);
+    await tasksApi.start('writeLyrics', 's1', song, ['verse'], "a child who dreams of running their dad's company");
+    await tasksApi.start('writeLyrics', 's1', song, ['verse'], undefined);
+    expect(post.mock.calls.map((c) => c[1])).toEqual([
+      { kind: 'writeLyrics', types: ['verse'], about: "a child who dreams of running their dad's company", songId: 's1', song },
+      { kind: 'writeLyrics', types: ['verse'], songId: 's1', song },
+    ]);
+  });
+
   it('keeps every button helper body as it was', async () => {
     const post = vi.spyOn(defaultBrainClient, 'post').mockResolvedValue({ task: {} } as never);
     await tasksApi.start('writeLyrics', 's1', song);

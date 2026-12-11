@@ -31,6 +31,7 @@ export function SectionKindsDialog({
   types,
   onStart,
   onClose,
+  children,
 }: {
   title: string;
   description: string;
@@ -38,6 +39,8 @@ export function SectionKindsDialog({
   types: readonly string[];
   onStart(types: string[]): void;
   onClose(): void;
+  /** More fields, under the sections (Write lyrics' About). */
+  children?: React.ReactNode;
 }) {
   const [ticked, setTicked] = useState<string[]>(() => [...types]);
   return (
@@ -63,6 +66,7 @@ export function SectionKindsDialog({
             </label>
           ))}
         </fieldset>
+        {children}
         <div className="flex justify-end gap-2 border-t border-line/60 px-5 py-4">
           <button type="button" onClick={onClose} className="h-10 rounded-full px-4 text-[14px] text-white/70 hover:text-white">
             Cancel
@@ -95,16 +99,35 @@ export function MelodyDialog({ types, onStart, onClose }: { types: readonly stri
   );
 }
 
-/** Write lyrics': new words for the kinds ticked; the others keep theirs (and the writer is shown them). */
-export function LyricsDialog({ types, onStart, onClose }: { types: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+/** The longest topic the brain takes (LYRICS_ABOUT_MAX in apps/brain/src/tasks/tasks.ts). */
+export const LYRICS_ABOUT_MAX = 300;
+
+/** Write lyrics': new words for the kinds ticked; the others keep theirs (and the writer is shown them). About: what
+ *  the song is about, filled in with the topic the song keeps (owner 2026-12-11); empty, the kept one is used, or with
+ *  none a situation is drawn. */
+export function LyricsDialog({ types, about, onStart, onClose }: { types: readonly string[]; about: string | null; onStart(types: string[], about: string | undefined): void; onClose(): void }) {
+  const [text, setText] = useState(about ?? '');
   return (
     <SectionKindsDialog
       title="Write lyrics"
       description="New words for the sections you choose. Every section of a kind shares its words (each verse has its own); the others keep theirs, and the new words are written to go with them."
       action="Write lyrics"
       types={types}
-      onStart={onStart}
+      onStart={(t) => onStart(t, text.trim() || undefined)}
       onClose={onClose}
-    />
+    >
+      <label className="block px-5 pb-5 text-[13px] text-white/60">
+        <span>About</span>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={LYRICS_ABOUT_MAX}
+          rows={2}
+          placeholder="What the song is about, e.g. a child who dreams of running their dad's company"
+          className="mt-2 block w-full resize-none rounded-[8px] border border-line bg-black/30 px-3 py-2 text-[14px] text-white placeholder:text-white/30"
+        />
+        <span className="mt-1 block text-[12px] text-white/40">The song keeps this for later rewrites. Left empty, a new song gets a story drawn for it.</span>
+      </label>
+    </SectionKindsDialog>
   );
 }

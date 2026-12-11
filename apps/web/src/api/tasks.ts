@@ -30,7 +30,7 @@ export type AceHears = 'song' | 'chordsAndDrums';
 /** A job on a song as POST /api/tasks takes it, without songId and song: what the editor's buttons and the Studio
  *  assistant start (the brain's JobRequest, apps/brain/src/tasks/tasks.ts). */
 export type JobRequest =
-  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[] }
+  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[]; readonly about?: string }
   | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
@@ -98,8 +98,9 @@ const startRequest = (songId: string, song: Song, job: JobRequest) => defaultBra
 export const tasksApi = {
   list: (signal?: AbortSignal) => defaultBrainClient.get<{ tasks: BackgroundTask[] }>('/api/tasks', { signal }),
   startRequest,
-  /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind). */
-  start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[]) => startRequest(songId, song, { kind, ...(types ? { types } : {}) }),
+  /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind); `about`: what the
+   *  song is about (the brain keeps it for later rewrites; none: the kept one, or a drawn situation). */
+  start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[], about?: string) => startRequest(songId, song, { kind, ...(types ? { types } : {}), ...(about ? { about } : {}) }),
   /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes). */
   startSing: (songId: string, song: Song, singerId: string, sections: readonly string[]) => startRequest(songId, song, { kind: 'sing', singerId, sections }),
   /** Write rap lyrics: the language model writes the words of `sections` in `style` (result { rapLyrics }). */

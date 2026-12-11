@@ -202,6 +202,33 @@ describe('background tasks', () => {
     expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: id, song: working, about: '  ' })).status).toBe(400);
   });
 
+  // Owner 2026-12-11: a rewrite from the Write lyrics window had no topic and drew a new story (a gym, not the boss).
+  it('keeps the topic on the project: a later rewrite without one writes about it again, and a new one replaces it', async () => {
+    const model = fakeLyricModel();
+    h = await boot(model);
+    const { id, working } = await songWithMelody(h);
+    const about = "a small child who dreams of running their dad's company";
+    await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: id, song: working, about });
+    await h.tasks.idle();
+    const first = (await tasksOf(h))[0]!;
+    const appliedId = (await send('POST', `${h.url}/api/tasks/${first.id}/apply`)).body.songId as string;
+    const project = (await send('GET', `${h.url}/api/songs/${appliedId}`)).body.project as { lyricsAbout: string | null };
+    expect(project.lyricsAbout).toBe(about);
+    const written = (await send('GET', `${h.url}/api/songs/${appliedId}`)).body.song as Song;
+    const brief = () => model.calls.at(-1)!.messages.find((m) => m.role === 'user')!.content;
+    expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: appliedId, song: written, types: ['verse'] })).status).toBe(201);
+    await h.tasks.idle();
+    expect(brief()).toContain(`The song is about: ${about}.`);
+    const second = (await tasksOf(h)).find((t) => t.id !== first.id)!;
+    const secondId = (await send('POST', `${h.url}/api/tasks/${second.id}/apply`)).body.songId as string;
+    const rewritten = (await send('GET', `${h.url}/api/songs/${secondId}`)).body.song as Song;
+    const other = 'a dog who wants to be a pilot';
+    expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: secondId, song: rewritten, types: ['verse'], about: other })).status).toBe(201);
+    await h.tasks.idle();
+    expect(brief()).toContain(`The song is about: ${other}.`);
+    expect(((await send('GET', `${h.url}/api/songs/${secondId}`)).body.project as { lyricsAbout: string | null }).lyricsAbout).toBe(other);
+  });
+
   it('follows the project when it is saved while the task runs', async () => {
     const model = gatedModel();
     h = await boot(model);
