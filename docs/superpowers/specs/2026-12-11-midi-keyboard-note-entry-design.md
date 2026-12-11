@@ -61,8 +61,10 @@ it sung.
 11. **Detect chords.** A button in the lead's detail view: Casperaki fits chords to the section's melody (as written
     now), shows them in the chord lane as a proposal, and Apply makes them the section's chords (one undoable edit,
     same sections switch as goal 8); Cancel drops them. The backing then follows the new chords (see Constraints).
-12. **Saved like any edit.** Melody edits are a local song edit (in `packages/song-edit`, like `setDrumHit`), so undo,
-    redo and autosave work as for every other edit.
+12. **Saved like any edit.** Melody edits are a brain track edit (`setLeadMelody`) stored as a new generator param
+    `playedMelody` (section → notes, like `sungMelody`), so the backing vocals follow, regenerating keeps it, and undo,
+    redo and autosave work as for every other edit. (Changed from a local `song-edit` command while planning: the lead
+    is regenerated from the generator params, so a local edit would be lost and the backings would not follow.)
 
 ## Non-goals (first version)
 
