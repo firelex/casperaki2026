@@ -57,6 +57,10 @@ export const TakeLineSchema = z
     startBeat: z.number().finite(),
     endBeat: z.number().finite(),
     fingerprint: Sha256Schema,
+    /** What the line was fitted against when sung, in beats from the section start: the next line's first note, or for
+     *  the last line the next sung note after the section (the least over the sections sharing the take); null: nothing
+     *  sung after it (no limit). Less room now makes the line out of date; more room does not. */
+    fitTo: z.number().finite().nullable(),
     uri: z.string().min(1),
     sha256: Sha256Schema,
     startSample: z.number().int().min(0),

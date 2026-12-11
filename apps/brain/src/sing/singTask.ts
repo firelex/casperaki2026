@@ -402,17 +402,20 @@ export function lineOfNote(segment: string, notes: readonly SungNote[]): number[
   return out;
 }
 
-/** A section's lines as sung (`plan`'s notes grouped by sungLines): range, and the fingerprint staleLines recomputes
- *  (lineFingerprint over the line's notes and what it is fitted against: the next line's first note, or for the last
- *  line the next sung note after the section, `restAfter`). */
-export function sungLinesOf(section: SingPlan['sections'][number]): { startBeat: number; endBeat: number; fingerprint: string }[] {
+/** A section's lines as sung (`plan`'s notes grouped by sungLines): range, the fingerprint staleLines recomputes
+ *  (lineFingerprint over the line's notes) and what each is fitted against (`fitTo`: the next line's first note, or for
+ *  the last line the next sung note after the section, `restAfter`). A kept line of a lines re-sing keeps what it was
+ *  fitted against when it was sung (its recording is that one). */
+export function sungLinesOf(section: SingPlan['sections'][number]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null }[] {
   const { notes } = section;
   const after = section.restAfter === null ? null : section.sectionBars * 4 + section.restAfter;
   return sungLines(notes).map((group, g, all) => {
     const own = group.map((i) => notes[i]!);
     const next = all[g + 1];
     const last = own.at(-1)!;
-    return { startBeat: own[0]!.start, endBeat: last.start + last.duration, fingerprint: lineFingerprint(own, next !== undefined ? notes[next[0]!]!.start : after) };
+    const kept = section.lines?.kept.find((k) => k.index === g);
+    const fitTo = kept !== undefined ? kept.line.fitTo : next !== undefined ? notes[next[0]!]!.start : after;
+    return { startBeat: own[0]!.start, endBeat: last.start + last.duration, fingerprint: lineFingerprint(own), fitTo };
   });
 }
 

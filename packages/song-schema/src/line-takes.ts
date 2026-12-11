@@ -15,20 +15,27 @@ export interface TakeLine {
   startBeat: number;
   endBeat: number;
   fingerprint: string;
+  fitTo: number | null;
   uri: string;
   sha256: string;
   startSample: number;
   sampleRate: number;
 }
 
-/** What a line was sung as: its notes (beats from the section start) and what it is fitted against, `fitTo`: the next
- *  line's first note start, or for a section's last line the next section's first sung note (beats from this
- *  section's start), null when nothing is sung after. */
-export function lineCanonical(notes: readonly SungNote[], fitTo: number | null): string {
+/** What a line was sung as: its notes (beats from the section start). What it was fitted against is recorded apart
+ *  (TakeLine.fitTo), since more room after a line leaves it as sung. */
+export function lineCanonical(notes: readonly SungNote[]): string {
   return stableStringify({
     notes: notes.map((n) => ({ start: n.start, duration: n.duration, midi: n.midi, word: n.word, phonemes: [...n.phonemes] })),
-    fitTo,
   });
+}
+
+/** Whether a line fitted against `recorded` still fits with the room it has now (`current`; null: no limit): less
+ *  room than it was fitted to (its last note was held into room that is now sung over) makes it out of date. */
+export function roomStillFits(recorded: number | null, current: number | null): boolean {
+  if (current === null) return true;
+  if (recorded === null) return false;
+  return current >= recorded - EPS;
 }
 
 type LaneBar = { notes?: Record<string, readonly unknown[] | undefined> } & Record<string, unknown>;
@@ -203,8 +210,8 @@ export function currentLines(song: Song, segment: string): { startBeat: number; 
 }
 
 /** The lines of a take that are out of date against the song (current lines matched to the recorded ones by their
- *  first-note start and end beat, never by number; stale when unmatched or the fingerprint differs), and the recorded
- *  lines still matching. */
+ *  first-note start and end beat, never by number; stale when unmatched, the fingerprint of its notes differs, or it
+ *  has less room after it than it was fitted to: roomStillFits), and the recorded lines still matching. */
 export function staleLinesWith(song: Song, take: AIArtifact, hash: (text: string) => string): { stale: { startBeat: number; endBeat: number }[]; fresh: TakeLine[] } {
   const at = take.attachedTo;
   if (at.scope !== 'segment') throw new Error(`staleLines: artifact "${take.id}" is not attached to a segment`);
@@ -214,7 +221,7 @@ export function staleLinesWith(song: Song, take: AIArtifact, hash: (text: string
   const fresh: TakeLine[] = [];
   for (const cur of currentLines(song, at.segment)) {
     const rec = lines.find((l) => Math.abs(l.startBeat - cur.startBeat) < EPS && Math.abs(l.endBeat - cur.endBeat) < EPS);
-    if (rec !== undefined && rec.fingerprint === hash(lineCanonical(cur.notes, cur.fitTo))) fresh.push(rec);
+    if (rec !== undefined && rec.fingerprint === hash(lineCanonical(cur.notes)) && roomStillFits(rec.fitTo, cur.fitTo)) fresh.push(rec);
     else stale.push({ startBeat: cur.startBeat, endBeat: cur.endBeat });
   }
   return { stale, fresh };

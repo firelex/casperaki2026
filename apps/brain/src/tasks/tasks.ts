@@ -164,7 +164,7 @@ export type JobRequest =
   | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[]; readonly lines?: SingOptions['lines'] }
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
-  | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place']; readonly afterResing?: true }
+  | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place']; readonly afterResing?: VocalFxOptions['afterResing']; readonly within?: VocalFxOptions['within'] }
   | ({ readonly kind: 'cleanTrack' } & CleanTrackOptions)
   | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>);
 
@@ -539,7 +539,7 @@ export class BackgroundTasks {
   /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes): a run
    *  that suggests, or with `o.place` one that renders exactly the moments a person placed (owner 2026-11-29). */
   startVocalFx(ownerId: string, songId: string, song: Song, o?: VocalFxOptions): TaskRow {
-    return this.startJob(ownerId, songId, song, { kind: 'vocalFx', ...(o !== undefined ? { place: o.place, ...(o.afterResing ? { afterResing: true as const } : {}) } : {}) });
+    return this.startJob(ownerId, songId, song, { kind: 'vocalFx', ...(o?.place !== undefined ? { place: o.place } : {}), ...(o?.afterResing !== undefined ? { afterResing: o.afterResing } : {}), ...(o?.within !== undefined ? { within: o.within } : {}) });
   }
 
   /** Starts transcribing an uploaded vocal (its notes from the hum service). */
@@ -638,7 +638,10 @@ export class BackgroundTasks {
         return { kind: 'transcribeTrack', options };
       }
       case 'vocalFx': {
-        const options = job.place !== undefined ? parse(VocalFxOptionsSchema, { place: job.place, ...(job.afterResing ? { afterResing: true } : {}) }) : undefined;
+        const options =
+          job.place !== undefined || job.within !== undefined
+            ? parse(VocalFxOptionsSchema, { ...(job.place !== undefined ? { place: job.place } : {}), ...(job.afterResing !== undefined ? { afterResing: job.afterResing } : {}), ...(job.within !== undefined ? { within: job.within } : {}) })
+            : undefined;
         this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
         return { kind: 'vocalFx', ...(options ? { options } : {}) };
       }
@@ -1442,11 +1445,11 @@ export class BackgroundTasks {
     }
     if (kind === 'vocalFx') {
       if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
-      // a run on placed moments asks no language model
-      if (!o.vocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
+      // a run on placed moments asks no language model (a run within lines does)
+      if ((!o.vocalFx || o.vocalFx.within !== undefined) && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'Vocal effects are already being added to this song.');
       if (playingLeadTakes(song).size === 0) throw new TaskError(400, 'no_takes', NO_TAKES);
-      if (o.vocalFx) {
+      if (o.vocalFx?.place !== undefined) {
         const problem = placeInputProblem(song, o.vocalFx.place);
         if (problem !== null) throw new TaskError(400, 'invalid_place', problem);
       }
@@ -1582,15 +1585,16 @@ export class BackgroundTasks {
     }
     // A sung Dance, Bright Pop or Latin song gets its vocal effects at once (owner 2026-12-05): Add vocal FX starts on
     // the new version below. What it needs is checked first, so the takes do not go in without them.
-    const autoVocalFx = task.kind === 'sing' && producedVocals(song.genre);
     // A lines re-sing renders the effects of its sections again from the new takes (effectsAfterResing); the genres
-    // whose effects are added at once then choose again, as after Sing (after that run is applied, or at once when
-    // there is nothing to render again).
+    // whose effects are added at once then choose new ones on the re-sung lines only (a run `within` them: every other
+    // effect stays as it is), after that run is applied, or at once when there is nothing to render again.
     const resung = task.kind === 'sing' ? SingResultSchema.parse(task.result).resung : undefined;
+    const autoVocalFx = task.kind === 'sing' && resung === undefined && producedVocals(song.genre);
     const vocalFxAgain = resung !== undefined ? effectsAfterResing(song, resung).place : [];
     if (resung !== undefined && vocalFxAgain.length > 0 && !this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
-    const afterResingRun = task.kind === 'vocalFx' && task.options !== null && task.options !== undefined && VocalFxOptionsSchema.parse(task.options).afterResing === true;
-    if (afterResingRun && producedVocals(song.genre) && !this.deps.lyricModel) {
+    const afterResing = task.kind === 'vocalFx' && task.options !== null && task.options !== undefined ? VocalFxOptionsSchema.parse(task.options).afterResing : undefined;
+    const chooseWithin = producedVocals(song.genre) ? (afterResing ?? (resung !== undefined && vocalFxAgain.length === 0 ? resung : undefined)) : undefined;
+    if (chooseWithin !== undefined && !this.deps.lyricModel) {
       throw new TaskError(503, 'no_lyric_model', 'The effects cannot go in: Dance, Bright Pop, Latin and Schlager songs get their vocal effects chosen again after a re-sing, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
     }
     if (autoVocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'The sung takes cannot go in: Dance, Bright Pop, Latin and Schlager songs get their vocal effects at once, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
@@ -1605,8 +1609,9 @@ export class BackgroundTasks {
     if (newId !== songId) this.deps.onSongReplaced?.(songId);
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: newId, state: 'done' });
     // Its result goes into the song as any ready task's does, the chosen effects on; the Vocal FX list turns them off.
-    if (vocalFxAgain.length > 0) this.startVocalFx(ownerId, newId, song, { place: vocalFxAgain, afterResing: true });
-    else if (autoVocalFx || (afterResingRun && producedVocals(song.genre))) this.startVocalFx(ownerId, newId, song);
+    if (vocalFxAgain.length > 0) this.startVocalFx(ownerId, newId, song, { place: vocalFxAgain, afterResing: resung! });
+    else if (chooseWithin !== undefined) this.startVocalFx(ownerId, newId, song, { within: chooseWithin });
+    else if (autoVocalFx) this.startVocalFx(ownerId, newId, song);
     return { task: store.getTask(ownerId, id)!, songId: newId };
   }
 
@@ -1951,7 +1956,7 @@ export class BackgroundTasks {
       if (!sing) throw new Error(VOCAL_FX_NOT_SET_UP);
       const options = task.options === undefined || task.options === null ? undefined : VocalFxOptionsSchema.parse(task.options);
       const model = this.deps.lyricModel;
-      if (!model && !options) throw new Error('the brain has no language model to read the lyrics for vocal effects with (ASSISTANT_LLM_URL)');
+      if (!model && (!options || options.within !== undefined)) throw new Error('the brain has no language model to read the lyrics for vocal effects with (ASSISTANT_LLM_URL)');
       const project = this.deps.store.getProject(task.ownerId, songIdOf(task));
       if (!project) throw new Error(`the owner has no project for song ${songIdOf(task)}`);
       const { store, events, clock } = this.deps;

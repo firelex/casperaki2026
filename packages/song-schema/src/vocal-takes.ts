@@ -36,10 +36,10 @@ export function sectionFingerprintForLines(song: Song, segment: string, track: s
   return sha256(sectionCanonicalForLines(song, segment, track));
 }
 
-/** A recorded line's fingerprint (TakeLine.fingerprint), the one staleLines compares: its sung notes and what it is
- *  fitted against (lineCanonical). */
-export function lineFingerprint(notes: readonly SungNote[], fitTo: number | null): string {
-  return sha256(lineCanonical(notes, fitTo));
+/** A recorded line's fingerprint (TakeLine.fingerprint), the one staleLines compares: its sung notes (lineCanonical;
+ *  what it was fitted against is TakeLine.fitTo). */
+export function lineFingerprint(notes: readonly SungNote[]): string {
+  return sha256(lineCanonical(notes));
 }
 
 /** The lines of a take with recorded lines that are out of date, and the recorded lines still matching. */

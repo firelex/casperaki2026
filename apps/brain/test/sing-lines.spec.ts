@@ -174,39 +174,49 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(params.backings.every((b) => b.segment === 'verse1')).toBe(true);
   });
 
-  it('re-sings one chorus without touching a chorus that did not change', async () => {
+  /** Edits line 0 of `edited` (one of two choruses sung alike) and re-sings only that line: the other chorus keeps its
+   *  takes, and neither chorus has a line out of date, at the edit or after the re-sing (more room after a line keeps
+   *  it fresh, whichever chorus has the longer own rest). */
+  async function resingOneChorus(edited: 'chorus1' | 'chorus2', untouched: 'chorus1' | 'chorus2'): Promise<void> {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);
-    // chorus2 is sung as chorus1 (one take shared)
-    expect(leadTake(song, 'chorus2').output.sha256).toBe(leadTake(song, 'chorus1').output.sha256);
-    const before1 = song.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === 'chorus1' && a.kind === 'soulx-vocal');
-    const changed = changeLine(song, 'chorus2', 0);
+    // in this song chorus2 has the longer own rest
+    expect(restAfterOf(song, 'chorus2')!).toBeGreaterThan(restAfterOf(song, 'chorus1')!);
+    // the two are sung as one (one take shared)
+    expect(leadTake(song, edited).output.sha256).toBe(leadTake(song, untouched).output.sha256);
+    const before = song.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === untouched && a.kind === 'soulx-vocal');
+    const changed = changeLine(song, edited, 0);
     // the fake service sings the same audio every time: another gain makes the new take a file of its own
-    leadTake(changed, 'chorus2').gainDb! -= 0.5;
-    const lines2 = currentLines(changed, 'chorus2');
-    const last = lines2.length - 1;
-    // out of date: the changed line, and the last line, which was fitted to the rest after either chorus (the least)
-    // and is now fitted to chorus2's own (the choruses no longer sing alike); chorus1 keeps the least, its own
-    expect(restAfterOf(changed, 'chorus1')!).toBeLessThan(restAfterOf(changed, 'chorus2')!);
-    expect(staleLines(changed, leadTake(changed, 'chorus2')).stale).toEqual([0, last].map((k) => ({ startBeat: lines2[k]!.startBeat, endBeat: lines2[k]!.endBeat })));
-    expect(staleLines(changed, leadTake(changed, 'chorus1')).stale).toEqual([]);
-    const changedId = await save(h, id, changed);
-    const r = await startLines(h, changedId, changed, [{ section: 'chorus2', indexes: [0, last] }]);
+    leadTake(changed, edited).gainDb! -= 0.5;
+    const lines = currentLines(changed, edited);
+    // at the edit: only the changed line is out of date; the untouched chorus is fully fresh
+    expect(staleLines(changed, leadTake(changed, edited)).stale).toEqual([{ startBeat: lines[0]!.startBeat, endBeat: lines[0]!.endBeat }]);
+    expect(staleLines(changed, leadTake(changed, untouched)).stale).toEqual([]);
+    const r = await startLines(h, await save(h, id, changed), changed, [{ section: edited, indexes: [0] }]);
     expect(r.status).toBe(201);
     await h.tasks.idle();
     const params = svc.jobs.at(-1)!.params as { sections: SentSection[] };
-    expect(params.sections.map((s) => s.segment)).toEqual(['chorus2']);
+    expect(params.sections.map((s) => [s.segment, s.sing_lines])).toEqual([[edited, [0]]]);
     const saved = await songOf(h, await apply(h, (r.body.task as TaskJson).id));
-    // chorus1 keeps its takes as they were (the old files, the old output)
-    const after1 = saved.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === 'chorus1' && a.kind === 'soulx-vocal');
-    expect(after1).toEqual(before1);
-    // chorus2 has a take of its own now, with lines
-    const take2 = leadTake(saved, 'chorus2');
-    expect(take2.output.sha256).not.toBe(leadTake(saved, 'chorus1').output.sha256);
-    expect(take2.lines!.length).toBe(currentLines(saved, 'chorus2').length);
-    // no line out of date on either chorus: each fitted, recorded and recomputed against its own sections' rest
-    expect(staleLines(saved, take2).stale).toEqual([]);
-    expect(staleLines(saved, leadTake(saved, 'chorus1')).stale).toEqual([]);
+    // the untouched chorus keeps its takes as they were (the old files, the old output)
+    expect(saved.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === untouched && a.kind === 'soulx-vocal')).toEqual(before);
+    const take = leadTake(saved, edited);
+    expect(take.output.sha256).not.toBe(leadTake(saved, untouched).output.sha256);
+    expect(take.lines!.length).toBe(currentLines(saved, edited).length);
+    // the kept last line keeps the room it was sung with (the least rest after either chorus)
+    const least = Math.min(...(['chorus1', 'chorus2'] as const).map((c) => restAfterOf(song, c) ?? Infinity));
+    expect(take.lines!.at(-1)!.fitTo).toBe(song.songStructure.find((x) => x.name === edited)!.bars.length * 4 + least);
+    expect(staleLines(saved, take).stale).toEqual([]);
+    expect(staleLines(saved, leadTake(saved, untouched)).stale).toEqual([]);
+  }
+
+  it('re-sings one chorus without touching a chorus that did not change', async () => {
+    // the edited chorus has the longer own rest
+    await resingOneChorus('chorus2', 'chorus1');
+  });
+
+  it('the untouched chorus with the longer own rest stays fresh when its twin is edited and re-sung', async () => {
+    await resingOneChorus('chorus1', 'chorus2');
   });
 
   it("encodes with the take's gainDb", async () => {
@@ -310,11 +320,52 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     // the run that renders them again started on the new song, with exactly them
     const fxTask = (await tasksOf(h)).find((t) => t.kind === 'vocalFx' && t.songId === sid)!;
     const options = VocalFxOptionsSchema.parse(h.store.getTask(DEV_OWNER_ID, fxTask.id)!.options);
-    expect(options).toEqual({ place, afterResing: true });
+    expect(options).toEqual({ place, afterResing: resung });
     await h.tasks.idle();
     expect(((await tasksOf(h)).find((t) => t.id === fxTask.id)!).state).toBe('ready');
-    const rendered = await songOf(h, await apply(h, fxTask.id));
+    const renderedId = await apply(h, fxTask.id);
+    const rendered = await songOf(h, renderedId);
     for (const id2 of placedIds) expect(vocalFxOf(rendered).some((x) => x.id === id2)).toBe(false);
     expect(vocalFxOf(rendered).filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.vocalFx!.approved === true).length).toBeGreaterThan(0);
+
+    // Bright Pop adds effects at once: a run that suggests only on the re-sung lines follows; every other effect of
+    // the song stays exactly as it was
+    const within = (await tasksOf(h)).find((t) => t.kind === 'vocalFx' && t.songId === renderedId)!;
+    expect(VocalFxOptionsSchema.parse(h.store.getTask(DEV_OWNER_ID, within.id)!.options)).toEqual({ within: resung });
+    await h.tasks.idle();
+    expect(((await tasksOf(h)).find((t) => t.id === within.id)!).state).toBe('ready');
+    const after = await songOf(h, await apply(h, within.id));
+    const fxIds = (x: Song) => vocalFxOf(x).map((a) => a.id);
+    for (const a of vocalFxOf(rendered)) expect(vocalFxOf(after).find((x) => x.id === a.id)).toEqual(a);
+    const afterLines = linesOf(after);
+    for (const a of vocalFxOf(after).filter((x) => !fxIds(rendered).includes(x.id))) {
+      const m = fixedMoment({ id: a.id, segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', ...a.vocalFx! }, afterLines, after.bpm);
+      const start = afterLines.find((l) => l.segment === m.segment && l.index === m.line)!.notes[m.firstNote]!.start;
+      expect({ id: a.id, inside: resung.some((r) => r.segment === m.segment && start >= r.startBeat && start < r.endBeat) }).toEqual({ id: a.id, inside: true });
+    }
+  });
+
+  it('effectsAfterResing: an effect on the line right after a re-sung one (starting exactly at its end) is kept; one whose words are gone off the re-sung lines is an error', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    const fx = vocalFxOf(song).find((a) => a.muted !== true && a.vocalFx!.approved !== true)!;
+    const segment = fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : '';
+    const m = fixedMoment({ id: fx.id, segment, ...fx.vocalFx! }, lines, song.bpm);
+    const start = lines.find((l) => l.segment === segment && l.index === m.line)!.notes[m.firstNote]!.start;
+    // the section's take re-sung: the effect's take is no longer the song's
+    const resungSong = structuredClone(song);
+    leadTake(resungSong, segment).output.sha256 = 'f'.repeat(64);
+    // a re-sung line that ends exactly where the effect's line starts: the effect is not on it
+    const before = [{ segment, startBeat: start - 2, endBeat: start }];
+    const kept = effectsAfterResing(resungSong, before);
+    expect(kept.place.map((p) => p.replaces)).toContain(fx.id);
+    expect(kept.drop).not.toContain(fx.id);
+    // one that runs past the effect's first note: it is on it (unapproved: dropped)
+    expect(effectsAfterResing(resungSong, [{ segment, startBeat: start - 2, endBeat: start + 0.01 }]).drop).toContain(fx.id);
+    // its words no longer sung, and its place on no re-sung line: an error naming it
+    const renamed = structuredClone(resungSong);
+    renamed.aiArtifacts.find((a) => a.id === fx.id)!.vocalFx!.words = 'words nobody sings';
+    expect(() => effectsAfterResing(renamed, [{ segment, startBeat: start + 40, endBeat: start + 44 }])).toThrow(/words nobody sings/u);
   });
 });

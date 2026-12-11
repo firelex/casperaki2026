@@ -17,7 +17,7 @@ const SEG = written.songStructure.find((s) => s.name.startsWith('verse'))!.name;
 
 function takeOf(song: Song): AIArtifact {
   const lines = currentLines(song, SEG).map((l, index) => ({
-    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes, l.fitTo)),
+    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes)), fitTo: l.fitTo,
     uri: `vocal-take:${'a'.repeat(64)}.flac`, sha256: 'a'.repeat(64), startSample: 0, sampleRate: 24000,
   }));
   return {
@@ -62,11 +62,34 @@ describe('staleLines', () => {
     expect(isTakeFresh(song, take)).toBe(true);
   });
 
-  it("moving the next line's first note greys the line before", () => {
+  it("moving the next line's first note later leaves the line before fresh (more room)", () => {
     const first = lines[2]!.notes[0]!;
     const song = edited(written, (evs) => evs.map((x) => (x.start === first.start ? { start: x.start + 0.5, e: { ...x.e, duration: x.e.duration - 0.5 } } : x)));
     const r = staleLines(song, take);
-    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[1]!.startBeat, first.start + 0.5]);
+    expect(r.stale.map((s) => s.startBeat)).toEqual([first.start + 0.5]);
+  });
+
+  it("moving the next line's first note earlier greys the line before (less room)", () => {
+    // a line starting after a rest of at least 1.5 beats: 0.25 earlier keeps it a line of its own
+    const k = lines.findIndex((l, i) => i > 0 && l.notes[0]!.start - lines[i - 1]!.endBeat >= 1.5);
+    expect(k).toBeGreaterThan(0);
+    const first = lines[k]!.notes[0]!;
+    const song = edited(written, (evs) => evs.map((x) => (x.start === first.start ? { start: x.start - 0.25, e: { ...x.e, duration: x.e.duration + 0.25 } } : x)));
+    const r = staleLines(song, take);
+    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[k - 1]!.startBeat, first.start - 0.25]);
+  });
+
+  it("a recorded line with less room than now, or no limit, stays fresh; one recorded with no limit greys when a limit comes", () => {
+    const last = lines.length - 1;
+    const room = (fitTo: number | null) => ({ ...take, lines: take.lines!.map((l, i) => (i === last ? { ...l, fitTo } : l)) }) as AIArtifact;
+    const cur = lines[last]!.fitTo;
+    if (cur === null) {
+      expect(staleLines(written, room(lines[last]!.endBeat)).stale).toEqual([]);
+    } else {
+      expect(staleLines(written, room(cur - 1)).stale).toEqual([]);
+      expect(staleLines(written, room(cur + 1)).stale).toEqual([{ startBeat: lines[last]!.startBeat, endBeat: lines[last]!.endBeat }]);
+      expect(staleLines(written, room(null)).stale).toEqual([{ startBeat: lines[last]!.startBeat, endBeat: lines[last]!.endBeat }]);
+    }
   });
 
   it('a split greys only the lines involved', () => {
@@ -120,7 +143,7 @@ describe('a take shared by sections sung the same', () => {
         attachedTo: { scope: 'segment', segment: c, instrument: 'Vocal' },
       } as unknown as AIArtifact;
       const lines = currentLines(song, c).map((l, index) => ({
-        index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes, l.fitTo)),
+        index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes)), fitTo: l.fitTo,
         uri: `vocal-take:${'a'.repeat(64)}.flac`, sha256: 'a'.repeat(64), startSample: 0, sampleRate: 24000,
       }));
       (own as unknown as { lines: unknown }).lines = lines;
@@ -136,7 +159,7 @@ describe('applySungVocals with line takes (the brain stores each sung line on it
   const [c1, c2] = names.filter((n) => n.replace(/[0-9]+$/u, '') === 'chorus') as [string, string];
   // What the brain's Sing records: the lines as sung, fingerprinted with the shared lineFingerprint.
   const recorded = currentLines(written, c1).map((l, index) => ({
-    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes, l.fitTo),
+    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo,
     uri: `vocal-take:${String(index).repeat(64)}.wav`, sha256: String(index).repeat(64), startSample: index * 24000, sampleRate: 24000,
   }));
   const take = (segment: string): SungTake => ({

@@ -20,7 +20,7 @@ import { FX_XFADE_SEC, isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
-import { CancelledError, encodePatch, ServiceJobError, followJob, isPlainFileName, SongChangedError, TAKE_DELAY_MS, wavSeconds, writeAtomic } from '../sing/singTask.js';
+import { CancelledError, encodePatch, ResungSchema, type Resung, ServiceJobError, followJob, isPlainFileName, SongChangedError, TAKE_DELAY_MS, wavSeconds, writeAtomic } from '../sing/singTask.js';
 import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
@@ -97,13 +97,21 @@ function serviceEffect(effect: VocalFxEffect): string {
 export { VocalFxPlaceSchema };
 export type VocalFxPlace = PlaceMoment;
 
-/** The task's options: none for a run that suggests, `place` for one that renders exactly the moments placed.
- *  `afterResing`: the run that renders a lines re-sing's effects again (effectsAfterResing); in a genre whose effects
- *  are added at once, applying it starts a run that suggests, as after Sing. */
+/** The task's options: none for a run that suggests on the whole song, `place` for one that renders exactly the moments
+ *  placed, `within` for one that suggests only on these lines (the re-sung lines of a lines re-sing: every other effect
+ *  of the song stays exactly as it is). `afterResing` (with `place`): the run that renders a lines re-sing's effects
+ *  again (effectsAfterResing), with the re-sung lines; in a genre whose effects are added at once, applying it starts a
+ *  `within` run on them, as Sing's automatic run. */
 export const VocalFxOptionsSchema = z
-  .object({ place: z.array(VocalFxPlaceSchema).min(1, 'place at least one moment'), afterResing: z.literal(true).optional() })
+  .object({
+    place: z.array(VocalFxPlaceSchema).min(1, 'place at least one moment').optional(),
+    afterResing: ResungSchema.min(1).optional(),
+    within: ResungSchema.min(1).optional(),
+  })
   .strict()
-  .refine((o) => new Set(o.place.flatMap((p) => (p.replaces ? [p.replaces] : []))).size === o.place.filter((p) => p.replaces).length, 'an effect may be rendered again only once per run');
+  .refine((o) => (o.place === undefined) !== (o.within === undefined), 'a run either places moments or suggests within lines')
+  .refine((o) => o.afterResing === undefined || o.place !== undefined, 'only a run that places moments renders a re-sing\'s effects again')
+  .refine((o) => o.place === undefined || new Set(o.place.flatMap((p) => (p.replaces ? [p.replaces] : []))).size === o.place.filter((p) => p.replaces).length, 'an effect may be rendered again only once per run');
 export type VocalFxOptions = z.infer<typeof VocalFxOptionsSchema>;
 
 /** Errors (for a 400) naming a placed moment the song cannot have: a section with no sung line of that index, notes
@@ -164,12 +172,19 @@ export interface VocalFxContext {
  * - an old stutter (it never plays) and a retired effect (it is no longer rendered) are dropped.
  * Effects whose take is not one of the old takes of these sections (another section's) are left alone.
  */
-export function effectsAfterResing(song: Song, resung: readonly { segment: string; startBeat: number; endBeat: number }[]): { place: VocalFxPlace[]; drop: string[] } {
+export function effectsAfterResing(song: Song, resung: Resung): { place: VocalFxPlace[]; drop: string[] } {
   const sections = new Set(resung.map((r) => r.segment));
   const lines = linesOf(song);
   const place: VocalFxPlace[] = [];
   const drop: string[] = [];
   const EPS = 1e-6;
+  /** How far before or after its line an effect's patch may start (a reverse swell's SWELL_BEATS before its word). */
+  const SLACK_BEATS = 2;
+  const lineOfMoment = (m: Candidate): Line => {
+    const line = lines.find((l) => l.segment === m.segment && l.index === m.line);
+    if (line === undefined) throw new Error(`effectsAfterResing: ${m.segment} has no sung line ${m.line}`);
+    return line;
+  };
   for (const a of vocalFxOf(song)) {
     if (a.attachedTo.scope !== 'segment') throw new Error(`effectsAfterResing: the vocal-fx artifact "${a.id}" is not attached to a section`);
     const segment = a.attachedTo.segment;
@@ -182,13 +197,21 @@ export function effectsAfterResing(song: Song, resung: readonly { segment: strin
       drop.push(a.id);
       continue;
     }
-    const found = momentsOnWords(segment, fx.effect, fx.words, lines, '').length > 0;
-    const moment = found ? fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm) : undefined;
-    const line = moment !== undefined ? lines.find((l) => l.segment === segment && l.index === moment.line) : undefined;
-    if (moment !== undefined && line === undefined) throw new Error(`effectsAfterResing: ${segment} has no sung line ${moment.line}`);
-    const onResung =
-      moment === undefined ||
-      line!.notes.slice(moment.firstNote, moment.lastNote + 1).some((n) => resung.some((r) => r.segment === segment && n.start >= r.startBeat - EPS && n.start <= r.endBeat + EPS));
+    const ranges = resung.filter((r) => r.segment === segment);
+    let moment: FixedMoment | undefined;
+    if (momentsOnWords(segment, fx.effect, fx.words, lines, '').length > 0) moment = fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm);
+    else {
+      // its words are no longer sung there: only a re-sung line's words may have changed (every other line of the
+      // section is as it was sung). Where its patch starts (score beats, within SLACK_BEATS of its line: a swell or a
+      // lead-in starts before its word, an echo in the gap after its line) must lie at a re-sung line; anywhere else
+      // fixedMoment's error names the effect whose words are gone.
+      const at = ((fx.startSec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
+      if (!ranges.some((r) => at >= r.startBeat - SLACK_BEATS - EPS && at < r.endBeat + SLACK_BEATS - EPS)) fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm);
+    }
+    // the line an effect is on: the one its first note starts in (half-open: the next line may start exactly where a
+    // re-sung one ends, at a 4-bar block with no rest)
+    const startsAt = moment === undefined ? undefined : lineOfMoment(moment).notes[moment.firstNote]!.start;
+    const onResung = startsAt === undefined || ranges.some((r) => startsAt >= r.startBeat - EPS && startsAt < r.endBeat - EPS);
     const keep = onResung ? fx.approved === true && moment !== undefined : fx.approved === true || a.muted !== true;
     if (!keep) {
       drop.push(a.id);
@@ -273,9 +296,11 @@ const MomentsFileSchema = z
     text: z.string().min(1),
     /** A run on placed moments: its patches arrive approved and are added (VocalFxResult.added). */
     place: z.literal(true).optional(),
+    /** A run within lines (`within`): the ids of every other effect of the song, kept exactly as they are. */
+    untouched: z.array(z.string().min(1)).optional(),
   })
   .strict()
-  .refine((f) => f.moments.length > 0 || f.kept.length > 0 || (f.silenced ?? []).length > 0, 'a run with no new moment must have kept effects')
+  .refine((f) => f.moments.length > 0 || f.kept.length > 0 || (f.silenced ?? []).length > 0 || (f.untouched ?? []).length > 0, 'a run with no new moment must have kept effects')
   .refine((f) => f.place === undefined || (f.moments.length > 0 && f.kept.length === 0), 'a run on placed moments renders some and keeps none');
 type MomentsFile = z.infer<typeof MomentsFileSchema>;
 
@@ -437,12 +462,25 @@ function sectionBefore(song: Song, segment: string): string | undefined {
 }
 
 /** The moments to render: chosen on the sections whose lead take plays, around the effects kept from before
- *  (keptEffects) and never one the person rejected (generator params vocalFxRejected). */
-async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
+ *  (keptEffects) and never one the person rejected (generator params vocalFxRejected). `within` (after a lines re-sing):
+ *  only moments whose first note starts in one of these lines, no copies into other sections, and every other effect of
+ *  the song kept exactly as it is (those that play or are approved counting as chosen). */
+async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, within?: Resung): Promise<MomentsFile> {
   const song = ctx.input;
   const lines: Line[] = linesOf(song).filter((l) => takes.has(l.segment));
   if (lines.length === 0) throw new Error('Add vocal FX: no section with a playing lead take has sung words');
-  const { fixed, silenced } = keptEffects(song, lines);
+  const EPS = 1e-6;
+  const inside = (c: Candidate) => {
+    if (within === undefined) return true;
+    const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
+    if (line === undefined) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line`);
+    const start = line.notes[c.firstNote]!.start;
+    return within.some((r) => r.segment === c.segment && start >= r.startBeat - EPS && start < r.endBeat - EPS);
+  };
+  const existing = within !== undefined ? existingMoments(song, lines, playingIds(takes), new Set()) : [];
+  const { fixed, silenced } = within !== undefined ? { fixed: existing.filter((e) => !e.displaceable), silenced: [] as string[] } : keptEffects(song, lines);
+  const fixedIds = new Set(fixed.map((f) => f.id));
+  const untouched = within !== undefined ? vocalFxOf(song).map((a) => a.id).filter((id) => !fixedIds.has(id)) : [];
   const rejected = vocalFxRejectedOf(generatorParams(song).params);
   if (!ctx.model) throw new Error('Add vocal FX needs a language model to read the lyrics with (ASSISTANT_LLM_URL)');
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
@@ -450,7 +488,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   // varies), and the service refuses a span that runs out of the audio. Measured on the takes themselves.
   const fitsTake = await takeFit(ctx, takes, lines, song.bpm);
   const outOfTake: { c: Candidate; why: string }[] = [];
-  const inTake = [...cues, ...melodyCandidates(song, lines, ctx.title)].filter((c) => {
+  const inTake = [...cues, ...melodyCandidates(song, lines, ctx.title)].filter(inside).filter((c) => {
     // only a moment that fits the melody has a span to measure (an echo's copied words as chooseMoments fits them);
     // the others chooseMoments drops with its own reason
     if (fitsMelody(c, lines, song.bpm) !== null) return true;
@@ -460,7 +498,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   });
   const { chosen, dropped, kept } = chooseMoments(inTake, lines, song.bpm, { fixed, rejected, limits: vocalFxLimits(song.genre) });
   // each chosen moment copied into the other sections of its type, for separate approval (owner 2026-11-29)
-  const copyRun = copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
+  const copyRun = within !== undefined ? { copies: [], skipped: [] } : copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
   const copies = copyRun.copies.filter((c) => fitsTake(c) === null);
   const skipped = [
     ...copyRun.skipped,
@@ -471,8 +509,9 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
     ...skipped.map(({ c, segment, why }) => ({ segment, words: momentWords(c, lines), effect: c.effect, why: `a copy of the one in ${sectionLabel(c.segment)}: ${why}` })),
   ];
   // the kept effects take every place left (coordinator's ruling 2026-11-29): the run finishes with nothing new
-  const nKept = kept.length + silenced.length;
-  if (chosen.length === 0 && nKept > 0) return { moments: [], kept, silenced, dropped: left, text: fillText(nKept) };
+  const nKept = kept.length + silenced.length + untouched.length;
+  const more = untouched.length > 0 ? { untouched } : {};
+  if (chosen.length === 0 && nKept > 0) return { moments: [], kept, silenced, ...more, dropped: left, text: fillText(nKept) };
   if (chosen.length === 0) {
     throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
@@ -503,7 +542,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
     `${own.length} moments, ${ticked} ticked${alternatives.length ? `, with ${alternatives.length} alternative effects` : ''}${copied.length ? `; ${copied.length} copied into other sections of their type (${copied.filter((m) => m.on).length} ticked)` : ''}${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}${silenced.length ? `; ${silenced.length} kept from before (approved, their take muted)` : ''}`,
     ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : []),
   ].join('; ');
-  return { moments, kept, silenced, dropped: left, text };
+  return { moments, kept, silenced, ...more, dropped: left, text };
 }
 
 /** The sections whose lead take plays (playingLeadTakes), each with its take's id (existingMoments). */
@@ -561,7 +600,7 @@ function placeFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, place: re
 }
 
 /** The ids of every effect a run keeps: those whose take plays, then those whose take is muted. */
-const keptIds = (plan: MomentsFile): string[] => [...plan.kept.map((k) => k.id), ...(plan.silenced ?? [])];
+const keptIds = (plan: MomentsFile): string[] => [...plan.kept.map((k) => k.id), ...(plan.silenced ?? []), ...(plan.untouched ?? [])];
 
 /** Encodes a patch WAV and stores it as a take: its sha256. */
 async function storePatch(ctx: VocalFxContext, src: string, name: string): Promise<z.infer<typeof Sha256Schema>> {
@@ -584,7 +623,8 @@ export function drawsChorusReverb(song: Song, placed: boolean): boolean {
 }
 
 export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
-  const chorusReverb = drawsChorusReverb(ctx.input, ctx.options?.place !== undefined) ? ({ chorusReverb: true } as const) : {};
+  // a run on placed moments or within lines changes nothing else of the song: no chorus reverb
+  const chorusReverb = drawsChorusReverb(ctx.input, ctx.options !== undefined) ? ({ chorusReverb: true } as const) : {};
   const reverbText = 'chorusReverb' in chorusReverb ? '; the bigger chorus reverb switched on' : '';
   const brain = new Map<StepId, TaskStep>((Object.keys(LABELS) as StepId[]).map((id) => [id, { id, label: LABELS[id], state: 'waiting' }]));
   let service: TaskStep[] = [];
@@ -617,7 +657,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     if (takes.size === 0) throw new Error(NO_TAKES);
     const place = ctx.options?.place;
     const chosen = await run('moments', async () => {
-      const value = place !== undefined ? placeFor(ctx, takes, place) : await chooseFor(ctx, takes);
+      const value = place !== undefined ? placeFor(ctx, takes, place) : await chooseFor(ctx, takes, ctx.options?.within);
       writeAtomic(momentsPath, Buffer.from(JSON.stringify(value, null, 2)));
       return { value, text: value.text };
     });
