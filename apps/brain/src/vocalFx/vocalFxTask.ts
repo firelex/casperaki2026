@@ -39,7 +39,10 @@ import {
   linesOf,
   vocalFxLimits,
   melodyCandidates,
+  momentsOnWords,
   momentWords,
+  placeOf,
+  SUGGESTED_EFFECTS,
   extent,
   fitsMelody,
   echoWordsThatFit,
@@ -94,16 +97,19 @@ function serviceEffect(effect: VocalFxEffect): string {
 export { VocalFxPlaceSchema };
 export type VocalFxPlace = PlaceMoment;
 
-/** The task's options: none for a run that suggests, `place` for one that renders exactly the moments placed. */
+/** The task's options: none for a run that suggests, `place` for one that renders exactly the moments placed.
+ *  `afterResing`: the run that renders a lines re-sing's effects again (effectsAfterResing); in a genre whose effects
+ *  are added at once, applying it starts a run that suggests, as after Sing. */
 export const VocalFxOptionsSchema = z
-  .object({ place: z.array(VocalFxPlaceSchema).min(1, 'place at least one moment') })
+  .object({ place: z.array(VocalFxPlaceSchema).min(1, 'place at least one moment'), afterResing: z.literal(true).optional() })
   .strict()
   .refine((o) => new Set(o.place.flatMap((p) => (p.replaces ? [p.replaces] : []))).size === o.place.filter((p) => p.replaces).length, 'an effect may be rendered again only once per run');
 export type VocalFxOptions = z.infer<typeof VocalFxOptionsSchema>;
 
 /** Errors (for a 400) naming a placed moment the song cannot have: a section with no sung line of that index, notes
- *  past the line's, or a `replaces` id that is not a vocal-fx artifact of the song. Whether it fits is the task's
- *  check (checkPlaced). */
+ *  past the line's, or a `replaces` id that is not a vocal-fx artifact of the song, or one that may not be rendered
+ *  again (only an effect made by an older version, or one whose take was sung again: a lines re-sing). Whether it fits
+ *  is the task's check (checkPlaced). */
 export function placeInputProblem(song: Song, place: readonly VocalFxPlace[]): string | null {
   const lines = linesOf(song);
   for (const p of place) {
@@ -114,7 +120,9 @@ export function placeInputProblem(song: Song, place: readonly VocalFxPlace[]): s
       const old = vocalFxOf(song).find((a) => a.id === p.replaces);
       if (!old?.vocalFx) return `"${p.replaces}" is not a vocal effect of the song`;
       if (old.attachedTo.scope !== 'segment' || old.attachedTo.segment !== p.segment || old.vocalFx.effect !== p.effect) return `"${p.replaces}" is not a ${p.effect} in ${sectionLabel(p.segment)}, so this cannot render it again`;
-      if (!isOlderVersionFx(old.vocalFx)) return `"${p.replaces}" was made by the current version: only an older one is rendered again`;
+      if (!isOlderVersionFx(old.vocalFx) && vocalFxTakeOf(song, old) !== undefined) {
+        return `"${p.replaces}" was made by the current version on a take that is still the song's: only an older one, or one whose take was sung again, is rendered again`;
+      }
     }
   }
   return null;
@@ -142,6 +150,53 @@ export interface VocalFxContext {
   readonly setJobs: (jobs: TaskJobs) => void;
   readonly setSteps: (steps: TaskStep[]) => void;
   readonly now: () => string;
+}
+
+/**
+ * What becomes of the vocal effects of the sections a lines re-sing sang again (docs/superpowers/specs/2026-12-11-line-takes-design.md,
+ * "Re-singing lines"), on the song with the new takes in (`resung`: the re-sung sections and the beat ranges of their
+ * re-sung lines). Every effect there was cut from the old take, so each is either rendered again from the new take in
+ * its place (`place`: the same section, line, notes and effect, replacing it) or dropped (`drop`: its id):
+ * - on a line not sung again: rendered again when it plays or is approved; an unticked suggestion is dropped (a placed
+ *   effect arrives approved and ticked, so rendering it again would switch it on);
+ * - on a line sung again: rendered again when approved and its words are still sung there, else dropped (the genres
+ *   whose effects are added at once choose again afterwards, as after Sing);
+ * - an old stutter (it never plays) and a retired effect (it is no longer rendered) are dropped.
+ * Effects whose take is not one of the old takes of these sections (another section's) are left alone.
+ */
+export function effectsAfterResing(song: Song, resung: readonly { segment: string; startBeat: number; endBeat: number }[]): { place: VocalFxPlace[]; drop: string[] } {
+  const sections = new Set(resung.map((r) => r.segment));
+  const lines = linesOf(song);
+  const place: VocalFxPlace[] = [];
+  const drop: string[] = [];
+  const EPS = 1e-6;
+  for (const a of vocalFxOf(song)) {
+    if (a.attachedTo.scope !== 'segment') throw new Error(`effectsAfterResing: the vocal-fx artifact "${a.id}" is not attached to a section`);
+    const segment = a.attachedTo.segment;
+    if (!sections.has(segment)) continue;
+    const fx = a.vocalFx;
+    if (fx === undefined) throw new Error(`effectsAfterResing: the vocal-fx artifact "${a.id}" has no vocalFx`);
+    // made from the section's new take (the re-sing's own effects, none yet): not this run's to touch
+    if (vocalFxTakeOf(song, a) !== undefined) continue;
+    if (isOldStutter(fx) || !SUGGESTED_EFFECTS.includes(fx.effect)) {
+      drop.push(a.id);
+      continue;
+    }
+    const found = momentsOnWords(segment, fx.effect, fx.words, lines, '').length > 0;
+    const moment = found ? fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm) : undefined;
+    const line = moment !== undefined ? lines.find((l) => l.segment === segment && l.index === moment.line) : undefined;
+    if (moment !== undefined && line === undefined) throw new Error(`effectsAfterResing: ${segment} has no sung line ${moment.line}`);
+    const onResung =
+      moment === undefined ||
+      line!.notes.slice(moment.firstNote, moment.lastNote + 1).some((n) => resung.some((r) => r.segment === segment && n.start >= r.startBeat - EPS && n.start <= r.endBeat + EPS));
+    const keep = onResung ? fx.approved === true && moment !== undefined : fx.approved === true || a.muted !== true;
+    if (!keep) {
+      drop.push(a.id);
+      continue;
+    }
+    place.push(placeOf(moment!, fx.reason, a.id));
+  }
+  return { place, drop };
 }
 
 /** The lead take of each section that plays: a fresh, unmuted soulx-vocal take on Vocal (section → take). */

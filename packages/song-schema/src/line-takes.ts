@@ -169,15 +169,23 @@ export function takeSections(song: Song, segment: string): string[] {
     });
 }
 
-/** What the last line of `segment`'s take is fitted against, in beats from the section start: the least rest after
- *  any section sharing the take (plan.ts), null when nothing is sung after any of them. */
-function lastLineFitTo(song: Song, segment: string): number | null {
-  const sectionBeats = song.songStructure.find((x) => x.name === segment)!.bars.length * BEATS_PER_BAR;
+/** The rest the singer sings `segment`'s last phrase into, in beats from its end: the least rest after (restAfterOf)
+ *  over every section sharing its take (takeSections, sung now or not), null when nothing is sung after any of them.
+ *  The one rule for what Sing sends (plan.ts), what it records and what the line staleness recomputes. */
+export function takeRestAfter(song: Song, segment: string): number | null {
   let least: number | null = null;
   for (const name of takeSections(song, segment)) {
     const rest = restAfterOf(song, name);
     if (rest !== null && (least === null || rest < least)) least = rest;
   }
+  return least;
+}
+
+/** What the last line of `segment`'s take is fitted against, in beats from the section start (takeRestAfter), null
+ *  when nothing is sung after. */
+function lastLineFitTo(song: Song, segment: string): number | null {
+  const sectionBeats = song.songStructure.find((x) => x.name === segment)!.bars.length * BEATS_PER_BAR;
+  const least = takeRestAfter(song, segment);
   return least === null ? null : sectionBeats + least;
 }
 

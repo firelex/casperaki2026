@@ -12,7 +12,7 @@
 //                                     sections?: [name], lyrics?, voice? }  (instrument 'adlibs': lyrics and voice required)
 //                                  -> 201 { task }   Add ACE layer: one instrument part played over the song by ACE-Step,
 //                                     for the whole song or the selected bars (src/ace/aceLayerTask.ts)
-//   POST /api/tasks { kind: 'sing', songId, song, singerId, sections? } -> 201 { task }   Sing with a singer (GET
+//   POST /api/tasks { kind: 'sing', songId, song, singerId, sections?, lines? } -> 201 { task }   Sing with a singer (GET
 //                                     /api/singers), the chosen sections only (none: every section with a melody)
 //   POST /api/tasks { kind: 'writeRapLyrics', songId, song, style, sections } -> 201 { task }   the rap's words of those
 //                                     sections, written by the language model (result { rapLyrics: section → lines })
@@ -42,7 +42,7 @@ import type { SongsStore } from '../store.js';
 import { MAX_RECORDING_BYTES } from '../sing/transcribeTask.js';
 import { AddSingerOptionsSchema } from '../singers/addSingerTask.js';
 import { SpeakingVoiceOptionsSchema } from '../singers/speakingVoiceTask.js';
-import { TaskError, type BackgroundTasks } from '../tasks/tasks.js';
+import { TaskError, type BackgroundTasks, type SingOptions } from '../tasks/tasks.js';
 import { VocalFxPlaceSchema } from '../vocalFx/vocalFxTask.js';
 import { LyricsFirstResultSchema } from '../lyrics/lyricsFirst.js';
 import { ownerOf } from './songs.js';
@@ -51,7 +51,7 @@ const KEEP_MS = 24 * 3600_000;
 
 const StartBody = z.union([
   z.object({ kind: z.literal('writeLyrics'), songId: z.string().min(1), song: z.unknown(), types: z.array(z.string().min(1)).min(1).optional(), about: z.string().optional() }).strict(),
-  z.object({ kind: z.literal('sing'), songId: z.string().min(1), song: z.unknown(), singerId: z.string().min(1), sections: z.array(z.string().min(1)).min(1).optional() }).strict(),
+  z.object({ kind: z.literal('sing'), songId: z.string().min(1), song: z.unknown(), singerId: z.string().min(1), sections: z.array(z.string().min(1)).min(1).optional(), lines: z.unknown().optional() }).strict(),
   z.object({ kind: z.literal('writeRapLyrics'), songId: z.string().min(1), song: z.unknown(), style: z.string(), sections: z.array(z.string().min(1)).min(1) }).strict(),
   z
     .object({
@@ -135,7 +135,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
         res.status(201).json({ task: titled(owner, tasks.startAceLayer(owner, b.songId, song, { instrument, ...(words !== undefined ? { words } : {}), ...(range !== undefined ? { range } : {}), ...(sectionKinds !== undefined ? { sectionKinds } : {}), ...(sections !== undefined ? { sections } : {}), ...(lyrics !== undefined ? { lyrics } : {}), ...(voice !== undefined ? { voice } : {}), ...(rapWords !== undefined ? { rapWords } : {}), ...(hears !== undefined ? { hears } : {}) } as Parameters<BackgroundTasks['startAceLayer']>[3])) }),
       );
     }
-    if (b.kind === 'sing') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startSing(owner, b.songId, song, b.singerId, b.sections)) }));
+    if (b.kind === 'sing') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startSing(owner, b.songId, song, b.singerId, b.sections, b.lines as SingOptions['lines'])) }));
     if (b.kind === 'writeRapLyrics') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startWriteRapLyrics(owner, b.songId, song, { style: b.style, sections: b.sections })) }));
     if (b.kind === 'writeLyrics' && (b.types || b.about !== undefined)) return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startWriteLyrics(owner, b.songId, song, b.types, b.about)) }));
     return answer(res, () => res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song)) }));

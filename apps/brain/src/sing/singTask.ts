@@ -23,7 +23,7 @@ import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import type { TaskJobs, TaskStep } from '../store.js';
-import { planSinging, type SingPlan, type SungNote } from './plan.js';
+import { planLines, planSinging, type LinesChoice, type SingPlan, type SungNote } from './plan.js';
 import type { ServiceStep, VocalsClient } from './vocalsClient.js';
 
 /** The message a Sing task fails with when a sung section changed before its result went in. */
@@ -90,10 +90,14 @@ const SungTakeSchema = z
  *  until 2026-12-05 (owner: "let's not allow Sing to change this going forward"). Read so those results still parse;
  *  never applied. */
 export const VocalLevelSchema = z.object({ vocalsLufs: z.number(), backingLufs: z.number(), faderDb: z.number() }).strict();
+/** A lines re-sing's re-sung lines: every re-sung section (reuses too) and the beat range of each line sung again
+ *  (the vocal effects on them are dropped or placed again on apply). */
+export const ResungSchema = z.array(z.object({ segment: z.string().min(1), startBeat: z.number().finite(), endBeat: z.number().finite() }).strict());
+export type Resung = z.infer<typeof ResungSchema>;
 export const SingResultSchema = z
-  .object({ melody: SungMelodySchema, takes: z.array(SungTakeSchema), vocalLevel: VocalLevelSchema.optional(), chops: DropChopsSchema.optional() })
+  .object({ melody: SungMelodySchema, takes: z.array(SungTakeSchema), vocalLevel: VocalLevelSchema.optional(), chops: DropChopsSchema.optional(), resung: ResungSchema.optional() })
   .strict();
-export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: z.infer<typeof VocalLevelSchema>; chops?: DropChops };
+export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: z.infer<typeof VocalLevelSchema>; chops?: DropChops; resung?: Resung };
 
 /** The sing stage's sing.json. */
 const SingJsonSchema = z.object({
@@ -138,6 +142,8 @@ export interface SingContext {
   readonly voice: SingerVoiceFiles;
   /** The sections to sing (the user's choice); none: every section with a melody. */
   readonly sections?: readonly string[];
+  /** A lines re-sing: only these lines of these sections (planLines). */
+  readonly lines?: readonly LinesChoice[];
 }
 
 type BrainStepId = 'plan' | 'store-takes' | 'chops';
@@ -288,15 +294,15 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
   if (ctx.jobs === null) rmSync(ctx.filesDir, { recursive: true, force: true });
   mkdirSync(ctx.filesDir, { recursive: true });
 
-  const plan = await log.run('plan', async () => {
-    const value = planSinging(input, ctx.sections);
+  const plan: SingPlan & { resung?: Resung } = await log.run('plan', async () => {
+    const value = ctx.lines !== undefined ? planLines(input, ctx.lines) : planSinging(input, ctx.sections);
     return { value, ...describePlan(value) };
   });
 
   let job: string;
   if (ctx.jobs === null) {
     if (ctx.signal.aborted) throw new CancelledError();
-    job = await client.submit(singParams(input, plan, ctx.voice));
+    job = await client.submit(singParams(input, plan, ctx.voice, ctx.takesDir));
     ctx.setJobs({ sing: job });
   } else {
     if (ctx.jobs.sing === undefined) {
@@ -313,7 +319,8 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
     return { value, text: `${value.length} takes stored`, numbers: { takes: value.length } };
   });
   const melody = melodyOf(plan);
-  if (dropOf(input) === undefined) return { melody, takes };
+  const resung = plan.resung !== undefined ? { resung: plan.resung } : {};
+  if (dropOf(input) === undefined) return { melody, takes, ...resung };
   // The drop's vocal chops, cut from the chorus as now sung (dropChops.ts).
   const chops = await log.run('chops', async () => {
     if (dropLeadOf(input) === 'synths') return { value: undefined, text: 'no chops: this song\'s drops keep their synth lead (one lead per drop)' };
@@ -323,7 +330,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
     );
     return typeof made === 'string' ? { value: undefined, text: `no chops: ${made}` } : { value: made, text: `${made.durationSeconds.toFixed(1)} s of chops from the first drop on` };
   });
-  return chops ? { melody, takes, chops } : { melody, takes };
+  return chops ? { melody, takes, chops, ...resung } : { melody, takes, ...resung };
 }
 
 /** The sung melody recorded on apply: every sung section's Vocal lane notes, as written. */
@@ -339,17 +346,28 @@ export function melodyOf(plan: SingPlan): SungMelody {
 
 function describePlan(plan: SingPlan): { text: string; numbers: Record<string, number> } {
   const lines = plan.backings.map((b) => `${b.track} in ${b.segment}${b.shift === 0 ? '' : ` ${b.shift > 0 ? '+' : ''}${b.shift}`}`);
+  const what = (s: SingPlan['sections'][number]) =>
+    s.lines === undefined ? s.segment : `${s.segment} (line${s.lines.sing.length === 1 ? '' : 's'} ${s.lines.sing.map((k) => k + 1).join(', ')}; the other ${s.lines.kept.length} kept)`;
   return {
     text:
-      `SoulX sings ${plan.sections.map((s) => s.segment).join(', ')}` +
+      `SoulX sings ${plan.sections.map(what).join(', ')}` +
       (plan.reuses.length > 0 ? `; ${plan.reuses.map((r) => `${r.segment} as ${r.from}`).join(', ')} (same words and notes: reused)` : '') +
       `; backing vocals: ${lines.length > 0 ? lines.join(', ') : 'none'}`,
     numbers: { sections: plan.sections.length, reused: plan.reuses.length, backingLines: plan.backings.length },
   };
 }
 
-/** The sing stage's params (pipeline/sing.py). */
-export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles): Record<string, unknown> {
+/** The sing stage's params (pipeline/sing.py). A lines re-sing's section names the lines it sings and the recordings
+ *  it keeps of the others (their stored WAVs, absolute paths in `takesDir`). */
+export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, takesDir?: string): Record<string, unknown> {
+  const keptFile = (line: TakeLine): string => {
+    if (takesDir === undefined) throw new Error('singParams: a lines re-sing needs the takes folder to send its kept lines from');
+    const name = /^vocal-take:([0-9a-f]{64}\.wav)$/u.exec(line.uri)?.[1];
+    if (name === undefined || name !== `${line.sha256}.wav`) throw new Error(`singParams: the recorded line ${line.index} has the address "${line.uri}", not vocal-take:<its sha256>.wav`);
+    const path = join(takesDir, name);
+    if (!existsSync(path)) throw new Error(`singParams: the recording of a kept line (${path}) is missing from the takes`);
+    return path;
+  };
   return {
     stage: SING_STAGE,
     bpm: song.bpm,
@@ -357,7 +375,16 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles):
     // SoulX's takes are put on the beat only in the tightened-vocal genres (EDM, Bright Pop, Latin since 2026-12-05,
     // Schlager since 2026-12-11)
     tighten: tightenedVocals(song.genre),
-    sections: plan.sections.map((s) => ({ segment: s.segment, section_bars: s.sectionBars, rest_after_beats: s.restAfter, notes: s.notes, line_of_note: lineOfNote(s.segment, s.notes) })),
+    sections: plan.sections.map((s) => ({
+      segment: s.segment,
+      section_bars: s.sectionBars,
+      rest_after_beats: s.restAfter,
+      notes: s.notes,
+      line_of_note: lineOfNote(s.segment, s.notes),
+      ...(s.lines !== undefined
+        ? { sing_lines: s.lines.sing, kept_lines: s.lines.kept.map((k) => ({ index: k.index, file: keptFile(k.line), start_sample: k.line.startSample })) }
+        : {}),
+    })),
     backings: plan.backings.map((b) => ({ track: b.track, segment: b.segment, notes: b.notes })),
     voice: { audio: voice.audio, meta: voice.meta },
     formant_semitones: voice.formantSemitones,
@@ -475,11 +502,24 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
       if (!existsSync(fileOf(f))) throw new Error(`the take ${f} (${t.track} in ${t.segment}) was not among the files the vocal service's steps made`);
     }
   }
-  const leads = sung.filter((t) => t.track === 'Vocal');
-  const leadLufs = await integratedLoudnessOf(ctx.ffmpegBin, leads.map((t) => fileOf(t.file)), "the song's lead takes");
-  const gainDb = LEAD_TAKE_LUFS - leadLufs;
-  /** One file stored as <sha256>.ogg with the songs' lead gain (every version of a take gets the same). */
-  const store = async (f: string): Promise<{ sha256: string; durationSeconds: number }> => {
+  // A full sing: one gain for every take, measured on the lead takes. A lines re-sing: each section's takes at the
+  // gain its take was stored with (Sing never changes the mix), no new measurement.
+  const relined = plan.sections.filter((s) => s.lines !== undefined);
+  if (relined.length > 0 && relined.length !== plan.sections.length) throw new Error('storeTakes: a plan with a lines re-sing for some sections and not others');
+  const gainOf: (segment: string) => number =
+    relined.length > 0
+      ? (segment) => {
+          const s = plan.sections.find((x) => x.segment === segment);
+          if (s?.lines === undefined) throw new Error(`storeTakes: ${segment} is not a section of this lines re-sing`);
+          return s.lines.gainDb;
+        }
+      : await (async () => {
+          const leads = sung.filter((t) => t.track === 'Vocal');
+          const gainDb = LEAD_TAKE_LUFS - (await integratedLoudnessOf(ctx.ffmpegBin, leads.map((t) => fileOf(t.file)), "the song's lead takes"));
+          return () => gainDb;
+        })();
+  /** One file stored as <sha256>.ogg with its section's lead gain (every version of a take gets the same). */
+  const store = async (f: string, gainDb: number): Promise<{ sha256: string; durationSeconds: number }> => {
     if (ctx.signal.aborted) throw new CancelledError();
     const src = fileOf(f);
     const durationSeconds = wavSeconds(readFileSync(src), f);
@@ -520,11 +560,12 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
   for (const t of sung) {
     if (t.track !== 'Vocal' && t.lines !== undefined) throw new Error(`the vocal service's take of ${t.track} in ${t.segment} has lines, but only lead takes have`);
     const lines = t.track === 'Vocal' ? storeLines(t) : undefined;
-    const main = await store(t.file);
+    const gainDb = gainOf(t.segment);
+    const main = await store(t.file, gainDb);
     const variants: NonNullable<SungTake['variants']> = {};
     for (const k of TAKE_VARIANTS) {
       const f = t.variants[k];
-      if (f !== undefined) variants[k] = await store(f);
+      if (f !== undefined) variants[k] = await store(f, gainDb);
     }
     takes.push({
       segment: t.segment, track: t.track, kind: TAKE_KIND, ...main, ...MODEL,

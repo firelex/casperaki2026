@@ -8,7 +8,24 @@
 // Pure: reads the song only.
 
 import { generatedSections, generatorParams, playedMelodyOf, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
-import { backingShift as songBackingShift, BackingShiftError, laneSungNotes, laneTimedNotes, leadSungNotes, restAfterOf, sungSection, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
+import {
+  backingShift as songBackingShift,
+  BackingShiftError,
+  currentLines,
+  isTakeFresh,
+  laneSungNotes,
+  laneTimedNotes,
+  leadSungNotes,
+  staleLines,
+  sungSection,
+  takeRestAfter,
+  takeSections,
+  SungNotesError,
+  type AIArtifact,
+  type Song,
+  type SungNote as SongSungNote,
+  type TakeLine,
+} from '@casperaki/song-schema';
 
 /** A failure the user sees as the Sing task's reason. */
 export class SingError extends Error {
@@ -33,10 +50,12 @@ export interface BackingNote {
 
 export interface SingPlan {
   /** Every sung section in song order, with the Vocal lane's notes (the melody sung, kept exactly as written). */
-  /** `restAfter`: beats from the section's end to the next sung note of the song, the least over every place its take
-   *  is played (its reuses), null when nothing is sung after any of them; the singer sings the section's last phrase
-   *  into that rest (owner, 2026-11-27: "space", the bridge's last note, was cut off at the bar line). */
-  readonly sections: { segment: string; sectionBars: number; restAfter: number | null; notes: SungNote[] }[];
+  /** `restAfter`: beats from the section's end to the next sung note of the song, the least over every section
+   *  sharing its take (song-schema takeRestAfter), null when nothing is sung after any of them; the singer sings the
+   *  section's last phrase into that rest (owner, 2026-11-27: "space", the bridge's last note, was cut off at the bar
+   *  line). `lines`: a lines re-sing (planLines) sings only `sing` of the section's lines, keeps the others' recordings
+   *  (`kept`, the take's recorded lines still matching) and stores the takes with the take's own gain. */
+  readonly sections: { segment: string; sectionBars: number; restAfter: number | null; notes: SungNote[]; lines?: SectionLines }[];
   /** Every backing lane with notes in a sung section: its notes moved by `shift` semitones (`backingShift`). */
   readonly backings: { track: string; segment: string; shift: number; notes: BackingNote[] }[];
   /** Sections sung exactly as an earlier one (same length, the same Vocal notes with the same words, the same backing
@@ -46,6 +65,117 @@ export interface SingPlan {
 }
 
 
+
+/** What a lines re-sing does to one sung section: the lines it sings (indexes into the section's current sungLines),
+ *  the recordings it keeps of every other line (from the take's recorded lines; `index` is the line's current index),
+ *  and the gain the take was stored with (Sing never changes the mix: the new takes are stored at the same gain). */
+export interface SectionLines {
+  readonly sing: number[];
+  readonly kept: { index: number; line: TakeLine }[];
+  readonly gainDb: number;
+}
+
+/** A lines re-sing (the Sing task's `lines` option): a section and the indexes of its current sung lines to sing. */
+export interface LinesChoice {
+  readonly section: string;
+  readonly indexes: readonly number[];
+}
+
+/** Why a lines re-sing cannot be done (the task's 409 refusal): its code and the message the user sees. */
+export class LinesRefusal extends Error {
+  constructor(
+    readonly code: 'old_take' | 'section_changed' | 'no_line' | 'no_take' | 'changed_line_left_out',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'LinesRefusal';
+  }
+}
+
+export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
+export const SECTION_CHANGED = 'The tempo or chords changed: sing the whole section';
+export const NO_LINE = 'No sung line there';
+
+/** The lead take of a section (its soulx-vocal take on Vocal), undefined when it has none. */
+function leadTakeOf(song: Song, segment: string): AIArtifact | undefined {
+  const takes = song.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === LEAD_TRACK);
+  if (takes.length > 1) throw new Error(`${segment} has ${takes.length} lead takes (${takes.map((a) => a.id).join(', ')}), not one`);
+  return takes[0];
+}
+
+const EPS = 1e-6;
+
+/**
+ * The plan of a lines re-sing (docs/superpowers/specs/2026-12-11-line-takes-design.md, "Re-singing lines"): each
+ * chosen section with the sections sharing its take whose sung notes are still the same as its own (the others
+ * sharing it keep their take and are left out), sung as Sing sings them (planSinging) but only the chosen lines, the
+ * others' recordings kept. `resung`: every re-sung section (reuses too) and the beat ranges of its re-sung lines.
+ * Refuses (LinesRefusal) a section without a take, a take sung before line takes, a take whose tempo or chords
+ * changed, an index that is no current line, and a changed line left out of the choice (its recording is out of
+ * date, so it cannot be kept).
+ */
+export function planLines(song: Song, lines: readonly LinesChoice[]): SingPlan & { resung: { segment: string; startBeat: number; endBeat: number }[] } {
+  if (lines.length === 0) throw new Error('planLines: no section chosen');
+  const groups: { sections: string[]; indexes: number[]; take: AIArtifact }[] = [];
+  for (const choice of lines) {
+    const label = choice.section;
+    const take = leadTakeOf(song, choice.section);
+    if (take === undefined) throw new LinesRefusal('no_take', `${label} has no sung take: sing the section first`);
+    if (take.lines === undefined) throw new LinesRefusal('old_take', OLD_TAKE);
+    if (!isTakeFresh(song, take)) throw new LinesRefusal('section_changed', SECTION_CHANGED);
+    const count = asSingError(() => currentLines(song, choice.section)).length;
+    if (choice.indexes.length === 0) throw new Error(`planLines: no line chosen in ${label}`);
+    for (const k of choice.indexes) if (!Number.isInteger(k) || k < 0 || k >= count) throw new LinesRefusal('no_line', NO_LINE);
+    // the sections sharing the take (the same recording) whose sung notes are the same as this one's, their own take
+    // fresh: re-sung with it; any other keeps its own take as it is
+    const same = asSingError(() => takeSections(song, choice.section));
+    const members = same.filter((name) => {
+      if (name === choice.section) return true;
+      const other = leadTakeOf(song, name);
+      return other !== undefined && other.output.sha256 === take.output.sha256 && isTakeFresh(song, other);
+    });
+    const indexes = [...choice.indexes].sort((a, b) => a - b);
+    const shared = groups.find((g) => g.sections.some((x) => members.includes(x)));
+    if (shared !== undefined) {
+      if (shared.indexes.join(',') !== indexes.join(',')) {
+        throw new Error(`planLines: ${shared.sections.join(', ')} and ${choice.section} share one take, but different lines of it were chosen`);
+      }
+      continue;
+    }
+    groups.push({ sections: members, indexes, take });
+  }
+  const base = planSinging(
+    song,
+    groups.flatMap((g) => g.sections),
+  );
+  const resung: { segment: string; startBeat: number; endBeat: number }[] = [];
+  const sections = base.sections.map((p) => {
+    const group = groups.find((g) => g.sections.includes(p.segment));
+    if (group === undefined) throw new Error(`planLines: ${p.segment} is sung but was not chosen`);
+    const reusing = base.reuses.filter((r) => r.from === p.segment).map((r) => r.segment);
+    if ([p.segment, ...reusing].sort().join(',') !== [...group.sections].sort().join(',')) {
+      throw new Error(`planLines: ${[p.segment, ...reusing].join(', ')} would be sung as one, but they are the takes ${group.sections.join(', ')} share and others with their own takes`);
+    }
+    const take = leadTakeOf(song, p.segment)!;
+    if (take.gainDb === undefined) throw new Error(`the lead take of ${p.segment} has lines but no gainDb`);
+    const current = currentLines(song, p.segment);
+    const { fresh } = staleLines(song, take);
+    const kept: SectionLines['kept'] = [];
+    current.forEach((cur, index) => {
+      if (group.indexes.includes(index)) return;
+      const line = fresh.find((l) => Math.abs(l.startBeat - cur.startBeat) < EPS && Math.abs(l.endBeat - cur.endBeat) < EPS);
+      if (line === undefined) {
+        throw new LinesRefusal('changed_line_left_out', `Line ${index + 1} of ${p.segment} changed since it was sung, so it cannot be kept: re-sing it too`);
+      }
+      kept.push({ index, line });
+    });
+    for (const segment of group.sections) {
+      for (const k of group.indexes) resung.push({ segment, startBeat: current[k]!.startBeat, endBeat: current[k]!.endBeat });
+    }
+    return { ...p, lines: { sing: group.indexes, kept, gainDb: take.gainDb } };
+  });
+  return { ...base, sections, resung };
+}
 
 /** A lane's vocal notes in a section with their words and phonemes (beats from the section start); a note without
  *  either is a SingError ("write lyrics first"). */
@@ -133,9 +263,9 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
   const lyrics = (generatorParams(song).params?.['lyrics'] ?? {}) as Readonly<Record<string, readonly unknown[] | undefined>>;
   if (sung.some((s) => !lyrics[s.name]?.length)) throw new SingError('Write lyrics first');
 
-  // Beats from each sung section's end to the next sung note (null: none after): restAfterOf in song-schema, the
-  // same rule the line takes use. The rest runs to the next section with a melody, sung now or not.
-  const least = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
+  // Beats from each sung section's end to the next sung note (null: none after), the least over every section sharing
+  // its take, sung now or not: takeRestAfter in song-schema, the rule the line takes recompute, so a take sung with
+  // `only` naming some of the sections sharing it is fitted, and recorded, as the line staleness reads it.
   const sections: SingPlan['sections'] = [];
   const backings: SingPlan['backings'] = [];
   const reuses: SingPlan['reuses'] = [];
@@ -147,12 +277,10 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
     const first = sungAs.get(key);
     if (first !== undefined) {
       reuses.push({ segment: s.name, from: first });
-      const i = sections.findIndex((x) => x.segment === first);
-      sections[i] = { ...sections[i]!, restAfter: least(sections[i]!.restAfter, restAfterOf(song, s.name)) };
       continue;
     }
     sungAs.set(key, s.name);
-    sections.push({ segment: s.name, sectionBars: own.bars.length, restAfter: restAfterOf(song, s.name), notes });
+    sections.push({ segment: s.name, sectionBars: own.bars.length, restAfter: asSingError(() => takeRestAfter(song, s.name)), notes });
     backings.push(...lines);
   }
   return { sections, backings, reuses };

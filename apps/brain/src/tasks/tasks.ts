@@ -35,7 +35,7 @@ import { drawInspiration } from '../lyrics/inspiration.js';
 import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
-import { checkSectionsGenerated, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
+import { checkSectionsGenerated, LinesRefusal, planLines, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
@@ -78,7 +78,7 @@ import { musicVideoFacts } from '../musicVideo/facts.js';
 import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
 import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
-import { NO_TAKES, placeInputProblem, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
+import { effectsAfterResing, NO_TAKES, placeInputProblem, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
 import type { SingerVoiceFiles } from '../routes/singers.js';
 
 export interface MusicVideoDeps {
@@ -161,10 +161,10 @@ export class TaskError extends Error {
  *  song (Transcribe from a recording, which carries the user's audio, is started on its own). */
 export type JobRequest =
   | { readonly kind: 'writeLyrics'; readonly types?: readonly string[]; readonly about?: string }
-  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
+  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[]; readonly lines?: SingOptions['lines'] }
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
-  | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place'] }
+  | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place']; readonly afterResing?: true }
   | ({ readonly kind: 'cleanTrack' } & CleanTrackOptions)
   | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>);
 
@@ -428,8 +428,28 @@ export interface TranscribeStart {
 }
 
 /** Sing's options: the singer it sings with, and the sections it sings (none: every section with a melody; a sing
- *  started before sections could be chosen). */
-export const SingOptionsSchema = z.object({ singerId: z.string().min(1), sections: z.array(z.string().min(1)).min(1).optional() }).strict();
+ *  started before sections could be chosen). `lines`: a lines re-sing (docs/superpowers/specs/2026-12-11-line-takes-design.md),
+ *  only these lines (indexes into each section's current sung lines) sung again; `sections` then names exactly its
+ *  sections. */
+export const SingOptionsSchema = z
+  .object({
+    singerId: z.string().min(1),
+    sections: z.array(z.string().min(1)).min(1).optional(),
+    lines: z
+      .array(
+        z
+          .object({ section: z.string().min(1), indexes: z.array(z.number().int().nonnegative()).min(1, 'choose a line to sing').refine((xs) => new Set(xs).size === xs.length, 'each line once') })
+          .strict(),
+      )
+      .min(1, 'choose a section to sing')
+      .optional(),
+  })
+  .strict()
+  .refine((o) => o.lines === undefined || new Set(o.lines.map((l) => l.section)).size === o.lines.length, 'each section of the lines once')
+  .refine(
+    (o) => o.lines === undefined || (o.sections !== undefined && [...o.sections].sort().join('\n') === o.lines.map((l) => l.section).sort().join('\n')),
+    'a lines re-sing names exactly the sections of its lines',
+  );
 export type SingOptions = z.infer<typeof SingOptionsSchema>;
 
 /** The singer of a sing task (one started before singers could be chosen has none: an error saying to sing again). */
@@ -519,7 +539,7 @@ export class BackgroundTasks {
   /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes): a run
    *  that suggests, or with `o.place` one that renders exactly the moments a person placed (owner 2026-11-29). */
   startVocalFx(ownerId: string, songId: string, song: Song, o?: VocalFxOptions): TaskRow {
-    return this.startJob(ownerId, songId, song, { kind: 'vocalFx', ...(o !== undefined ? { place: o.place } : {}) });
+    return this.startJob(ownerId, songId, song, { kind: 'vocalFx', ...(o !== undefined ? { place: o.place, ...(o.afterResing ? { afterResing: true as const } : {}) } : {}) });
   }
 
   /** Starts transcribing an uploaded vocal (its notes from the hum service). */
@@ -533,8 +553,8 @@ export class BackgroundTasks {
   }
 
   /** Starts Sing on the owner's project `songId` from the posted working song, with the chosen singer. */
-  startSing(ownerId: string, songId: string, song: Song, singerId: string, sections?: readonly string[]): TaskRow {
-    return this.startJob(ownerId, songId, song, { kind: 'sing', singerId, ...(sections ? { sections } : {}) });
+  startSing(ownerId: string, songId: string, song: Song, singerId: string, sections?: readonly string[], lines?: SingOptions['lines']): TaskRow {
+    return this.startJob(ownerId, songId, song, { kind: 'sing', singerId, ...(sections ? { sections } : {}), ...(lines !== undefined ? { lines } : {}) });
   }
 
   /** Starts an ACE layer task on the owner's project `songId` from the posted working song. */
@@ -603,7 +623,7 @@ export class BackgroundTasks {
         } catch (err) {
           throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
         }
-        const options = parse(SingOptionsSchema, { singerId: job.singerId, ...(job.sections ? { sections: [...job.sections] } : {}) });
+        const options = parse(SingOptionsSchema, { singerId: job.singerId, ...(job.sections ? { sections: [...job.sections] } : {}), ...(job.lines !== undefined ? { lines: job.lines } : {}) });
         this.checkCanStart(ownerId, songId, 'sing', song, { sing: options });
         return { kind: 'sing', options };
       }
@@ -618,7 +638,7 @@ export class BackgroundTasks {
         return { kind: 'transcribeTrack', options };
       }
       case 'vocalFx': {
-        const options = job.place !== undefined ? parse(VocalFxOptionsSchema, { place: job.place }) : undefined;
+        const options = job.place !== undefined ? parse(VocalFxOptionsSchema, { place: job.place, ...(job.afterResing ? { afterResing: true } : {}) }) : undefined;
         this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
         return { kind: 'vocalFx', ...(options ? { options } : {}) };
       }
@@ -1404,8 +1424,10 @@ export class BackgroundTasks {
         throw new TaskError(400, 'played_notes_without_words', `${unworded.without} ${one ? 'note' : 'notes'} you played in ${unworded.section} ${one ? 'has' : 'have'} no words: type words on ${one ? 'it' : 'them'}, or play fewer notes.`);
       }
       try {
-        planSinging(song, o.sing?.sections);
+        if (o.sing?.lines !== undefined) planLines(song, o.sing.lines);
+        else planSinging(song, o.sing?.sections);
       } catch (err) {
+        if (err instanceof LinesRefusal) throw new TaskError(409, err.code, err.message);
         if (err instanceof SingError) throw new TaskError(422, 'cannot_sing', err.message);
         throw err;
       }
@@ -1561,6 +1583,16 @@ export class BackgroundTasks {
     // A sung Dance, Bright Pop or Latin song gets its vocal effects at once (owner 2026-12-05): Add vocal FX starts on
     // the new version below. What it needs is checked first, so the takes do not go in without them.
     const autoVocalFx = task.kind === 'sing' && producedVocals(song.genre);
+    // A lines re-sing renders the effects of its sections again from the new takes (effectsAfterResing); the genres
+    // whose effects are added at once then choose again, as after Sing (after that run is applied, or at once when
+    // there is nothing to render again).
+    const resung = task.kind === 'sing' ? SingResultSchema.parse(task.result).resung : undefined;
+    const vocalFxAgain = resung !== undefined ? effectsAfterResing(song, resung).place : [];
+    if (resung !== undefined && vocalFxAgain.length > 0 && !this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
+    const afterResingRun = task.kind === 'vocalFx' && task.options !== null && task.options !== undefined && VocalFxOptionsSchema.parse(task.options).afterResing === true;
+    if (afterResingRun && producedVocals(song.genre) && !this.deps.lyricModel) {
+      throw new TaskError(503, 'no_lyric_model', 'The effects cannot go in: Dance, Bright Pop, Latin and Schlager songs get their vocal effects chosen again after a re-sing, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
+    }
     if (autoVocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'The sung takes cannot go in: Dance, Bright Pop, Latin and Schlager songs get their vocal effects at once, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
     const canonical = canonicalStringifySong(song, 2);
     const songHash = hash(canonical);
@@ -1573,7 +1605,8 @@ export class BackgroundTasks {
     if (newId !== songId) this.deps.onSongReplaced?.(songId);
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: newId, state: 'done' });
     // Its result goes into the song as any ready task's does, the chosen effects on; the Vocal FX list turns them off.
-    if (autoVocalFx) this.startVocalFx(ownerId, newId, song);
+    if (vocalFxAgain.length > 0) this.startVocalFx(ownerId, newId, song, { place: vocalFxAgain, afterResing: true });
+    else if (autoVocalFx || (afterResingRun && producedVocals(song.genre))) this.startVocalFx(ownerId, newId, song);
     return { task: store.getTask(ownerId, id)!, songId: newId };
   }
 
@@ -1861,6 +1894,7 @@ export class BackgroundTasks {
         now: clock,
         voice: sing.singerVoice(task.ownerId, singOptionsOf(task).singerId),
         ...(singOptionsOf(task).sections ? { sections: singOptionsOf(task).sections! } : {}),
+        ...(singOptionsOf(task).lines ? { lines: singOptionsOf(task).lines! } : {}),
       });
     }
     if (task.kind === 'transcribe') {
@@ -2467,7 +2501,12 @@ function resultInto(task: TaskRow, song: Song): Song {
     // Sing covers the sections it sang: the other sections keep their takes; its drop chops replace the song's.
     // The lead keeps the melody as written; what was sung is recorded apart (owner 2026-12-06).
     const sung = applySungVocals(song, result, { partial: true, keepWritten: true });
-    return result.chops ? withDropChops(sung, result.chops) : sung;
+    const withChops = result.chops ? withDropChops(sung, result.chops) : sung;
+    if (result.resung === undefined) return withChops;
+    // A lines re-sing: the effects of its sections that are not rendered again from the new take go (effectsAfterResing);
+    // the others are rendered again by the vocalFx run apply starts.
+    const drop = new Set(effectsAfterResing(withChops, result.resung).drop);
+    return parseSong({ ...withChops, aiArtifacts: withChops.aiArtifacts.filter((a) => !drop.has(a.id)) });
   }
   if (task.kind === 'writeRapLyrics') return applyRapLyrics(song, WriteRapLyricsResultSchema.parse(task.result).rapLyrics);
   if (task.kind === 'transcribe') {
