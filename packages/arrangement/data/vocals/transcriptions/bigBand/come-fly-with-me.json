@@ -7,6 +7,38 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Short vocal pickup before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "First lyric and the three-bar first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 11,
+      "notes": "Second lyric with the shorter second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting middle strain moves through A-flat harmony and back toward C."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main melody returns with a new lyric and an extended title phrase."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Held last note over the closing bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

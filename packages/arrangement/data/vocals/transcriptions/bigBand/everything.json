@@ -7,6 +7,69 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 121,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Sung pickup before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First refrain through its first-ending title cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano figure and vocal pickup back to the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Second refrain with the alternate ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano link into the wordless passage."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Wordless passage with the first ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Wordless passage repeated with the second ending and pickup to the new key."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Final refrain in E, with an added sung phrase before the cadence.",
+      "key": "E"
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano figure in the new key."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Wordless phrases and a slowed final cadence with fermatas."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

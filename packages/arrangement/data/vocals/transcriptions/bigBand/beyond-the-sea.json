@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Short vocal pickup before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "First statement of the main melody."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Second statement with the changed lyric."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "First half of the middle strain, tonicizing A."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "Second half of the middle strain, tonicizing C."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Final strain returns to F and takes the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Return to the forward repeat after the sung pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Second statement on the repeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "First half of the returning middle strain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "Second half of the returning middle strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Final strain and second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

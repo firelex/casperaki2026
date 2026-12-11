@@ -8,6 +8,53 @@
   "timeSignature": "4/4",
   "tempo": 116,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Drum introduction and piano pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening vocal strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First answering strain with the recurring lyric cue."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second main strain at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second answering strain through its held close."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Piano chorus ending in D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return to the segno and follow the coda jump."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "First answering phrase in the coda, with changed harmony."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Extended answer and final vocal cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

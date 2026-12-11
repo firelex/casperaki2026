@@ -7,6 +7,93 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 168,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 12,
+      "notes": "Opening vocal calls and piano lead-in."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Title refrain and its first-ending completion."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround with vocal ad-libs and pickup to the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Title refrain with the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Scat passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Short return of the title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround with ad-libs."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Contrasting later stanza."
+    },
+    {
+      "type": "Other",
+      "bars": 10,
+      "notes": "Opening call-and-response returns with extra vocal answers."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 11,
+      "notes": "Trading short vocal hooks and responses over the sparse groove."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Short reprise of the last verse phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Final title hook and repeated answers."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Four-bar vamp played twice, taking the alternate ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Unaccompanied title calls."
+    },
+    {
+      "type": "Outro",
+      "bars": 16,
+      "notes": "Closing spoken-style and sung call-and-response."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

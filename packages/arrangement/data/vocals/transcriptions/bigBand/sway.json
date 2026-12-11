@@ -7,6 +7,69 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 118,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Piano introduction and lead-in before the marked first verse, excluding the count-off pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First main strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second lyric on the main strain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting strain marked Bridge."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Third lyric returns to the main melody."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Printed interlude and vocal pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Return of the contrasting strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the third lyric and its refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Written-out return of the opening lyric."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Main melody returns in E-flat minor at the marked outro verse.",
+      "key": "Ebm"
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Variation on the opening lyric in the raised key."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Final main-strain variation with the held cadence and last rest."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

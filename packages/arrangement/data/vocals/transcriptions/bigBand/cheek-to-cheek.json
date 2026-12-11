@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 140,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 9,
+      "notes": "Piano opening through the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First main strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second main strain with changed words."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First contrasting melodic phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second contrasting phrase on the same melody."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "New vocal invitation and a ritardando before the main melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Opening melody returns at tempo. Take the piano first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Return to the first main strain at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second main strain on the repeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First contrasting phrase returns."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second contrasting phrase returns."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Invitation and ritardando return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final main strain with the held vocal and piano second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

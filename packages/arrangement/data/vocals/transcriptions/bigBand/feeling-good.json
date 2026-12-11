@@ -8,6 +8,58 @@
   "timeSignature": "4/4",
   "tempo": 66,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Slow blues piano vamp."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "First printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "First title refrain with the two-bar first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Second printed verse at the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "Second title refrain with the two-bar second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting stanza and its new closing phrase."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Short return of the opening piano figure under a held vocal note."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Last verse returns to the opening pattern."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Final title refrain through the first bar of its held note."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Vamp under the sustained vocal and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

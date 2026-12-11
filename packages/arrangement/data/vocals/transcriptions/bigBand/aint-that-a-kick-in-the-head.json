@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Piano opening with a sung pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First swing strain, ending with the title line."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Second strain and its short cadence into the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting middle strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Closing strain and held first ending leading back to the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Repeat the first strain at the stronger marked dynamic."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Repeat the second strain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Return of the middle strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "notes": "Alternate lyric and extended second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -8,6 +8,33 @@
   "timeSignature": "4/4",
   "tempo": 126,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening letter-by-letter strain starts immediately."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Second strain with the turnaround in the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Return to the beginning after the backward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Second strain with the alternate held title cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Sung tag and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

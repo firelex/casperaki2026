@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano opening after the anacrusis, with the vocal pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening title strain and its continuation."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second strain returns to the title, with more chromatic harmony."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting rising passage and warning phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Short closing strain with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Repeat the opening vocal strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Repeat the second strain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Repeat the middle passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Closing strain with the second ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Written piano cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

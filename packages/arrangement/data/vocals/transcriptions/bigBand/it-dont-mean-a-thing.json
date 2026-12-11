@@ -7,6 +7,33 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 132,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "One-beat vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening title strain and scat answer."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second title strain and scat answer with changed words."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting middle strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the title and scat strain with its final cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
