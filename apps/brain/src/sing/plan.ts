@@ -7,8 +7,8 @@
 //
 // Pure: reads the song only.
 
-import { generatedSections, generatorParams, playedMelodyOf, STRESS_LENGTHS_PARAM, stressGetsTheLength, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { generatedSections, generatorParams, playedMelodyOf, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
+import { laneSungNotes, laneTimedNotes, leadSungNotes, SungNotesError, type Song, type SungNote as SongSungNote } from '@casperaki/song-schema';
 
 /** A failure the user sees as the Sing task's reason. */
 export class SingError extends Error {
@@ -20,19 +20,12 @@ export class SingError extends Error {
 
 export const LEAD_TRACK = 'Vocal';
 export const BACKING_TRACKS = ['Backing vocals 1', 'Backing vocals 2'] as const;
-const BEATS_PER_BAR = 4;
 /** Every sung backing note must lie within F3..A5. */
 const LOWEST_SUNG = 53;
 const HIGHEST_SUNG = 81;
 
-/** A note of the Vocal lane as SoulX sings it: beats from the section start, the lane's pitch, its word and phonemes. */
-export interface SungNote {
-  readonly start: number;
-  readonly duration: number;
-  readonly midi: number;
-  readonly word: string;
-  readonly phonemes: readonly string[];
-}
+/** A note of the Vocal lane as SoulX sings it (song-schema sung-lines.ts). */
+export type SungNote = SongSungNote;
 
 /** A backing line's note: beats from the section start, the pitch it is sung at. */
 export interface BackingNote {
@@ -55,39 +48,30 @@ export interface SingPlan {
   readonly reuses: { segment: string; from: string }[];
 }
 
-type LaneEvent = { type?: string; note: number; duration: number; fullWord?: string; vocaloidPhonemes?: string[] };
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = (midi: number) => `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 
-function laneEvents(song: Song, segment: string, track: string): { start: number; key: string; barIndex: number; e: LaneEvent }[] {
-  const bars = (song.arrangement[segment]?.overrides?.[track]?.bars ?? []) as unknown as readonly { notes?: Record<string, readonly unknown[] | undefined> }[];
-  const out: { start: number; key: string; barIndex: number; e: LaneEvent }[] = [];
-  bars.forEach((bar, barIndex) => {
-    for (const [key, evs] of Object.entries(bar.notes ?? {})) {
-      for (const e of (evs ?? []) as LaneEvent[]) {
-        if (e.type === 'vocalNote') out.push({ start: barIndex * BEATS_PER_BAR + Number.parseFloat(key), key, barIndex, e });
-      }
-    }
-  });
-  return out.sort((a, b) => a.start - b.start);
-}
-
 /** A lane's vocal notes in a section with their words and phonemes (beats from the section start); a note without
  *  either is a SingError ("write lyrics first"). */
 export function laneNotes(song: Song, segment: string, track: string): SungNote[] {
-  return laneEvents(song, segment, track).map(({ start, key, barIndex, e }) => {
-    const where = `${track} in ${segment} bar ${barIndex + 1} beat ${key}`;
-    if (!e.fullWord) throw new SingError(`${where}: a note without a word: write lyrics first`);
-    if (!e.vocaloidPhonemes || e.vocaloidPhonemes.length === 0) throw new SingError(`${where}: a note without phonemes: write lyrics first`);
-    return { start, duration: e.duration, midi: e.note, word: e.fullWord, phonemes: [...e.vocaloidPhonemes] };
-  });
+  return asSingError(() => laneSungNotes(song, segment, track));
+}
+
+/** song-schema's SungNotesError (a note without a word or phonemes) is the Sing task's reason: a SingError. */
+function asSingError<T>(read: () => T): T {
+  try {
+    return read();
+  } catch (e) {
+    if (e instanceof SungNotesError) throw new SingError(e.message);
+    throw e;
+  }
 }
 
 /** A lane's vocal notes in a section, pitch and timing only (backing lanes carry the lead's words, not their own; a
  *  melody before its lyrics are written has none). */
 export function lanePitches(song: Song, segment: string, track: string): BackingNote[] {
-  return laneEvents(song, segment, track).map(({ start, e }) => ({ start, duration: e.duration, midi: e.note }));
+  return laneTimedNotes(song, segment, track);
 }
 
 /**
@@ -152,9 +136,8 @@ export function backingShift(line: readonly number[], lead: readonly number[], w
  *  notes as written) in songs made before. The lane, the piano roll, keeps the melody as written; the Studio shows
  *  these in its As sung view. */
 export function sungNotesOf(song: Song, segment: string): { phrased: boolean; notes: SungNote[] } {
-  const written = laneNotes(song, segment, LEAD_TRACK);
-  const phrased = generatorParams(song).params?.[STRESS_LENGTHS_PARAM] === true;
-  return { phrased, notes: phrased ? stressGetsTheLength(written) : written };
+  generatorParams(song); // a song without a generator block throws here, as it always did
+  return asSingError(() => leadSungNotes(song, segment));
 }
 
 /** Who sings what (see the file comment): every section with a melody, or only those of `only` (the sections the

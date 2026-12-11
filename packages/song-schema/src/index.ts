@@ -20,6 +20,10 @@ export * from './user-audio.js';
 export * from './genres.js';
 export * from './section-types.js';
 export * from './vocal-lanes.js';
+export * from './stress.js';
+export * from './lyric-lines.js';
+export * from './small-words.js';
+export * from './sung-lines.js';
 export { generateSongJsonSchema } from './json-schema/generate.js';
 export * from './adapters/index.js';
 export {

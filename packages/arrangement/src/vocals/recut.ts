@@ -18,6 +18,8 @@ import { z } from 'zod';
 import { heardStress, type Stress } from './stress.js';
 import { bareLine } from './free-lyrics.js';
 import { lyricLines } from './lyric-lines.js';
+import { SMALL_WORDS } from '@casperaki/song-schema';
+export { SMALL_WORDS };
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
 import { PrecedentSchema, type Precedent } from './precedents.js';
@@ -114,22 +116,6 @@ const ECHO_STRICT = 3;
 const SCHLAGER_MID_HOLD = 1.5 * Q;
 
 const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9, shortLineEnd: 16 } as const;
-/** Small words that carry no meaning of their own: pronouns, articles, auxiliaries and modals (and their
- *  contractions), prepositions and conjunctions. Held a beat or more inside a line they sound wrong ("don't" held before
- *  "give a frown", owner 2026-11-27), so holding one costs as much as dropping a pattern note: the search keeps a
- *  pattern's long note on such a word only when moving it costs more; each beat held costs it again. */
-export const SMALL_WORDS: ReadonlySet<string> = new Set([
-  'a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their',
-  'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'us', 'them',
-  "i'm", "you're", "he's", "she's", "it's", "we're", "they're", "i've", "you've", "we've", "they've", "i'll", "you'll",
-  "we'll", "they'll", "i'd", "you'd", "we'd", "they'd", "that's", "there's",
-  'am', 'is', 'are', 'was', 'were', 'be', 'been', 'do', 'does', 'did', 'have', 'has', 'had',
-  'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must',
-  "don't", "doesn't", "didn't", "can't", "won't", "isn't", "aren't", "wasn't", "weren't", "couldn't", "wouldn't",
-  "shouldn't", "haven't", "hasn't",
-  'to', 'of', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'up', 'down', 'out', 'off', 'into', 'onto', 'through',
-  'and', 'but', 'or', 'so', 'if', 'as', 'than', 'when', 'while',
-]);
 /** What a rest between two words of a line costs: after a small word, which leads into the next ("the | candles"),
  *  shorter than a beat, and after a word whose end cannot be held (a short vowel, "pick", "up") where the line runs
  *  on: no comma or other mark after it (owner 2026-11-28, Pick Me Up: "a long pause after 'pick', it's mid-phrase and
