@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 87,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Four-bar opening figure played twice."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "The opening stanza spans three four-bar phrases."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Last four bars of the opening vocal build into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Three extended sung phrases followed by a repeated vocal call."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Repeated title hook."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second stanza leads straight back to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Repeated title hook, completed in the coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Short reprise of the first half of the refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Title echoes alternate with piano fills."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Four-bar bridge repeated, followed by eight bars with fuller accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain over reduced accompaniment."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Repeated title hook with fuller piano."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Closing refrain resolves to the title pickup."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Piano continues under the last sung title and closes with a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Pre-chorus",

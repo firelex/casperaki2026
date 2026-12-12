@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 128,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Pulsing piano figure before the verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Two phrases build into the hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two refrain statements through the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Continuing piano figure and a pickup back into the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two refrain statements through the second ending."
+    },
+    {
+      "type": "Other",
+      "bars": 5,
+      "notes": "Sparse title echo before the bridge melody."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "New vocal melody over a contrasting accompaniment."
+    },
+    {
+      "type": "Other",
+      "bars": 5,
+      "notes": "Held vocal tail, piano build and pickup into the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final two refrain statements finish in the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Triplet-driven piano figure and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

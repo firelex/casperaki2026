@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 94,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening piano figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build, with alternate vocal cues for the second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Piano drop with vocal tags through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second sung build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Piano drop and tags through the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out reprise of the main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Four-bar answering hook played twice through alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Piano drop with two brief sung tags."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Closing chord pattern."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

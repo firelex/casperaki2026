@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 132,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16,
+      "notes": "Four cycles of the opening chord progression."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Rising vocal line before the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two title-refrain statements."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza on the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second vocal build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both refrain statements return."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting melody leads into repeated answering lines."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Single refrain statement over reduced accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Fuller refrain at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeated final refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Held tonic chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

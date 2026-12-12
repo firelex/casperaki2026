@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano arpeggio before the segno."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second vocal phrase over suspended chords."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar phrases, with the title in the second."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Wordless eight-bar drop played twice through alternate endings."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Reprise of the title half of the chorus."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano build before the D.S."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed stanza at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Alternate lyric over the same build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both chorus phrases return, with two final bars taken from the coda."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Four-bar coda figure played three times, then varied with a sung answer."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Another eight-bar drop figure played twice through alternate endings."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final statement of the title half of the chorus."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

@@ -7,6 +7,78 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 90,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Two-bar groove played twice with alternate endings."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First printed stanza after the pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Short repeated dance-floor phrase and buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Two main refrain phrases with speech-rhythm responses."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Two answering phrases through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Answering phrases through the second ending."
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Break with two spoken title responses over the opening riff."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Stripped-down reprise of the answering phrases."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Main refrain returns with layered vocals."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Return at the segno, with the final bar taken from the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Wordless refrain and spoken title echoes."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

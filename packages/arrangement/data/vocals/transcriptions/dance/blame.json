@@ -7,6 +7,73 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 126,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano states the opening motif."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First vocal phrase."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second vocal phrase, with a pickup into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Four four-bar phrases, with the melody rising in the latter half."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 10,
+      "notes": "Dance break begins under the vocal tail and continues into the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second build leads to the D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The full refrain returns at the segno."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 10,
+      "notes": "The dance break repeats before the coda jump."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Coda breakdown over held chords, with brief vocal calls."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "New sung melody with an overlapping answer."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Short vocal tag over the build into the final drop."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Four-bar closing dance figure played four times with an alternate final bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 107,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Short piano lead-in before the segno."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Brief vocal lift before the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main sung refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Two statements of the title tag."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Dance break leads to the D.S."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed stanza at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "The vocal lift returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "One title statement, completed at the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Three shared bars and alternate fourth bars, played twice."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Stripped-down sung title variation."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Two closing statements of the title tag."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Piano figure and final vocal echo."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
