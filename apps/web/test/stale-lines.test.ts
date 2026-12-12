@@ -132,6 +132,11 @@ describe('the re-sing menu', () => {
   it('a selection also sends every out-of-date line of the section, and counts it', () => {
     expect(resingMenu({ start: 0, end: 1 }, [LINES[2]!], LINES, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 2] }]);
   });
+  it('a take every chorus shares: the label says the re-sing covers them all (owner 2026-12-12)', () => {
+    const sharedBy = ['chorus1', 'chorus2', 'chorus3'];
+    expect(resingMenu(undefined, [LINES[1]!], LINES, { ...opts, sharedBy })).toEqual([{ label: 'Re-sing the changed lines (1) in all 3 choruses', indexes: [1] }]);
+    expect(resingMenu(undefined, [LINES[1]!], LINES, { ...opts, sharedBy: ['verse1'] })).toEqual([{ label: 'Re-sing the changed lines (1)', indexes: [1] }]);
+  });
   it('a cursor (an empty range) touches the line it is in', () => {
     expect(resingMenu({ start: 4, end: 4 }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (1)', indexes: [1] }]);
   });

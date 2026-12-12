@@ -12,6 +12,8 @@ import { spliceVocalSections } from './vocal-edits.js';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
+/** The least a neighbour shortened by a lengthened or moved note keeps (beats: a 32nd note). */
+const MIN_NEIGHBOUR = 0.125;
 
 /**
  * The song with the lead note that starts at `start` (beats from the section start) of `section` sung at `midi`.
@@ -74,9 +76,10 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
  * lasting `duration` beats (owner 2026-12-12: notes moved and lengthened in the piano roll). The note keeps its pitch
  * and its place among the notes, so its word goes with it. What moves with it is as for a pitch (setLeadPitch): a
  * played or transcribed melody, that section's note only; a chosen melody, its part (every chorus, and every repeat of
- * its pattern), but not the other verses' parts, whose words and rhythms are their own. Refused (400): an unknown
- * section, no lead note starting there, a length not above 0, a note that would leave its section (or its pattern) or
- * reach into the note before or after it.
+ * its pattern), but not the other verses' parts, whose words and rhythms are their own. A note reaching into the note
+ * before or after it shortens that one to fit (owner 2026-12-12: lengthen one note, then the other fits), which keeps at
+ * least MIN_NEIGHBOUR beats. Refused (400): an unknown section, no lead note starting there, a length not above 0, a note
+ * that would leave its section (or its pattern) or leave a neighbour shorter than that.
  */
 export function setLeadTiming(working: Song, edit: { readonly section: string; readonly start: number; readonly to: number; readonly duration: number }): Song {
   const { section, start, to, duration } = edit;
@@ -91,9 +94,16 @@ export function setLeadTiming(working: Song, edit: { readonly section: string; r
     const prev = notes[i - 1];
     const next = notes[i + 1];
     if (from < -EPS || from + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${to} to ${to + duration}, outside ${section}.`);
-    if (prev && from < prev.start + prev.duration - EPS) throw new TrackEditError(400, 'notes_overlap', `The note would start before the note before it ends (beat ${prev.start + prev.duration + (to - from)}).`);
-    if (next && from + duration > next.start + EPS) throw new TrackEditError(400, 'notes_overlap', `The note would run past the start of the next note (beat ${next.start + (to - from)}).`);
-    return notes.map((n, k) => (k === i ? { ...n, start: from, duration } : n));
+    const end = from + duration;
+    if (prev && from < prev.start + MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'notes_overlap', `The note would start too early: the note before it (from beat ${prev.start + (to - from)}) would be left too short.`);
+    if (next && end > next.start + next.duration - MIN_NEIGHBOUR + EPS) throw new TrackEditError(400, 'notes_overlap', `The note would run too far: the next note (to beat ${next.start + next.duration + (to - from)}) would be left too short.`);
+    return notes.map((n, k) => {
+      if (k === i) return { ...n, start: from, duration };
+      // a neighbour it reaches into is shortened to fit
+      if (k === i - 1 && from < n.start + n.duration - EPS) return { ...n, duration: from - n.start };
+      if (k === i + 1 && end > n.start + EPS) return { ...n, start: end, duration: n.start + n.duration - end };
+      return n;
+    });
   };
   const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
 

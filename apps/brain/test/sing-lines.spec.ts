@@ -310,6 +310,26 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(await integratedLoudness('ffmpeg', join(dir, 'takes', `${lead.sha256}.ogg`))).toBeCloseTo(source + gainDb, 0);
   });
 
+  it('a chorus edit changes every chorus; re-singing from one chorus re-sings them all, sung once (owner 2026-12-12)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const choruses = song.songStructure.map((s) => s.name).filter((n) => /^chorus\d+$/u.test(n));
+    expect(choruses.length).toBeGreaterThan(1);
+    // the same note changed in every chorus, as an edit of the shared chorus melody does
+    let changed = song;
+    for (const c of choruses) changed = changeLine(changed, c, 0);
+    leadTake(changed, choruses[0]!).gainDb! -= 0.5;
+    for (const c of choruses.slice(1)) leadTake(changed, c).gainDb = leadTake(changed, choruses[0]!).gainDb!;
+    for (const c of choruses) expect(staleLines(changed, leadTake(changed, c)).stale.length).toBeGreaterThan(0);
+    const r = await startLines(h, await save(h, id, changed), changed, [{ section: choruses[1]!, indexes: [0] }]);
+    expect(r.status).toBe(201);
+    await h.tasks.idle();
+    const sent = (svc.jobs.at(-1)!.params as { sections: SentSection[] }).sections;
+    expect(sent).toHaveLength(1);
+    const saved = await songOf(h, await apply(h, (r.body.task as TaskJson).id));
+    for (const c of choruses) expect({ c, stale: staleLines(saved, leadTake(saved, c)).stale }).toEqual({ c, stale: [] });
+  });
+
   it('a song changed while it ran is refused as Sing is', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);

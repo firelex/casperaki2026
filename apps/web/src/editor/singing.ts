@@ -85,6 +85,22 @@ function leadTakeOf(song: Song, segment: string) {
   return takes[0];
 }
 
+/** The sections singing the same lead take as `segment` (itself included), in song order: a re-sing of its lines
+ *  re-sings them all at once (owner 2026-12-12: every chorus). */
+export function sectionsSharingTake(song: Song, segment: string): string[] {
+  const take = leadTakeOf(song, segment);
+  if (take === undefined) return [segment];
+  return song.songStructure.map((s) => s.name).filter((name) => name === segment || leadTakeOf(song, name)?.output.sha256 === take.output.sha256);
+}
+
+/** "in all 6 choruses" for a take several sections share, else nothing. */
+export function sharedTakeWords(sections: readonly string[]): string {
+  if (sections.length < 2) return '';
+  const types = [...new Set(sections.map((n) => n.replace(/[0-9]+$/u, '')))];
+  const kind = types.length === 1 ? (types[0]!.replace(/([a-z])([A-Z])/gu, '$1-$2').toLowerCase().replace(/(s|sh|ch|x)$/u, '$1e') + 's') : 'sections';
+  return ` in all ${sections.length} ${kind}`;
+}
+
 /**
  * The lines of a section's lead take that are out of date (song-schema staleLines and isTakeFresh, hashed with
  * WebCrypto): null when the section has no lead take.
@@ -142,8 +158,9 @@ export function resingMenu(
   sel: { start: number; end: number } | undefined,
   stale: readonly LineRange[],
   lines: readonly LineRange[],
-  opts: { lineTakes: boolean; singing: boolean; whole?: string | undefined },
+  opts: { lineTakes: boolean; singing: boolean; whole?: string | undefined; sharedBy?: readonly string[] },
 ): ResingItem[] {
+  const shared = sharedTakeWords(opts.sharedBy ?? []);
   if (!opts.lineTakes || opts.whole !== undefined) {
     return [{ label: sel ? 'Re-sing these lines' : 'Re-sing the changed lines', indexes: [], disabled: opts.lineTakes ? opts.whole! : OLD_TAKE }];
   }
@@ -153,9 +170,9 @@ export function resingMenu(
   const busy = opts.singing ? { disabled: SING_RUNNING } : {};
   if (touched.length > 0) {
     const indexes = [...new Set([...touched, ...staleIdx])].sort((a, b) => a - b);
-    return [{ label: `Re-sing these lines (${indexes.length})`, indexes, ...busy }];
+    return [{ label: `Re-sing these lines (${indexes.length})${shared}`, indexes, ...busy }];
   }
-  if (staleIdx.length > 0) return [{ label: `Re-sing the changed lines (${staleIdx.length})`, indexes: staleIdx, ...busy }];
+  if (staleIdx.length > 0) return [{ label: `Re-sing the changed lines (${staleIdx.length})${shared}`, indexes: staleIdx, ...busy }];
   return [];
 }
 

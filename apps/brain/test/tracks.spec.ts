@@ -285,8 +285,12 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     const res = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2.25, duration: 1.5 } });
     expect(res.status).toBe(200);
     expect(leadOf(((await res.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [i === 2 ? 2.25 : n.start, n.midi]));
-    // into the next note: refused
-    const over = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2.5, duration: 2 } });
+    // into the next note (beats 4–6): it is shortened to fit
+    const into = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2.5, duration: 2 } });
+    expect(into.status).toBe(200);
+    expect(leadOf(((await into.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [i === 2 ? 2.5 : i === 3 ? 4.5 : n.start, n.midi]));
+    // over the whole next note: refused
+    const over = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2, duration: 4 } });
     expect(over.status).toBe(400);
   });
 

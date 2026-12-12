@@ -38,18 +38,27 @@ const MAX_PX_PER_BEAT = 480;
 /** Grid choices: notes per bar, as on a DAW's grid menu. */
 const GRIDS = [4, 8, 16, 32] as const;
 type Grid = (typeof GRIDS)[number];
-/** How far a lead note dragged `dragged` beats in time moves (its start, or with `edge` its end), on the grid of `step`
- *  beats: never into the note before it, past the start of the next one, out of the section, or shorter than a step. */
-export function noteTimeShift(notes: readonly { readonly start: number; readonly length: number }[], i: number, dragged: number, edge: boolean, step: number, sectionBeats: number): number {
+/** Which part of a lead note a drag takes: the whole note (moved in time), or its start or end edge (its length). */
+export type NoteGrip = 'move' | 'start' | 'end';
+
+/** How far a lead note dragged `dragged` beats moves its start (`move`, `start`) or its end (`end`), on the grid of
+ *  `step` beats. It may run into a neighbour, which the brain shortens to fit (owner 2026-12-12), but leaves it at least a
+ *  step; it stays in the section and keeps at least a step itself. */
+export function noteTimeShift(notes: readonly { readonly start: number; readonly length: number }[], i: number, dragged: number, grip: NoteGrip, step: number, sectionBeats: number): number {
   const n = notes[i];
   if (!n) throw new Error(`move a note: there is no note ${i}`);
-  const before = i > 0 ? notes[i - 1]!.start + notes[i - 1]!.length : 0;
-  const after = i + 1 < notes.length ? notes[i + 1]!.start : sectionBeats;
-  if (edge) return Math.min(after - n.start, Math.max(step, Math.round((n.length + dragged) / step) * step)) - n.length;
-  return Math.min(after - (n.start + n.length), Math.max(before - n.start, Math.round(dragged / step) * step));
+  const prev = notes[i - 1];
+  const next = notes[i + 1];
+  const earliest = prev ? prev.start + step : 0;
+  const latest = next ? next.start + next.length - step : sectionBeats;
+  const end = n.start + n.length;
+  const snapped = Math.round(dragged / step) * step;
+  if (grip === 'end') return Math.min(latest, Math.max(n.start + step, end + snapped)) - end;
+  if (grip === 'start') return Math.min(end - step, Math.max(earliest, n.start + snapped)) - n.start;
+  return Math.min(latest - end, Math.max(earliest - n.start, snapped));
 }
 
-/** A press this close to a lead note's right edge drags its length (pixels). */
+/** A press this close to a lead note's start or end edge drags its length (pixels). */
 const EDGE_PX = 5;
 /** A drag this long decides whether a lead note moves in pitch or in time (pixels). */
 const AXIS_PX = 4;
@@ -195,6 +204,8 @@ export function ClipDetail({
     | {
         readonly lines: SectionLines | null | { error: string } | undefined;
         readonly singing: boolean;
+        /** The sections sharing the take, which a re-sing of its lines re-sings too (every chorus). */
+        readonly sharedBy?: readonly string[];
         onResing(indexes: readonly number[]): Promise<void>;
       }
     | undefined;
@@ -493,7 +504,7 @@ export function ClipDetail({
     if (resing.lines === undefined) return { items: { none: 'Checking the sung lines…' }, onResing };
     if ('error' in resing.lines) return { items: { none: resing.lines.error }, onResing };
     const l = resing.lines;
-    return { items: resingMenu(range, l.stale, l.lines, { lineTakes: l.lineTakes, singing: resing.singing, whole: l.whole }), onResing };
+    return { items: resingMenu(range, l.stale, l.lines, { lineTakes: l.lineTakes, singing: resing.singing, whole: l.whole, ...(resing.sharedBy ? { sharedBy: resing.sharedBy } : {}) }), onResing };
   };
   // The selection, else the line the cursor is in (an empty range); the score has no range of its own, so it takes the
   // selection made in the piano roll.
@@ -1549,12 +1560,17 @@ export function PianoRoll({
   const [fxNotes, setFxNotes] = useState<number[] | undefined>(undefined);
   /** A note being dragged: its index, where the press was, and how it has moved. `edge`: its right edge, so its length
    *  changes; else the first few pixels decide whether it moves up or down (rows, up positive) or in time (beats). */
-  const [drag, setDrag] = useState<{ i: number; x0: number; y0: number; edge: boolean; axis?: 'pitch' | 'time'; rows: number; beats: number } | undefined>(undefined);
+  const [drag, setDrag] = useState<{ i: number; x0: number; y0: number; grip: NoteGrip; axis?: 'pitch' | 'time'; rows: number; beats: number } | undefined>(undefined);
   /** A drag just ended: the click that follows it does not open the word. */
   const dragged = useRef(false);
   const movable = onPitch !== undefined && !busy;
   const retimable = onTiming !== undefined && !busy;
-  const timeShift = (d: { i: number; edge: boolean; beats: number }) => noteTimeShift(notes, d.i, d.beats, d.edge, gridStep(grid), beats);
+  const timeShift = (d: { i: number; grip: NoteGrip; beats: number }) => noteTimeShift(notes, d.i, d.beats, d.grip, gridStep(grid), beats);
+  /** The part of a note a press at clientX takes: an edge within a few pixels (a third of a short note), else the note. */
+  const gripAt = (box: DOMRect, clientX: number): NoteGrip => {
+    const near = Math.min(EDGE_PX, box.width / 3);
+    return !retimable ? 'move' : box.right - clientX <= near ? 'end' : clientX - box.left <= near ? 'start' : 'move';
+  };
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} {...selection}>
       {above}
@@ -1624,14 +1640,13 @@ export function PianoRoll({
                       e.stopPropagation();
                       e.currentTarget.setPointerCapture(e.pointerId);
                       dragged.current = false;
-                      const box = e.currentTarget.getBoundingClientRect();
-                      const edge = retimable && box.right - e.clientX <= EDGE_PX;
-                      setDrag({ i, x0: e.clientX, y0: e.clientY, edge, rows: 0, beats: 0, ...(edge ? { axis: 'time' as const } : {}) });
+                      const grip = gripAt(e.currentTarget.getBoundingClientRect(), e.clientX);
+                      setDrag({ i, x0: e.clientX, y0: e.clientY, grip, rows: 0, beats: 0, ...(grip !== 'move' ? { axis: 'time' as const } : {}) });
                     },
                     onPointerMove: (e: React.PointerEvent) => {
                       if (drag?.i !== i) {
                         // over the right edge: the length can be dragged there
-                        if (retimable && drag === undefined) (e.currentTarget as HTMLElement).style.cursor = e.currentTarget.getBoundingClientRect().right - e.clientX <= EDGE_PX ? 'ew-resize' : 'grab';
+                        if (retimable && drag === undefined) (e.currentTarget as HTMLElement).style.cursor = gripAt(e.currentTarget.getBoundingClientRect(), e.clientX) === 'move' ? 'grab' : 'ew-resize';
                         return;
                       }
                       const dx = e.clientX - drag.x0;
@@ -1652,7 +1667,8 @@ export function PianoRoll({
                       const shift = drag.axis === 'time' ? timeShift(drag) : 0;
                       if (Math.abs(shift) > 1e-9) {
                         dragged.current = true;
-                        if (drag.edge) onTiming!(i, n.start, n.length + shift);
+                        if (drag.grip === 'end') onTiming!(i, n.start, n.length + shift);
+                        else if (drag.grip === 'start') onTiming!(i, n.start + shift, n.length - shift);
                         else onTiming!(i, n.start + shift, n.length);
                       }
                     },
@@ -1661,13 +1677,13 @@ export function PianoRoll({
                 : {})}
               className={`absolute overflow-hidden whitespace-nowrap rounded-[2px] border border-black/50 border-l-[3px] border-l-white px-0.5 text-[8px] leading-[10px] ${draft[i] !== undefined && draft[i] !== n.label ? 'text-black font-semibold underline' : 'text-black/80'} ${lyric && n.label !== undefined ? 'cursor-text' : ''}`}
               style={{
-                left: (n.start + (drag?.i === i && !drag.edge && drag.axis === 'time' ? timeShift(drag) : 0)) * pxPerBeat,
+                left: (n.start + (drag?.i === i && drag.grip !== 'end' && drag.axis === 'time' ? timeShift(drag) : 0)) * pxPerBeat,
                 // A gap before the next note, so every onset is visible.
-                width: Math.max(4, (n.length + (drag?.i === i && drag.edge ? timeShift(drag) : 0)) * pxPerBeat - 2),
+                width: Math.max(4, (n.length + (drag?.i === i && drag.grip !== 'move' ? (drag.grip === 'end' ? 1 : -1) * timeShift(drag) : 0)) * pxPerBeat - 2),
                 top: (high - n.pitch! - (drag?.i === i ? drag.rows : 0)) * KEY_ROW_H + 0.5,
                 height: KEY_ROW_H - 1,
                 background: grey ? SILENT_CLIP_COLOR : color,
-                ...(movable || retimable ? { cursor: drag?.i === i ? (drag.edge ? 'ew-resize' : 'grabbing') : 'grab' } : {}),
+                ...(movable || retimable ? { cursor: drag?.i === i ? (drag.grip !== 'move' ? 'ew-resize' : 'grabbing') : 'grab' } : {}),
                 opacity: n.velocity !== undefined ? 0.45 + 0.55 * (n.velocity / 127) : n.kind === 'chord' ? 0.75 : 1,
               }}
               title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}${grey ? ' · changed since it was sung' : ''}`}

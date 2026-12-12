@@ -55,11 +55,24 @@ describe('setLeadTiming', () => {
     expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
   });
 
-  it('refuses a note that would reach into its neighbour, a length of nothing, and a beat with no note', () => {
+  it('a note lengthened into the next one shortens it to fit (owner 2026-12-12); its start moved earlier shortens the one before', () => {
     const next = before[i + 1]!;
-    expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start, to: n.start, duration: next.start - n.start + 0.25 })).toThrow(TrackEditError);
+    const into = next.start - n.start + 0.25;
+    const after = lead(setLeadTiming(written, { section: choruses[0]!, start: n.start, to: n.start, duration: into }), choruses[0]!);
+    expect(after[i]).toEqual({ ...n, duration: into });
+    expect(after[i + 1]).toEqual({ ...next, start: n.start + into, duration: next.duration - 0.25 });
     const prev = before[i - 1]!;
-    expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start, to: prev.start, duration: n.duration })).toThrow(/before the note before it ends/u);
+    const earlier = prev.start + prev.duration - 0.25;
+    const back = lead(setLeadTiming(written, { section: choruses[0]!, start: n.start, to: earlier, duration: n.start + n.duration - earlier }), choruses[0]!);
+    expect(back[i - 1]).toEqual({ ...prev, duration: prev.duration - 0.25 });
+    expect(back[i]!.start).toBe(earlier);
+  });
+
+  it('refuses a note that would leave its neighbour too short, a length of nothing, and a beat with no note', () => {
+    const next = before[i + 1]!;
+    expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start, to: n.start, duration: next.start + next.duration - n.start })).toThrow(/too far/u);
+    const prev = before[i - 1]!;
+    expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start, to: prev.start, duration: n.duration })).toThrow(/too early/u);
     expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start, to: n.start, duration: 0 })).toThrow(TrackEditError);
     expect(() => setLeadTiming(written, { section: choruses[0]!, start: n.start + 0.1, to: n.start, duration: 1 })).toThrow(/no lead note starting/u);
   });
