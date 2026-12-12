@@ -622,6 +622,296 @@
       "notes": "Printed measures 9–12. Printed unpitched calls omitted. The first sung build precedes the title chorus. The later contrasting bridge starts with the bilingual street-dance line."
     },
     {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "on",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "night."
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "You"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "know"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "my"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "hips"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "lie"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "start"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "in’"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "it’s",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "right.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            },
+            {
+              "chord": "F#m",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.166667,
+              "syllable": "All"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.666667,
+              "length": 0.166667,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.833333,
+              "length": 0.166667,
+              "syllable": "at",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "trac"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "tion,"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "at",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ten"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "sion."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            },
+            {
+              "chord": "A",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Don’t"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "see,",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "by?"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "This"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "is"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "per"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "fec"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "tion.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First title refrain, starting at the last system on page 2. The opening chord carries over from the preceding section. Closely spaced pitches are flagged."
+    },
+    {
       "type": "Bridge",
       "appearance": 1,
       "short": false,

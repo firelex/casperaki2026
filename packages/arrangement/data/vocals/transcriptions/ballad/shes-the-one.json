@@ -76,6 +76,167 @@
   ],
   "sections": [
     {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "her,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.75,
+              "syllable": "me."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "We"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "were"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "one,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "were"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.75,
+              "syllable": "free."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj7",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "Four bars at the forward repeat after the opening pickup. The next phrase starts in the pickup captured in the chorus. Two closely spaced notes on the descending figures are flagged."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,

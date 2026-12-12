@@ -383,6 +383,233 @@
       "notes": "Printed measures 3–6. Bar 0 contains the vocal pickup."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "for"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "own,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G/D",
+              "start": 0.0
+            },
+            {
+              "chord": "B7b5",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "more"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "than"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "could"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "know.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0.0
+            },
+            {
+              "chord": "Cm6/Eb",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Make"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "my",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "wish"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "come",
+              "unsure": true
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "true",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.166667,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.333333,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 3.666667,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.833333,
+              "length": 0.166667,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G/D",
+              "start": 0.0
+            },
+            {
+              "chord": "E7",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "Rubato lead-in in the last system of page 1. The printed fermata does not have a fixed performed duration. The ornament and accidentals flagged here need a second reading."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": true,
