@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
@@ -35,6 +35,16 @@ export const KEY_ROW_BASE = 12;
 const LABEL_W = 184;
 const MIN_PX_PER_BEAT = 6;
 const MAX_PX_PER_BEAT = 480;
+const MIN_V_ZOOM = 0.5;
+const MAX_V_ZOOM = 3;
+/** How fast a pinch zooms: a wheel step of 100 (a mouse notch) is a factor of e^(-1). */
+const PINCH_SPEED = 0.01;
+
+/** The width of a beat after a pinch by `factor`, within the zoom's limits. */
+export function pinchZoomed(pxPerBeat: number, factor: number): number {
+  if (!Number.isFinite(factor) || factor <= 0) throw new Error(`pinch zoom: bad factor ${factor}`);
+  return Math.min(MAX_PX_PER_BEAT, Math.max(MIN_PX_PER_BEAT, pxPerBeat * factor));
+}
 /** Grid choices: notes per bar, as on a DAW's grid menu. */
 const GRIDS = [4, 8, 16, 32] as const;
 type Grid = (typeof GRIDS)[number];
@@ -437,13 +447,63 @@ export function ClipDetail({
   // Open with the whole pattern in view: fit once, when the view mounts
   // (the dialog mounts its content after this component renders).
   const fitted = useRef(false);
-  const attachScroll = (el: HTMLDivElement | null) => {
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // Stable, so React attaches it once (the fit at mount uses that render's pattern length).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const attachScroll = useCallback((el: HTMLDivElement | null) => {
     scrollRef.current = el;
+    setScrollEl(el);
     if (el && !fitted.current) {
       fitted.current = true;
       fitTo(el);
     }
-  };
+  }, []);
+  // Trackpad pinch (owner 2026-12-12: "obey zoom mousepad gestures"): the width of a beat, the beat under the pointer
+  // staying put; with Alt (Option), the rows' height. Browsers send a pinch as a wheel with Ctrl held, Safari as gestures.
+  const zoomNow = useRef({ px: pxPerBeat, v: vZoom });
+  zoomNow.current = { px: pxPerBeat, v: vZoom };
+  const keepBeat = useRef<{ beat: number; x: number } | undefined>(undefined);
+  useEffect(() => {
+    if (!scrollEl) return;
+    const zoom = (factor: number, clientX: number, rows: boolean) => {
+      if (rows) {
+        setVZoom(Math.min(MAX_V_ZOOM, Math.max(MIN_V_ZOOM, zoomNow.current.v * factor)));
+        return;
+      }
+      const x = clientX - scrollEl.getBoundingClientRect().left - LABEL_W;
+      keepBeat.current = { beat: (scrollEl.scrollLeft + x) / zoomNow.current.px, x };
+      setPxPerBeat(pinchZoomed(zoomNow.current.px, factor));
+    };
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoom(Math.exp(-e.deltaY * PINCH_SPEED), e.clientX, e.altKey);
+    };
+    let scale = 1;
+    const gesture = (e: Event) => {
+      const g = e as Event & { scale: number; clientX: number; altKey: boolean };
+      e.preventDefault();
+      if (e.type === 'gesturestart') scale = 1;
+      else {
+        zoom(g.scale / scale, g.clientX, g.altKey);
+        scale = g.scale;
+      }
+    };
+    scrollEl.addEventListener('wheel', wheel, { passive: false });
+    scrollEl.addEventListener('gesturestart', gesture);
+    scrollEl.addEventListener('gesturechange', gesture);
+    return () => {
+      scrollEl.removeEventListener('wheel', wheel);
+      scrollEl.removeEventListener('gesturestart', gesture);
+      scrollEl.removeEventListener('gesturechange', gesture);
+    };
+  }, [scrollEl]);
+  useLayoutEffect(() => {
+    const k = keepBeat.current;
+    if (!k || !scrollEl) return;
+    keepBeat.current = undefined;
+    scrollEl.scrollLeft = Math.max(0, k.beat * pxPerBeat - k.x);
+  }, [pxPerBeat, scrollEl]);
   const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
   /** The whole snippet from its first beat, whatever the cursor or selection (owner 2026-12-11). */
   const playFromStart = () => onPlay(0, patternBeats);
@@ -705,8 +765,8 @@ export function ClipDetail({
             <SmallButton label="Zoom out" onClick={() => setPxPerBeat((z) => Math.max(MIN_PX_PER_BEAT, Math.round(z / 1.4)))}>−</SmallButton>
             <SmallButton label="Zoom in" onClick={() => setPxPerBeat((z) => Math.min(MAX_PX_PER_BEAT, Math.round(z * 1.4)))}>+</SmallButton>
             <span className="ml-2 mr-1 text-white/55">Height</span>
-            <SmallButton label="Rows smaller" onClick={() => setVZoom((z) => Math.max(0.5, z / 1.25))}>−</SmallButton>
-            <SmallButton label="Rows taller" onClick={() => setVZoom((z) => Math.min(3, z * 1.25))}>+</SmallButton>
+            <SmallButton label="Rows smaller" onClick={() => setVZoom((z) => Math.max(MIN_V_ZOOM, z / 1.25))}>−</SmallButton>
+            <SmallButton label="Rows taller" onClick={() => setVZoom((z) => Math.min(MAX_V_ZOOM, z * 1.25))}>+</SmallButton>
             <button type="button" onClick={() => { fit(); setVZoom(1); }} title="Fit the whole pattern" className="ml-1 h-7 rounded-[6px] border border-line px-2 text-[12px] text-white/85 hover:border-white/50">
               Fit
             </button>
@@ -838,7 +898,7 @@ export function ClipDetail({
               {leadOn && chordProposal.bars ? <ChordProposalStrip bars={chordProposal.bars} /> : null}
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <ResingMenu resing={scoreResing}>
-              <div>
+              <div data-word-picker="">
               <Score
                 notes={scoreNotes}
                 chords={scoreChords}
@@ -1898,8 +1958,22 @@ function ResingMenu({ resing, children }: { resing: ResingMenuProps | undefined;
  *  this word (its typing dropped). */
 function LyricInput({ lyric, label, className, style }: { lyric: LyricEdit; label: string | undefined; className: string; style: React.CSSProperties }) {
   const at = lyric.editing!;
+  const ref = useRef<HTMLInputElement>(null);
+  // A press anywhere else saves the words typed and closes the box (owner 2026-12-12: "clicking outside a text box should
+  // definitely release it"); a press on another note (or the score) moves the box there instead.
+  const save = useRef(lyric.save);
+  save.current = lyric.save;
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      if (wordBoxKeeps(e.target, ref.current)) return;
+      save.current();
+    };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, []);
   return (
     <input
+      ref={ref}
       autoFocus
       key={at}
       value={lyric.draft[at] ?? label ?? ''}
@@ -1925,6 +1999,16 @@ function LyricInput({ lyric, label, className, style }: { lyric: LyricEdit; labe
       style={style}
     />
   );
+}
+
+/** Whether a press on `target` leaves the open word box open: on the box itself, on a note of the piano roll or on the
+ *  score (they open another note's word). */
+export function wordBoxKeeps(target: EventTarget | null, box: { contains(node: unknown): boolean } | null): boolean {
+  const el = target as { closest?: (query: string) => unknown } | null;
+  // a press on no element (the window itself) is away from the box
+  if (el === null || typeof el.closest !== 'function') return false;
+  if (box !== null && box.contains(target)) return true;
+  return el.closest('[data-note], [data-word-picker]') !== null;
 }
 
 /** The score's word editor: the open note's word above the score. */

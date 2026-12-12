@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupTimeShift, notesInSelection, noteTimeShift } from '../src/editor/sequencer/ClipDetail';
+import { groupTimeShift, notesInSelection, noteTimeShift, pinchZoomed, wordBoxKeeps } from '../src/editor/sequencer/ClipDetail';
 
 // Owner 2026-12-12: "adjust note lengths and adjust the position slightly" in the piano roll, from either end; a note
 // may run into its neighbour, which is shortened to fit ("first extend a note and then make the other fit").
@@ -51,5 +51,24 @@ describe('several lead notes selected and dragged together', () => {
     expect(groupTimeShift(notes, 1, 2, -3, 0.25, 8)).toBe(-0.75);
     expect(groupTimeShift(notes, 1, 2, 9, 0.25, 8)).toBe(2.25);
     expect(groupTimeShift(notes, 2, 3, 9, 0.25, 8)).toBe(3);
+  });
+});
+
+// Owner 2026-12-12: "obey zoom mousepad gestures"; "clicking outside a text box should definitely release the text box".
+describe('pinch zoom and the word box', () => {
+  it('a pinch scales the width of a beat within the limits', () => {
+    expect(pinchZoomed(88, 2)).toBe(176);
+    expect(pinchZoomed(88, 100)).toBe(480);
+    expect(pinchZoomed(88, 0.001)).toBe(6);
+    expect(() => pinchZoomed(88, 0)).toThrow();
+  });
+  it('a press away from the box closes it; on the box, a note or the score it stays', () => {
+    const box = { contains: (n: unknown) => n === inBox };
+    const inBox = { closest: () => null };
+    const on = (hit: boolean) => ({ closest: (q: string) => (hit && q.includes('[data-note]') ? {} : null) });
+    expect(wordBoxKeeps(inBox as never, box)).toBe(true);
+    expect(wordBoxKeeps(on(true) as never, box)).toBe(true);
+    expect(wordBoxKeeps(on(false) as never, box)).toBe(false);
+    expect(wordBoxKeeps(null, box)).toBe(false);
   });
 });
