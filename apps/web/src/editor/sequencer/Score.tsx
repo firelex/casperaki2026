@@ -7,6 +7,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ON = 'cs-note-on';
 /** Notes and their words in a sung line changed since it was sung (line takes). */
 const STALE = 'cs-note-stale';
+/** Notes and their words in the detail view's selection. */
+const SELECTED = 'cs-note-sel';
 
 /** The timing events whose note starts in one of the ranges (beats from the passage start, end excluded). */
 export function eventsInRanges<E extends { milliseconds: number }>(evs: readonly E[], ranges: readonly { startBeat: number; endBeat: number }[], bpm: number): E[] {
@@ -64,7 +66,14 @@ export function Score<N extends ScoreNote>({
   barsPerLine,
   staffWidth,
   greyRanges,
+  selRanges,
+  onExtend,
 }: {
+  /** The detail view's selection: notes (and their words) starting in these ranges are marked. */
+  selRanges?: readonly { startBeat: number; endBeat: number }[];
+  /** A Shift+click on a note or the empty space: the beat there (the selection runs from the cursor to it). Absent:
+   *  Shift+click is an ordinary click. */
+  onExtend?: (beat: number) => void;
   /** The lead's line takes: notes (and their words) starting in these ranges, beats from the passage start, are grey
    *  (lines changed since they were sung). */
   greyRanges?: readonly { startBeat: number; endBeat: number }[];
@@ -129,6 +138,10 @@ export function Score<N extends ScoreNote>({
   pick.current = onPick;
   const place = useRef(onPlace);
   place.current = onPlace;
+  const extend = useRef(onExtend);
+  extend.current = onExtend;
+  /** Whether Shift was held at the last press (abcjs's note clicks carry no keys). */
+  const shift = useRef(false);
   const dragPitch = useRef(onDragPitch);
   dragPitch.current = onDragPitch;
   /** When a drag last ended: the click the browser sends after it is not a pick. */
@@ -172,9 +185,16 @@ export function Score<N extends ScoreNote>({
               const sel = analysis.selectableElement;
               const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.some((g) => g === sel || g.contains(sel) || sel.contains(g))));
               if (!drag.step) {
-                if (!ev || !pick.current) return;
+                if (!ev) return;
+                const at = (ev.milliseconds * bpm) / 60_000;
+                if (shift.current && extend.current) {
+                  pickedAt.current = Date.now();
+                  extend.current(at);
+                  return;
+                }
+                if (!pick.current) return;
                 pickedAt.current = Date.now();
-                pick.current((ev.milliseconds * bpm) / 60_000);
+                pick.current(at);
                 return;
               }
               if (!dragPitch.current) return;
@@ -223,25 +243,33 @@ export function Score<N extends ScoreNote>({
     // A click on a note or its word: the beat of the timing event the clicked element belongs to.
     const onClick = (e: MouseEvent) => {
       if (Date.now() - draggedAt.current < 400 || Date.now() - pickedAt.current < 400) return;
-      if (pick.current) {
+      const extending = e.shiftKey && extend.current !== undefined;
+      if (pick.current || extending) {
         for (let node = e.target as Element | null; node && node !== el; node = node.parentElement) {
           const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.includes(node as HTMLElement)));
           if (ev) {
-            pick.current((ev.milliseconds * bpm) / 60_000);
+            (extending ? extend.current! : pick.current!)((ev.milliseconds * bpm) / 60_000);
             return;
           }
         }
       }
-      if (!place.current) return;
+      if (!place.current && !extending) return;
       // The empty space: the click in the drawing's own units, then the note at or before it on the nearest line.
       const ctm = svg.getScreenCTM();
       if (!ctm) throw new Error('Score: the staff has no screen position');
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
       const ms = eventAtPoint(timings.current, pt.x, pt.y);
-      if (ms !== undefined) place.current((ms * bpm) / 60_000);
+      if (ms !== undefined) (extending ? extend.current! : place.current!)((ms * bpm) / 60_000);
     };
+    const onPress = (e: PointerEvent) => {
+      shift.current = e.shiftKey;
+    };
+    el.addEventListener('pointerdown', onPress, true);
     el.addEventListener('click', onClick);
-    return () => el.removeEventListener('click', onClick);
+    return () => {
+      el.removeEventListener('pointerdown', onPress, true);
+      el.removeEventListener('click', onClick);
+    };
   }, [abc, bpm, oneLine, staffWidth, draggable]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
@@ -308,6 +336,17 @@ export function Score<N extends ScoreNote>({
     }
   }, [greyRanges, bpm, abc, oneLine, staffWidth, draggable]);
 
+  // The selection: its notes and words marked, again when the score is engraved again.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    for (const e of el.querySelectorAll(`.${SELECTED}`)) e.classList.remove(SELECTED);
+    if (!selRanges || selRanges.length === 0) return;
+    for (const ev of eventsInRanges(timings.current, selRanges, bpm)) {
+      for (const group of ev.elements ?? []) for (const e of group) if (!e.classList.contains('abcjs-rest')) e.classList.add(SELECTED);
+    }
+  }, [selRanges, bpm, abc, oneLine, staffWidth, draggable]);
+
   // The detail view's cursor: drawn again when it moves or the score is engraved again (a new line each time).
   useEffect(() => {
     const mark = editCursor.current;
@@ -328,7 +367,7 @@ export function Score<N extends ScoreNote>({
   return (
     <div className={oneLine ? 'px-4 py-2' : 'p-4'}>
       <div ref={scroller} className={oneLine ? 'overflow-x-auto rounded-[6px] bg-[#fbfbfa]' : ''}>
-      <div ref={ref} className={`score-sheet rounded-[6px] bg-[#fbfbfa] text-[#15161a] shadow-[0_2px_10px_rgba(0,0,0,0.4)] ${onPick ? 'cursor-text' : ''}`} aria-label="Score" />
+      <div ref={ref} className={`score-sheet select-none rounded-[6px] bg-[#fbfbfa] text-[#15161a] shadow-[0_2px_10px_rgba(0,0,0,0.4)] ${onPick ? 'cursor-text' : ''}`} aria-label="Score" />
       </div>
       {caption ? <p className="mt-2 text-[11px] text-white/45">{caption}</p> : null}
     </div>

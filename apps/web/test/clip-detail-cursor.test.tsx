@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -286,5 +286,26 @@ describe('line takes: lines changed since they were sung are grey (docs/superpow
     const evs = [0, 500, 2000, 2500, 3000].map((milliseconds) => ({ milliseconds }));
     expect(eventsInRanges(evs, [{ startBeat: 4, endBeat: 6 }], 120).map((e) => e.milliseconds)).toEqual([2000, 2500]);
     expect(eventsInRanges(evs, [], 120)).toEqual([]);
+  });
+});
+
+describe('a Shift+click in the score', () => {
+  const notes = [
+    { start: 0, length: 0.5 },
+    { start: 0.5, length: 0.5 },
+    { start: 1, length: 1 },
+    { start: 2, length: 0.5 },
+  ];
+
+  it('selects from the cursor to the end of the note clicked', () => {
+    expect(scoreSelection(notes, 0.5, 1)).toEqual({ start: 0.5, end: 2 });
+  });
+
+  it('selects backwards from the cursor to the note clicked, the note at the cursor included', () => {
+    expect(scoreSelection(notes, 2, 0)).toEqual({ start: 0, end: 2.5 });
+  });
+
+  it('from a cursor between notes, to the end of the last note started by then', () => {
+    expect(scoreSelection(notes, 0.25, 1.5)).toEqual({ start: 0.25, end: 2 });
   });
 });

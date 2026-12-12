@@ -427,6 +427,11 @@ export function ClipDetail({
     setCursor(b);
     if (b !== undefined && previewPlaying && !entry.recording) onPlay(...playRange(undefined, b, patternBeats));
   };
+  /** A plain click on the score: the cursor there and no selection. */
+  const scoreClick = (b: number) => {
+    setSel(undefined);
+    clickCursor(b);
+  };
   const selectionProps = { sel, onSel: setSel, looping: previewPlaying, ...(track.isDrums ? {} : { cursor, onCursor: clickCursor }) };
   /** Add vocal effect: what was started (or why not), under the piano roll. */
   const [fxNote, setFxNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
@@ -776,9 +781,15 @@ export function ClipDetail({
                   : {})}
                 // A click on a note puts the cursor there; on the lead it also opens the note's word, unless it plays: then
                 // the click only moves the playing there.
-                onPlace={clickCursor}
+                // A click clears the selection; a Shift+click selects from the cursor to the note clicked.
+                onPlace={scoreClick}
+                onExtend={(b: number) => {
+                  if (cursor === undefined) scoreClick(b);
+                  else setSel(scoreSelection(shownNotes, cursor, b));
+                }}
+                {...(sel ? { selRanges: [{ startBeat: sel.start, endBeat: sel.end }] } : {})}
                 onPick={scorePick(
-                  clickCursor,
+                  scoreClick,
                   lyric && !busy && !previewPlaying
                     ? (b: number) => {
                         const i = noteAtBeat(shownNotes, b);
@@ -1143,6 +1154,15 @@ export function cursorStep(cursor: number, dir: 1 | -1, grid: Grid, beats: numbe
 }
 
 /** A click on a note in the score: the cursor goes to its beat; on the lead, `openWord` also opens its word. */
+/** The score's Shift+click selection: the notes starting from the earlier of the cursor and the clicked beat to the
+ *  later one, both included, to their end (beats from the passage start; the cursor may sit where no note starts). */
+export function scoreSelection(notes: readonly { readonly start: number; readonly length: number }[], cursor: number, beat: number): BarRange {
+  const start = Math.min(cursor, beat);
+  const last = Math.max(cursor, beat);
+  const ends = notes.filter((n) => n.start >= start - 1e-6 && n.start <= last + 1e-6).map((n) => n.start + n.length);
+  return { start, end: Math.max(last, ...ends) };
+}
+
 export function scorePick(onCursor: (beat: number) => void, openWord: ((beat: number) => void) | undefined): (beat: number) => void {
   return (beat) => {
     onCursor(beat);

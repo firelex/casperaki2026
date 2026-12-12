@@ -1164,6 +1164,17 @@ body {
 .score-sheet .cs-note-stale tspan {
   stroke: none;
 }
+/* Score view: the detail view's selection (Shift+click), over the grey of changed lines. */
+.score-sheet .cs-note-sel,
+.score-sheet .cs-note-sel * {
+  fill: #2f6fd6 !important;
+  stroke: #2f6fd6;
+}
+.score-sheet text.cs-note-sel,
+.score-sheet .cs-note-sel text,
+.score-sheet .cs-note-sel tspan {
+  stroke: none;
+}
 /* Score view: notes sounding at the playhead (abcjs sets fills inline). */
 .score-sheet .cs-note-on,
 .score-sheet .cs-note-on * {
