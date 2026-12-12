@@ -39,10 +39,23 @@ def analysis(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
     return librosa.frames_to_time(np.arange(len(midi)), sr=ANALYSIS_SR, hop_length=HOP), midi
 
 
+def voice_broke(midi: np.ndarray, near: np.ndarray, k: int) -> bool:
+    """Whether the voice stopped (an unvoiced frame: a consonant or a breath) since the sung pitch was last at the note's
+    pitch before frame k. A note on the pitch of the note before it starts only after such a break: a wobble off the
+    pitch and back inside the note before is not a new note ("can call" in If I was boss, 2026-12-12)."""
+    j = k - 1
+    while j >= 0 and not near[j]:
+        if np.isnan(midi[j]):
+            return True
+        j -= 1
+    return j < 0
+
+
 def vowel_start(t: np.ndarray, midi: np.ndarray, m: np.ndarray, target: float, prev: float | None = None) -> float | None:
     """The first frame in the window `m` where the sung pitch arrives at `target` (within PITCH_TOL semitones, and
     nearer to it than to the previous note's pitch `prev`, for VOWEL_HOLD frames, coming from another pitch or
-    silence), less the analysis lag; None when it does not."""
+    silence; on the pitch of the note before, only after the voice broke), less the analysis lag; None when it does
+    not."""
     idx = np.flatnonzero(m)
     sung = np.nan_to_num(midi, nan=-99.0)
     near = np.abs(sung - target) <= PITCH_TOL
@@ -52,6 +65,8 @@ def vowel_start(t: np.ndarray, midi: np.ndarray, m: np.ndarray, target: float, p
         if k + VOWEL_HOLD > len(near) or not near[k:k + VOWEL_HOLD].all():
             continue
         if k > 0 and near[k - 1]:
+            continue
+        if prev == target and not voice_broke(midi, near, k):
             continue
         return float(t[k]) - VOWEL_LAG_S
     return None

@@ -79,3 +79,18 @@ def test_a_take_already_on_the_score_is_left_as_it_is():
     z, anc = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
     assert all(abs(a - s) < tighten.MIN_MOVE_S + 0.01 for a, s in anc[1:-1])
     assert np.max(np.abs(vowels_near(z, np.array(beats) * 0.5, midis) - np.array(beats) * 0.5)) < 0.015
+
+
+def test_a_note_on_the_pitch_before_starts_where_the_voice_breaks_not_at_a_wobble():
+    """'Can call' on one pitch (If I was boss, verse 1): the voice wobbles off the pitch inside 'can' and comes back,
+    then breaks for the k of 'call'. The wobble is not 'call' starting: 'call' starts where the voice comes back after
+    the break."""
+    f = np.full(int(1.4 * SR), librosa.midi_to_hz(61))
+    f[int(0.66 * SR):int(0.69 * SR)] = librosa.midi_to_hz(62.2)  # the wobble inside 'can'
+    y = (0.3 * np.sin(2 * np.pi * np.cumsum(f) / SR)).astype(np.float32)
+    y[:int(0.5 * SR)] = 0
+    rng = np.random.default_rng(0)
+    y[int(0.77 * SR):int(0.80 * SR)] = (0.1 * rng.standard_normal(int(0.03 * SR))).astype(np.float32)  # the k
+    t, midi = tighten.analysis(y, SR)
+    call = tighten.vowel_start(t, midi, (t >= 0.75 - 0.11) & (t <= 0.75 + 0.11), 61, 61)
+    assert call is not None and abs(call - 0.80) < 0.015
