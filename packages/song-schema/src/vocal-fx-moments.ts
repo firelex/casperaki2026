@@ -25,6 +25,7 @@
 
 import { sectionTypeOfSegment } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
+import { sungLines } from './sung-lines.js';
 import { sungNotesOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
 import { z } from 'zod';
@@ -221,8 +222,12 @@ export function lineWords(line: Pick<Line, 'notes'>): Word[] {
   return out;
 }
 
-/** The sung lines of the song, in song order (sections without a sung melody have none). Errors name a note without
- *  a word: effects are chosen on sung words. */
+/** The sung lines of the song, in song order (sections without a sung melody have none): the lines the takes are
+ *  sung and re-sung by (sungLines: 4-bar blocks, split again at a rest of a beat or more), so an effect never spans
+ *  two of them and moving notes cannot split its line from under it (owner 2026-12-12; before, a line was any run of
+ *  notes between rests of a beat, which made a breathless verse one line). Effects that ring into the silence after
+ *  their word measure it to the next sung note, so a line running straight into the next leaves them no room. Errors
+ *  name a note without a word: effects are chosen on sung words. */
 export function linesOf(song: Song): Line[] {
   const melody = sungNotesOfSong(song);
   const structure = song.songStructure;
@@ -251,19 +256,9 @@ export function linesOf(song: Song): Line[] {
       if (n.word === undefined) throw new Error(`Add vocal FX: ${section.name}: the sung note at beat ${n.start} has no word (write the lyrics and sing the section first)`);
     }
     const sung = sungEnds(sorted, sectionBeats, restAfterOf(si));
-    let run: SungNote[] = [];
-    let runEnds: number[] = [];
-    const flush = () => {
-      const index = out.filter((l) => l.segment === section.name).length;
-      out.push({ segment: section.name, index, notes: run, sungEnds: runEnds, text: lineWords({ notes: run }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start });
-      run = [];
-      runEnds = [];
-    };
-    sorted.forEach((n, i) => {
-      run.push(n);
-      runEnds.push(sung[i]!);
-      const next = sorted[i + 1];
-      if (next === undefined || next.start - end(n) >= 1 - EPS) flush();
+    sungLines(sorted.map((n) => ({ ...n, word: n.word! }))).forEach((group, index) => {
+      const notes = group.map((i) => sorted[i]!);
+      out.push({ segment: section.name, index, notes, sungEnds: group.map((i) => sung[i]!), text: lineWords({ notes }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start });
     });
   });
   return out;

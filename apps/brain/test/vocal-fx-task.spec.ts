@@ -566,6 +566,13 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     // stale (the section's bars changed under its take): not kept either
     const stale: Song = { ...muted, bpm: muted.bpm + 1 };
     expect(keptEffects(stale, playingLines(stale))).toEqual({ fixed: [], silenced: [] });
+    // approved and playing, but its words are no longer one of its lines (made on the runs-between-rests lines of
+    // before 2026-12-12, it may span two now): out of date, not kept, chosen again with the rest
+    const approved = approveVocalFx(once, fx.id);
+    expect(keptEffects(approved, playingLines(approved)).fixed.map((f) => f.id)).toEqual([fx.id]);
+    const spanning = structuredClone(approved);
+    spanning.aiArtifacts.find((a) => a.id === fx.id)!.vocalFx!.words = 'words of two lines';
+    expect(keptEffects(spanning, playingLines(spanning))).toEqual({ fixed: [], silenced: [] });
   });
 
   it('resumes a running job after a restart (jobs.fx): the moments are read back, not chosen again', async () => {

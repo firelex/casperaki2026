@@ -413,15 +413,20 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             lines[item["tag"]] = _line_files(item, sung_lines, singer.sr, out)
             line_names = [x["file"] for x in lines[item["tag"]]]
             checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)
+            # A lines re-sing says first what it sang (owner 2026-12-12: "lines 5 sung, 5 kept" over the whole take's note
+            # count read as every line sung again): lines counted from 1, as the plan step names them.
+            head = ""
             if item["only"] is not None:
-                checked += f"; lines {', '.join(map(str, sorted(item['only'])))} sung, {len(item['kept'])} kept"
+                only = sorted(item["only"])
+                head = (f"{'line' if len(only) == 1 else 'lines'} {', '.join(str(k + 1) for k in only)} sung again, "
+                        f"the other {len(item['kept'])} kept; the whole take: ")
             if not p["tighten"]:
                 # Sung as SoulX sang it: only Dance, Bright Pop, Latin and Schlager songs are put on the beat (the brain's
                 # producedVocals, owner 2026-12-05).
                 name = f"{item['tag']}_soulx.wav"
                 sf.write(out / name, raw, singer.sr)
                 sung[item["tag"]] = {"loose": (raw, singer.sr)}
-                st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat){checked}",
+                st.done(f"{head}{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat){checked}",
                         {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name, *line_names])
                 continue
             raw_name = f"{item['tag']}_soulx_untightened.wav"
@@ -435,7 +440,7 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             sf.write(out / name, audio, singer.sr)
             sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}
             moved = [abs(a - s) * 1000 for a, s in anc[1:-1]]
-            st.done(f"{len(item['notes'])} notes, {len(audio) / singer.sr:.1f} s; {len(moved)} notes put on the beat "
+            st.done(f"{head}{len(item['notes'])} notes, {len(audio) / singer.sr:.1f} s; {len(moved)} notes put on the beat "
                     f"(median move {float(np.median(moved)) if moved else 0:.0f} ms){checked}",
                     {"notes": len(item["notes"]), "seconds": round(len(audio) / singer.sr, 2), "anchored": len(moved)},
                     [name, raw_name, *line_names])

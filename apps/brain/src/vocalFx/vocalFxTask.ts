@@ -431,7 +431,8 @@ export function serviceMoment(m: Planned): Record<string, unknown> {
 }
 
 /** The song's vocal-fx artifacts a new run keeps (owner 2026-11-29): the approved ones whose take is unchanged (the
- *  one they were made from) and fresh. `fixed`: those whose take plays, as moments on their lines (fixedMoment), which
+ *  one they were made from) and fresh, and whose words are still one of its lines (one made on the lines of before
+ *  2026-12-12, a run of notes between rests, may span two lines now: out of date, it is chosen again like the rest). `fixed`: those whose take plays, as moments on their lines (fixedMoment), which
  *  new moments make room for. `silenced`: the ids of those whose take is only muted (under a rap, say): kept, silent
  *  while it is muted; no new moment goes in that section (it is not sung). Every other one (a suggestion, ticked or
  *  not, or one whose take was re-sung or went stale) is replaced. */
@@ -444,6 +445,8 @@ export function keptEffects(song: Song, lines: readonly Line[]): { fixed: FixedM
     const take = vocalFxTakeOf(song, a);
     if (take === undefined || !isTakeFresh(song, take)) continue;
     if (take.muted === true) silenced.push(a.id);
+    // `lines` are the playing sections': a muted take's effect is kept silent as it is
+    else if (momentsOnWords(a.attachedTo.segment, a.vocalFx.effect, a.vocalFx.words, lines, '').length === 0) continue;
     else fixed.push(fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx }, lines, song.bpm));
   }
   return { fixed, silenced };
