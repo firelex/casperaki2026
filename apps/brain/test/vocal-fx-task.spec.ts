@@ -20,8 +20,8 @@ import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '.
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
-import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
-import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, vocalFxLimits } from '../src/vocalFx/moments.js';
+import { approveVocalFx, generatorParams, rejectVocalFx, setTakesMuted, setVocalFxOn, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel, withStream } from './fakeLyricModel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -85,6 +85,18 @@ async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; s
 /** A saved project whose song is sung (every sung section has its lead take). The default seed was 'vocal-fx' until
  *  the generated song under it changed so that its Backing vocals 1 in chorus1 spans E2-C4, which Sing refuses (no
  *  octave puts it in F3-A5); 'vocal-fx-i' makes a song that can be sung and whose effects copy into other sections. */
+/** A sung song whose chosen effects are copied into other sections of their type: the first of a few seeds that gives one
+ *  (which seed does changes whenever generated songs or the fake lyrics change). */
+async function songWithCopies(h: Harness): Promise<{ id: string; song: Song }> {
+  for (let i = 0; i < 12; i++) {
+    const made = await sungSong(h, i === 0 ? 'vocal-fx-copy' : `vocal-fx-copy-${i}`);
+    const lines = linesOf(made.song);
+    const { chosen } = chooseMoments(melodyCandidates(made.song, lines, TITLE), lines, made.song.bpm);
+    if (copyMoments(made.song, lines, made.song.bpm, chosen).copies.length > 0) return made;
+  }
+  throw new Error('none of 12 seeds gives a song whose effects are copied into other sections');
+}
+
 async function sungSong(h: Harness, seed = 'vocal-fx-i'): Promise<{ id: string; song: Song }> {
   const { id, song } = await songWithLyrics(h, seed);
   const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
@@ -478,7 +490,9 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const keptMoment = fixedMoment({ id: keep.id, segment: keep.attachedTo.scope === 'segment' ? keep.attachedTo.segment : '', ...keep.vocalFx! }, lines, chosenSong.bpm);
     const { chosen } = chooseMoments(melodyCandidates(chosenSong, lines, TITLE), lines, chosenSong.bpm, {
       fixed: [keptMoment],
-      rejected: [{ segment: reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '', effect: reject.vocalFx!.effect, words: reject.vocalFx!.words }],
+      // every effect switched off counts as rejected (owner 2026-12-06), not only the one rejected here: the song's record
+      rejected: vocalFxRejectedOf(generatorParams(chosenSong).params),
+      limits: vocalFxLimits(chosenSong.genre),
     });
     // (the copies into other sections of the same type come after the chosen ones: m<chosen.length> on)
     const ownSent = sent.filter((m) => Number(m.id.slice(1)) < chosen.length).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
@@ -701,7 +715,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
+    const { song } = await songWithCopies(h);
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
     const { copies } = copyMoments(song, lines, song.bpm, chosen);
@@ -958,7 +972,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
+      const { song } = await songWithCopies(h);
       const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
       const fx = vocalFxOf(once);
       const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');

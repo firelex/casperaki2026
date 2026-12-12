@@ -417,6 +417,28 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     }
   });
 
+  it('a re-sing that cannot go in (an effect whose words were changed since) fails with the reason, and Sing works again (owner 2026-12-12: "Already singing")', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const fx = vocalFxOf(song).find((a) => a.muted !== true && a.attachedTo.scope === 'segment')!;
+    const segment = fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : '';
+    const changed = changeLine(song, segment, 0);
+    changed.aiArtifacts.find((a) => a.id === fx.id)!.vocalFx!.words = 'words nobody sings';
+    leadTake(changed, segment).gainDb! -= 0.5;
+    const r = await startLines(h, await save(h, id, changed), changed, [{ section: segment, indexes: [0] }]);
+    expect(r.status).toBe(201);
+    await h.tasks.idle();
+    const taskId = (r.body.task as TaskJson).id;
+    const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
+    expect(applied).toMatchObject({ status: 409, body: { error: 'cannot_apply' } });
+    expect((applied.body as { message: string }).message).toMatch(/words nobody sings/u);
+    const task = h.store.getTask(DEV_OWNER_ID, taskId)!;
+    expect({ state: task.state, message: task.message }).toEqual({ state: 'failed', message: (applied.body as { message: string }).message });
+    // no finished sing waits any more: Sing starts
+    const again = await startLines(h, h.store.findProject(DEV_OWNER_ID, id)!.songId, changed, [{ section: segment, indexes: [0] }]);
+    expect(again.status).toBe(201);
+  });
+
   it('effectsAfterResing: an effect on the line right after a re-sung one (starting exactly at its end) is kept; one whose words are gone off the re-sung lines is an error', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);

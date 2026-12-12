@@ -6,11 +6,11 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { sungSections } from '@casperaki/arrangement';
+import { generatorParams, sungSections } from '@casperaki/arrangement';
 import { rapLineCount, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
-import { DEV_OWNER_ID } from '../src/routes/songs.js';
+import { defaultTitle, DEV_OWNER_ID } from '../src/routes/songs.js';
 import { loadConfig } from '../src/config.js';
 import type { ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
@@ -81,13 +81,15 @@ describe('background tasks', () => {
   it('Write lyrics on a song that still has its placeholder title fails, naming it, and writes nothing around it (owner 2026-12-05: "Dance in A" sung in the chorus)', async () => {
     const model = fakeLyricModel();
     h = await boot(model);
-    const { id, working } = await songWithMelody(h, null);
-    expect(h.store.getProject(DEV_OWNER_ID, id)!.title).toBe('Bright pop in C');
+    const { id, hidden, working } = await songWithMelody(h, null);
+    // named after the song's own genre: a Bright Pop request may draw one of its styles (Casperaki Pop …)
+    const placeholder = defaultTitle(generatorParams(hidden).genre, 'C');
+    expect(h.store.getProject(DEV_OWNER_ID, id)!.title).toBe(placeholder);
     await startLyrics(h, id, working);
     await h.tasks.idle();
     const t = (await tasksOf(h)).find((x) => x.kind === 'writeLyrics')!;
     expect(t.state).toBe('failed');
-    expect(t.message).toMatch(/placeholder title "Bright pop in C"/u);
+    expect(t.message).toContain(`placeholder title "${placeholder}"`);
   });
 
   it('Write lyrics started while the song is being named waits for its name and writes to it', async () => {

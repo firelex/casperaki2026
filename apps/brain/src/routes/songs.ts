@@ -11,7 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { emptySong, freshGenerateParams, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
+import { emptySong, freshGenerateParams, generatorParams, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
 import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
@@ -127,7 +127,10 @@ export async function generateProject(
   const at = clock();
   store.put({ id, song, canonical, hash, createdAt: at });
   const existing = store.getProject(owner, id);
-  const placeholder = title === undefined && !existing ? defaultTitle(params.genre, params.key) : undefined;
+  // Named after the song's own genre, the one users see and Write lyrics checks against (a Bright Pop request may
+  // draw Casperaki Pop: named after the request, the lyric writer took "Bright pop in C" for a real title).
+  const own = generatorParams(song);
+  const placeholder = title === undefined && !existing ? defaultTitle(own.genre, own.key) : undefined;
   store.upsertProject({
     ownerId: owner,
     songId: id,

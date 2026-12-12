@@ -597,7 +597,9 @@ export function songCells(profile: MelodyProfile, seed: string | number): Readon
 export function lineSyllables(profile: MelodyProfile, seed: string | number, types: readonly string[]): Readonly<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const type of types) {
-    const own = (['verse', 'preChorus', 'chorus', 'bridge'] as const).find((t) => t === type.replace(/[0-9]+$/u, ''));
+    // a break (a Dance song's sung break) is sung like a bridge, as the melody writer sings it (choose.ts)
+    const base = type.replace(/[0-9]+$/u, '');
+    const own = (['verse', 'preChorus', 'chorus', 'bridge'] as const).find((t) => t === (base === 'break' ? 'bridge' : base));
     if (!own) throw new Error(`melody profile: no section type for the part "${type}"`);
     out[type] = createRng(`${String(seed)}:schlager-syllables:${own}`).pick(profile.types[own].lineLengths);
   }

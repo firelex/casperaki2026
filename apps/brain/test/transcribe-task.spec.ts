@@ -335,10 +335,12 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
 
     const t = (await startTranscribe(h, id, song, verse)).body.task as TaskJson;
     await h.tasks.idle();
-    // the verse's chords change before the result goes in
+    // the verse's chords change before the result goes in (to a chord its first bar does not have: generated songs change)
+    const first = song.songStructure.find((s) => s.name === verse)!.bars[0]!.chords;
+    const other = ['Dm', 'F#', 'Bb'].find((c) => !first.includes(c))!;
     const changed = {
       ...song,
-      songStructure: song.songStructure.map((s) => (s.name === verse ? { ...s, bars: s.bars.map((b, i) => (i === 0 ? { ...b, chords: ['Dm', 'Dm', 'Dm', 'Dm'] } : b)) } : s)),
+      songStructure: song.songStructure.map((s) => (s.name === verse ? { ...s, bars: s.bars.map((b, i) => (i === 0 ? { ...b, chords: b.chords.map(() => other) } : b)) } : s)),
     } as Song;
     const projectId = (await taskOf(h, t.id)).songId;
     await send('PUT', `${h.url}/api/songs/${projectId}`, { song: changed });

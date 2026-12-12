@@ -181,6 +181,8 @@ describe('5: each song\'s own bar rhythms and line lengths', () => {
     const sd = Math.sqrt(verses.reduce((a, n) => a + (n - mean) ** 2, 0) / verses.length);
     expect(sd).toBeGreaterThan(0.8);
     expect(() => lineSyllables(profile, 's', ['outro'])).toThrow(/no section type/u);
+    // a Dance song's sung break draws as a bridge does
+    expect(lineSyllables(profile, 's', ['break'])['break']).toBe(lineSyllables(profile, 's', ['bridge'])['bridge']);
   });
 });
 

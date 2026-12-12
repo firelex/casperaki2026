@@ -133,6 +133,8 @@ const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min
 
 /** The user-facing refusal while a song is being sung. */
 export const ALREADY_SINGING = 'Already singing';
+/** The refusal of Sing while a finished sing of the song waits to go in (it goes in when playback stops). */
+export const SING_WAITING = 'A finished sing of this song is still waiting to go in: stop playback to let it in, then sing again';
 /** The user-facing refusal while a recording is being transcribed for the song (Sing and Transcribe exclude each other). */
 export const ALREADY_TRANSCRIBING = 'Already transcribing';
 /** The user-facing refusal of Sing while the song's lyrics are being written (running or waiting their turn): new
@@ -1410,7 +1412,9 @@ export class BackgroundTasks {
       }
     }
     if (kind === 'sing') {
-      if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
+      const open = store.activeTask(ownerId, songId, kind);
+      if (open?.state === 'ready') throw new TaskError(409, 'already_singing', SING_WAITING);
+      if (open) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
       if (store.runningTask(ownerId, songId, 'transcribe')) throw new TaskError(409, 'already_transcribing', ALREADY_TRANSCRIBING);
       if (store.runningTask(ownerId, songId, 'writeLyrics')) throw new TaskError(409, 'already_writing_lyrics', ALREADY_WRITING_LYRICS);
       // Applying a lines re-sing starts a vocal effects run on the re-sung lines, which a vocal effects run still running
@@ -1583,10 +1587,14 @@ export class BackgroundTasks {
     try {
       song = resultInto(task, current.song);
     } catch (err) {
-      if (!(err instanceof SongChangedError)) throw err;
-      store.setTaskState(id, { state: 'failed', result: null, message: err.message, finishedAt: clock() });
+      // A result that cannot go into the song as it is now fails, with the reason: left ready it would wait forever and
+      // keep the song from being sung again (owner 2026-12-12, If I was boss: a re-sing under a vocal effect whose words
+      // were changed since stayed ready, and every Sing after it answered "Already singing").
+      const message = err instanceof Error ? err.message : String(err);
+      store.setTaskState(id, { state: 'failed', result: null, message, finishedAt: clock() });
       this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: task.songId, state: 'failed' });
-      throw new TaskError(409, 'song_changed', err.message);
+      if (err instanceof SongChangedError) throw new TaskError(409, 'song_changed', message);
+      throw new TaskError(409, 'cannot_apply', message);
     }
     // A sung Dance, Bright Pop or Latin song gets its vocal effects at once (owner 2026-12-05): Add vocal FX starts on
     // the new version below. What it needs is checked first, so the takes do not go in without them.
