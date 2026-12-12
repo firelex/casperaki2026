@@ -312,6 +312,142 @@
       "notes": "First lyric line in the repeated verse. The pre-chorus pickup at the end of bar 8 belongs to the following section."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "should",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "know",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "you’re",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "not"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "good",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "for"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "me.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Four-bar build as marked in the song form. The sung pickup is included. The chorus pickup in the last bar belongs to the existing chorus. Unclear pitches in the tied figure are flagged."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,
@@ -670,6 +806,304 @@
         }
       ],
       "notes": "Bar 0 contains the three-eighth-note pickup. The last syllable of each bar through bar 7 is tied into the next bar."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "Some",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "one",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "call",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "doc",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "tor,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "case",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "love",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "bi"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "po",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "lar.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Stuck",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "on",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "a",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "rol",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "ler",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "coast",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "er,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "get"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "off",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "this"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "ride.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bars of the bridge across pages 5–6. The resolving bar follows the excerpt. Close staff positions and the last slurred figure are flagged for checking."
     }
   ],
   "notes": "Default G-major edition. Tempo from the Capitol Records original mix listing."

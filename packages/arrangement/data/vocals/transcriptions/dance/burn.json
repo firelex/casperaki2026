@@ -86,6 +86,278 @@
   ],
   "sections": [
     {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "We,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "wor"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "’bout"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "noth"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "ing."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "’Cause"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "fire,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "burn"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "one"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "hell"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "some"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "thing."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "They,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bars of the verse on pages 1–2, with the pickup from the repeated intro. Unclear noteheads are flagged."
+    },
+    {
       "type": "Pre-chorus",
       "appearance": 1,
       "short": true,
@@ -267,6 +539,280 @@
         }
       ],
       "notes": "The pre-chorus (\"Light it up, like we're the stars of the human race\") is only 4 bars long in this notation (Bm, G, D/F#, A); the chorus starts at the segno on the next page, so short is true. \"Light it up\" starts on beat 2.5 of the bar before, written as bar 0. Bar 4 ends with \"When the light's\", the pickup into the chorus; \"light's\" is tied into the chorus (length includes the tie)."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "When"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "light’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "turn"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "down,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "they"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "know"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "they"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "heard."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Strike",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "match,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "play"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "loud,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "giv"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "love"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "world."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "We’ll",
+              "unsure": true
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "be",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 3.0,
+              "syllable": "rais",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight performed bars from the segno on page 3. The lead-in is shared with the end of the existing pre-chorus transcription. Unclear noteheads are flagged."
     },
     {
       "type": "Bridge",
