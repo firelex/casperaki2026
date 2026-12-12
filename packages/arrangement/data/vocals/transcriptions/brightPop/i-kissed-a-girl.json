@@ -679,6 +679,306 @@
         }
       ],
       "notes": "First printed occurrence."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Us"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "girls",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "are",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "so"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "mag",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "i"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "cal,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "soft"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "skin,",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "red"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am/C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lips",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "so"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "kiss",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "ble."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Hard"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "sist,",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "so"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "touch",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "ble.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "And",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "too",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "good",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "to",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am/C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "de",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "ny",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "it.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bridge bars after the second ending on page 4. The initial sung entry follows the preceding refrain’s held note. Scores use the printed swing notation. Ledger-line pitches and the final slurred phrase are flagged."
     }
   ],
   "notes": "The printed version uses a moderate swing. Eighth notes are stored as written."

@@ -334,6 +334,365 @@
       "notes": "First printed occurrence."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "You",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "could",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "trav",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "el",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "w",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "orld,",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "but",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "noth",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in’",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "comes",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "close",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "gol",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "den",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "coast.",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Once",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "par",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ty",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "with",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "u",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "us,",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you’ll",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "be",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "fall",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in’",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "in",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "love,",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "oh,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "oh.",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Eight bars from the C chord on page 3 through the wordless line before the chorus segno. This is a provisional pitch reading. The narrow score rendering made the noteheads difficult to distinguish."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,
