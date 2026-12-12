@@ -24,6 +24,8 @@ TAIL_S = 2.0  # room after the section for a last phrase's release
 # phrase or the section's end): given only the written length, SoulX swallowed final consonants ("walls", "stones":
 # 27-28 dB under the vowel; extended, 13 and 22 dB; owner's idea, 2026-11-25). Only what SoulX is given changes.
 CODA_BEATS, BREATH_BEATS = 1.0, 0.5
+SIB_TAIL_S = 0.3  # a line ending in "s": kept clear before the next line for its "s" (0.3: 5 of 5 test takes kept it; 0.15:
+# 3 of 5, the coda longer and the "s" sung later again; no coda: "shots" too short, owner 2026-12-12)
 # SoulX sings every line after WARM_UP_S of rest (owner 2026-12-06: "sometimes the first syllable is rushed ... if we
 # give it more time, whether it would get better"); what the song has no room for is cut off once sung, with a
 # WARM_UP_FADE_S fade-in inside the line's own lead rest.
@@ -178,17 +180,18 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
                     and first[-1:].isdigit()):
                 a["end"] = b["start"] - stop_break
     sib_beats = SIBILANT_S / beat_s
+    sib_tail = SIB_TAIL_S * float(bpm if song_bpm is None else song_bpm) / 60.0  # in beats, at the song's tempo
     limit = float(section_beats)
     for gi, g in enumerate(groups):
         last = g[-1]
         phones = last["phones"][3:].split("-")
         ends_in_s = len(phones) > 1 and phones[-1] in ("S", "Z") and last["end"] - last["start"] >= 2 * sib_beats
-        # A line ending in "s" has no coda: it stops where its "s" ends (Singer.sing), and SoulX sings the "s" up to
-        # 0.5 s late; held on, "shots" (a quarter, If I was boss) became a half note with its "ts" in the next line
-        # (owner 2026-12-12).
+        # A line ending in "s" keeps SIB_TAIL_S more clear before the next line: SoulX's "s" runs on past its note, and
+        # the line stops where it ends (Singer.sing). Without a coda "shots" (a quarter, If I was boss) was short; with a
+        # full one its "ts" ran into the next line (owner 2026-12-12).
         if gi + 1 < len(groups):
-            room = groups[gi + 1][0]["start"] - last["end"] - BREATH_BEATS
-            if room > 0 and not ends_in_s:
+            room = groups[gi + 1][0]["start"] - last["end"] - BREATH_BEATS - (sib_tail if ends_in_s else 0.0)
+            if room > 0:
                 last["end"] += min(CODA_BEATS, room)
         else:
             last["end"] = _sung_until(last["end"], float(section_beats), rest_after)
