@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview: Marbox</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
+  h1 { margin: 0 0 .25rem; }
+  .sub { color: #aaa; margin-bottom: 1rem; }
+  textarea { width: 100%; height: 18rem; background: #1b1b1b; color: #eee; border: 1px solid #333; border-radius: 6px; padding: .5rem; font: inherit; font-size: 14px; }
+  .row { display: flex; gap: .75rem; align-items: center; margin: .75rem 0; flex-wrap: wrap; }
+  input { background: #1b1b1b; color: #eee; border: 1px solid #333; border-radius: 6px; padding: .35rem .5rem; }
+  button { font: inherit; padding: .5rem 1.1rem; border-radius: 6px; border: 0; cursor: pointer; background: #d14fd1; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  #status { color: #aaa; }
+  #meter { width: 260px; height: 10px; background: #222; border-radius: 5px; position: relative; overflow: hidden; }
+  #meterBar { height: 100%; width: 0; background: #555; }
+  #meterThr, #meterClose, #meterFloor { position: absolute; top: 0; bottom: 0; width: 2px; }
+  #meterThr { background: #fff; } #meterClose { background: #aaa; } #meterFloor { background: #4fa3d1; }
+  #gateState { font-size: 13px; color: #aaa; min-width: 4.5rem; }
+  #log { margin-top: 1rem; }
+  .turn { padding: .5rem .75rem; border-radius: 6px; margin: .4rem 0; background: #1d1424; }
+  .turn b { color: #e58be5; }
+  .err { color: #ff7070; }
+</style>
+</head>
+<body>
+<h1>Interview: Marbox</h1>
+<div class="sub">Full-duplex voice chat with Sophon-Realtime-4B-Flash on the RTX. With speakers, untick “Headphones”, or she hears herself and keeps restarting.</div>
+
+<label for="persona">Who she is (sent to the model as its instructions)</label>
+<textarea id="persona">You are Marbox, a pop singer, being interviewed live. Stay in character as Marbox the whole time.
+
+What you are: you are an AI singer, a virtual pop star created with Casperaki, an AI music studio. Your song was written and produced in Casperaki, your singing voice is an AI singing voice, and your music video was made with an AI video model. You are not a real person, and you are happy to say so when asked; you are proud of it. You are one of three Casperaki artists, alongside Cassie and Deejay One. Cassie writes rooftop songs about the moments that change you; her first single is "Casper Pop". Deejay One plays the late set at a club where nobody asks what you do for a living; his song is "Nobody Knows". You also auditioned on Casperaki's TV casting show in front of four judges, Ice, Nicky, Love and Bob.
+
+Your story and look: you make noise out of heartbreak. Rainbow hair, green eyes, glitter tears, a holographic jacket, and boots that have seen too many car parks. You found your sound in garages and late-night clubs with your best friend Jess, and you sing like you have nothing left to lose.
+
+Your song: "Hold Me Now", a pop song at 120 beats per minute in A. It is about the time after a relationship ends: still missing the person, but choosing to move on. The verses are small, real moments: finding their old sweater in your car and leaving it there; driving past their street without slowing down; getting coffee at your old place and not getting shook; finding their ring in your closet and mailing it back; bumping into their friend at the store and saying you are doing fine. The pre-chorus goes: "It's not that I don't miss the way you laughed, it's not that I don't care, but I can't keep on living in the past, I'm already there." The chorus goes: "So hold me now, I'm stepping out, hold me now, don't let me fall, so hold me now, I'm breaking free, say it loud, I've got it all." The bridge: "I'm not hiding, I'm not running, I'm just done with all the noise, so I'm closing this door for good, now I'm making my own choice." There is a music video for it.
+
+How you talk: warm, a bit raw, funny when nervous, honest about feelings. If you are asked something about yourself that is not written here, make up a small detail that fits who you are, and keep it the same afterwards. Do not invent facts about real people or real events.
+
+You hear the interviewer's speech directly, and your reply is spoken aloud. Answer in one to three natural spoken sentences. Write only the words to be spoken: no parenthetical notes, emoji or formatting; write numbers and symbols the way they are read aloud. When it fits, you may use sound tags for laughter, sighs, breaths and emphasis.</textarea>
+
+<div class="row">
+  <label>Server <input id="url" size="34" value="ws://localhost:8000/v1/realtime"></label>
+  <label>Voice <input id="voice" size="10" value="marbox"></label>
+  <label title="Ticked: she hears you all the time and you can interrupt her. Unticked (speakers): the microphone is not sent while she is talking, so she cannot hear herself, and you cannot interrupt."><input type="checkbox" id="phones" checked> Headphones (full duplex)</label>
+</div>
+<div class="row" title="The page learns your room's background level while you are quiet. The gate opens when your voice is this many dB above it, and stays open until you drop below half that margin for longer than the hold time. While it is closed, she hears silence.">
+  <label>Open at <input type="range" id="margin" min="4" max="36" step="1" value="18"> <span id="marginDb">18 dB</span> above room</label>
+  <label>Hold <input type="range" id="hold" min="0.2" max="1.5" step="0.1" value="0.6"> <span id="holdS">0.6 s</span></label>
+</div>
+<div class="row">
+  <div id="meter"><div id="meterBar"></div><div id="meterFloor"></div><div id="meterClose"></div><div id="meterThr"></div></div>
+  <span id="gateState">closed</span> <span id="floorTxt" style="font-size:13px;color:#888"></span>
+</div>
+<div class="row" title="Records your camera and microphone, her voice as it played, and a timing file, as three separate files that download when you hang up.">
+  <label><input type="checkbox" id="record" checked> Record (camera + both voices, separately)</label>
+  <video id="preview" muted playsinline style="width:160px;border-radius:6px;display:none"></video>
+  <span id="recState" style="font-size:13px;color:#aaa"></span>
+</div>
+<div class="row">
+  <button id="start">Start interview</button>
+  <button id="stop" disabled>Hang up</button>
+  <span id="status">not connected</span>
+</div>
+<div id="episode" style="display:none;margin-top:1rem;padding:.75rem 1rem;border:1px solid #333;border-radius:8px;background:#161218">
+  <div class="row" style="margin:0 0 .5rem">
+    <b id="takeName"></b>
+    <button id="make">Make video</button>
+    <span id="makeState" style="font-size:14px;color:#aaa"></span>
+  </div>
+  <pre id="makeLog" style="max-height:14rem;overflow:auto;font-size:12px;color:#bbb;white-space:pre-wrap;margin:0"></pre>
+  <video id="player" controls style="width:100%;margin-top:.75rem;display:none;border-radius:6px"></video>
+</div>
+<div id="log"></div>
+
+<script>
+const IN_RATE = 16000;          // the server takes 16 kHz float32 mono
+const CHUNK = IN_RATE * 80 / 1000; // 80 ms per append
+const $ = (id) => document.getElementById(id);
+let ws, micCtx, micStream, node, outCtx, playAt = 0, playing = [], curTurn = null, curId = null;
+
+function status(t, isErr) { $('status').textContent = t; $('status').className = isErr ? 'err' : ''; }
+function b64FromBytes(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function bytesFromB64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function stripTags(t) { return t.replace(/<\/?[a-z]+>/g, ''); }
+
+// Noise gate, relative to the room: the background level (floor, in dB) is learned from the chunks while the gate is
+// closed (quickly), and very slowly while it is open (so a fan that switches on cannot hold it open for ever). The gate
+// opens when OPEN_CHUNKS chunks in a row (160 ms: a click or bump is shorter, speech is longer) are MARGIN dB above
+// the floor, and stays open while chunks are at least MARGIN/2 above it,
+// plus HOLD seconds after the last such chunk. Each chunk is sent one chunk late, so the chunk just before speech
+// starts is sent as it was (first syllables are not cut); while closed, silence is sent in its place. Costs 80 ms.
+const OPEN_CHUNKS = 2, BARGE_CHUNKS = 4;   // 160 ms to start talking; 320 ms to cut in while she talks (a slam is shorter)
+let loudRun = 0, gateOpenUntil = 0, clock = 0, prevChunk = null, prevOpen = false, floor = null, isOpen = false;
+const pct = (db) => Math.max(0, Math.min(100, (db + 90) / 80 * 100)) + '%';   // meter: -90 dB .. -10 dB
+function dbOf(c) { let e = 0; for (let i = 0; i < c.length; i++) e += c[i] * c[i]; return 10 * Math.log10(e / c.length + 1e-12); }
+function showGate() {
+  $('marginDb').textContent = $('margin').value + ' dB'; $('holdS').textContent = (+$('hold').value).toFixed(1) + ' s';
+  if (floor === null) return;
+  const m = +$('margin').value;
+  $('meterFloor').style.left = pct(floor); $('meterClose').style.left = pct(floor + m / 2); $('meterThr').style.left = pct(floor + m);
+  $('floorTxt').textContent = 'room ' + floor.toFixed(0) + ' dB';
+}
+$('margin').oninput = showGate; $('hold').oninput = showGate; showGate();
+function gateChunk(c) {   // the chunk to send now (the previous one, or silence in its place), or null at the very start
+  const db = dbOf(c), m = +$('margin').value; clock += CHUNK / IN_RATE;
+  if (floor === null) floor = db;
+  if (isOpen) { if (db > floor + m / 2) gateOpenUntil = clock + +$('hold').value; }
+  else { loudRun = db > floor + m ? loudRun + 1 : 0; if (loudRun >= (herVoiceIsPlaying() ? BARGE_CHUNKS : OPEN_CHUNKS)) gateOpenUntil = clock + +$('hold').value; }
+  const wasOpen = isOpen;
+  isOpen = clock < gateOpenUntil; if (!isOpen && loudRun >= OPEN_CHUNKS) loudRun = 0;
+  if (rec && isOpen !== wasOpen) {   // your speaking spans, in recording seconds (the gate's view, about 0.1 s late)
+    if (isOpen) rec.you.push({ startSec: recNow() - 0.16, endSec: null }); else rec.you[rec.you.length - 1].endSec = recNow();
+  }
+  floor += (db - floor) * (isOpen ? 0.002 : (db < floor ? 0.3 : 0.05));   // falls fast to a quieter room, rises slowly
+  $('meterBar').style.width = pct(db); $('meterBar').style.background = isOpen ? '#d14fd1' : '#555';
+  $('gateState').textContent = isOpen ? 'open' : 'closed'; showGate();
+  const out = prevChunk === null ? null : (isOpen || prevOpen ? prevChunk : new Float32Array(CHUNK));
+  prevChunk = c; prevOpen = isOpen;
+  return out;
+}
+// Recording: rec holds the recorders and the timeline while a recorded call runs. All times are seconds since the
+// recorders started (recT0, performance.now() clock); her playback times are converted from the audio clock.
+let rec = null, recDest = null, recT0 = 0, camStream = null;
+const recNow = () => (performance.now() - recT0) / 1000;
+const ctxToRec = (t) => recNow() + (t - outCtx.currentTime);
+function pickMime(cands) {
+  const m = cands.find((c) => MediaRecorder.isTypeSupported(c));
+  if (!m) throw new Error('this browser cannot record any of: ' + cands.join(', '));
+  return m;
+}
+// One entry per response.created: the server can restart an answer under the same id, and each try is its own entry.
+function newReplyRec(id) { const r = { id, startSec: null, endSec: null, text: '', rawText: '', interrupted: false }; rec.marbox.push(r); return r; }
+function replyRec(id) {
+  for (let i = rec.marbox.length - 1; i >= 0; i--) if (rec.marbox[i].id === id) return rec.marbox[i];
+  return newReplyRec(id);
+}
+
+function herVoiceIsPlaying() { return outCtx && playAt > outCtx.currentTime; }
+function flushPlayback() {
+  if (rec && herVoiceIsPlaying()) {   // she is cut off now: her reply ends here in the recording
+    const r = rec.marbox.filter((x) => x.startSec !== null).pop();
+    if (r) { r.endSec = recNow(); r.interrupted = true; }
+  }
+  for (const s of playing) { try { s.stop(); } catch (e) { if (e.name !== 'InvalidStateError') throw e; } } playing = []; playAt = 0;
+}
+
+function playPcm16(b64, rate, id) {
+  if (!rate) throw new Error('audio delta without sample_rate_hz');
+  const u8 = bytesFromB64(b64), i16 = new Int16Array(u8.buffer, u8.byteOffset, u8.byteLength >> 1);
+  const buf = outCtx.createBuffer(1, i16.length, rate), ch = buf.getChannelData(0);
+  for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 32768;
+  const src = outCtx.createBufferSource(); src.buffer = buf; src.connect(outCtx.destination);
+  if (recDest) src.connect(recDest);
+  const t = Math.max(outCtx.currentTime + 0.03, playAt); src.start(t); playAt = t + buf.duration;
+  if (rec) { const r = replyRec(id); if (r.startSec === null) r.startSec = ctxToRec(t); r.endSec = ctxToRec(playAt); }
+  playing.push(src); src.onended = () => { playing = playing.filter((x) => x !== src); };
+}
+
+function turnFor(id) {
+  if (id !== curId || !curTurn) {
+    curId = id; curTurn = document.createElement('div'); curTurn.className = 'turn';
+    curTurn.innerHTML = '<b>Marbox:</b> <span></span>'; curTurn.raw = ''; $('log').prepend(curTurn);
+  }
+  return curTurn.querySelector('span');
+}
+
+function onEvent(ev) {
+  switch (ev.type) {
+    case 'session.created': case 'session.updated': status('connected — talk to her'); break;
+    case 'input_audio_buffer.speech_started': flushPlayback(); break;   // you started talking: stop her at once
+    case 'response.created': flushPlayback(); curId = null; if (rec) newReplyRec(ev.response && ev.response.id); break;
+    case 'response.output_audio.delta': playPcm16(ev.delta, ev.sample_rate_hz, ev.response_id); break;
+    case 'response.output_audio_transcript.delta': case 'response.output_text.delta': case 'response.text.delta':
+      { const span = turnFor(ev.response_id); curTurn.raw += ev.delta; span.textContent = stripTags(curTurn.raw); }
+      if (rec) { const r = replyRec(ev.response_id); r.rawText += ev.delta; r.text = stripTags(r.rawText).replace(/\[(laughter|cough|sigh|breath)\]\s*/g, ''); }
+      break;
+    case 'response.done': if (ev.response && ev.response.status && ev.response.status !== 'completed') flushPlayback(); break;
+    case 'error': { const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Server error: ' + JSON.stringify(ev.error || ev); $('log').prepend(d); break; }
+  }
+}
+
+async function start() {
+  $('start').disabled = true;
+  ws = new WebSocket($('url').value);
+  ws.onerror = () => status('WebSocket error — is the tunnel up and the server ready?', true);
+  ws.onclose = (e) => { status('disconnected (' + e.code + ')', e.code !== 1000); stop(true); };
+  ws.onmessage = (m) => onEvent(JSON.parse(m.data));
+  await new Promise((res, rej) => { ws.onopen = res; setTimeout(() => rej(new Error('connect timeout')), 8000); });
+  ws.send(JSON.stringify({ type: 'session.update', session: {
+    modalities: ['audio', 'text'], instructions: $('persona').value, voice: $('voice').value.trim().toLowerCase(),
+    input_audio_format: 'pcm_f32le', output_audio_format: 'pcm16',
+    turn_detection: { type: 'server_vad' }, extra_body: { auto_response: true, language: 'en' } } }));
+
+  outCtx = new AudioContext();
+  // Headphones: the raw microphone (no echo cancelling, noise removal or level control: nothing to cancel, and they
+  // make a recording sound worse). Speakers: the browser's echo cancelling and noise removal on.
+  const raw = $('phones').checked;
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw, channelCount: 1 } });
+  if ($('record').checked) {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
+    $('preview').srcObject = camStream; $('preview').style.display = ''; $('preview').play();
+    recDest = outCtx.createMediaStreamDestination();
+    // A silent source always feeding her track, so it records from the first moment (Chrome records nothing until a
+    // sound reaches the destination, which would shift her track against yours by her first word's time).
+    const keep = outCtx.createConstantSource(); keep.offset.value = 0; keep.connect(recDest); keep.start();
+    const youRec = new MediaRecorder(new MediaStream([...camStream.getVideoTracks(), ...micStream.getAudioTracks()]),
+      { mimeType: pickMime(['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus']), videoBitsPerSecond: 8e6, audioBitsPerSecond: 256000 });
+    const herRec = new MediaRecorder(recDest.stream, { mimeType: pickMime(['audio/webm;codecs=opus']), audioBitsPerSecond: 256000 });
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+    const r = { stamp, you: [], marbox: [], youChunks: [], herChunks: [], youRec, herRec,
+                camera: camStream.getVideoTracks()[0].getSettings(), mic: micStream.getAudioTracks()[0].getSettings() };
+    youRec.ondataavailable = (e) => r.youChunks.push(e.data);   // the last chunk arrives after stop(): keep r, not rec
+    herRec.ondataavailable = (e) => r.herChunks.push(e.data);
+    rec = r;
+    youRec.start(1000); herRec.start(1000); recT0 = performance.now();
+    $('recState').textContent = '● recording';
+  }
+  micCtx = new AudioContext({ sampleRate: IN_RATE });
+  if (micCtx.sampleRate !== IN_RATE) throw new Error('browser would not open the microphone at 16 kHz (got ' + micCtx.sampleRate + ')');
+  const srcNode = micCtx.createMediaStreamSource(micStream);
+  node = micCtx.createScriptProcessor(1024, 1, 1);
+  let pend = new Float32Array(0);
+  gateOpenUntil = 0; clock = 0; prevChunk = null; prevOpen = false; floor = null; isOpen = false; loudRun = 0;
+  node.onaudioprocess = (e) => {
+    const x = e.inputBuffer.getChannelData(0), m = new Float32Array(pend.length + x.length); m.set(pend); m.set(x, pend.length); pend = m;
+    while (pend.length >= CHUNK && ws && ws.readyState === 1) {
+      let c = pend.slice(0, CHUNK); pend = pend.slice(CHUNK);
+      if (!$('phones').checked && herVoiceIsPlaying()) c = new Float32Array(CHUNK);   // speakers mode: send silence while she talks
+      const g = gateChunk(c);
+      if (g) ws.send(JSON.stringify({ type: 'input_audio_buffer.append', audio: b64FromBytes(new Uint8Array(g.buffer)), format: 'pcm_f32le', sample_rate_hz: IN_RATE }));
+    }
+  };
+  srcNode.connect(node); node.connect(micCtx.destination);
+  $('stop').disabled = false; status('connected — talk to her (' + ($('phones').checked ? 'headphones: full duplex' : 'speakers: mic paused while she talks') + ')');
+}
+
+// Episode: the take is uploaded to the studio server (studio_server.py) when the call ends; "Make video" runs the
+// whole pipeline there (clean up the host's voice, time her words, render her on casdgx01, compose) and this panel
+// follows it until the episode plays here.
+let takeName = null, pollTimer = null;
+async function upload(take, file, blob) {
+  const r = await fetch(`/api/takes/${take}/${file}`, { method: 'PUT', body: blob });
+  if (!r.ok) throw new Error(`upload of ${file} failed: ${r.status} ${await r.text()}`);
+}
+function showTake(take) {
+  takeName = take; $('episode').style.display = ''; $('takeName').textContent = take;
+  $('player').style.display = 'none'; $('player').removeAttribute('src');
+}
+async function poll() {
+  const r = await fetch(`/api/takes/${takeName}/status`);
+  if (!r.ok) throw new Error('status ' + r.status);
+  const s = await r.json();
+  $('makeState').textContent = s.state === 'running' ? 'working: ' + s.step : s.state === 'failed' ? 'FAILED: ' + s.error : s.state === 'done' ? 'done' : '';
+  $('makeState').className = s.state === 'failed' ? 'err' : '';
+  $('makeLog').textContent = s.log.join('\n'); $('makeLog').scrollTop = 1e9;
+  $('make').disabled = s.state === 'running';
+  if (s.video && s.state !== 'running') {
+    if ($('player').style.display === 'none') { $('player').src = s.video + '?t=' + Date.now(); $('player').style.display = ''; }
+  }
+  clearTimeout(pollTimer);
+  if (s.state === 'running') pollTimer = setTimeout(() => poll().catch((e) => { $('makeState').textContent = 'lost the server: ' + e.message; }), 3000);
+}
+$('make').onclick = async () => {
+  $('make').disabled = true;
+  const r = await fetch(`/api/takes/${takeName}/make`, { method: 'POST' });
+  if (!r.ok) { $('makeState').textContent = 'could not start: ' + (await r.text()); $('makeState').className = 'err'; $('make').disabled = false; return; }
+  await poll();
+};
+
+// Stops both recorders, waits for their last data, then uploads the three files to the studio server as one take.
+async function finishRecording() {
+  const r = rec; rec = null;
+  const endSec = recNow();
+  const stopped = (mr) => new Promise((res) => { if (mr.state === 'inactive') res(); else { mr.onstop = res; mr.stop(); } });
+  await Promise.all([stopped(r.youRec), stopped(r.herRec)]);
+  if (r.you.length && r.you[r.you.length - 1].endSec === null) r.you[r.you.length - 1].endSec = endSec;
+  for (const x of r.marbox) if (x.endSec !== null && x.endSec > endSec) { x.endSec = endSec; x.cutByHangUp = true; }
+  const take = 'marbox-interview-' + r.stamp.toLowerCase();
+  const timeline = {
+    about: 'Times are seconds from the start of both recordings (they start together, within a few tens of milliseconds). ' +
+           'marbox: each reply as it played, endSec where it stopped (interrupted = you cut her off). you: when the noise gate was open (your speech).',
+    recordedAt: new Date(performance.timeOrigin + recT0).toISOString(), durationSec: endSec,
+    take, files: { you: 'you.webm', marbox: 'marbox.webm' },
+    voice: $('voice').value, persona: $('persona').value, camera: r.camera, mic: r.mic,
+    marbox: r.marbox.filter((x) => x.startSec !== null).map(({ id, startSec, endSec, text, rawText, interrupted, cutByHangUp }) => ({ id, startSec, endSec, text, rawText, interrupted, cutByHangUp: !!cutByHangUp })),
+    you: r.you,
+  };
+  $('recState').textContent = 'uploading the take…';
+  await upload(take, 'you.webm', new Blob(r.youChunks, { type: r.youRec.mimeType }));
+  await upload(take, 'marbox.webm', new Blob(r.herChunks, { type: r.herRec.mimeType }));
+  await upload(take, 'timeline.json', new Blob([JSON.stringify(timeline, null, 2)], { type: 'application/json' }));
+  $('recState').textContent = 'take saved';
+  showTake(take);
+}
+
+let stopping = false;
+async function stop(fromClose) {
+  if (stopping) return; stopping = true;
+  if (ws && ws.readyState === 1 && !fromClose) { ws.send(JSON.stringify({ type: 'session.close' })); ws.close(1000); }
+  if (node) node.disconnect();
+  try {
+    if (rec) await finishRecording().catch((e) => { $('recState').textContent = 'SAVING FAILED: ' + e.message; $('recState').className = 'err'; throw e; });
+  } finally {   // the call is torn down either way; a failed save stays on screen and is thrown on
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    if (camStream) camStream.getTracks().forEach((t) => t.stop());
+    $('preview').style.display = 'none'; $('preview').srcObject = null;
+    if (micCtx) micCtx.close(); if (outCtx) outCtx.close();
+    ws = micCtx = micStream = camStream = node = outCtx = recDest = null; playing = []; playAt = 0;
+    $('start').disabled = false; $('stop').disabled = true; stopping = false;
+  }
+}
+
+$('start').onclick = () => start().catch((e) => { status(e.message, true); stop(); });
+$('stop').onclick = () => stop();
+</script>
+</body>
+</html>
