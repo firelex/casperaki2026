@@ -5,6 +5,13 @@ import { AllNone } from './AllNone';
 const CONTENT = 'w-[min(420px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
 /** The section types of these sections ("verse2" → "verse"), each once, in song order. */
+/** The kinds Write lyrics starts with ticked: the right-clicked section's kind only (owner 2026-12-12: to be selective
+ *  in rewriting), every kind when none was clicked or the clicked one is not sung. */
+export function firstTicked(types: readonly string[], clicked: string | undefined): string[] {
+  const own = clicked === undefined ? undefined : melodyTypesOf([clicked])[0];
+  return own !== undefined && types.includes(own) ? [own] : [...types];
+}
+
 export function melodyTypesOf(sectionNames: readonly string[]): string[] {
   const out: string[] = [];
   for (const n of sectionNames) {
@@ -29,6 +36,7 @@ export function SectionKindsDialog({
   description,
   action,
   types,
+  ticked: initial,
   onStart,
   onClose,
   children,
@@ -37,12 +45,14 @@ export function SectionKindsDialog({
   description: string;
   action: string;
   types: readonly string[];
+  /** The kinds ticked at first (all when not given). */
+  ticked?: readonly string[];
   onStart(types: string[]): void;
   onClose(): void;
   /** More fields, under the sections (Write lyrics' About). */
   children?: React.ReactNode;
 }) {
-  const [ticked, setTicked] = useState<string[]>(() => [...types]);
+  const [ticked, setTicked] = useState<string[]>(() => [...(initial ?? types)]);
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
@@ -105,7 +115,7 @@ export const LYRICS_ABOUT_MAX = 300;
 /** Write lyrics': new words for the kinds ticked; the others keep theirs (and the writer is shown them). About: what
  *  the song is about, filled in with the topic the song keeps (owner 2026-12-11); empty, the kept one is used, or with
  *  none a situation is drawn. */
-export function LyricsDialog({ types, about, onStart, onClose }: { types: readonly string[]; about: string | null; onStart(types: string[], about: string | undefined): void; onClose(): void }) {
+export function LyricsDialog({ types, ticked, about, onStart, onClose }: { types: readonly string[]; ticked?: readonly string[]; about: string | null; onStart(types: string[], about: string | undefined): void; onClose(): void }) {
   const [text, setText] = useState(about ?? '');
   return (
     <SectionKindsDialog
@@ -113,6 +123,7 @@ export function LyricsDialog({ types, about, onStart, onClose }: { types: readon
       description="New words for the sections you choose. Every section of a kind shares its words (each verse has its own); the others keep theirs, and the new words are written to go with them."
       action="Write lyrics"
       types={types}
+      {...(ticked ? { ticked } : {})}
       onStart={(t) => onStart(t, text.trim() || undefined)}
       onClose={onClose}
     >

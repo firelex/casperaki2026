@@ -51,7 +51,7 @@ import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/Rap
 import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
-import { LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
+import { firstTicked, LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
@@ -1127,12 +1127,14 @@ export function TimelineView() {
   };
   const selectionMenu: SelectionActions = { ...selectionBase, aceLayer: aceLayerItem };
   // Write lyrics asks which kinds of section first (owner 2026-11-28: it had rewritten every section's words).
-  const [choosingLyrics, setChoosingLyrics] = useState<string[] | undefined>(undefined);
-  const writeLyrics = () => {
+  // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12: to be selective in rewriting).
+  const [choosingLyrics, setChoosingLyrics] = useState<{ types: string[]; ticked: string[] } | undefined>(undefined);
+  const writeLyrics = (clicked: number | undefined) => {
     const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
     if (sung.length === 0) return startTask('writeLyrics', 'Write lyrics');
-    setChoosingLyrics(melodyTypesOf(sung));
+    const types = melodyTypesOf(sung);
+    setChoosingLyrics({ types, ticked: firstTicked(types, clicked === undefined ? undefined : model!.sections[clicked]!.name) });
     return Promise.resolve();
   };
   const writeLyricsOf = (types: string[], about: string | undefined) => {
@@ -1379,7 +1381,7 @@ export function TimelineView() {
                   ? {
                       menu,
                       onWriteMelody: writeMelody,
-                      onWriteLyrics: () => void writeLyrics(),
+                      onWriteLyrics: () => void writeLyrics(menuAt?.track === t.name ? menuAt.section : undefined),
                       onLyrics: () => setLyricsOpen(true),
                       onSing: () => void sing(),
                       onTranscribe: (s) => setTranscribing({ section: s === undefined ? undefined : model.sections[s]!.name }),
@@ -1676,7 +1678,7 @@ export function TimelineView() {
         />
       ) : null}
       {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
-      {choosingLyrics ? <LyricsDialog types={choosingLyrics} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
+      {choosingLyrics ? <LyricsDialog types={choosingLyrics.types} ticked={choosingLyrics.ticked} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {lyricsOpen && viewSong && activeSong ? (
         <LyricsWindow
           song={viewSong}
