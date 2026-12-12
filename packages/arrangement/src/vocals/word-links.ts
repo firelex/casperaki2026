@@ -40,10 +40,17 @@ function linkOf(a: Term, b: Term): WordLink {
   return 'other';
 }
 
+/** The line as a sentence is written, lower case but "I" (I'm, I'll…): lyrics are stored in title case ("We'd Have
+ *  Snack Breaks"), and capitals make the tagger read words as names (14 of 284 word pairs of If I was boss read
+ *  otherwise). The tagger reads every line so, the songs' counts too. */
+export function sentenceCase(text: string): string {
+  return text.toLowerCase().replace(/(^|[^a-z'])i(?=$|[^a-z]|'[a-z])/gu, '$1I');
+}
+
 /** The link from each word of the line to the next (one fewer than the words), the line tagged as one sentence.
  *  `words` are the line's words in order, as written; throws when the tagger's words cannot be matched to them. */
 export function wordLinks(text: string, words: readonly string[]): WordLink[] {
-  const terms = (nlp(text).terms().json() as { terms: { text: string; tags: string[] }[] }[]).map((t) => t.terms[0]!).filter((t) => plainWord(t.text) !== '');
+  const terms = (nlp(sentenceCase(text)).terms().json() as { terms: { text: string; tags: string[] }[] }[]).map((t) => t.terms[0]!).filter((t) => plainWord(t.text) !== '');
   // Each word's term: one term may hold several of our words ("x-ray" is the words "x" and "ray").
   const termOf: number[] = [];
   let w = 0;

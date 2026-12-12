@@ -19,10 +19,10 @@
       "long:off": 27,
       "quarter:bar": 2,
       "quarter:beat": 87,
-      "quarter:off": 188,
+      "quarter:off": 189,
       "short:bar": 14,
-      "short:beat": 81,
-      "short:off": 578
+      "short:beat": 82,
+      "short:off": 582
     },
     "determiner": {
       "long:bar": 13,
@@ -30,10 +30,10 @@
       "long:off": 25,
       "quarter:bar": 94,
       "quarter:beat": 117,
-      "quarter:off": 223,
+      "quarter:off": 222,
       "short:bar": 501,
-      "short:beat": 981,
-      "short:off": 1029
+      "short:beat": 986,
+      "short:off": 1032
     },
     "preposition": {
       "long:bar": 8,
@@ -42,64 +42,64 @@
       "quarter:bar": 60,
       "quarter:beat": 107,
       "quarter:off": 240,
-      "short:bar": 109,
-      "short:beat": 420,
-      "short:off": 1020
+      "short:bar": 110,
+      "short:beat": 424,
+      "short:off": 1024
     },
     "auxiliary": {
       "long:bar": 6,
       "long:beat": 16,
       "long:off": 14,
-      "quarter:bar": 22,
-      "quarter:beat": 59,
+      "quarter:bar": 23,
+      "quarter:beat": 60,
       "quarter:off": 70,
-      "short:bar": 58,
-      "short:beat": 214,
-      "short:off": 357
+      "short:bar": 60,
+      "short:beat": 216,
+      "short:off": 360
     },
     "subjectVerb": {
-      "long:bar": 9,
+      "long:bar": 10,
       "long:beat": 24,
-      "long:off": 31,
-      "quarter:bar": 81,
-      "quarter:beat": 149,
-      "quarter:off": 189,
+      "long:off": 32,
+      "quarter:bar": 83,
+      "quarter:beat": 153,
+      "quarter:off": 191,
       "short:bar": 286,
       "short:beat": 830,
-      "short:off": 964
+      "short:off": 969
     },
     "adjectiveNoun": {
       "long:bar": 3,
       "long:beat": 5,
-      "long:off": 24,
-      "quarter:bar": 13,
-      "quarter:beat": 87,
-      "quarter:off": 84,
+      "long:off": 18,
+      "quarter:bar": 12,
+      "quarter:beat": 89,
+      "quarter:off": 82,
       "short:bar": 2,
-      "short:beat": 39,
-      "short:off": 193
+      "short:beat": 38,
+      "short:off": 195
     },
     "beforeJoiner": {
       "long:bar": 9,
-      "long:beat": 115,
-      "long:off": 166,
+      "long:beat": 116,
+      "long:off": 184,
       "quarter:bar": 27,
-      "quarter:beat": 299,
-      "quarter:off": 444,
+      "quarter:beat": 300,
+      "quarter:off": 447,
       "short:bar": 57,
-      "short:beat": 513,
-      "short:off": 1291
+      "short:beat": 512,
+      "short:off": 1297
     },
     "other": {
-      "long:bar": 66,
-      "long:beat": 210,
-      "long:off": 400,
-      "quarter:bar": 276,
-      "quarter:beat": 1109,
-      "quarter:off": 1484,
-      "short:bar": 781,
-      "short:beat": 2568,
-      "short:off": 5998
+      "long:bar": 65,
+      "long:beat": 209,
+      "long:off": 387,
+      "quarter:bar": 274,
+      "quarter:beat": 1101,
+      "quarter:off": 1481,
+      "short:bar": 778,
+      "short:beat": 2558,
+      "short:off": 5971
     }
   }
 }

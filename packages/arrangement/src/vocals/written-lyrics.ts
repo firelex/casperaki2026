@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { lyricLines, lyricSlots, rhymeScheme, type LyricLine, type LyricSlot } from './lyric-lines.js';
 import { gradeNote, stressFits, UNSTRESSED_SMALL_WORDS, wordRhythm, type Stress } from './stress.js';
 import { contractSplit, splitWord, type WordSplit } from './word-split.js';
-import { wordBondRarity, wordLinks } from './word-links.js';
+import { sentenceCase, wordBondRarity, wordLinks } from './word-links.js';
 import { formatBarBeat } from '@casperaki/music-theory';
 import { BarBeatSchema } from '@casperaki/song-schema';
 
@@ -258,7 +258,7 @@ function withCompounds(text: string, read: (Pronunciation | undefined)[]): (Pron
   });
   if (pairs.length === 0) return read;
   // The first word must be a noun in this line ("good time", "spend time", "one more time" are no compounds).
-  const tagged = (nlp(text).terms().json() as { terms: { text: string; tags: string[] }[] }[]).map((t) => ({ word: plain(t.terms[0]!.text), tags: t.terms[0]!.tags }));
+  const tagged = (nlp(sentenceCase(text)).terms().json() as { terms: { text: string; tags: string[] }[] }[]).map((t) => ({ word: plain(t.terms[0]!.text), tags: t.terms[0]!.tags }));
   const tagsAt = (i: number) => {
     const k = words.slice(0, i).filter((w) => w === words[i]).length;
     const term = tagged.filter((t) => t.word === words[i])[k];
