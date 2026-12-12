@@ -7,6 +7,58 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Opening riff with vocal calls and a pickup into the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second vocal phrase builds into the main refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two hook phrases through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two hook phrases through the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 17,
+      "notes": "Two contrasting eight-bar guest-vocal phrases and a one-bar pickup to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain returns at the segno and resolves in the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Opening riff closes the arrangement."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

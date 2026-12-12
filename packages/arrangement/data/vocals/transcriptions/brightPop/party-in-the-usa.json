@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 95,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano riff and vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Build includes the echoed vocal line before the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Main refrain with two closing title statements."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Second build with the alternate references in the vocal."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Main refrain and title statements return."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting harmony and a new vocal melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "First pass of the closing chorus repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Second pass through the closing bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

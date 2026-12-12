@@ -8,6 +8,68 @@
   "timeSignature": "4/4",
   "tempo": 95,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Sustained piano chords and a repeating figure before the first vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two eight-bar vocal phrases lead to the first refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain with sparse accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "New stanza over the verse accompaniment."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build into the marked chorus repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First pass through the shared first and third ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass with the alternate ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Opening piano figure returns with brief wordless vocals."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Stripped-down build with an extra held bar before the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno, taking the repeat and the shared ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain completes in the first two coda bars."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Wordless vocal and a held closing chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

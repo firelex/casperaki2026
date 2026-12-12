@@ -7,6 +7,53 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 116,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Bass figure and vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal lift over the same harmonic cycle."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two statements of the title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Alternate build leads to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two refrain statements return, with the last bar taken from the coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting melody and sparser accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two closing refrain statements, with a varied final line and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

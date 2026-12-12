@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 88,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Percussive piano opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Four opening bars plus four at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Two rising vocal phrases, with the chorus pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two statements of the main hook."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 5,
+      "notes": "Wordless responses and title tag, including the first-ending turnaround."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Alternate stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two statements of the main hook."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Shared response followed by four more bars in the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Three sparse bars, three vocal calls over a sustained chord and a pickup to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main hook returns at the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Wordless responses and title tags through the coda jump."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Closing vocal release and piano chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

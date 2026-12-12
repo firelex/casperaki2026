@@ -7,6 +7,73 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 110,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening riff and pickup into the rap."
+    },
+    {
+      "type": "Rap",
+      "bars": 6,
+      "notes": "First rap over a two-bar figure played three times."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Riff continues with a pickup into the sung build."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar statements with different opening lines and a shared hook."
+    },
+    {
+      "type": "Rap",
+      "bars": 8,
+      "notes": "Second rap in the first ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build returns at the repeat sign."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both refrain statements return."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Two-bar vocal break played three times, then a two-bar variation."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Two-bar riff played three times, followed by two bars with a chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First pass through the closing refrain repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass with the alternate opening line and ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Instrumental riff and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Pre-chorus",

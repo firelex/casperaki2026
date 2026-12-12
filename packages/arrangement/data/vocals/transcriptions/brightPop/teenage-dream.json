@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Repeated piano figure before the vocal enters."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening eight-bar phrase and a second eight-bar phrase at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build over alternating harmonies."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar sections through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The build repeats."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain through the second and third ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting melody over the refrain harmony."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano break with a sung pickup to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return at the segno through the shared second and third ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Reprise of the bridge, finishing in the first coda bar."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Vocal tail and held piano chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 80,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Four-bar chord cycle played twice after a short vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Four passes through the verse chord cycle."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "More closely spaced vocal phrases over the same chord cycle."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar vocal phrases at the segno."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate stanza on the backward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both refrain phrases return before the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Two contrasting eight-bar phrases with title responses."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Sparse accompaniment with title pickups and a lead-in to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final refrain from the segno to the coda jump."
+    },
+    {
+      "type": "Outro",
+      "bars": 17,
+      "notes": "Four-bar title-and-piano figure played four times, then a one-bar cutoff."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,53 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza, opening without an instrumental intro."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build, including its pickup in the preceding bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Title statements and answering phrase through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza after the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The build returns with new words."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain through the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Two contrasting eight-bar phrases lead to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The full refrain returns and resolves in the first bar of the coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final chorus varies the opening title phrases before restoring the answer and closing hook."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

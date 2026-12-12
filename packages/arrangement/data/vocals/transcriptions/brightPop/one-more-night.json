@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 94,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Wordless hook over the offbeat accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Repeated vocal figures build into the hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain through the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Wordless opening hook alternates with sung title calls."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Stripped-down reprise with a changed final vocal phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First pass through the closing chorus repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass ends on the held title."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final bass hit and spoken aside."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
