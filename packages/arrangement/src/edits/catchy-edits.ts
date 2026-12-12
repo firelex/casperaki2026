@@ -8,6 +8,7 @@ import { generatorContext, type GenerateParams } from '../context.js';
 import { CHOSEN_MELODIES_PARAM, chooseMelody, chordsOf, chosenMelodiesOf, usesCatchy, type ChooseRequest, type ChosenMelodies } from '../vocals/catchy/choose.js';
 import { register } from '../vocals/catchy/cost.js';
 import type { RecutRhythm } from '../vocals/recut.js';
+import { withoutLineStarts } from '../vocals/written-lyrics.js';
 
 /** Whether the song's melody for a section type is a chosen one. */
 export const isChosenType = (params: GenerateParams, type: string): boolean => usesCatchy(generatorContext(params), type);
@@ -50,5 +51,6 @@ export function withChosenAgain(
     melodies[part] = melody;
     if (recut) recuts[part] = recut;
   }
-  return { params: { ...params, params: { ...(params.params ?? {}), [CHOSEN_MELODIES_PARAM]: melodies } }, recuts };
+  // a new melody's lines are cut afresh
+  return { params: { ...params, params: { ...withoutLineStarts(params.params ?? {}, new Set([type]), segmentType), [CHOSEN_MELODIES_PARAM]: melodies } }, recuts };
 }

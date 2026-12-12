@@ -7,8 +7,10 @@ import type { Song } from '@casperaki/song-schema';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf } from '../vocals/sung-melody.js';
+import { lyricLines } from '../vocals/lyric-lines.js';
+import { LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, writtenLyricsOf } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
-import { spliceVocalSections } from './vocal-edits.js';
+import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -122,9 +124,12 @@ export function setLeadTiming(working: Song, edit: { readonly section: string; r
   const pattern = melody.bars * BEATS_PER_BAR;
   // within the pattern the section repeats: the same shift, from the note's place in it
   const at = start % pattern;
-  inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes: retimed(melody.notes, at, to - start, pattern) } };
+  const notes = retimed(melody.notes, at, to - start, pattern);
+  inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
-  return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
+  const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
+  keepLyricLines(working, inner, base.params, only, melody.notes, notes, pattern);
+  return spliceVocalSections(working, { ...base, params: inner }, only);
 }
 
 /**
@@ -197,7 +202,8 @@ export function moveLeadNotes(working: Song, edit: { readonly section: string; r
   const pattern = melody.bars * BEATS_PER_BAR;
   // within the pattern the section repeats: the notes' places in it
   const idx = indices(melody.notes, starts.map((s) => s % pattern));
-  const next = { ...chosen, [part]: { ...melody, notes: rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern) } };
+  const partNotes = rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern);
+  const next = { ...chosen, [part]: { ...melody, notes: partNotes } };
   const changed = new Set([part]);
   if (rows !== 0) {
     // The other verses' parts: their notes at the same places, where they had the same pitch, move too (as setLeadPitch).
@@ -216,5 +222,40 @@ export function moveLeadNotes(working: Song, edit: { readonly section: string; r
   }
   inner[CHOSEN_MELODIES_PARAM] = next;
   const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
-  return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
+  const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
+  if (rows === 0) keepLyricLines(working, inner, base.params, only, melody.notes, partNotes, pattern);
+  return spliceVocalSections(working, { ...base, params: inner }, only);
+}
+
+/**
+ * Lead notes of a chosen melody's part moved in time (`before` → `after`, the same notes in the same order, the part
+ * `pattern` beats long): every section singing it with written lyrics keeps its lyric lines, their starts recorded
+ * (LYRIC_LINE_STARTS_PARAM) and moved with their first notes, so the words stay on their notes (owner 2026-12-12: an
+ * upbeat dragged earlier fell into the line before, whose words then no longer fitted). Into `inner`.
+ */
+function keepLyricLines(
+  working: Song,
+  inner: Record<string, unknown>,
+  params: Readonly<Record<string, unknown>> | undefined,
+  sings: (section: string) => boolean,
+  before: readonly { readonly start: number }[],
+  after: readonly { readonly start: number }[],
+  pattern: number,
+): void {
+  const written = writtenLyricsOf(params);
+  const kept: Record<string, number[]> = { ...lyricLineStartsOf(params) };
+  for (const { name } of working.songStructure) {
+    if (!sings(name) || !(name in written)) continue;
+    const bars = working.arrangement[name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
+    if (!bars) throw new Error(`${name} has written lyrics but no lead vocal`);
+    kept[name] = lyricLines(bars).slice(1).map((line) => {
+      const t = line[0]!.start;
+      const repeat = Math.floor(t / pattern + EPS);
+      const at = t - repeat * pattern;
+      const k = before.findIndex((n) => Math.abs(n.start - at) < EPS);
+      if (k < 0) throw new Error(`${name}: its lyric line starting at beat ${t} starts on no note of its melody`);
+      return repeat * pattern + after[k]!.start;
+    });
+  }
+  inner[LYRIC_LINE_STARTS_PARAM] = kept;
 }

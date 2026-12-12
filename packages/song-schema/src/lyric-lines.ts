@@ -39,6 +39,10 @@ export interface LyricSlot {
    *  its grade was taken with, kept so that a note split or held for a line can be graded again (written-lyrics). */
   readonly prevInBar: number | undefined;
   readonly nextInBar: number | undefined;
+  /** The note opens a lyric line: the line breaks the written words were put on (written-lyrics attachWrittenLyrics
+   *  marks every line's first note), which then win over the bar grid (owner 2026-12-12: an upbeat moved earlier fell
+   *  into the line before, and that line's words no longer fitted). */
+  readonly lineStart?: true;
 }
 
 export type LyricLine = readonly LyricSlot[];
@@ -50,13 +54,13 @@ export type VocalBarsLike = readonly { readonly notes?: Readonly<Record<string, 
 export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
   const slots: LyricSlot[] = [];
   bars.forEach((bar, barIndex) => {
-    const notes: { beat: number; duration: number }[] = [];
+    const notes: { beat: number; duration: number; lineStart: boolean }[] = [];
     for (const [key, evs] of Object.entries(bar.notes ?? {})) {
       for (const ev of evs ?? []) {
-        const e = ev as { type?: unknown; duration?: unknown };
+        const e = ev as { type?: unknown; duration?: unknown; lineStart?: unknown };
         if (e.type !== 'vocalNote') continue;
         if (typeof e.duration !== 'number' || !(e.duration > 0)) throw new Error(`lyricSlots: bar ${barIndex + 1} beat ${key}: a vocal note without a positive duration`);
-        notes.push({ beat: Number.parseFloat(key), duration: e.duration });
+        notes.push({ beat: Number.parseFloat(key), duration: e.duration, lineStart: e.lineStart === true });
       }
     }
     notes.sort((a, b) => a.beat - b.beat);
@@ -70,6 +74,7 @@ export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
         grade: grades[i]!,
         prevInBar: notes[i - 1]?.duration,
         nextInBar: notes[i + 1]?.duration,
+        ...(n.lineStart ? { lineStart: true as const } : {}),
       }),
     );
   });
@@ -90,6 +95,15 @@ function pauseAfter(slots: readonly LyricSlot[], i: number): number {
 export function lyricLines(bars: VocalBarsLike): LyricLine[] {
   const slots = lyricSlots(bars);
   if (slots.length === 0) return [];
+  // 0. Line breaks marked on the notes (where the words were put) are the lines.
+  if (slots.some((s) => s.lineStart)) {
+    const marked: LyricSlot[][] = [];
+    slots.forEach((s, i) => {
+      if (i === 0 || s.lineStart) marked.push([]);
+      marked[marked.length - 1]!.push(s);
+    });
+    return marked;
+  }
   // 1. Cut every LINE_BARS bars, pickups going to the line they lead into.
   const span = LINE_BARS * BEATS_PER_BAR;
   const lineOf = slots.map((s) => Math.floor((s.start + EPS) / span));

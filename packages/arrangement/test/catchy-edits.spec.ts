@@ -211,8 +211,9 @@ describe('lyrics on a catchy song', () => {
   });
 
   it('an older song behaves exactly as before', () => {
-    // Hashes made with the code at the branch point (ac9162d).
-    const hash = (s: unknown) => createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0, 16);
+    // Hashes made with the code at the branch point (ac9162d); the lyric line marks (lineStart, 2026-12-12) only record
+    // the lines the words were put on, so they are left out.
+    const hash = (s: unknown) => createHash('sha256').update(JSON.stringify(s, (k, v) => (k === 'lineStart' ? undefined : v))).digest('hex').slice(0, 16);
     const old = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
     const w = applyLyricsFirst(old, { verse: WORDS.verse1, chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
     expect([old, newMelody(old, 'verse').song, w, newMelody(w, 'chorus').song, newRhythm(w, 'chorus'), writeMelody(w)].map(hash)).toEqual(['0de43d2904017215', 'eecbc2ac64c8e2e4', '649f793aeb0b8ac3', 'ae519c600d7c8b62', '9ac52587d9cd9bfe', 'b1d458f5f3cb3c96']);

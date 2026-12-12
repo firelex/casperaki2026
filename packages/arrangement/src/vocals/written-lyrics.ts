@@ -34,6 +34,29 @@ export const WRITTEN_LYRICS_PARAM = 'lyrics';
 export const WrittenLyricsSchema = z.record(z.string().min(1), z.array(z.string().min(1)).min(1));
 export type WrittenLyrics = z.infer<typeof WrittenLyricsSchema>;
 
+/** Where a section's lyric lines start (beats from the section start of each line's first note, but the first line's),
+ *  once a lead note was moved in time (owner 2026-12-12): the lines keep their notes instead of being cut on the bar grid
+ *  again, so an upbeat moved earlier stays in the line it opens. */
+export const LYRIC_LINE_STARTS_PARAM = 'lyricLineStarts';
+export const LyricLineStartsSchema = z.record(z.string().min(1), z.array(z.number().finite()));
+export type LyricLineStarts = z.infer<typeof LyricLineStartsSchema>;
+
+/** The recorded lyric line starts in generator params (empty when the key is absent). */
+export function lyricLineStartsOf(params: Readonly<Record<string, unknown>> | undefined): LyricLineStarts {
+  const raw = params?.[LYRIC_LINE_STARTS_PARAM];
+  if (raw === undefined) return {};
+  return LyricLineStartsSchema.parse(raw);
+}
+
+/** The params' inner block without the recorded lyric line starts of the sections of these types: a new melody or
+ *  rhythm cuts its lines afresh. */
+export function withoutLineStarts(inner: Readonly<Record<string, unknown>>, types: ReadonlySet<string>, typeOf: (section: string) => string): Record<string, unknown> {
+  const starts = lyricLineStartsOf(inner);
+  const kept = Object.fromEntries(Object.entries(starts).filter(([section]) => !types.has(typeOf(section))));
+  const { [LYRIC_LINE_STARTS_PARAM]: _old, ...rest } = inner;
+  return Object.keys(kept).length > 0 ? { ...rest, [LYRIC_LINE_STARTS_PARAM]: kept } : rest;
+}
+
 /** The written lyrics in generator params (empty when the key is absent). */
 export function writtenLyricsOf(params: Readonly<Record<string, unknown>> | undefined): WrittenLyrics {
   const raw = params?.[WRITTEN_LYRICS_PARAM];
@@ -894,9 +917,11 @@ export const beatKey = (start: number) => {
 
 /** The segment with the written lines sung on its notes (an error when a line does not fit its notes). A split note
  *  becomes two notes; the second half is a copy of it. `asWritten`: lyrics first, one syllable per note as the
- *  rhythm was cut (planAsWritten). */
-export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false): VocalSegment {
-  const lines = lyricLines(segment.bars);
+ *  rhythm was cut (planAsWritten). `lineStarts` (LYRIC_LINE_STARTS_PARAM): where lines 2 onwards start, each on a note
+ *  (an error otherwise); without them the lines are cut on the bar grid (lyricLines). Every line's first note comes out
+ *  marked (lineStart), so the song's lines are the ones the words were put on. */
+export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false, lineStarts?: readonly number[]): VocalSegment {
+  const lines = lyricLines(lineStarts === undefined ? segment.bars : markedLineStarts(segment, lineStarts));
   if (text.length !== lines.length) {
     throw new Error(`written lyrics for ${segment.segmentName}: ${text.length} lines written for ${lines.length} lyric lines of its melody`);
   }
@@ -922,9 +947,10 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
       const ev = original.get(Math.round(slot.start * 1e6));
       if (!ev) throw new Error(`written lyrics for ${segment.segmentName}: no vocal note at bar ${slot.barIndex + 1} beat ${slot.beat}`);
       const lastOfSlot = fitted[k + 1]?.slot !== f.slot;
-      const { endOfPhrase, ...rest } = ev;
+      const { endOfPhrase, lineStart: _mark, ...rest } = ev;
       const next: VocalNoteEvent = {
         ...rest,
+        ...(k === 0 ? { lineStart: true as const } : {}),
         duration: f.duration,
         fullWord: f.syl.fullWord,
         vocaloidPhonemes: [...f.syl.vocaloidPhonemes],
@@ -938,6 +964,26 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
     });
   });
   return { ...segment, bars };
+}
+
+/** The segment's bars with the vocal notes starting at `starts` marked as opening a lyric line (any other mark gone). */
+function markedLineStarts(segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
+  const left = new Set(starts.map((t) => Math.round(t * 1e6)));
+  const bars = segment.bars.map((bar, barIndex) => {
+    const notes: VocalBar['notes'] = {};
+    for (const [beat, evs] of Object.entries(bar.notes)) {
+      const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
+      notes[beat as keyof typeof notes] = (evs ?? []).map((ev) => {
+        if (ev.type !== 'vocalNote') return ev;
+        const { lineStart: _old, ...rest } = ev;
+        if (!left.delete(at)) return rest;
+        return { ...rest, lineStart: true as const };
+      });
+    }
+    return { ...bar, notes };
+  });
+  if (left.size > 0) throw new Error(`written lyrics for ${segment.segmentName}: the lyric lines recorded to start at beats ${[...left].map((t) => t / 1e6).join(', ')} start on no note`);
+  return bars;
 }
 
 export type { LyricLine, LyricSlot };

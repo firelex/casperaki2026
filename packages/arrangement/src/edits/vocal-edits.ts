@@ -24,7 +24,7 @@ import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-varian
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody, type SungNote } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
-import { lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
+import { lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -595,7 +595,8 @@ export function recutOfType(recuts: Readonly<Record<string, RecutRhythm>>, type:
  *  never both). */
 function withRhythms(params: GenerateParams, types: ReadonlySet<string>, recuts: Readonly<Record<string, RecutRhythm>>, variants?: Readonly<Record<string, number>>): GenerateParams {
   const kept = Object.fromEntries(Object.entries(lyricRhythmsOf(params.params)).filter(([part]) => !types.has(segmentType(part))));
-  const inner: Record<string, unknown> = { ...(params.params ?? {}), [LYRIC_RHYTHMS_PARAM]: { ...kept, ...recuts } };
+  // a new rhythm's lines are cut afresh
+  const inner: Record<string, unknown> = { ...withoutLineStarts(params.params ?? {}, types, segmentType), [LYRIC_RHYTHMS_PARAM]: { ...kept, ...recuts } };
   if (variants) inner[RHYTHM_VARIANTS_PARAM] = { ...rhythmVariantsOf(params.params), ...variants };
   return withInner(params, inner);
 }
