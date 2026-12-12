@@ -68,3 +68,51 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
   const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
   return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
 }
+
+/**
+ * The song with the lead note that starts at `start` (beats from the section start) of `section` moved to `to` and
+ * lasting `duration` beats (owner 2026-12-12: notes moved and lengthened in the piano roll). The note keeps its pitch
+ * and its place among the notes, so its word goes with it. What moves with it is as for a pitch (setLeadPitch): a
+ * played or transcribed melody, that section's note only; a chosen melody, its part (every chorus, and every repeat of
+ * its pattern), but not the other verses' parts, whose words and rhythms are their own. Refused (400): an unknown
+ * section, no lead note starting there, a length not above 0, a note that would leave its section (or its pattern) or
+ * reach into the note before or after it.
+ */
+export function setLeadTiming(working: Song, edit: { readonly section: string; readonly start: number; readonly to: number; readonly duration: number }): Song {
+  const { section, start, to, duration } = edit;
+  if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
+  if (!Number.isFinite(to) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${to}, length ${duration}).`);
+  const base = generatorParams(working);
+  const inner: Record<string, unknown> = { ...(base.params ?? {}) };
+  const retimed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], at: number, shift: number, span: number): N[] => {
+    const i = notes.findIndex((n) => Math.abs(n.start - at) < EPS);
+    if (i < 0) throw new TrackEditError(400, 'no_note', `${section} has no lead note starting at beat ${start}.`);
+    const from = at + shift;
+    const prev = notes[i - 1];
+    const next = notes[i + 1];
+    if (from < -EPS || from + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${to} to ${to + duration}, outside ${section}.`);
+    if (prev && from < prev.start + prev.duration - EPS) throw new TrackEditError(400, 'notes_overlap', `The note would start before the note before it ends (beat ${prev.start + prev.duration + (to - from)}).`);
+    if (next && from + duration > next.start + EPS) throw new TrackEditError(400, 'notes_overlap', `The note would run past the start of the next note (beat ${next.start + (to - from)}).`);
+    return notes.map((n, k) => (k === i ? { ...n, start: from, duration } : n));
+  };
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+
+  for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
+    const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
+    if (!(section in of)) continue;
+    inner[key] = { ...of, [section]: retimed(of[section]!, start, to - start, sectionBeats) };
+    return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
+  }
+
+  const chosen = chosenMelodiesOf(base.params);
+  const type = segmentType(section);
+  const part = section in chosen ? section : type in chosen ? type : undefined;
+  if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
+  const melody = chosen[part]!;
+  const pattern = melody.bars * BEATS_PER_BAR;
+  // within the pattern the section repeats: the same shift, from the note's place in it
+  const at = start % pattern;
+  inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes: retimed(melody.notes, at, to - start, pattern) } };
+  const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
+  return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
+}

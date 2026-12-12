@@ -1842,6 +1842,14 @@ export function TimelineView() {
                 }
               : undefined
           }
+          onSetLeadTiming={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? async (start, to, duration) => {
+                  const section = model.sections[detail.section]!.name;
+                  await edits.run({ kind: 'setLeadTiming', section, start, to, duration }, `Changing a note of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
           onSetLeadMelody={
             detailTrack.name === LEAD_VOCAL_NAME
               ? async (sections, notes) => {

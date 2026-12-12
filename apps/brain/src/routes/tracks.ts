@@ -31,6 +31,8 @@
 //       | { kind: 'newRhythm', section }   another rhythm bent to the words of every section of that type
 //       | { kind: 'setLeadMelody', section, sections, notes }  the lead of `sections` played in from a MIDI keyboard
 //                                          (notes: beats from the section start; section: the one shown, among sections)
+//       | { kind: 'setLeadTiming', section, start, to, duration }  one lead note made longer or shorter and moved in
+//                                       time (owner 2026-12-12), its pitch and word with it
 //       | { kind: 'setLeadPitch', section, start, midi }  one lead note moved up or down, nothing else changed (owner
 //                                          2026-12-11; start: beats from the section start)
 //       | { kind: 'refitLyrics', section, sections }  the lyrics put onto the played notes of `sections` (Refit lyrics,
@@ -72,6 +74,7 @@ import {
   refitLyrics,
   setLeadMelody,
   setLeadPitch,
+  setLeadTiming,
   setSectionChords,
   songDrumSounds,
   TrackEditError,
@@ -123,6 +126,8 @@ const VocalEditSchema = z.union([
     .strict(),
   // A lead note moved up or down (owner 2026-12-11): only its pitch changes.
   z.object({ kind: z.literal('setLeadPitch'), section: z.string().min(1), start: z.number().finite(), midi: z.number().int() }).strict(),
+  // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
+  z.object({ kind: z.literal('setLeadTiming'), section: z.string().min(1), start: z.number().finite(), to: z.number().finite(), duration: z.number().finite() }).strict(),
   // Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections`, in order.
   z.object({ kind: z.literal('refitLyrics'), section: z.string().min(1), sections: z.array(z.string().min(1)).min(1) }).strict(),
   // Chords set for sections (found for a played melody, or typed): one chord list per bar.
@@ -206,7 +211,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (!song) return;
     const op = body.data.op;
     const songId = body.data.songId;
-    if ((op.kind === 'newMelody' || op.kind === 'newRhythm' || op.kind === 'writeMelody' || op.kind === 'editLyrics' || op.kind === 'setLyrics' || op.kind === 'setLeadMelody' || op.kind === 'setLeadPitch' || op.kind === 'refitLyrics') && songId !== undefined && isSinging(ownerOf(req), songId)) {
+    if ((op.kind === 'newMelody' || op.kind === 'newRhythm' || op.kind === 'writeMelody' || op.kind === 'editLyrics' || op.kind === 'setLyrics' || op.kind === 'setLeadMelody' || op.kind === 'setLeadPitch' || op.kind === 'setLeadTiming' || op.kind === 'refitLyrics') && songId !== undefined && isSinging(ownerOf(req), songId)) {
       return res.status(409).json({ error: 'already_singing', message: 'Already singing' });
     }
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
@@ -219,6 +224,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'editLyrics') return run(res, () => ({ song: editLyricSyllables(song, op.section, op.syllables), track: 'Vocal' }));
     if (op.kind === 'setLyrics') return run(res, () => ({ song: setLyricLines(song, op.section, op.lines), track: 'Vocal' }));
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
+    if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
     if (op.kind === 'setLeadMelody') {
       if (!op.sections.includes(op.section)) {
         return res.status(400).json({ error: 'section_not_edited', message: `The section shown (${op.section}) is not among the sections to change (${op.sections.join(', ')}).` });

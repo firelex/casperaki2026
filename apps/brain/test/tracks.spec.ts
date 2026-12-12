@@ -278,6 +278,18 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(none.status).toBe(400);
   });
 
+  it('setLeadTiming moves a lead note in time and changes its length (owner 2026-12-12)', async () => {
+    const played = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const song = ((await played.json()) as { song: Song }).song;
+    // the third note (beats 2–4) a quarter later and half a beat shorter
+    const res = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2.25, duration: 1.5 } });
+    expect(res.status).toBe(200);
+    expect(leadOf(((await res.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [i === 2 ? 2.25 : n.start, n.midi]));
+    // into the next note: refused
+    const over = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadTiming', section: 'chorus1', start: 2, to: 2.5, duration: 2 } });
+    expect(over.status).toBe(400);
+  });
+
   it('refitLyrics route puts the lyrics on the played notes and says how many syllables were left over', async () => {
     const written = applyLyricsFirst(cMajor(), { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
     const played = await post(`${h.url}/api/tracks/edit`, { song: written, op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
