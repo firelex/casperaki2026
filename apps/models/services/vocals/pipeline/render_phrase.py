@@ -31,6 +31,8 @@ SIB_FRAME_S, SIB_HOP_S, SIB_FLOOR_DB = 0.02, 0.005, -40.0
 # A hiss counts as an "s" when it outweighs the voice by SIB_CLEAR_DB somewhere (sung "s"/"sh": 35-40 dB; the breathy
 # fade of a held vowel: under 20 dB), and as after the vowel with SIB_VOWEL_S of voice before it.
 SIB_CLEAR_DB, SIB_VOWEL_S = 25.0, 0.05
+SIB_ONSET_S = 0.2  # a word starting with a hiss: a hiss starting this soon after the note's start is that one
+SIB_SOFT_DB = 15.0  # a softer hiss counts as an "s" when the voice comes back after it (a mid-word "ts", 17-21 dB)
 SIB_LATE_S = 0.5  # at sung tempo: how far past a line's written end its final "s" is looked for (SoulX sang the "ts" of
 # "shots" 0.25-0.42 s after it in 5 takes, owner 2026-12-12)
 SIB_ONSETS = ("S", "SH", "Z", "ZH", "CH", "JH")  # a word starting with one of these starts with a hiss of its own
@@ -61,9 +63,10 @@ def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> 
 def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float, starts_with_hiss: bool) -> float | None:
     """Where the word's final "s" ends (seconds) in from_s..to_s (the word's last note), or None when none is heard.
     The hisses there are found (frames loud within SIB_FLOOR_DB of the loudest, hiss 4-10 kHz over voice 100-1500 Hz,
-    runs a few hops apart joined) and kept when clear (SIB_CLEAR_DB); a word starting with a hiss (`starts_with_hiss`:
-    the "sh" of "shots") has its first one taken as that start. The final "s" is the last one left that comes after the
-    vowel (SIB_VOWEL_S of voice since the hiss before it). SoulX may sing it early and voice on after it (owner
+    runs a few hops apart joined) and kept when clear (SIB_CLEAR_DB), or softer (SIB_SOFT_DB) with the voice coming back
+    after them; a word starting with a hiss (`starts_with_hiss`: the "sh" of "shots") has its first one taken as that
+    start. The final "s" is the first one left that comes after the vowel (SIB_VOWEL_S of voice since the hiss before
+    it). SoulX may sing it early and voice on after it (owner
     2026-12-11: "place-a", "shots" sung "sho-ts-o")."""
     i0, i1 = max(0, int(round(from_s * sr))), min(len(audio), int(round(to_s * sr)))
     n, hop = max(2, int(SIB_FRAME_S * sr)), max(1, int(SIB_HOP_S * sr))
@@ -94,21 +97,29 @@ def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float, starts_
         else:
             runs.append([k, k, clear, voiced])
         voiced = 0
-    # Only clear hisses; the voice before an unclear one counts towards the next clear one.
+    need = SIB_VOWEL_S / (hop / sr)
+    # The voice after each hiss: what comes before the next one, or after the last.
+    after = [runs[i + 1][3] for i in range(len(runs) - 1)] + ([voiced] if runs else [])
+    # Clear hisses, and softer ones the vowel comes back after ("sho-ts-o-ts", owner 2026-12-12: a held vowel's breathy
+    # fade has no voice after it); the voice before a dropped one counts towards the next kept one.
     kept, acc = [], 0
-    for x in runs:
+    for x, v_after in zip(runs, after):
         acc += x[3]
-        if x[2] >= SIB_CLEAR_DB:
+        if x[2] >= SIB_CLEAR_DB or (x[2] >= SIB_SOFT_DB and v_after >= need):
             kept.append([x[0], x[1], x[2], acc])
             acc = 0
     runs = kept
     if starts_with_hiss:
-        runs = runs[1:]
-    need = SIB_VOWEL_S / (hop / sr)
+        # The word's own hiss ("sh") starts at the note, or a little before it (then only its tail is in the window, too
+        # faint to count): only a hiss starting within SIB_ONSET_S of the window is it (owner 2026-12-12: taking the
+        # first hiss found for it dropped the "ts" when the "sh" was not found).
+        onset_end = i0 + SIB_ONSET_S * sr
+        runs = [x for x in runs if x[0] > onset_end] if runs and runs[0][0] <= onset_end else runs
     after_vowel = [x for x in runs if x[3] >= need]
     if not after_vowel:
         return None
-    return (after_vowel[-1][1] + (n + hop) // 2) / sr  # the middle of the last "s" frame, plus half a hop
+    # The first "s" after the vowel ends the word: SoulX may voice on after it and sing it again ("sho-ts-o-ts").
+    return (after_vowel[0][1] + (n + hop) // 2) / sr  # the middle of the "s"'s last frame, plus half a hop
 
 
 def stretch_to(audio: np.ndarray, sr: int, n_out: int) -> np.ndarray:

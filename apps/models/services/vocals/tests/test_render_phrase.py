@@ -306,3 +306,33 @@ def test_a_final_s_sung_just_after_the_written_end_is_looked_for_and_kept(monkey
     stub_singer().sing(notes, bpm, 4, "chorus1")
     assert seen[0] == pytest.approx(written_end + rp.SIB_LATE_S, abs=1e-6)
     assert ends[0] == pytest.approx(seen[0])
+
+
+def test_a_soft_ts_with_the_vowel_coming_back_after_it_ends_the_word():
+    """Owner 2026-12-12: "shots" sung "sho-ts-o-ts", its first "ts" soft (hiss some 20 dB over the voice, under the
+    25 dB a clear "s" needs), then the vowel again and a clear "ts": the word ends at the first "ts", or the vowel is
+    heard coming back after it."""
+    x = vowel_s_vowel()
+    vowel, s = x[: int(0.5 * SR)], x[int(0.5 * SR): int(0.6 * SR)]
+    soft = (s + 0.025 * vowel[: len(s)]).astype(np.float32)
+    sung = np.concatenate([s, vowel, soft, vowel[: int(0.2 * SR)], s])
+    assert rp.sibilant_end(sung, SR, 0.0, len(sung) / SR, True) == pytest.approx(0.7, abs=0.012)
+
+
+def test_a_soft_hiss_at_the_very_end_is_not_an_s():
+    """The breathy fade of a held vowel (no voice after it) stays no "s"."""
+    x = vowel_s_vowel()
+    vowel, s = x[: int(0.5 * SR)], x[int(0.5 * SR): int(0.6 * SR)]
+    soft = (s + 0.025 * vowel[: len(s)]).astype(np.float32)
+    assert rp.sibilant_end(np.concatenate([s, vowel, soft]), SR, 0.0, 0.7, True) is None
+
+
+def test_the_ts_is_kept_when_the_search_starts_after_the_sh():
+    """SoulX starts the "sh" of "shots" before the note: the search, from the note's start, sees no "sh"; the "ts"
+    after the vowel is still the word's end, not taken for the "sh" (owner 2026-12-12)."""
+    x = vowel_s_vowel()
+    vowel, s = x[: int(0.5 * SR)], x[int(0.5 * SR): int(0.6 * SR)]
+    sung = np.concatenate([s, vowel, s, vowel[: int(0.2 * SR)]])
+    # from the "sh" on, and from just after it
+    assert rp.sibilant_end(sung, SR, 0.0, len(sung) / SR, True) == pytest.approx(0.7, abs=0.012)
+    assert rp.sibilant_end(sung, SR, 0.12, len(sung) / SR, True) == pytest.approx(0.7, abs=0.012)
