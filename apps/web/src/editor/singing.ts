@@ -165,6 +165,19 @@ export interface ResingItem {
 const EPS = 1e-6;
 const sameRange = (a: LineRange, b: LineRange) => Math.abs(a.startBeat - b.startBeat) < EPS && Math.abs(a.endBeat - b.endBeat) < EPS;
 
+/** How much of a line, or of the selection, the overlap must be for Re-sing to take the line. */
+const TAKES_SHARE = 1 / 3;
+
+/** Whether a selection takes a line for Re-sing: an empty range (the cursor) the line it is in, its first note's start
+ *  included; else a line it covers TAKES_SHARE of, or one that fills TAKES_SHARE of it (owner 2026-12-12: selecting line 4 also re-sang
+ *  line 3, whose tail the selection grazed). */
+export function selectionTakes(sel: { start: number; end: number }, l: LineRange): boolean {
+  if (sel.end - sel.start < EPS) return l.startBeat < sel.start + EPS && l.endBeat > sel.start;
+  const overlap = Math.min(sel.end, l.endBeat) - Math.max(sel.start, l.startBeat);
+  if (overlap <= EPS) return false;
+  return overlap >= (l.endBeat - l.startBeat) * TAKES_SHARE - EPS || overlap >= (sel.end - sel.start) * TAKES_SHARE - EPS;
+}
+
 /**
  * The right-click menu's Re-sing item (piano roll and score of the lead's detail view). With a range (a selection, or
  * the cursor as an empty range) touching lines: "Re-sing these lines (K)"; otherwise, when lines are out of date, "Re-sing
@@ -183,8 +196,7 @@ export function resingMenu(
     return [{ label: sel ? 'Re-sing these lines' : 'Re-sing the changed lines', indexes: [], disabled: opts.lineTakes ? opts.whole! : OLD_TAKE }];
   }
   const staleIdx = lines.flatMap((l, i) => (stale.some((s) => sameRange(s, l)) ? [i] : []));
-  // An empty range (the cursor) touches the line it is in, its first note's start included.
-  const touched = sel ? lines.flatMap((l, i) => (l.startBeat < Math.max(sel.end, sel.start + EPS) && l.endBeat > sel.start ? [i] : [])) : [];
+  const touched = sel ? lines.flatMap((l, i) => (selectionTakes(sel, l) ? [i] : [])) : [];
   const after = opts.singing ? AFTER_SING : '';
   if (touched.length > 0) {
     const indexes = [...new Set([...touched, ...staleIdx])].sort((a, b) => a - b);

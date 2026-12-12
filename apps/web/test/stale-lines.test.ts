@@ -129,6 +129,17 @@ describe('the re-sing menu', () => {
   it('a selection touching two lines: "Re-sing these lines (2)" with their indexes', () => {
     expect(resingMenu({ start: 1, end: 5 }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1] }]);
   });
+  it('a selection only grazing a line does not take it (owner 2026-12-12: line 4 selected also re-sang line 3)', () => {
+    const l = LINES[1]!;
+    // from a quarter beat before the line to its end: only the line
+    expect(resingMenu({ start: l.startBeat - 0.25, end: l.endBeat }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (1)', indexes: [1] }]);
+    // lines running straight into each other: a selection starting half a beat into line 1's tail takes line 2 only
+    const joined = [{ startBeat: 0, endBeat: 8.5 }, { startBeat: 8.5, endBeat: 16 }];
+    expect(resingMenu({ start: 8, end: 16 }, [], joined, opts)).toEqual([{ label: 'Re-sing these lines (1)', indexes: [1] }]);
+    expect(resingMenu({ start: 4, end: 12 }, [], joined, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1] }]);
+    // a word inside a line takes it
+    expect(resingMenu({ start: l.startBeat + 0.5, end: l.startBeat + 1 }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (1)', indexes: [1] }]);
+  });
   it('a selection also sends every out-of-date line of the section, and counts it', () => {
     expect(resingMenu({ start: 0, end: 1 }, [LINES[2]!], LINES, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 2] }]);
   });
