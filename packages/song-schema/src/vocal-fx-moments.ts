@@ -813,15 +813,19 @@ export type ExistingMoment = FixedMoment & { readonly displaceable: boolean };
  *  (from its stale takes) both tell. */
 export type PlayingTakes = ReadonlyMap<string, string>;
 
-/** Every vocal-fx artifact of the song whose take is its section's playing lead take (`playing`), in any state, as the
- *  moment it was made on: what a placed moment may not overlap (or displaces, ExistingMoment). An effect whose take
- *  does not play (re-sung, stale, muted) is silent, and an old stutter never plays: neither is in the way. `exclude`:
- *  ids left out (the older effects being rendered again). `lines`: the lines of the playing sections. */
-export function existingMoments(song: Song, lines: readonly Line[], playing: PlayingTakes, exclude: ReadonlySet<string>): ExistingMoment[] {
+/** Every vocal-fx artifact of the song in `sections` (where moments are being placed: a placed moment only meets the
+ *  effects of its own section) whose take is its section's playing lead take (`playing`), in any state, as the moment
+ *  it was made on: what a placed moment may not overlap (or displaces, ExistingMoment). An effect whose take does not
+ *  play (re-sung, stale, muted) is silent, and an old stutter never plays: neither is in the way. `exclude`: ids left
+ *  out (the older effects being rendered again). `lines`: the lines of the playing sections. Other sections' effects
+ *  are not read: one there whose words are no longer a line (its notes moved since) must not stop a placement here
+ *  (owner's song 2026-12-12). */
+export function existingMoments(song: Song, lines: readonly Line[], playing: PlayingTakes, exclude: ReadonlySet<string>, sections: ReadonlySet<string>): ExistingMoment[] {
   const out: ExistingMoment[] = [];
   for (const a of vocalFxOf(song)) {
     if (exclude.has(a.id) || a.vocalFx === undefined || isOldStutter(a.vocalFx)) continue;
     if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
+    if (!sections.has(a.attachedTo.segment)) continue;
     const take = vocalFxTakeOf(song, a);
     if (take === undefined || playing.get(a.attachedTo.segment) !== take.id) continue;
     const m = fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx }, lines, song.bpm);

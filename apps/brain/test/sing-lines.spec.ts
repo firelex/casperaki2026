@@ -167,7 +167,7 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(r).toMatchObject({ status: 409, body: { error: 'section_changed', message: 'The tempo or chords changed: sing the whole section' } });
   });
 
-  it('refuses a lines re-sing while a vocal effects run on the song is waiting to be applied, and takes it once that run is applied', async () => {
+  it('a lines re-sing asked for while a vocal effects run waits to be applied waits too, and starts once that run is in (owner 2026-12-12)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);
     const fx = (await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song })).body.task as TaskJson;
@@ -176,13 +176,17 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     const changed = changeLine(song, 'verse1', 0);
     const sid = await save(h, id, changed);
     const r = await startLines(h, sid, changed, [{ section: 'verse1', indexes: [0] }]);
-    expect(r).toMatchObject({ status: 409, body: { error: 'vocal_fx_open', message: 'Apply the vocal effects run first, then re-sing' } });
-    // once the run is applied, the same re-sing starts
-    const applied = await apply(h, fx.id);
-    const after = changeLine(await songOf(h, applied), 'verse1', 0);
-    const r2 = await startLines(h, await save(h, applied, after), after, [{ section: 'verse1', indexes: [0] }]);
-    expect(r2.status).toBe(201);
+    expect(r.status).toBe(201);
+    const resing = r.body.task as TaskJson & { steps: { id: string }[] };
+    expect(resing.steps.map((st) => st.id)).toEqual(['wait']);
     await h.tasks.idle();
+    expect((await tasksOf(h)).find((t) => t.id === resing.id)!.steps!.map((st) => st.id)).toEqual(['wait']);
+    await apply(h, fx.id);
+    await h.tasks.idle();
+    const after = (await tasksOf(h)).find((t) => t.id === resing.id)!;
+    expect(after.state).toBe('ready');
+    const saved = await songOf(h, await apply(h, resing.id));
+    expect(staleLines(saved, leadTake(saved, 'verse1')).stale).toEqual([]);
   });
 
   it('refuses an index with no line', async () => {
@@ -308,6 +312,39 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(lead.gainDb).toBe(gainDb);
     const source = await integratedLoudness('ffmpeg', join(dir, 'files', taskId, 'sing', 'take_verse1_vocal.wav'));
     expect(await integratedLoudness('ffmpeg', join(dir, 'takes', `${lead.sha256}.ogg`))).toBeCloseTo(source + gainDb, 0);
+  });
+
+  it('a second re-sing asked for while one runs waits, then starts from the song with the first one in (owner 2026-12-12)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const lines = currentLines(song, 'verse1');
+    expect(lines.length).toBeGreaterThan(1);
+    const sid = await save(h, id, song);
+    const first = await startLines(h, sid, song, [{ section: 'verse1', indexes: [0] }]);
+    expect(first.status).toBe(201);
+    const second = await startLines(h, sid, song, [{ section: 'verse1', indexes: [1] }]);
+    expect(second.status).toBe(201);
+    const waiting = second.body.task as TaskJson & { steps: { id: string }[] };
+    expect(waiting.steps.map((st) => st.id)).toEqual(['wait']);
+    await h.tasks.idle();
+    const jobs = svc.jobs.length;
+    // the first goes in; its vocal effects run too, then the second starts
+    const afterFirst = await apply(h, (first.body.task as TaskJson).id);
+    expect(afterFirst).toBeTruthy();
+    for (;;) {
+      await h.tasks.idle();
+      const fx = (await tasksOf(h)).find((t) => t.kind === 'vocalFx' && t.state === 'ready');
+      if (!fx) break;
+      await apply(h, fx.id);
+    }
+    const sings = svc.jobs.slice(jobs).filter((j) => (j.params as { stage: string }).stage === 'sing');
+    expect(sings).toHaveLength(1);
+    const sent = (sings[0]!.params as { sections: SentSection[] }).sections[0]!;
+    expect(sent.sing_lines).toEqual([1]);
+    const now = (await tasksOf(h)).find((t) => t.id === waiting.id)!;
+    expect(now.state).toBe('ready');
+    const saved = await songOf(h, await apply(h, waiting.id));
+    expect(leadTake(saved, 'verse1').singerId).toBe('yue2_female_dry2');
   });
 
   it('a chorus edit changes every chorus; re-singing from one chorus re-sings them all, sung once (owner 2026-12-12)', async () => {
@@ -481,5 +518,11 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     const renamed = structuredClone(resungSong);
     renamed.aiArtifacts.find((a) => a.id === fx.id)!.vocalFx!.words = 'words nobody sings';
     expect(() => effectsAfterResing(renamed, [{ segment, startBeat: start + 40, endBeat: start + 44 }])).toThrow(/words nobody sings/u);
+    // one placed when the section was one long line runs on into the re-sung line: dropped, not an error (owner's song
+    // 2026-12-12: a hard tune over the whole verse blocked re-singing lines 2–4)
+    const spanning = structuredClone(renamed);
+    const v = spanning.aiArtifacts.find((a) => a.id === fx.id)!.vocalFx!;
+    v.endSec = v.startSec + ((start + 41 - (start - 0.5)) * 60) / song.bpm;
+    expect(effectsAfterResing(spanning, [{ segment, startBeat: start + 40, endBeat: start + 44 }]).drop).toContain(fx.id);
   });
 });

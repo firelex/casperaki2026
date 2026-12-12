@@ -235,10 +235,10 @@ describe('existingMoments', () => {
     const s = song(sections, [take('verse1'), take('chorus1'), take('chorus2'), take('chorus3', { muted: true }), a, b, oldStutter]);
     const ctx = ctxOf(s);
     const lines = ctx.lines.filter((l) => ctx.playing.has(l.segment));
-    expect(existingMoments(s, lines, ctx.playing, new Set()).map((e) => [e.id, e.displaceable])).toEqual([[a.id, true]]);
-    expect(existingMoments(s, lines, ctx.playing, new Set([a.id]))).toEqual([]);
+    expect(existingMoments(s, lines, ctx.playing, new Set(), new Set(ctx.playing.keys())).map((e) => [e.id, e.displaceable])).toEqual([[a.id, true]]);
+    expect(existingMoments(s, lines, ctx.playing, new Set([a.id]), new Set(ctx.playing.keys()))).toEqual([]);
     const staleCtx = ctxOf(song(sections, [take('chorus1'), take('chorus3'), a, b]), ['chorus1']);
-    expect(existingMoments(staleCtx.song, staleCtx.lines.filter((l) => staleCtx.playing.has(l.segment)), staleCtx.playing, new Set()).map((e) => e.id)).toEqual([b.id]);
+    expect(existingMoments(staleCtx.song, staleCtx.lines.filter((l) => staleCtx.playing.has(l.segment)), staleCtx.playing, new Set(), new Set(staleCtx.playing.keys())).map((e) => e.id)).toEqual([b.id]);
   });
 });
 

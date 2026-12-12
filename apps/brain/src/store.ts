@@ -237,6 +237,8 @@ export interface SongsStore {
   runningTask(ownerId: string, songId: string, kind: TaskKind): TaskRow | undefined;
   /** Replaces a task's steps. */
   setTaskSteps(id: string, steps: readonly TaskStep[]): void;
+  /** A waiting task starting at last: on the song's version it starts from, with the song and options it runs with. */
+  restartTask(id: string, update: { songId: string; input: string; options: unknown }): void;
   /** Records the model-service jobs a task runs (null clears them). */
   setTaskJobs(id: string, jobs: TaskJobs | null): void;
   /** Sets a task's state (with its result, failure message and finish time; null clears them). */
@@ -648,6 +650,10 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
         .prepare(`SELECT * FROM tasks WHERE owner_id = ? AND song_id = ? AND kind = ? AND state = 'running' ORDER BY started_at DESC LIMIT 1`)
         .get(ownerId, songId, kind) as TaskDbRow | undefined;
       return row ? toTaskRow(row) : undefined;
+    },
+    restartTask(id, { songId, input, options }) {
+      const r = db.prepare(`UPDATE tasks SET song_id = ?, input = ?, options = ? WHERE id = ?`).run(songId, input, JSON.stringify(options), id);
+      if (r.changes === 0) throw new Error(`restartTask: no task ${id}`);
     },
     setTaskSteps(id, steps) {
       const r = db.prepare(`UPDATE tasks SET steps = ? WHERE id = ?`).run(JSON.stringify(steps), id);

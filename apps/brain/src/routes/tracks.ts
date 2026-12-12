@@ -83,7 +83,7 @@ import {
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
-import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
+import { contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
@@ -186,11 +186,22 @@ const AddSectionBody = z
   .strict();
 
 export interface TracksRouterDeps {
-  /** Whether the owner's saved song is being sung (Write melody waits for it). */
-  readonly isSinging: (ownerId: string, songId: string) => boolean;
+  /** The sections a sing on the owner's saved song is singing or waits to put in, or null: an edit may change any
+   *  other part of the song, never these (their takes could not go in). */
+  readonly sectionsBeingSung: (ownerId: string, songId: string) => readonly string[] | null;
 }
 
-export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
+/** Refuses (409) an edit that changes a section being sung (`sung`): its tempo, chords or vocal lanes, as the sing's
+ *  result checks them when it goes in. A chorus melody edit changes every chorus, so it is checked on the result. */
+function keepSung(before: Song, after: Song, sung: readonly string[]): void {
+  if (before.bpm !== after.bpm) throw new TrackEditError(409, 'already_singing', `Sing is running: the tempo cannot change until it is in`);
+  const vocal = (song: Song) => song.instrumentDefinitions.filter((d) => d.instrumentGroup === 'Vocal').map((d) => d.name);
+  const tracks = [...new Set([...vocal(before), ...vocal(after)])];
+  const changed = sung.filter((segment) => before.arrangement[segment] !== undefined && tracks.some((t) => vocalTakeFingerprint(before, segment, t) !== vocalTakeFingerprint(after, segment, t)));
+  if (changed.length > 0) throw new TrackEditError(409, 'already_singing', `Sing is singing ${changed.join(', ')}: this change would alter ${changed.length === 1 ? 'it' : 'them'}. Change it once Sing is in, or change another part.`);
+}
+
+export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Router {
   const router = Router();
 
   router.post('/api/tracks/options', (req, res) => {
@@ -211,9 +222,14 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (!song) return;
     const op = body.data.op;
     const songId = body.data.songId;
-    if ((op.kind === 'newMelody' || op.kind === 'newRhythm' || op.kind === 'writeMelody' || op.kind === 'editLyrics' || op.kind === 'setLyrics' || op.kind === 'setLeadMelody' || op.kind === 'setLeadPitch' || op.kind === 'setLeadTiming' || op.kind === 'refitLyrics') && songId !== undefined && isSinging(ownerOf(req), songId)) {
-      return res.status(409).json({ error: 'already_singing', message: 'Already singing' });
-    }
+    // While Sing runs, an edit may change every section but those being sung (owner 2026-12-12).
+    const sung = songId !== undefined ? sectionsBeingSung(ownerOf(req), songId) : null;
+    const run = (r: Response, fn: () => { song: Song }) =>
+      runEdit(r, () => {
+        const out = fn();
+        if (sung !== null) keepSung(song, out.song, sung);
+        return out;
+      });
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
     if (op.kind === 'newRhythm') return run(res, () => ({ song: newRhythm(song, segmentType(op.section)), track: 'Vocal' }));
     if (op.kind === 'applyLyricsFirst') return run(res, () => ({ song: applyLyricsFirst(song, op.lyrics), track: 'Vocal' }));
@@ -364,7 +380,10 @@ function songOf(raw: unknown, res: Response): Song | undefined {
   }
 }
 
-function run(res: Response, fn: () => unknown) {
+/** The other routes' answer for an edit (the edit route wraps it to keep the sections being sung). */
+const run = (res: Response, fn: () => unknown) => runEdit(res, fn);
+
+function runEdit(res: Response, fn: () => unknown) {
   try {
     return res.json(fn());
   } catch (err) {

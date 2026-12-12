@@ -202,11 +202,13 @@ export function effectsAfterResing(song: Song, resung: Resung): { place: VocalFx
     if (momentsOnWords(segment, fx.effect, fx.words, lines, '').length > 0) moment = fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm);
     else {
       // its words are no longer sung there: only a re-sung line's words may have changed (every other line of the
-      // section is as it was sung). Where its patch starts (score beats, within SLACK_BEATS of its line: a swell or a
-      // lead-in starts before its word, an echo in the gap after its line) must lie at a re-sung line; anywhere else
-      // fixedMoment's error names the effect whose words are gone.
-      const at = ((fx.startSec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
-      if (!ranges.some((r) => at >= r.startBeat - SLACK_BEATS - EPS && at < r.endBeat + SLACK_BEATS - EPS)) fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm);
+      // section is as it was sung). Its patch (score beats, within SLACK_BEATS of its words: a swell or a lead-in starts
+      // before its word, an echo rings in the gap after its line) must reach a re-sung line: one placed when the
+      // section's words were one long line spans several lines now (owner's song 2026-12-12: a hard tune over the
+      // whole verse, re-singing lines 2–4). Anywhere else fixedMoment's error names the effect whose words are gone.
+      const from = ((fx.startSec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
+      const to = ((fx.endSec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
+      if (!ranges.some((r) => from < r.endBeat + SLACK_BEATS - EPS && to > r.startBeat - SLACK_BEATS + EPS)) fixedMoment({ id: a.id, segment, ...fx }, lines, song.bpm);
     }
     // the line an effect is on: the one its first note starts in (half-open: the next line may start exactly where a
     // re-sung one ends, at a 4-bar block with no rest)
@@ -477,7 +479,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, wi
     const start = line.notes[c.firstNote]!.start;
     return within.some((r) => r.segment === c.segment && start >= r.startBeat - EPS && start < r.endBeat - EPS);
   };
-  const existing = within !== undefined ? existingMoments(song, lines, playingIds(takes), new Set()) : [];
+  const existing = within !== undefined ? existingMoments(song, lines, playingIds(takes), new Set(), new Set(within.map((r) => r.segment))) : [];
   const { fixed, silenced } = within !== undefined ? { fixed: existing.filter((e) => !e.displaceable), silenced: [] as string[] } : keptEffects(song, lines);
   const fixedIds = new Set(fixed.map((f) => f.id));
   const untouched = within !== undefined ? vocalFxOf(song).map((a) => a.id).filter((id) => !fixedIds.has(id)) : [];
@@ -559,7 +561,7 @@ function placeFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, place: re
   // an effect rendered again is not in its own way, nor are its alternatives (a re-render never removes them; the web's
   // rerenderPlan agrees)
   const outOfTheWay = new Set([...replaced].flatMap((id) => vocalFxAlternativesOf(song, id).map((a) => a.id)));
-  const existing = existingMoments(song, lines, playingIds(takes), outOfTheWay);
+  const existing = existingMoments(song, lines, playingIds(takes), outOfTheWay, new Set(place.map((p) => p.segment)));
   const asked = place.map((p): Candidate & { replaces?: string } => ({
     segment: p.segment,
     line: p.line,

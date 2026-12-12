@@ -294,6 +294,25 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(over.status).toBe(400);
   });
 
+  it('while Sing runs, an edit of another section goes through and one of a section being sung is refused (owner 2026-12-12)', async () => {
+    const { createTracksRouter } = await import('../src/routes/tracks.js');
+    const express = (await import('express')).default;
+    const app = express().use(express.json({ limit: '20mb' })).use(createTracksRouter({ sectionsBeingSung: (_o, id) => (id === 'sung' ? ['chorus1'] : null) }));
+    const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/tracks/edit`;
+      const edit = (section: string) => post(url, { song: cMajor(), songId: 'sung', op: { kind: 'setLeadMelody', section, sections: [section], notes: NOTES } });
+      expect((await edit('verse1')).status).toBe(200);
+      const refused = await edit('chorus1');
+      expect(refused.status).toBe(409);
+      expect(((await refused.json()) as { message: string }).message).toMatch(/^Sing is singing chorus1/u);
+    } finally {
+      server.close();
+    }
+  });
+
   it('refitLyrics route puts the lyrics on the played notes and says how many syllables were left over', async () => {
     const written = applyLyricsFirst(cMajor(), { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
     const played = await post(`${h.url}/api/tracks/edit`, { song: written, op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
@@ -372,7 +391,7 @@ describe('POST /api/transitions/set', () => {
   it('switches a transition on in sections and refuses unknown types', async () => {
     const { createTracksRouter } = await import('../src/routes/tracks.js');
     const express = (await import('express')).default;
-    const app = express().use(express.json({ limit: '20mb' })).use(createTracksRouter({ isSinging: () => false }));
+    const app = express().use(express.json({ limit: '20mb' })).use(createTracksRouter({ sectionsBeingSung: () => null }));
     const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
     });

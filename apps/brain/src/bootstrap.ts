@@ -489,7 +489,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
   const tasks = new BackgroundTasks({ store, events, ...(titler ? { naming: (owner: string, songId: string) => titler.naming(owner, songId) } : {}), ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
-  app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
+  app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));

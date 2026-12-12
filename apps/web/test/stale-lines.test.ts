@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { currentLines, lineCanonical, sectionCanonicalForLines, staleLines, vocalTakeFingerprint } from '@casperaki/song-schema';
 
-import { OLD_TAKE, resingMenu, resingRequest, SING_RUNNING, staleLinesOf, staleTakes } from '../src/editor/singing';
+import { OLD_TAKE, resingMenu, AFTER_SING, resingRequest, staleLinesOf, staleTakes } from '../src/editor/singing';
 import { tasksApi } from '../src/api/tasks';
 import { defaultBrainClient } from '../src/api/client';
 
@@ -156,9 +156,10 @@ describe('the re-sing menu', () => {
       { label: 'Re-sing the changed lines', indexes: [], disabled: 'The tempo or chords changed: sing the whole section' },
     ]);
   });
-  it('while Sing runs on the song: disabled', () => {
-    expect(resingMenu({ start: 1, end: 5 }, [], LINES, { lineTakes: true, singing: true })).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1], disabled: SING_RUNNING }]);
-    expect(SING_RUNNING).toBe('Sing is running');
+  it('while Sing runs on the song: the re-sing waits for it', () => {
+    // while Sing runs, a re-sing waits for it (owner 2026-12-12)
+    expect(resingMenu({ start: 1, end: 5 }, [], LINES, { lineTakes: true, singing: true })).toEqual([{ label: 'Re-sing these lines (2) (after the sing running now)', indexes: [0, 1] }]);
+    expect(AFTER_SING).toBe(' (after the sing running now)');
   });
 });
 

@@ -57,9 +57,9 @@ export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string
 /** The lines the brain checks placed moments on (the playing sections'), and the song's effects in their way. `asIs`:
  *  an effect being approved as it is now (it is no longer an unticked suggestion a placement may displace); `exclude`:
  *  the ones left out (one being rendered again, with its alternatives: a re-render never removes them). */
-function inTheWay(ctx: PlaceContext, o: { asIs?: string; exclude?: readonly string[] } = {}): { lines: Line[]; existing: ExistingMoment[] } {
+function inTheWay(ctx: PlaceContext, sections: readonly string[], o: { asIs?: string; exclude?: readonly string[] } = {}): { lines: Line[]; existing: ExistingMoment[] } {
   const lines = ctx.lines.filter((l) => ctx.playing.has(l.segment));
-  const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? o.exclude : [])).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
+  const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? o.exclude : []), new Set(sections)).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
   return { lines, existing };
 }
 
@@ -218,7 +218,7 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
     return why === '' ? [] : [{ segment: sk.segment, why }];
   });
   const reason = `Like the one in ${rapSectionLabel(origin.segment)}: ${fx.vocalFx.reason}`;
-  return { approveId: fx.id, alsoApprove, approvedThere, ...planOf(ctx, inTheWay(ctx, { asIs: fx.id }), copies.map((c) => ({ c, reason })), kept) };
+  return { approveId: fx.id, alsoApprove, approvedThere, ...planOf(ctx, inTheWay(ctx, copies.map((c) => c.segment), { asIs: fx.id }), copies.map((c) => ({ c, reason })), kept) };
 }
 
 /** What "Approve in every Chorus" does besides approving the effect: the copies it renders, and the sections whose
@@ -245,7 +245,7 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   if (take === undefined || ctx.playing.get(fx.attachedTo.segment) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
   if (momentsOnWords(fx.attachedTo.segment, fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
   const origin = momentOf(ctx, fx);
-  const plan = planOf(ctx, inTheWay(ctx, { exclude: vocalFxAlternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
+  const plan = planOf(ctx, inTheWay(ctx, [origin.segment], { exclude: vocalFxAlternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };
 }
 
@@ -295,7 +295,7 @@ export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readon
   const one = touched.length === 1 ? touched[0]! : undefined;
   const base = { segment, line: line.index, reason: REASON, source: 'lyrics' as const, strength: 0 };
   const every = everyLabel(song, segment);
-  const way = inTheWay(ctx);
+  const way = inTheWay(ctx, [segment, ...(sameTypeSections(song, segment) ?? [])]);
   const items = SUGGESTED_EFFECTS.map((effect): AddEffectItem => {
     const name = VOCAL_FX_LABELS[effect];
     let c: Candidate;

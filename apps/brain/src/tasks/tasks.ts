@@ -25,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, currentLines, parseSong, staleLines, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -133,6 +133,39 @@ const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min
 
 /** The user-facing refusal while a song is being sung. */
 export const ALREADY_SINGING = 'Already singing';
+/** The step of a re-sing waiting for the sing (or vocal effects run) before it to go into the song. */
+const WAIT_STEP = 'wait';
+export const RESING_WAITS = 'Starts once the sing before it (and its vocal effects) is in the song';
+export const NOTHING_LEFT_TO_RESING = 'Nothing left to re-sing: the sing before it sang these lines';
+/** A re-sing waiting for the one before it (startJob): running, with only its wait step. */
+const isWaiting = (t: TaskRow): boolean => t.kind === 'sing' && t.state === 'running' && t.steps.length === 1 && t.steps[0]!.id === WAIT_STEP;
+
+/**
+ * The lines a waiting re-sing sings once it starts on `now` (the song then), asked for on `asked` (the song when it was
+ * asked for): the lines asked for (matched by their beats) unless they were out of date then and are not any more
+ * (the sing before it sang them), and every line out of date now. Indexes into the sections' current lines.
+ */
+export function linesNow(asked: Song, now: Song, choice: NonNullable<SingOptions['lines']>): { section: string; indexes: number[] }[] {
+  const out: { section: string; indexes: number[] }[] = [];
+  const same = (a: { startBeat: number; endBeat: number }, b: { startBeat: number; endBeat: number }) => Math.abs(a.startBeat - b.startBeat) < 1e-6 && Math.abs(a.endBeat - b.endBeat) < 1e-6;
+  const staleOf = (song: Song, section: string) => {
+    const take = song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === section && a.attachedTo.instrument === 'Vocal');
+    return take === undefined || take.lines === undefined ? [] : staleLines(song, take).stale;
+  };
+  for (const c of choice) {
+    const before = currentLines(asked, c.section);
+    const staleBefore = staleOf(asked, c.section);
+    const lines = currentLines(now, c.section);
+    const staleNow = staleOf(now, c.section);
+    const indexes = lines.flatMap((l, i) => {
+      if (staleNow.some((x) => same(x, l))) return [i];
+      const k = before.findIndex((b) => same(b, l));
+      return k >= 0 && c.indexes.includes(k) && !staleBefore.some((x) => same(x, l)) ? [i] : [];
+    });
+    if (indexes.length > 0) out.push({ section: c.section, indexes });
+  }
+  return out;
+}
 /** The refusal of Sing while a finished sing of the song waits to go in (it goes in when playback stops). */
 export const SING_WAITING = 'A finished sing of this song is still waiting to go in: stop playback to let it in, then sing again';
 /** The user-facing refusal while a recording is being transcribed for the song (Sing and Transcribe exclude each other). */
@@ -583,9 +616,73 @@ export class BackgroundTasks {
     const { store } = this.deps;
     const options = kind === 'writeLyrics' ? this.lyricsAbout(ownerId, songId, prepared.options as WriteLyricsOptions | undefined) : prepared.options;
     store.insertTask({ id, ownerId, songId, kind, input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), ...(options !== undefined ? { options } : {}) });
+    if (kind === 'sing' && (options as SingOptions).lines !== undefined && this.singMustWait(ownerId, songId, id)) {
+      store.setTaskSteps(id, [{ id: WAIT_STEP, label: 'Wait for the sing before it', state: 'running', startedAt: this.deps.clock(), text: RESING_WAITS }]);
+      this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+      return store.getTask(ownerId, id)!;
+    }
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** The owner's open tasks (running or ready) of these kinds on the project of `songId`, whichever version of it they
+   *  were started on. */
+  private openOnProject(ownerId: string, songId: string, kinds: readonly TaskKind[]): TaskRow[] {
+    const { store } = this.deps;
+    const project = store.findProject(ownerId, songId);
+    if (!project) return [];
+    return store
+      .listTasks(ownerId, this.deps.clock())
+      .filter((t) => (t.state === 'running' || t.state === 'ready') && kinds.includes(t.kind) && t.songId !== null && store.findProject(ownerId, t.songId)?.id === project.id);
+  }
+
+  /** Whether a lines re-sing on the song (other than `self`) must wait: another sing of it is running or waiting to go
+   *  in, or a vocal effects run is (applying a re-sing starts one, which an open one would refuse). */
+  private singMustWait(ownerId: string, songId: string, self: string | undefined): boolean {
+    return this.openOnProject(ownerId, songId, ['sing', 'vocalFx']).some((t) => t.id !== self);
+  }
+
+  /**
+   * Starts the oldest re-sing waiting on the song's project once nothing it waits for is open (owner 2026-12-12: queue
+   * re-sings). It starts from the song as it is now: the lines it asked for, less those that were out of date when it
+   * was asked and were sung by the sing before it, plus every line out of date now (a changed line cannot be kept). One
+   * that cannot start fails with the reason, and the next one is tried.
+   */
+  private startWaiting(ownerId: string, songId: string): void {
+    const { store, clock, events } = this.deps;
+    for (;;) {
+      const open = this.openOnProject(ownerId, songId, ['sing', 'vocalFx']);
+      const waiting = open.filter(isWaiting).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+      if (waiting.length === 0 || open.some((t) => !isWaiting(t))) return;
+      const task = waiting[0]!;
+      const project = store.findProject(ownerId, songId);
+      const current = project ? store.get(project.songId) : undefined;
+      if (!project || !current) return;
+      const fail = (message: string) => {
+        store.setTaskSteps(task.id, [{ ...task.steps[0]!, state: 'failed', finishedAt: clock(), text: message }]);
+        store.setTaskState(task.id, { state: 'failed', result: null, message, finishedAt: clock() });
+        events.publish(ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'failed' });
+      };
+      const asked = SingOptionsSchema.parse(task.options);
+      const lines = linesNow(parseSong(JSON.parse(task.input)), current.song, asked.lines!);
+      if (lines.length === 0) {
+        fail(NOTHING_LEFT_TO_RESING);
+        continue;
+      }
+      const options: SingOptions = { ...asked, sections: lines.map((l) => l.section), lines };
+      try {
+        this.checkCanStart(ownerId, project.songId, 'sing', current.song, { sing: options });
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+        continue;
+      }
+      store.restartTask(task.id, { songId: project.songId, input: canonicalStringifySong(current.song, 2), options });
+      store.setTaskSteps(task.id, []);
+      events.publish(ownerId, { type: 'task', taskId: task.id, songId: project.songId, state: 'running' });
+      this.enqueue(ownerId, task.id, 'sing');
+      return;
+    }
   }
 
   /** Write lyrics remembers what the song is about (owner 2026-12-11: a rewrite without it drew a new story): a topic
@@ -1413,14 +1510,16 @@ export class BackgroundTasks {
       }
     }
     if (kind === 'sing') {
+      // A lines re-sing asked for while another is open waits for it (owner 2026-12-12: queue re-sings): startJob.
+      const waits = o.sing?.lines !== undefined && this.singMustWait(ownerId, songId, undefined);
       const open = store.activeTask(ownerId, songId, kind);
-      if (open?.state === 'ready') throw new TaskError(409, 'already_singing', SING_WAITING);
-      if (open) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
+      if (!waits && open?.state === 'ready') throw new TaskError(409, 'already_singing', SING_WAITING);
+      if (!waits && open) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
       if (store.runningTask(ownerId, songId, 'transcribe')) throw new TaskError(409, 'already_transcribing', ALREADY_TRANSCRIBING);
       if (store.runningTask(ownerId, songId, 'writeLyrics')) throw new TaskError(409, 'already_writing_lyrics', ALREADY_WRITING_LYRICS);
       // Applying a lines re-sing starts a vocal effects run on the re-sung lines, which a vocal effects run still running
       // or waiting to be applied would refuse after the takes went in: refuse the re-sing up front instead.
-      if (o.sing?.lines !== undefined && store.activeTask(ownerId, songId, 'vocalFx')) {
+      if (!waits && o.sing?.lines !== undefined && store.activeTask(ownerId, songId, 'vocalFx')) {
         throw new TaskError(409, 'vocal_fx_open', 'Apply the vocal effects run first, then re-sing');
       }
       if (!this.deps.sing) {
@@ -1594,6 +1693,7 @@ export class BackgroundTasks {
       const message = err instanceof Error ? err.message : String(err);
       store.setTaskState(id, { state: 'failed', result: null, message, finishedAt: clock() });
       this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: task.songId, state: 'failed' });
+      this.startWaiting(ownerId, songId);
       if (err instanceof SongChangedError) throw new TaskError(409, 'song_changed', message);
       throw new TaskError(409, 'cannot_apply', message);
     }
@@ -1626,6 +1726,7 @@ export class BackgroundTasks {
     if (vocalFxAgain.length > 0) this.startVocalFx(ownerId, newId, song, { place: vocalFxAgain, afterResing: resung! });
     else if (chooseWithin !== undefined) this.startVocalFx(ownerId, newId, song, { within: chooseWithin });
     else if (autoVocalFx) this.startVocalFx(ownerId, newId, song);
+    this.startWaiting(ownerId, newId);
     return { task: store.getTask(ownerId, id)!, songId: newId };
   }
 
@@ -1644,7 +1745,23 @@ export class BackgroundTasks {
     // A cancelled script or soundtrack of a casting made since the performance is made at submit: its judges' part will
     // not come. The run's own ending publishes nothing more (the task is no longer running when it ends).
     if (task.kind === 'castingSoundtrack' || task.kind === 'castingScript') this.judgesPartOver(task, 'failed');
+    if (task.songId !== null && (task.kind === 'sing' || task.kind === 'vocalFx')) this.startWaiting(ownerId, task.songId);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** The sections a sing on the owner's song is singing, or has sung and waits to put in (every section for a whole
+   *  Sing), or null when none is: an edit may not change them (its takes could not go in), but may change the rest
+   *  (owner 2026-12-12). A re-sing waiting for its turn starts from the song as it is then, so it holds nothing. */
+  sectionsBeingSung(ownerId: string, songId: string): readonly string[] | null {
+    const open = this.openOnProject(ownerId, songId, ['sing']).filter((t) => !isWaiting(t));
+    if (open.length === 0) return null;
+    const out = new Set<string>();
+    for (const t of open) {
+      const o = SingOptionsSchema.parse(t.options);
+      const names = o.sections ?? parseSong(JSON.parse(t.input)).songStructure.map((x) => x.name);
+      for (const n of names) out.add(n);
+    }
+    return [...out];
   }
 
   /** Whether a sing task runs on the owner's song (Write melody and Write lyrics wait for it). */
@@ -1682,7 +1799,10 @@ export class BackgroundTasks {
 
   /** Resumes every task the database says is running (at start-up: a restart ended them). */
   resumeAll(): void {
-    for (const t of this.deps.store.listRunningTasks()) this.enqueue(t.ownerId, t.id, t.kind);
+    const running = this.deps.store.listRunningTasks();
+    for (const t of running) if (!isWaiting(t)) this.enqueue(t.ownerId, t.id, t.kind);
+    // a re-sing waiting for one that finished while the brain was down starts now
+    for (const t of running) if (isWaiting(t)) this.startWaiting(t.ownerId, t.songId!);
   }
 
   /** Resolves when every queued and running task has finished (tests, shutdown). */
@@ -1734,6 +1854,7 @@ export class BackgroundTasks {
       // A failed script or soundtrack of a casting made since the performance is made at submit: its judges' part will
       // not come.
       if (now.kind === 'castingSoundtrack' || now.kind === 'castingScript') this.judgesPartOver(now, 'failed');
+      if (now.songId !== null && (now.kind === 'sing' || now.kind === 'vocalFx')) this.startWaiting(ownerId, now.songId);
     } finally {
       this.aborts.delete(id);
     }

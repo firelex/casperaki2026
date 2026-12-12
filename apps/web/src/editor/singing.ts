@@ -135,7 +135,8 @@ export function resingRequest(section: string, lines: SectionLines, indexes: rea
 
 /** The menu item's words for a take sung before line takes (the brain refuses the same way: old_take). */
 export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
-export const SING_RUNNING = 'Sing is running';
+/** Added to a Re-sing item while Sing runs on the song: the re-sing waits for it (owner 2026-12-12: queue re-sings). */
+export const AFTER_SING = ' (after the sing running now)';
 
 export interface ResingItem {
   readonly label: string;
@@ -152,7 +153,7 @@ const sameRange = (a: LineRange, b: LineRange) => Math.abs(a.startBeat - b.start
  * the cursor as an empty range) touching lines: "Re-sing these lines (K)"; otherwise, when lines are out of date, "Re-sing
  * the changed lines (N)"; else nothing. Every out-of-date line of the section is always sent (its recording cannot be
  * kept: the brain refuses changed_line_left_out), and the label counts the lines sent. Disabled with why for a take
- * sung before line takes, a take out of date as a whole, and while Sing runs on the song.
+ * sung before line takes and a take out of date as a whole; while Sing runs on the song, it waits for it (the label says so).
  */
 export function resingMenu(
   sel: { start: number; end: number } | undefined,
@@ -167,12 +168,12 @@ export function resingMenu(
   const staleIdx = lines.flatMap((l, i) => (stale.some((s) => sameRange(s, l)) ? [i] : []));
   // An empty range (the cursor) touches the line it is in, its first note's start included.
   const touched = sel ? lines.flatMap((l, i) => (l.startBeat < Math.max(sel.end, sel.start + EPS) && l.endBeat > sel.start ? [i] : [])) : [];
-  const busy = opts.singing ? { disabled: SING_RUNNING } : {};
+  const after = opts.singing ? AFTER_SING : '';
   if (touched.length > 0) {
     const indexes = [...new Set([...touched, ...staleIdx])].sort((a, b) => a - b);
-    return [{ label: `Re-sing these lines (${indexes.length})${shared}`, indexes, ...busy }];
+    return [{ label: `Re-sing these lines (${indexes.length})${shared}${after}`, indexes }];
   }
-  if (staleIdx.length > 0) return [{ label: `Re-sing the changed lines (${staleIdx.length})${shared}`, indexes: staleIdx, ...busy }];
+  if (staleIdx.length > 0) return [{ label: `Re-sing the changed lines (${staleIdx.length})${shared}${after}`, indexes: staleIdx }];
   return [];
 }
 

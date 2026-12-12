@@ -460,7 +460,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     expect(lyrics.body.message).toBe('Already singing');
     const melody = await send('POST', `${h.url}/api/tracks/edit`, { song, songId: id, op: { kind: 'newMelody', section: 'verse1' } });
     expect(melody.status).toBe(409);
-    expect(melody.body.message).toBe('Already singing');
+    expect(melody.body.message).toMatch(/^Sing is singing /u);
     const again = await startSing(h, id, song);
     expect(again.status).toBe(409);
     expect(again.body.message).toBe('Already singing');
