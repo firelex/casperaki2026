@@ -1754,6 +1754,7 @@ export function PianoRoll({
               {...(grey ? { 'data-stale': '' } : {})}
               {...(lyric && n.label !== undefined && !busy
                 ? {
+                    'data-word': '',
                     onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
                     onClick: () => {
                       if (dragged.current) dragged.current = false;
@@ -2001,14 +2002,16 @@ function LyricInput({ lyric, label, className, style }: { lyric: LyricEdit; labe
   );
 }
 
-/** Whether a press on `target` leaves the open word box open: on the box itself, on a note of the piano roll or on the
- *  score (they open another note's word). */
+/** Whether a press on `target` leaves the open word box open: on the box itself, or on a note that opens another word
+ *  instead (a piano-roll note with a word, `data-word`; a note or word of the score, abcjs's `selectable`). Anywhere
+ *  else, the empty staff and the piano roll's empty space included, closes it (owner 2026-12-12: "still doesn't
+ *  reliably close it"). */
 export function wordBoxKeeps(target: EventTarget | null, box: { contains(node: unknown): boolean } | null): boolean {
   const el = target as { closest?: (query: string) => unknown } | null;
   // a press on no element (the window itself) is away from the box
   if (el === null || typeof el.closest !== 'function') return false;
   if (box !== null && box.contains(target)) return true;
-  return el.closest('[data-note], [data-word-picker]') !== null;
+  return el.closest('[data-word], [data-word-picker] [selectable]') !== null;
 }
 
 /** The score's word editor: the open note's word above the score. */

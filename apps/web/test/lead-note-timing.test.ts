@@ -62,10 +62,10 @@ describe('pinch zoom and the word box', () => {
     expect(pinchZoomed(88, 0.001)).toBe(6);
     expect(() => pinchZoomed(88, 0)).toThrow();
   });
-  it('a press away from the box closes it; on the box, a note or the score it stays', () => {
+  it('a press away from the box closes it; on the box, or on a note that opens a word, it stays', () => {
     const box = { contains: (n: unknown) => n === inBox };
     const inBox = { closest: () => null };
-    const on = (hit: boolean) => ({ closest: (q: string) => (hit && q.includes('[data-note]') ? {} : null) });
+    const on = (hit: boolean) => ({ closest: (q: string) => (hit && q.includes('[data-word]') ? {} : null) });
     expect(wordBoxKeeps(inBox as never, box)).toBe(true);
     expect(wordBoxKeeps(on(true) as never, box)).toBe(true);
     expect(wordBoxKeeps(on(false) as never, box)).toBe(false);
