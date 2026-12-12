@@ -23,6 +23,7 @@ export { SMALL_WORDS };
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
 import { PrecedentSchema, type Precedent } from './precedents.js';
+import { wordBondCost, wordLinks, type WordLink } from './word-links.js';
 import type { ProfileRecut } from './catchy/profile-rules.js';
 import { termOn } from './catchy/rule-audit.js';
 
@@ -102,6 +103,10 @@ const HEAVY_MIN_MS = 300;
 const SUB_PHRASE_HOLD = 1.5 * 4;
 const SUB_PHRASE_REST = 0.5 * 4;
 const RUN_COST = 4;
+/** What a word pair set as the songs rarely set its kind costs, per unit of wordBondCost (phrasing): the rarest
+ *  settings (an object pronoun on the bar after its verb held: 2 rarer, 1.3 past WORD_BOND_FREE) then cost about 7,
+ *  as much as moving a note across a beat; a stress miss with stressPushes costs 12. */
+const WORD_BOND = 5;
 const DOTTED_COST = 2;
 const RUN = 3;
 const HOLD = HOLD_BEATS * Q;
@@ -146,6 +151,8 @@ interface Syllable {
   readonly phraseEnd: boolean;
   /** Stressed, with three or more consonants: its vowel needs room (RecutPhrasing.roomyWords). */
   readonly heavy: boolean;
+  /** On a word's last syllable: how the next word of the line belongs with it (word-links.ts). */
+  readonly linkAfter: WordLink | undefined;
 }
 
 interface Note {
@@ -175,6 +182,7 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
   const read = pronounceLine(text);
   const breaks = breaksAfterWords(text);
   if (breaks.length !== wordsOf(text).length) throw new Error(`recut: the line "${text}" splits into ${wordsOf(text).length} words but ${breaks.length} were marked`);
+  const links = wordLinks(text, wordsOf(text));
   return wordsOf(text).flatMap((w, k) => {
     const p = read[k];
     if (!p) throw new Error(`recut: "${w}" is not in the pronunciation dictionary (line "${text}")`);
@@ -185,11 +193,12 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
       const small = p.phones.length === 1 && SMALL_WORDS.has(w.toLowerCase().replace(/[‘’`]/gu, "'"));
       // A one-syllable word leans: a small word to unstressed, any other to stressed; the second word of a compound
       // ("time" in "play time") neither way, as the secondary stress of a word ("bedtime").
-      const lean = p.phones.length === 1 && p.rhythm[0] === '0' && !p.compoundTail ? (small ? '-' : '+') : undefined;
+      // An object pronoun after its verb ("it" in "run it") leans weak: it is said with its verb (word-links.ts).
+      const lean = p.phones.length === 1 && p.rhythm[0] === '0' && !p.compoundTail ? (small || links[k - 1] === 'verbObject' ? '-' : '+') : undefined;
       const vowel = phones.findIndex((x) => /\d$/u.test(x));
       const light = vowel === phones.length - 1;
       const heavy = (p.rhythm[i] === '+' || lean === '+') && phones.length - 1 >= 3;
-      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), light, endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)), heavy };
+      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), light, endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)), heavy, linkAfter: endsWord ? links[k] : undefined };
     });
   });
 }
@@ -490,8 +499,12 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         if (phrasing && st.j < syl.length - 1 && !y.phraseEnd && d >= SUB_PHRASE_HOLD && !(midHold && d === SCHLAGER_MID_HOLD && y.endsWord && (y.stress === '+' || y.lean === '+'))) continue;
         if (phrasing && was && !was.phraseEnd && gap >= SUB_PHRASE_REST) continue;
         const runCost = d === EIGHTH && st.run >= RUN && !first && gap === 0 && st.last!.d === EIGHTH ? runCostOf : 0;
+        // A new word set apart from the one before as real songs rarely set that kind of pair ("I'll run | it" with
+        // "run" held and "it" on the bar; word-links.ts). Not across a break or sub-phrase mark (the songs' counts stop
+        // at a sentence mark too), and not on a line sung to an earlier line's rhythm, which keeps that rhythm.
+        const bond = phrasing && !echoLine && was?.linkAfter && !was.phraseEnd ? WORD_BOND * wordBondCost(was.linkAfter, (s - st.last!.s) / Q, (((s % (BEATS_PER_BAR * Q)) + BEATS_PER_BAR * Q) % (BEATS_PER_BAR * Q)) / Q) : 0;
         for (const p of placements(s, d, st.k)) {
-          const next: State = { j: st.j + 1, last: note, pd, k: p.k, parent: st, g: cost + p.cost + held + stress + rest + runCost, run };
+          const next: State = { j: st.j + 1, last: note, pd, k: p.k, parent: st, g: cost + p.cost + held + stress + rest + runCost + bond, run };
           const nk = key(next);
           if (done.has(nk) || (best.get(nk) ?? Infinity) <= next.g) continue;
           best.set(nk, next.g);

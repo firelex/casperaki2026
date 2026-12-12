@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
 import { applyLyricsFirst, editLyricSyllables, lineStressClashes, lyricLines, orchestrate, setLyricLines, sungSections } from '../src/index.js';
+import { lineWordSplits } from '../src/vocals/written-lyrics.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const LYRICS = {
@@ -128,5 +129,15 @@ describe('changed words re-fit the rhythm when a stress lands on a weak note (ow
     text[0] = text[0]!.replace(/Fast$/iu, 'Last');
     const out = setLyricLines(written, p1, text);
     expect(onsets(out, p1)).toEqual(onsets(written, p1));
+  });
+});
+
+describe('a split word pair is named (owner 2026-12-12: "I\'ll run | it")', () => {
+  it('a line whose rhythm keeps its word pairs together has none named', () => {
+    for (const n of names) {
+      const s = sungSections(written).find((x) => x.name === n)!;
+      const ls = lyricLines(written.arrangement[n]!.overrides.Vocal!.bars!);
+      s.words.forEach((t, i) => expect(lineWordSplits(t, ls[i]!), `${n} ${t}`).toBeDefined());
+    }
   });
 });

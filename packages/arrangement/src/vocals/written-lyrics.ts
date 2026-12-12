@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { lyricLines, lyricSlots, rhymeScheme, type LyricLine, type LyricSlot } from './lyric-lines.js';
 import { gradeNote, stressFits, UNSTRESSED_SMALL_WORDS, wordRhythm, type Stress } from './stress.js';
 import { contractSplit, splitWord, type WordSplit } from './word-split.js';
+import { wordBondRarity, wordLinks } from './word-links.js';
 import { formatBarBeat } from '@casperaki/music-theory';
 import { BarBeatSchema } from '@casperaki/song-schema';
 
@@ -112,7 +113,24 @@ function dictionaryKey(word: string): string | undefined {
   const w = word.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']/gu, '');
   const d = dictionary();
   for (const k of [w, w.replace(/^'+|'+$/gu, ''), w.replace(/'+$/u, '')]) if (k && d.has(k)) return k;
-  return undefined;
+  return shortSpellings().get(w);
+}
+
+let shortSpelled: Map<string, string> | undefined;
+/** The words sung short as their notes spell them ("every" sung e-vry reads back from its notes as "evry"), each to
+ *  its dictionary word, so a section's words read off its notes are known words again (owner 2026-12-12, If I was
+ *  boss: "I Told Evry Person" stopped every new rhythm for the verse). Not for spellings that are words themselves. */
+function shortSpellings(): ReadonlyMap<string, string> {
+  if (shortSpelled) return shortSpelled;
+  const d = dictionary();
+  shortSpelled = new Map();
+  for (const key of [...MERGE_LAST, ...DROP_INNER]) {
+    if (!d.has(key)) throw new Error(`written lyrics: the short-form word "${key}" is not in the dictionary`);
+    const short = shortForm(key, fullPronunciation(key));
+    const spelled = short?.syllables.join('').toLowerCase();
+    if (spelled && !d.has(spelled)) shortSpelled.set(spelled, key);
+  }
+  return shortSpelled;
 }
 
 /** The pronunciation built from the word's sung syllables and its written split (an error when the word cannot be
@@ -724,6 +742,30 @@ export function lineStressClashes(text: string, slots: LyricLine): string[] | un
   if (unknown.length > 0) return undefined;
   const plan = planLine(words, slots);
   return plan ? stressClashes(plan.words, sungGrades(slots, plan)) : undefined;
+}
+
+/** How rare (wordBondRarity) a word pair's setting must be for a changed line to be re-fitted: about 4.5 times rarer
+ *  than for words in general. "I'll run | it" (run held, "it" on the bar) is 2.0. */
+export const WORD_SPLIT = 1.5;
+
+/** Word pairs of a line, sung one syllable a note on these notes, set apart as real songs rarely set that kind of
+ *  pair ("run it" with "run" held and "it" on the bar; word-links.ts), as plain English; undefined when the line does
+ *  not fit the notes one syllable a note. */
+export function lineWordSplits(text: string, slots: LyricLine): string[] | undefined {
+  const sung = sungLineSyllables(text, slots, true);
+  if (!sung) return undefined;
+  if (sung.length !== slots.length) throw new Error(`lineWordSplits: "${text}" is sung on ${sung.length} syllables for ${slots.length} notes`);
+  const words = wordsOf(text);
+  const links = wordLinks(text, words);
+  const out: string[] = [];
+  let w = 0;
+  sung.forEach((y, i) => {
+    if (!y.endsWord) return;
+    const next = slots[i + 1];
+    if (next && wordBondRarity(links[w]!, next.start - slots[i]!.start, next.beat) >= WORD_SPLIT) out.push(`"${words[w]} ${words[w + 1]}" is split apart by the rhythm`);
+    w++;
+  });
+  return out;
 }
 
 /** A word's pronunciations as it may be sung: the dictionary's, then its sung short form when it has one ("every":

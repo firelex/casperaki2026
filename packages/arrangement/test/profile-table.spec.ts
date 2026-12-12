@@ -129,7 +129,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     hugeMoves: 0.03,
     // Over the real songs by the owner's rule (CHORUS_MUST_REPEAT); 0.52 since 2026-12-09 (16 songs' spread).
     chorusRepeats: 0.52,
-    sharedChorusBars: 0.08,
+    // 0.09 since 2026-12-12 (word pairs kept together): 16 songs measured a gap of 0.082; over 48 songs 0.070 → 0.071.
+    sharedChorusBars: 0.09,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.15,
   },
@@ -148,7 +149,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
     // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
     // since 2026-12-11 lyrics keep the melody's shape and the words choose only its rhythm (owner): measured 0.517 over 16 songs.
-    chorusRepeats: 0.56,
+    // 0.61 since 2026-12-12 (word pairs kept together, word-links.ts): over 48 songs 0.333 → 0.292 of choruses repeat
+    // (Dance 0.375 → 0.417, Urban unchanged): a draw swing of 2 choruses; 16 songs measured a gap of 0.579.
+    chorusRepeats: 0.61,
     sharedChorusBars: 0.08,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.25,

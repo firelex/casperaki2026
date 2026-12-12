@@ -6,7 +6,8 @@ import { loadBankIndex, loadPrecedentBank, type Precedent } from '../src/vocals/
 import { recutRhythm, SMALL_WORDS, type RecutRhythm } from '../src/vocals/recut.js';
 import { lyricLines } from '../src/vocals/lyric-lines.js';
 import { lineLengthProblems, lengthFits, syllableLength } from '../src/vocals/syllable-length.js';
-import { HOLD_BEATS, pronounce, sungLineSyllables, wordsOf } from '../src/vocals/written-lyrics.js';
+import { HOLD_BEATS, lineWordSplits, pronounce, sungLineSyllables, wordsOf } from '../src/vocals/written-lyrics.js';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, sungSections } from '../src/index.js';
 import { heardStress } from '../src/vocals/stress.js';
 
 /** A rhythm precedent from [beat, duration] notes over `bars` bars. */
@@ -386,4 +387,30 @@ describe('room for heavy words (owner 2026-12-06: "danced etc. with the too shor
     expect(noteOf(r, 0, 2)).toEqual({ start: 2, duration: 0.5 });
     expect(noteOf(r, 1, 2)).toEqual({ start: 10, duration: 0.5 });
   });
+});
+
+describe('words real songs keep together stay together (owner 2026-12-12, If I was boss: "I\'ll run | it today")', () => {
+  const OWN: Record<string, string[]> = {
+    verse: ["I said relax I'll run it today", 'You never call me when the night is long', 'I want to hold you like I used to do', 'So take me back and let me sing my song'],
+    preChorus: ['Now I can feel it coming', 'Tell me that you need me', 'Do not let me go now', 'I will keep it moving'],
+    chorus: ['Hold me closer tonight', 'Give it all you got', 'Take it to the top', 'Love me like you mean it'],
+    bridge: ['Turn it up and let it play', 'I will find you in the dark', 'Show me how to make it right', 'Call me when you feel the spark'],
+  };
+  const splitsIn = (genre: string, seed: string) => {
+    const o = orchestrate(freshGenerateParams({ genre, key: 'C', bpm: 100, seed }));
+    const words = Object.fromEntries(lyricsFirstParts(generatorParams(o)).map((p) => {
+      const own = OWN[p.part.replace(/\d+$/u, '')] ?? OWN.verse!;
+      return [p.part, Array.from({ length: p.lines }, (_, i) => own[i % own.length]!)];
+    }));
+    const w = applyLyricsFirst(o, words);
+    return sungSections(w).flatMap((s) => {
+      const ls = lyricLines(w.arrangement[s.name]!.overrides.Vocal!.bars!);
+      return s.words.flatMap((t, i) => lineWordSplits(t, ls[i]!)!);
+    });
+  };
+
+  // With the cost off these songs split "verb + it/me" pairs (ballad b, latin d, urban b, edm b: 15 in all).
+  it.each([['ballad', 'b'], ['latin', 'd'], ['urban', 'b'], ['edm', 'b']])('a fresh %s song (seed %s) splits no word pair real songs keep together', (genre, seed) => {
+    expect(splitsIn(genre, seed)).toEqual([]);
+  }, 120_000);
 });
