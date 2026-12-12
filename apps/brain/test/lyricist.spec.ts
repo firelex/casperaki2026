@@ -133,7 +133,7 @@ describe('the lyric writer', () => {
       },
     });
     const lyrics = await writeLyrics(song, m, { sections });
-    expect(checkSectionLyrics([slots], [bad])[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note/u);
+    expect(checkSectionLyrics([slots], [bad], 100)[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note/u);
     expect(lyrics[first]![line]).toBe(good);
     expect(m.calls.map((c) => c.kind)).toEqual(['draft', 'grammar']);
   });
@@ -154,7 +154,7 @@ describe('the lyric writer', () => {
     const lines = lyrics[part.name]!;
     expect(lines[1]).not.toMatch(/rain$/u);
     expect(lines[3]).not.toMatch(/sea$/u);
-    expect(checkSectionLyrics(part.lines as LyricLine[], lines)).toEqual([]);
+    expect(checkSectionLyrics(part.lines as LyricLine[], lines, song.bpm)).toEqual([]);
   });
 
   it('gives a version the grammar reading flags way to the next passing one, without writing again', async () => {

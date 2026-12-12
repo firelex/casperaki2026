@@ -99,7 +99,7 @@ function problemsOf(parts: readonly Part[], current: ReadonlyMap<string, string[
     const missing = lines.flatMap((t, i) => (t === '' ? [i] : []));
     for (const i of missing) out.push({ part: p.id, line: i, text: '', message: 'This line is missing.' });
     if (missing.length > 0) continue;
-    for (const pr of checkSectionLyrics(p.lines, lines)) out.push({ part: p.id, line: pr.line, text: lines[pr.line] ?? '', message: pr.message });
+    for (const pr of checkSectionLyrics(p.lines, lines, song.bpm)) out.push({ part: p.id, line: pr.line, text: lines[pr.line] ?? '', message: pr.message });
   }
   return out;
 }

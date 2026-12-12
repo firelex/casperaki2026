@@ -26,6 +26,11 @@ describe('a compound is stressed on its first word', () => {
     expect(read('Meet me at the bus stop')).toContain('bus:+ stop:0~');
   });
 
+  it('a chant is no compound: "la la la light"', () => {
+    expect(read('la la la la la la light')).not.toContain('~');
+    expect(read('na na na night')).not.toContain('~');
+  });
+
   it('an adjective, a number, a verb or a small word before the ending is no compound: "good TIME", "spend TIME"', () => {
     expect(read('We had a good time')).toBe('We:0 had:0 a:- good:0 time:0');
     expect(read('Just one more time')).not.toContain('~');

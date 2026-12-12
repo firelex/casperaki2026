@@ -164,6 +164,8 @@ export function lyricsBrief(song: Song, parts: readonly Part[], context: readonl
     '',
     'Held notes: the syllable sung on a HOLD must be the end of its word: a one-syllable word, or the last syllable of a longer word. Never put the first or a middle syllable of a word on a HOLD, because the singer would have to stop in the middle of the word and hold it ("sun" of "sunrise", "to" of "tonight" must never be on a HOLD).',
     '',
+    `Singing speed: the song is at ${song.bpm} beats per minute, so a short note (an eighth note) lasts about ${(30 / song.bpm).toFixed(2)} seconds. Where words are sung quickly one after another, avoid piling up consonant sounds between them: "next street" or "things to" makes the singer rush through many consonants, while "things away" or "the street" flows, because the next word starts with a vowel or there are few consonants in between. The faster the song, the more this matters. Prefer words that flow into each other, the way real songs at this speed do.`,
+    '',
     'Rhyme: the lines go in groups of four that rhyme A B C B: only the second and fourth line of each group rhyme, the first and third need not. Each line says what it rhymes with. A rhyme has the same vowel sound and a similar ending, like time / mind, fire / higher, heart / apart. Two rhyming lines may never end on the same word ("old" and "old" is not a rhyme). Lines that need not rhyme should not be forced to: say something natural there. End every line on a strong word, never on "the", "a", "and", "to" or the like.',
     '',
     'Write natural, singable, everyday English, the way a real song in this style sounds. The chorus carries the main idea and the hook, and is the most memorable part; the verses tell the story with concrete details and images; a pre-chorus builds up toward the chorus; a bridge gives a new angle. Each line should make sense on its own and lead into the next. Do not pad lines with filler ("oh yeah", "baby baby") just to reach the syllable count. Use only common English words: no names, no made-up words, no numbers written as digits. The singer may be a man or a woman, so never say what the singer is (no "girl", "boy", "man", "woman" about the singer or the one sung to).',
@@ -370,7 +372,7 @@ export async function writeLyrics(song: Song, model: ChatModel, request: LyricsR
     }
     stats.versions++;
     if (s.passing.includes(t)) return;
-    const problem = checkLyricLine(t, p.lines[line]!);
+    const problem = checkLyricLine(t, p.lines[line]!, song.bpm);
     if (problem) s.failed.push({ text: t, message: problem });
     else {
       s.passing.push(t);
@@ -455,7 +457,7 @@ export async function writeLyrics(song: Song, model: ChatModel, request: LyricsR
       const out: Record<string, string[]> = {};
       for (const p of parts) {
         const lines = chosen.get(p.id) as string[];
-        const left = checkSectionLyrics(p.lines, lines);
+        const left = checkSectionLyrics(p.lines, lines, song.bpm);
         if (left.length > 0) throw new Error(`lyricist: the lines chosen for ${p.id} do not pass the check: ${left.map((l) => l.message).join(' ')}`);
         for (const s of p.sections) out[s] = lines;
       }

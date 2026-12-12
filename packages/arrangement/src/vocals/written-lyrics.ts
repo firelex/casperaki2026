@@ -23,6 +23,7 @@ import { lyricLines, lyricSlots, rhymeScheme, type LyricLine, type LyricSlot } f
 import { gradeNote, stressFits, UNSTRESSED_SMALL_WORDS, wordRhythm, type Stress } from './stress.js';
 import { contractSplit, splitWord, type WordSplit } from './word-split.js';
 import { sentenceCase, wordBondRarity, wordLinks } from './word-links.js';
+import { consonantsBetween, joinRushCost, MAX_CONSONANTS } from './consonant-joins.js';
 import { formatBarBeat } from '@casperaki/music-theory';
 import { BarBeatSchema } from '@casperaki/song-schema';
 
@@ -252,6 +253,9 @@ function withCompounds(text: string, read: (Pronunciation | undefined)[]): (Pron
   const pairs = words.flatMap((w, i) => {
     const next = words[i + 1];
     if (next === undefined || !read[i] || !read[i + 1] || read[i + 1]!.phones.length !== 1 || UNSTRESSED_SMALL_WORDS.has(w)) return [];
+    // A word sung straight after itself is a chant ("la la la light", "na na night"; the tagger calls "la" a noun):
+    // it starts no compound.
+    if (words[i - 1] === w) return [];
     if (COMPOUND_ENDINGS.has(next) || COMPOUND_ENDINGS_IF_NOUN.has(next)) return [i];
     const joined = read[i]!.phones.length === 1 ? pronounce(w + next) : undefined;
     return joined && joined.stress.join('') === '12' ? [i] : [];
@@ -744,6 +748,29 @@ export function lineStressClashes(text: string, slots: LyricLine): string[] | un
   return plan ? stressClashes(plan.words, sungGrades(slots, plan)) : undefined;
 }
 
+/** How much rarer (joinRushCost) a note sung straight into the next must be, for the consonants between their vowels
+ *  at the song's tempo, before the lyric check names it: twice as rare as for notes in general. */
+export const JOIN_RUSH_LIMIT = Math.log(2);
+
+/** Notes of the line sung straight into the next (less than a quarter of a beat between them) that real songs rarely
+ *  make this short for the consonants between their vowels, at this tempo (consonant-joins.ts), as plain English;
+ *  undefined when the line does not fit the notes (sung as the line check sings it). */
+export function lineRushedJoins(text: string, slots: LyricLine, bpm: number): string[] | undefined {
+  const sung = sungLineSyllables(text, slots);
+  if (!sung) return undefined;
+  const out: string[] = [];
+  sung.forEach((a, i) => {
+    const b = sung[i + 1];
+    if (!b || b.start - (a.start + a.beats) >= 0.25) return;
+    const ms = ((b.start - a.start) * 60000) / bpm;
+    const consonants = consonantsBetween(a.phones, b.phones);
+    if (joinRushCost(consonants, ms) < JOIN_RUSH_LIMIT) return;
+    const where = a.endsWord ? `between "${a.word}" and "${b.word}"` : `inside "${a.word}"`;
+    out.push(`${where} the singer has ${consonants === MAX_CONSONANTS ? `${MAX_CONSONANTS} or more` : consonants} consonant sounds to get through in ${(ms / 1000).toFixed(2)} seconds`);
+  });
+  return out;
+}
+
 /** How rare (wordBondRarity) a word pair's setting must be for a changed line to be re-fitted: about 4.5 times rarer
  *  than for words in general. "I'll run | it" (run held, "it" on the bar) is 2.0. */
 export const WORD_SPLIT = 1.5;
@@ -781,7 +808,7 @@ const SMALL_WORDS_TEXT = [...UNSTRESSED_SMALL_WORDS].map((w) => `"${w}"`).join('
 
 /** What is wrong with one line for its notes (plain English, for the lyricist), undefined when it fits: unknown
  *  words, the syllable count, stress, words cut on held notes. Rhymes are a matter between lines (checkSectionLyrics). */
-export function checkLyricLine(text: string, slots: LyricLine): string | undefined {
+export function checkLyricLine(text: string, slots: LyricLine, bpm: number): string | undefined {
   const { words, unknown } = parseLine(text);
   if (unknown.length > 0) return `These words are not in the pronunciation dictionary (use other, common English words): ${unknown.join(', ')}.`;
   const plan = planLine(words, slots);
@@ -799,15 +826,19 @@ export function checkLyricLine(text: string, slots: LyricLine): string | undefin
   if (cuts.length > 0) {
     return `A word is cut in two across a long held note (a HOLD), so the singer would stop in the middle of the word: ${cuts.join(', ')}. The syllable on a HOLD must end its word: a one-syllable word, or the last syllable of a longer word.`;
   }
+  const rushed = lineRushedJoins(text, slots, bpm)!;
+  if (rushed.length > 0) {
+    return `Hard to sing at this tempo: ${rushed.join('; ')}. Real songs rarely give that many consonant sounds so little time. Use words that flow into each other there, for example a next word that starts with a vowel ("things away" sings easier than "things to").`;
+  }
   return undefined;
 }
 
 /** What is wrong with a section's lines for its melody (plain English, for the lyricist), empty when they fit. */
-export function checkSectionLyrics(lines: readonly LyricLine[], text: readonly string[]): LineProblem[] {
+export function checkSectionLyrics(lines: readonly LyricLine[], text: readonly string[], bpm: number): LineProblem[] {
   if (text.length !== lines.length) return [{ line: -1, message: `The section needs exactly ${lines.length} lines, but ${text.length} were written.` }];
   const problems: LineProblem[] = [];
   text.forEach((t, i) => {
-    const message = checkLyricLine(t, lines[i]!);
+    const message = checkLyricLine(t, lines[i]!, bpm);
     if (message) problems.push({ line: i, message });
   });
   // Rhymes (ABCB): each line with the first line of its rhyme group.
@@ -922,6 +953,8 @@ export interface SungLineSyllable {
   readonly endsWord: boolean;
   /** How long it is sung, in beats: its note, and any held notes that carry it on. */
   readonly beats: number;
+  /** Where its note starts, in beats from the section's start. */
+  readonly start: number;
 }
 
 /** The line's syllables as sung on these notes (the same choice of sung forms, held and split notes as the line check
@@ -939,6 +972,6 @@ export function sungLineSyllables(text: string, slots: LyricLine, asWritten = fa
     // Held notes right after this note's slot carry this syllable on (only the last syllable sung on a slot).
     const lastOnSlot = sung[k + 1]?.slot !== n.slot;
     if (lastOnSlot) for (let i = n.slot + 1; plan.held.has(i); i++) beats += slots[i]!.duration;
-    return { ...parts[k]!, beats };
+    return { ...parts[k]!, beats, start: n.start };
   });
 }

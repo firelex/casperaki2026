@@ -24,7 +24,7 @@ import {
   type LyricLine,
   type WrittenLyrics,
 } from '../src/index.js';
-import { attachWrittenLyrics } from '../src/vocals/written-lyrics.js';
+import { attachWrittenLyrics, lineRushedJoins } from '../src/vocals/written-lyrics.js';
 import type { VocalSegment } from '../src/vocals/types.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
@@ -111,30 +111,30 @@ describe('checking lines', () => {
   const four = lineOf([[0, 0, 1], [0, 1, 1], [0, 2, 1], [0, 3, 1]]);
 
   it('accepts lines that fit and rhyme', () => {
-    expect(checkSectionLyrics([four, four], ['walk into the night', 'all the city light'])).toEqual([]);
+    expect(checkSectionLyrics([four, four], ['walk into the night', 'all the city light'], 100)).toEqual([]);
   });
 
   it('names the syllable count, the dictionary split and the fix', () => {
     // Half-beat notes: too short to split for an extra syllable.
     const short = lineOf([[0, 0, 0.5], [0, 0.5, 0.5], [0, 1, 0.5], [0, 1.5, 0.5]]);
-    const [p] = checkSectionLyrics([short], ['sunlight on my street']);
+    const [p] = checkSectionLyrics([short], ['sunlight on my street'], 100);
     expect(p!.message).toMatch(/has 5 syllables \(sun·light on my street\) but must have exactly 4: remove 1 syllable/u);
   });
 
   it('asks for other words when one is not in the dictionary', () => {
-    const [p] = checkSectionLyrics([four], ['la la la zxqvy']);
+    const [p] = checkSectionLyrics([four], ['la la la zxqvy'], 100);
     expect(p!.message).toMatch(/zxqvy/u);
   });
 
   it('wants rhyming last words, never the same word twice', () => {
-    expect(checkSectionLyrics([four, four], ['walk into the night', 'all the city lane'])[0]!.message).toMatch(/must rhyme/u);
-    expect(checkSectionLyrics([four, four], ['walk into the night', 'all into the night'])[0]!.message).toMatch(/same word, "night": a word may not rhyme with itself/u);
+    expect(checkSectionLyrics([four, four], ['walk into the night', 'all the city lane'], 100)[0]!.message).toMatch(/must rhyme/u);
+    expect(checkSectionLyrics([four, four], ['walk into the night', 'all into the night'], 100)[0]!.message).toMatch(/same word, "night": a word may not rhyme with itself/u);
   });
 
   it('checks ABCB: only line 4 has to rhyme with line 2', () => {
     const lines = [four, four, four, four];
-    expect(checkSectionLyrics(lines, ['walk into the rain', 'all the city light', 'la la la day', 'la la la night'])).toEqual([]);
-    const [p] = checkSectionLyrics(lines, ['walk into the rain', 'all the city light', 'la la la day', 'la la la rain']);
+    expect(checkSectionLyrics(lines, ['walk into the rain', 'all the city light', 'la la la day', 'la la la night'], 100)).toEqual([]);
+    const [p] = checkSectionLyrics(lines, ['walk into the rain', 'all the city light', 'la la la day', 'la la la rain'], 100);
     expect(p!.line).toBe(3);
     expect(p!.message).toMatch(/Lines 2 and 4 must rhyme/u);
   });
@@ -147,40 +147,40 @@ describe('checking lines', () => {
   it('takes sung short forms ("ev-ry") and lets a line be a little short or long', () => {
     // "every day" is 4 syllables in the dictionary, 3 sung as "ev-ry day".
     const three = lineOf([[0, 0, 1], [0, 1, 1], [0, 2, 2]]);
-    expect(checkSectionLyrics([three], ['every day'])).toEqual([]);
+    expect(checkSectionLyrics([three], ['every day'], 100)).toEqual([]);
     // 8 legato notes: 6 syllables (2 held notes) or 10 (2 split notes) fit, 5 and 11 do not.
     const eight = lineOf(Array.from({ length: 8 }, (_, i) => [Math.floor(i / 4), i % 4, 1] as const));
-    expect(checkSectionLyrics([eight], ['la la la la la day'])).toEqual([]);
-    expect(checkSectionLyrics([eight], ['la la la la la la la la la day'])).toEqual([]);
-    expect(checkSectionLyrics([eight], ['la la la la day'])[0]!.message).toMatch(/add 3 syllables/u);
-    expect(checkSectionLyrics([eight], ['la la la la la la la la la la day'])[0]!.message).toMatch(/remove 3 syllables/u);
+    expect(checkSectionLyrics([eight], ['la la la la la day'], 100)).toEqual([]);
+    expect(checkSectionLyrics([eight], ['la la la la la la la la la day'], 100)).toEqual([]);
+    expect(checkSectionLyrics([eight], ['la la la la day'], 100)[0]!.message).toMatch(/add 3 syllables/u);
+    expect(checkSectionLyrics([eight], ['la la la la la la la la la la day'], 100)[0]!.message).toMatch(/remove 3 syllables/u);
   });
 
   it('sends back a line with any word sung against its stress', () => {
     // Eighths from beat 1.5 graded - + - + - +: "tonight" fits (to-NIGHT), "happy" (HAP-py) does not.
     const six = lineOf([[0, 0.5, 0.5], [0, 1, 0.5], [0, 1.5, 0.5], [0, 2, 0.5], [0, 2.5, 0.5], [0, 3, 0.5]]);
-    expect(checkSectionLyrics([six], ['tonight tonight tonight'])).toEqual([]);
-    expect(checkSectionLyrics([six], ['happy happy happy'])[0]!.message).toMatch(/Sung against the stress: "hap·py": its stressed syllable "hap" falls on a weak note; "hap·py": its unstressed syllable "py" falls on a strong note/u);
+    expect(checkSectionLyrics([six], ['tonight tonight tonight'], 100)).toEqual([]);
+    expect(checkSectionLyrics([six], ['happy happy happy'], 100)[0]!.message).toMatch(/Sung against the stress: "hap·py": its stressed syllable "hap" falls on a weak note; "hap·py": its unstressed syllable "py" falls on a strong note/u);
   });
 
   it('counts small unstressed words too: "the" on a strong note is a clash, on a weak one fine', () => {
     // Quarters on every beat: + - + - (beats 1 and 3 strong).
-    expect(checkSectionLyrics([four], ['walk the night home'])).toEqual([]);
-    expect(checkSectionLyrics([four], ['the sun is bright'])[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note/u);
+    expect(checkSectionLyrics([four], ['walk the night home'], 100)).toEqual([]);
+    expect(checkSectionLyrics([four], ['the sun is bright'], 100)[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note/u);
     // Every clash of the line is named, not only the first.
-    expect(checkSectionLyrics([four], ['the sun and night'])[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note; "and" is a small unstressed word but falls on a strong note/u);
+    expect(checkSectionLyrics([four], ['the sun and night'], 100)[0]!.message).toMatch(/"the" is a small unstressed word but falls on a strong note; "and" is a small unstressed word but falls on a strong note/u);
   });
 
   it('sends back a line that cuts a word across a held note (a half note or longer)', () => {
     // DA DA DA(held, 2 beats) DA: the held note must carry the end of a word.
     const line = lineOf([[0, 0, 1], [0, 1, 1], [0, 2, 2], [1, 0, 1]]);
-    expect(checkSectionLyrics([line], ['walk the night home'])).toEqual([]);
-    const [p] = checkSectionLyrics([line], ['in the sunrise']);
+    expect(checkSectionLyrics([line], ['walk the night home'], 100)).toEqual([]);
+    const [p] = checkSectionLyrics([line], ['in the sunrise'], 100);
     expect(p!.message).toMatch(/cut in two across a long held note/u);
     expect(p!.message).toMatch(/"sun·rise" \(held on "sun"\)/u);
     // A held note carrying a syllable over a spare note still ends the word when that syllable does.
     const slur = lineOf([[0, 0, 1], [0, 1, 1], [0, 2, 2], [1, 0, 1], [1, 1, 1]]);
-    expect(checkSectionLyrics([slur], ['walk the night home'])).toEqual([]);
+    expect(checkSectionLyrics([slur], ['walk the night home'], 100)).toEqual([]);
   });
 });
 
@@ -383,5 +383,15 @@ describe('sung pronunciations', () => {
     // the melody still fits it as PRAC-ti-cing: the stress is the dictionary's
     expect(pronounce('practicing')!.stress).toEqual([1, 0, 0]);
     expect(pronounce('practicing')!.rhythm).toEqual(pronounce('promising')!.rhythm);
+  });
+});
+
+describe('consonants sung too fast (owner 2026-12-12: "things to" on eighths at 120 bpm "a tad rushed", fine at 80)', () => {
+  const eighths = lineOf([[0, 0, 0.5], [0, 0.5, 0.5], [0, 1, 0.5], [0, 1.5, 0.5]]);
+
+  it('names a join real songs rarely make that short for its consonants, at this tempo only', () => {
+    expect(lineRushedJoins('the next street now', eighths, 140)).toEqual(['between "next" and "street" the singer has 4 or more consonant sounds to get through in 0.21 seconds']);
+    expect(lineRushedJoins('the next street now', eighths, 70)).toEqual([]);
+    expect(lineRushedJoins('run things away', lineOf([[0, 0, 0.5], [0, 0.5, 0.5], [0, 1, 0.5], [0, 1.5, 0.5]]), 140)).toEqual([]);
   });
 });
