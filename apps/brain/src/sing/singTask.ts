@@ -8,7 +8,6 @@
 //
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
-import { linkedForSinging } from './linking.js';
 import type { SingerVoiceFiles } from '../routes/singers.js';
 import { dropLeadOf, dropOf, DropChopsSchema, makeDropChops, type DropChops } from './dropChops.js';
 import { execFile } from 'node:child_process';
@@ -383,8 +382,7 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
       segment: s.segment,
       section_bars: s.sectionBars,
       rest_after_beats: s.restAfter,
-      // sung linking ("we'd have" → "wee-d'ave"): only what the singer gets, never the song
-      notes: linkedForSinging(s.notes),
+      notes: s.notes,
       line_of_note: lineOfNote(s.segment, s.notes),
       ...(s.lines !== undefined
         ? { sing_lines: s.lines.sing, kept_lines: s.lines.kept.map((k) => ({ index: k.index, file: keptFile(k.line), start_sample: k.line.startSample })) }
