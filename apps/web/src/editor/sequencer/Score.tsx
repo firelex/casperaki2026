@@ -68,7 +68,11 @@ export function Score<N extends ScoreNote>({
   greyRanges,
   selRanges,
   onExtend,
+  onSelectRange,
 }: {
+  /** A drag across the empty space (not starting on a note): the beats of the notes at or before where it started and
+   *  where it is now, while it moves. Absent: a press on the empty space goes to the nearest note as before. */
+  onSelectRange?: (from: number, to: number) => void;
   /** The detail view's selection: notes (and their words) starting in these ranges are marked. */
   selRanges?: readonly { startBeat: number; endBeat: number }[];
   /** A Shift+click on a note or the empty space: the beat there (the selection runs from the cursor to it). Absent:
@@ -140,6 +144,8 @@ export function Score<N extends ScoreNote>({
   place.current = onPlace;
   const extend = useRef(onExtend);
   extend.current = onExtend;
+  const selectRange = useRef(onSelectRange);
+  selectRange.current = onSelectRange;
   /** Whether Shift was held at the last press (abcjs's note clicks carry no keys). */
   const shift = useRef(false);
   const dragPitch = useRef(onDragPitch);
@@ -254,20 +260,54 @@ export function Score<N extends ScoreNote>({
         }
       }
       if (!place.current && !extending) return;
-      // The empty space: the click in the drawing's own units, then the note at or before it on the nearest line.
+      const at = beatAt(e);
+      if (at !== undefined) (extending ? extend.current! : place.current!)(at);
+    };
+    /** The empty space at a mouse position: in the drawing's own units, then the note at or before it on the nearest
+     *  line (its beat). */
+    const beatAt = (e: MouseEvent): number | undefined => {
       const ctm = svg.getScreenCTM();
       if (!ctm) throw new Error('Score: the staff has no screen position');
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
       const ms = eventAtPoint(timings.current, pt.x, pt.y);
-      if (ms !== undefined) (extending ? extend.current! : place.current!)((ms * bpm) / 60_000);
+      return ms === undefined ? undefined : (ms * bpm) / 60_000;
     };
     const onPress = (e: PointerEvent) => {
       shift.current = e.shiftKey;
     };
+    // A press on the empty space (not on a note, its word or a symbol abcjs can pick) with selecting on: a drag from
+    // there selects. abcjs does not see it (it would take the nearest note and drag its pitch).
+    const onMouseDown = (e: MouseEvent) => {
+      if (!selectRange.current || e.button !== 0 || e.shiftKey) return;
+      if ((e.target as Element).closest('[selectable]')) return;
+      e.stopPropagation();
+      const from = beatAt(e);
+      if (from === undefined) return;
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      let moved = false;
+      const move = (ev: MouseEvent) => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+        moved = true;
+        ev.preventDefault();
+        const to = beatAt(ev);
+        if (to !== undefined) selectRange.current?.(from, to);
+      };
+      const up = () => {
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', up);
+        // The click the browser sends after a drag is not a click on the empty space.
+        if (moved) draggedAt.current = Date.now();
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+    };
     el.addEventListener('pointerdown', onPress, true);
+    el.addEventListener('mousedown', onMouseDown, true);
     el.addEventListener('click', onClick);
     return () => {
       el.removeEventListener('pointerdown', onPress, true);
+      el.removeEventListener('mousedown', onMouseDown, true);
       el.removeEventListener('click', onClick);
     };
   }, [abc, bpm, oneLine, staffWidth, draggable]);

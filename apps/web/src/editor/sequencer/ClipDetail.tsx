@@ -788,6 +788,10 @@ export function ClipDetail({
                   else setSel(scoreSelection(shownNotes, cursor, b));
                 }}
                 {...(sel ? { selRanges: [{ startBeat: sel.start, endBeat: sel.end }] } : {})}
+                onSelectRange={(from: number, to: number) => {
+                  setCursor(Math.min(from, to));
+                  setSel(scoreSelection(shownNotes, from, to));
+                }}
                 onPick={scorePick(
                   scoreClick,
                   lyric && !busy && !previewPlaying
