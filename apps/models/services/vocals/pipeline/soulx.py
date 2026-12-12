@@ -181,16 +181,20 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
     limit = float(section_beats)
     for gi, g in enumerate(groups):
         last = g[-1]
+        phones = last["phones"][3:].split("-")
+        ends_in_s = len(phones) > 1 and phones[-1] in ("S", "Z") and last["end"] - last["start"] >= 2 * sib_beats
+        # A line ending in "s" has no coda: it stops where its "s" ends (Singer.sing), and SoulX sings the "s" up to
+        # 0.5 s late; held on, "shots" (a quarter, If I was boss) became a half note with its "ts" in the next line
+        # (owner 2026-12-12).
         if gi + 1 < len(groups):
             room = groups[gi + 1][0]["start"] - last["end"] - BREATH_BEATS
-            if room > 0:
+            if room > 0 and not ends_in_s:
                 last["end"] += min(CODA_BEATS, room)
         else:
             last["end"] = _sung_until(last["end"], float(section_beats), rest_after)
             limit = max(limit, last["end"])
-        phones = last["phones"][3:].split("-")
         end = last["end"]
-        if len(phones) > 1 and phones[-1] in ("S", "Z") and end - last["start"] >= 2 * sib_beats:
+        if ends_in_s:
             for x in g:
                 if x["wid"] == last["wid"]:
                     x["phones"] = "en_" + "-".join(phones[:-1])
