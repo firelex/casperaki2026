@@ -8,7 +8,9 @@ track, laid out like a podcast on YouTube).
           (not H3's re-generated audio), "Poised and Ready" low underneath.
   outro   OUTRO s: an end card over the casting show's outro sting.
 
-Usage: python3 compose.py TAKE_DIR      writes TAKE_DIR/episode.mp4 (her shots must be in TAKE_DIR/renders)
+Usage: python3 compose.py TAKE_DIR [--end SECONDS]
+  writes TAKE_DIR/episode.mp4 (her shots must be in TAKE_DIR/renders); --end cuts the conversation at that many seconds
+  of the recording (voices fade out over 0.3 s there), e.g. before she is set off again by background noise
 """
 import json
 import os
@@ -135,11 +137,13 @@ def episode_label(take):
     return f"{d.day} {d.strftime('%b').upper()} {d.year}  ·  MARBOX"
 
 
-def main(take):
+def main(take, end=None):
+    if end is not None and not 0 < end <= take.end:
+        raise ValueError(f"--end {end} is outside the recording (0 to {take.end} s)")
     work = os.path.join(take.dir, "work")
     os.makedirs(work, exist_ok=True)
     out = os.path.join(take.dir, "episode.mp4")
-    end = take.end
+    end = take.end if end is None else end
     layout, intro, outro = (os.path.join(work, n) for n in ("layout.png", "intro.png", "outro.png"))
     layout_png(layout, episode_label(take))
     card_png(intro, [(TITLE, 44, PINK), ("MARBOX", 150, (255, 255, 255)), ("AI singer  ·  \"Hold Me Now\"", 40, (200, 200, 210))])
@@ -181,8 +185,9 @@ def main(take):
     total = INTRO + end + OUTRO
     ms = lambda s: f"{s * 1000:.0f}"
     afc = ";".join([
-        f"[0:a]aresample=48000,adelay={ms(INTRO)}:all=1[host]",
-        f"[1:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11,adelay={ms(INTRO)}:all=1[her]",
+        f"[0:a]aresample=48000,atrim=0:{end:.3f},afade=t=out:st={end - 0.3:.3f}:d=0.3,adelay={ms(INTRO)}:all=1[host]",
+        f"[1:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11,atrim=0:{end:.3f},afade=t=out:st={end - 0.3:.3f}:d=0.3,"
+        f"adelay={ms(INTRO)}:all=1[her]",
         f"[2:a]aresample=48000,atrim=0:{INTRO + 3:.2f},afade=t=out:st={INTRO - 0.5:.2f}:d=3.5,volume=0.8[intro]",
         f"[3:a]aresample=48000,atrim=0:{end + 1:.2f},volume=0.07,afade=t=in:st=0:d=2,"
         f"afade=t=out:st={end - 1:.2f}:d=2,adelay={ms(INTRO)}:all=1[bed]",
@@ -199,6 +204,10 @@ def main(take):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    if len(args) == 3 and args[1] == "--end":
+        main(iv.Take(args[0]), float(args[2]))
+    elif len(args) == 1:
+        main(iv.Take(args[0]))
+    else:
         raise SystemExit(__doc__)
-    main(iv.Take(sys.argv[1]))
