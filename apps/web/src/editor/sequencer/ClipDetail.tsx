@@ -27,7 +27,7 @@ import { chordTargets, melodyFingerprint, useChordProposal, type SetSectionChord
 import { ChordProposalButtons, ChordProposalStrip, SectionChordLane, sectionChordMarks } from './ChordLane';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
-import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
+import { inSelection, notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
 
 /** Default row heights; vertical zoom scales them. */
 export const DRUM_ROW_BASE = 26;
@@ -58,11 +58,10 @@ export function noteTimeShift(notes: readonly { readonly start: number; readonly
   return Math.min(latest - end, Math.max(earliest - n.start, snapped));
 }
 
-/** The notes a selection (beats from the section start) takes: those starting in it, in order (owner 2026-12-12: select
- *  several notes and move them). */
-export function notesInSelection(notes: readonly { readonly start: number }[], sel: { readonly start: number; readonly end: number } | undefined): number[] {
-  if (sel === undefined) return [];
-  return notes.flatMap((n, i) => (n.start >= sel.start - 1e-6 && n.start < sel.end - 1e-6 ? [i] : []));
+/** The notes a selection (beats from the section start) takes (inSelection: their middle is in it), in order (owner
+ *  2026-12-12: select several notes and move them). */
+export function notesInSelection(notes: readonly { readonly start: number; readonly length: number }[], sel: { readonly start: number; readonly end: number } | undefined): number[] {
+  return notes.flatMap((n, i) => (inSelection(n, sel) ? [i] : []));
 }
 
 /** How far a run of lead notes (indices `first` to `last`) dragged `dragged` beats moves, on the grid of `step` beats:
@@ -229,6 +228,8 @@ export function ClipDetail({
     | {
         readonly lines: SectionLines | null | { error: string } | undefined;
         readonly singing: boolean;
+        /** The lines being sung again (a re-sing waiting, running or not applied yet): grey at once (owner 2026-12-12). */
+        readonly resinging?: readonly LineRange[];
         /** The sections sharing the take, which a re-sing of its lines re-sings too (every chorus). */
         readonly sharedBy?: readonly string[];
         onResing(indexes: readonly number[]): Promise<void>;
@@ -524,8 +525,12 @@ export function ClipDetail({
   // view saying so, and Re-sing on the right-click menus.
   const sectionLines = resing?.lines && !('error' in resing.lines) ? resing.lines : undefined;
   const greyLines = useMemo<readonly LineRange[] | undefined>(
-    () => (sectionLines ? (sectionLines.whole !== undefined ? [{ startBeat: 0, endBeat: beats }] : sectionLines.stale) : undefined),
-    [sectionLines, beats],
+    () => {
+      const resung = resing?.resinging ?? [];
+      if (!sectionLines) return resung.length > 0 ? resung : undefined;
+      return sectionLines.whole !== undefined ? [{ startBeat: 0, endBeat: beats }] : [...sectionLines.stale, ...resung];
+    },
+    [sectionLines, beats, resing?.resinging],
   );
   const [resingNote, setResingNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
   /** The Re-sing menu for a range (the selection, or the cursor as an empty range), or why there is none. */
@@ -1732,6 +1737,8 @@ export function PianoRoll({
                         if (rows !== 0 || Math.abs(shift) > 1e-9) {
                           dragged.current = true;
                           onMoveNotes!(drag.group, rows, shift);
+                          // the selection goes with the notes, so it still takes them and only them
+                          if (shift !== 0 && selection.sel) selection.onSel({ start: selection.sel.start + shift, end: selection.sel.end + shift });
                         }
                         return;
                       }

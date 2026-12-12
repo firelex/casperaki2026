@@ -42,7 +42,7 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, resingRequest, sectionsSharingTake, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, resingRequest, resingingRanges, sectionsSharingTake, type PendingResing, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -764,6 +764,8 @@ export function TimelineView() {
     setChoosingMelody(undefined);
     edits.runShown({ kind: 'writeMelody', types }, 'Writing the melody', activeSong?.id);
   };
+  /** Re-sings started from the detail view: their lines show grey until the new take is in (owner 2026-12-12). */
+  const [pendingResings, setPendingResings] = useState<readonly PendingResing[]>([]);
   const singTask = tasks?.find((t) => t.kind === 'sing' && t.songId === activeSong?.id && t.state === 'running');
   const transcribeTask = tasks?.find((t) => t.kind === 'transcribe' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const menu = vocalMenu({
@@ -1926,6 +1928,7 @@ export function TimelineView() {
                     ? { error: `Could not check the sung lines: ${sectionLines.error instanceof Error ? sectionLines.error.message : String(sectionLines.error)}` }
                     : sectionLines.data,
                   singing: singTask !== undefined,
+                  resinging: resingingRanges(pendingResings, tasks, model.sections[detail.section]!.name),
                   sharedBy: viewSong ? sectionsSharingTake(viewSong, model.sections[detail.section]!.name) : [],
                   // A lines re-sing sings with the take's own singer (recorded on the take).
                   onResing: async (indexes: readonly number[]) => {
@@ -1933,7 +1936,14 @@ export function TimelineView() {
                     const lines = sectionLines.data;
                     if (!lines) throw new Error(`The sung lines of ${section} are not known yet`);
                     const job = resingRequest(section, lines, indexes);
-                    await onSaved((songId, song) => tasksApi.startSing(songId, song, job.singerId, job.sections, job.lines));
+                    const { task } = await onSaved((songId, song) => tasksApi.startSing(songId, song, job.singerId, job.sections, job.lines));
+                    const ranges = indexes.map((i) => {
+                      const r = lines.lines[i];
+                      if (!r) throw new Error(`${section} has no line ${i}`);
+                      return r;
+                    });
+                    const sections = viewSong ? sectionsSharingTake(viewSong, section) : [section];
+                    setPendingResings((p) => [...p, { taskId: task.id, sections, ranges }]);
                     await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
                   },
                 }

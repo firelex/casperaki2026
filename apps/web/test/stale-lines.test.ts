@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { currentLines, lineCanonical, sectionCanonicalForLines, staleLines, vocalTakeFingerprint } from '@casperaki/song-schema';
 
-import { OLD_TAKE, resingMenu, AFTER_SING, resingRequest, staleLinesOf, staleTakes } from '../src/editor/singing';
+import { OLD_TAKE, resingMenu, resingingRanges, AFTER_SING, resingRequest, staleLinesOf, staleTakes } from '../src/editor/singing';
 import { tasksApi } from '../src/api/tasks';
 import { defaultBrainClient } from '../src/api/client';
 
@@ -186,5 +186,17 @@ describe('a lines re-sing sings with the take\'s own singer', () => {
 
   it('an old take has no singer to re-sing with: refused', () => {
     expect(() => resingRequest('verse', { lineTakes: false, lines: [], stale: [] }, [0])).toThrow(/before line takes/u);
+  });
+});
+
+describe('lines being sung again show grey at once (owner 2026-12-12)', () => {
+  const pending = [{ taskId: 't1', sections: ['chorus1', 'chorus2'], ranges: [{ startBeat: 4, endBeat: 8 }] }];
+  it('while the task is just started, waiting, running or ready; not once it is done or failed', () => {
+    expect(resingingRanges(pending, undefined, 'chorus2')).toEqual([{ startBeat: 4, endBeat: 8 }]);
+    expect(resingingRanges(pending, [{ id: 't1', state: 'running' }], 'chorus1')).toEqual([{ startBeat: 4, endBeat: 8 }]);
+    expect(resingingRanges(pending, [{ id: 't1', state: 'ready' }], 'chorus1')).toHaveLength(1);
+    expect(resingingRanges(pending, [{ id: 't1', state: 'done' }], 'chorus1')).toEqual([]);
+    expect(resingingRanges(pending, [{ id: 't1', state: 'failed' }], 'chorus1')).toEqual([]);
+    expect(resingingRanges(pending, undefined, 'verse1')).toEqual([]);
   });
 });

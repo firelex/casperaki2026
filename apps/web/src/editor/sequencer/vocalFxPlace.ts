@@ -330,12 +330,19 @@ export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readon
   return { title, items };
 }
 
-/** The notes a right-click in the piano roll means: every note starting inside the selection when the clicked note
- *  (index `clicked`) is in it, else the clicked note alone. Beats from the section start. */
-export function notesForMenu(notes: readonly { readonly start: number }[], clicked: number, sel: { readonly start: number; readonly end: number } | undefined): number[] {
+/** Whether a selection (beats from the section start) takes a note: its middle is inside it, so a note the selection
+ *  only grazes at either edge is not taken and one it mostly covers is (owner 2026-12-12: the selection picked up notes
+ *  that were not part of it). */
+export function inSelection(n: { readonly start: number; readonly length: number }, sel: { readonly start: number; readonly end: number } | undefined): boolean {
+  const mid = n.start + n.length / 2;
+  return sel !== undefined && mid >= sel.start - 1e-6 && mid < sel.end - 1e-6;
+}
+
+/** The notes a right-click in the piano roll means: every note the selection takes (inSelection) when the clicked note
+ *  (index `clicked`) is one of them, else the clicked note alone. Beats from the section start. */
+export function notesForMenu(notes: readonly { readonly start: number; readonly length: number }[], clicked: number, sel: { readonly start: number; readonly end: number } | undefined): number[] {
   const at = notes[clicked];
   if (at === undefined) throw new Error(`notesForMenu: no note ${clicked}`);
-  const inSel = (b: number) => sel !== undefined && b >= sel.start - 1e-6 && b < sel.end - 1e-6;
-  if (!inSel(at.start)) return [clicked];
-  return notes.flatMap((n, i) => (inSel(n.start) ? [i] : []));
+  if (!inSelection(at, sel)) return [clicked];
+  return notes.flatMap((n, i) => (inSelection(n, sel) ? [i] : []));
 }

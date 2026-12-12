@@ -43,6 +43,8 @@ describe('several lead notes selected and dragged together', () => {
   it('the selection takes the notes starting in it', () => {
     expect(notesInSelection(notes, { start: 1, end: 4 })).toEqual([1, 2]);
     expect(notesInSelection(notes, undefined)).toEqual([]);
+    // the note at 2–2.5 only grazed by a selection ending at 2.125 is not taken
+    expect(notesInSelection(notes, { start: 0.75, end: 2.125 })).toEqual([1]);
   });
   it('the run moves on the grid; the notes around it keep a step; it stays in the section', () => {
     expect(groupTimeShift(notes, 1, 2, 0.3, 0.25, 8)).toBe(0.25);

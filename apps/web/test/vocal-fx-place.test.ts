@@ -127,10 +127,13 @@ describe('the Add vocal effect menu', () => {
   });
 
   it('a right-click on a selected note means every selected note; elsewhere the clicked one', () => {
-    const notes = [{ start: 0 }, { start: 1 }, { start: 2 }, { start: 3 }];
+    const notes = [0, 1, 2, 3].map((start) => ({ start, length: 1 }));
     expect(notesForMenu(notes, 1, { start: 1, end: 3 })).toEqual([1, 2]);
     expect(notesForMenu(notes, 3, { start: 1, end: 3 })).toEqual([3]);
     expect(notesForMenu(notes, 0, undefined)).toEqual([0]);
+    // a note the selection only grazes is not taken; one it mostly covers is
+    expect(notesForMenu(notes, 1, { start: 0.75, end: 3.25 })).toEqual([1, 2]);
+    expect(notesForMenu(notes, 1, { start: 0.25, end: 2.75 })).toEqual([0, 1, 2]);
   });
 
   it('names a section type for people, and offers "every <type>" only where there are other sections of it', () => {

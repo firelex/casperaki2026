@@ -133,6 +133,23 @@ export function resingRequest(section: string, lines: SectionLines, indexes: rea
   return { singerId: lines.singerId, sections: [section], lines: [{ section, indexes: [...indexes] }] };
 }
 
+/** A re-sing started from the detail view: its task, the sections it re-sings and the lines' places in them. */
+export interface PendingResing {
+  readonly taskId: string;
+  readonly sections: readonly string[];
+  readonly ranges: readonly LineRange[];
+}
+
+/** The lines of `section` being sung again (owner 2026-12-12: grey them at once, the old take no longer counts): those of
+ *  re-sings whose task is waiting, running or ready to apply, or not in the task list yet (just started). */
+export function resingingRanges(pending: readonly PendingResing[], tasks: readonly { readonly id: string; readonly state: string }[] | undefined, section: string): LineRange[] {
+  return pending.flatMap((p) => {
+    if (!p.sections.includes(section)) return [];
+    const t = tasks?.find((x) => x.id === p.taskId);
+    return t === undefined || t.state === 'running' || t.state === 'ready' ? [...p.ranges] : [];
+  });
+}
+
 /** The menu item's words for a take sung before line takes (the brain refuses the same way: old_take). */
 export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
 /** Added to a Re-sing item while Sing runs on the song: the re-sing waits for it (owner 2026-12-12: queue re-sings). */
