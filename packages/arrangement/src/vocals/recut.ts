@@ -183,7 +183,9 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
       const byStress = p.rhythm[i - 1] === '+' || p.rhythm[i + 1] === '+';
       const twinStress = p.rhythm[i] === '+' && byStress;
       const small = p.phones.length === 1 && SMALL_WORDS.has(w.toLowerCase().replace(/[‘’`]/gu, "'"));
-      const lean = p.phones.length === 1 && p.rhythm[0] === '0' ? (small ? '-' : '+') : undefined;
+      // A one-syllable word leans: a small word to unstressed, any other to stressed; the second word of a compound
+      // ("time" in "play time") neither way, as the secondary stress of a word ("bedtime").
+      const lean = p.phones.length === 1 && p.rhythm[0] === '0' && !p.compoundTail ? (small ? '-' : '+') : undefined;
       const vowel = phones.findIndex((x) => /\d$/u.test(x));
       const light = vowel === phones.length - 1;
       const heavy = (p.rhythm[i] === '+' || lean === '+') && phones.length - 1 >= 3;

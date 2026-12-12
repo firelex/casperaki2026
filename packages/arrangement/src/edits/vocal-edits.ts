@@ -24,7 +24,7 @@ import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-varian
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody, type SungNote } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
-import { pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
+import { lineStressClashes, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -879,7 +879,16 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   const judgedLines = lyricLines(
     (judged !== undefined ? working : writtenUnderPlayed(params)).arrangement[judged ?? section]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0],
   );
-  const fits = text.length === judgedLines.length && text.every((t, i) => !t.includes('/') && sungLineSyllables(t, judgedLines[i]!, true) !== undefined);
+  // A line fits its notes when it is sung one syllable a note; a changed line, also with no stress against its notes
+  // (owner 2026-12-12: "snack" changed to "play" in "We'll move snack time up" stayed on a weak note: changed words
+  // re-fit the rhythm). Lines left as they were are not judged again.
+  const before = sungSections(working).find((s) => s.name === section)?.words ?? [];
+  const same = (t: string, i: number) => before[i] !== undefined && before[i]!.trim().toLowerCase() === t.trim().toLowerCase();
+  const fits =
+    text.length === judgedLines.length &&
+    text.every(
+      (t, i) => !t.includes('/') && sungLineSyllables(t, judgedLines[i]!, true) !== undefined && (same(t, i) || lineStressClashes(t, judgedLines[i]!)?.length === 0),
+    );
   if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
   if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });
   // every section of a verse-like type needs its own words for the recut: the others keep theirs

@@ -52,6 +52,9 @@ interface Pronunciation {
   readonly rhythm: readonly Stress[];
   /** The written split with where each part's vowel letters are (for sung contractions). */
   readonly split: WordSplit;
+  /** The second word of a compound read in its line ("time" in "play time"): its stress is the compound's secondary
+   *  one, so it leans neither way (pronounceLine). */
+  readonly compoundTail?: true;
 }
 
 const DictSchema = z.object({ $schemaVersion: z.literal(1), $source: z.string(), words: z.record(z.string(), z.tuple([z.array(z.string()), z.array(z.string())])) }).strict();
@@ -202,6 +205,62 @@ const plain = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace
  * The part of speech comes from compromise, a part-of-speech tagger for English.
  */
 export function pronounceLine(text: string): (Pronunciation | undefined)[] {
+  return withCompounds(text, wordsInLine(text));
+}
+
+/**
+ * Second words of English compounds ("play time", "coffee cup", "bus stop"): after a noun they make a compound, which is
+ * stressed on its first word (owner 2026-12-12, If I was boss: "We'll move play time up" sang "play", and before it
+ * "snack", on a weak note). COMPOUND_ENDINGS are nouns hardly ever sung as verbs; COMPOUND_ENDINGS_IF_NOUN are often
+ * verbs too ("your phone light up", "my heart breaks"), so they count only where compromise tags them as nouns. Two words
+ * the dictionary has as one ("school bus" as "schoolbus", stressed 1 2) are a compound too, whatever the second word.
+ */
+export const COMPOUND_ENDINGS: ReadonlySet<string> = new Set([
+  'time', 'times', 'cup', 'cups', 'room', 'rooms', 'day', 'days', 'night', 'nights', 'cake', 'cakes', 'car', 'cars',
+  'bus', 'road', 'street', 'town', 'girl', 'girls', 'boy', 'boys', 'man', 'friend', 'friends', 'song', 'songs', 'shoes',
+  'phone', 'bag', 'bags', 'book', 'books', 'house', 'school', 'chair', 'yard', 'game', 'games',
+]);
+export const COMPOUND_ENDINGS_IF_NOUN: ReadonlySet<string> = new Set([
+  'break', 'breaks', 'ball', 'balls', 'shop', 'shops', 'stop', 'light', 'lights', 'line', 'lines', 'show', 'ride',
+  'train', 'park', 'call', 'floor', 'bed', 'door', 'club', 'team', 'box', 'dress', 'land', 'field', 'store', 'trip',
+  'job', 'card', 'cards',
+]);
+
+/** The line's pronunciations with its compounds read: a noun (as compromise tags it in the line) followed by a
+ *  compound ending, or two words the dictionary has as one stressed 1 2. The first word, of one syllable, is
+ *  stressed ('+'); one of more keeps its own stress. The second is marked compoundTail. */
+function withCompounds(text: string, read: (Pronunciation | undefined)[]): (Pronunciation | undefined)[] {
+  const words = wordsOf(text).map(plain);
+  const pairs = words.flatMap((w, i) => {
+    const next = words[i + 1];
+    if (next === undefined || !read[i] || !read[i + 1] || read[i + 1]!.phones.length !== 1 || UNSTRESSED_SMALL_WORDS.has(w)) return [];
+    if (COMPOUND_ENDINGS.has(next) || COMPOUND_ENDINGS_IF_NOUN.has(next)) return [i];
+    const joined = read[i]!.phones.length === 1 ? pronounce(w + next) : undefined;
+    return joined && joined.stress.join('') === '12' ? [i] : [];
+  });
+  if (pairs.length === 0) return read;
+  // The first word must be a noun in this line ("good time", "spend time", "one more time" are no compounds).
+  const tagged = (nlp(text).terms().json() as { terms: { text: string; tags: string[] }[] }[]).map((t) => ({ word: plain(t.terms[0]!.text), tags: t.terms[0]!.tags }));
+  const tagsAt = (i: number) => {
+    const k = words.slice(0, i).filter((w) => w === words[i]).length;
+    const term = tagged.filter((t) => t.word === words[i])[k];
+    if (!term) throw new Error(`written lyrics: the tagger lost "${words[i]}" in "${text}"`);
+    return term.tags;
+  };
+  const isNoun = (tags: readonly string[]) => tags.includes('Noun') && !['Pronoun', 'Possessive', 'Adjective', 'Value', 'Determiner'].some((t) => tags.includes(t));
+  const out = [...read];
+  for (const i of pairs) {
+    if (!isNoun(tagsAt(i))) continue;
+    if (COMPOUND_ENDINGS_IF_NOUN.has(words[i + 1]!) && !isNoun(tagsAt(i + 1))) continue;
+    const first = out[i]!;
+    if (first.phones.length === 1) out[i] = { ...first, rhythm: ['+'] };
+    out[i + 1] = { ...out[i + 1]!, compoundTail: true };
+  }
+  return out;
+}
+
+/** The line's pronunciations, its stress-shift words read as the sentence has them (pronounceLine). */
+function wordsInLine(text: string): (Pronunciation | undefined)[] {
   const words = wordsOf(text);
   const table = stressShifts();
   const twoWays = heteronymTable();
@@ -579,7 +638,8 @@ function stressClashes(words: readonly SungWord[], grades: readonly Stress[]): s
     p.rhythm.forEach((r, i) => {
       const g = grades[at + i]!;
       if (stressFits(g, r)) return;
-      if (p.syllables.length === 1) clashes.push(`"${word}" is a small unstressed word but falls on ${NOTE_NAMES[g]}`);
+      if (p.syllables.length === 1 && r === '+') clashes.push(`"${word}" is stressed (it starts a compound such as "play time") but falls on ${NOTE_NAMES[g]}`);
+      else if (p.syllables.length === 1) clashes.push(`"${word}" is a small unstressed word but falls on ${NOTE_NAMES[g]}`);
       else {
         const what = r === '+' ? 'stressed' : 'unstressed';
         clashes.push(`"${p.syllables.join('·')}": its ${what} syllable "${p.syllables[i]}" falls on ${NOTE_NAMES[g]}`);

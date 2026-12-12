@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, editLyricSyllables, orchestrate, setLyricLines, sungSections } from '../src/index.js';
+import { applyLyricsFirst, editLyricSyllables, lineStressClashes, lyricLines, orchestrate, setLyricLines, sungSections } from '../src/index.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const LYRICS = {
@@ -102,5 +102,31 @@ describe('setLyricLines (the Lyrics window: a line typed, or a part the lyrics c
     const lines = [...words(written, c1)];
     expect(() => setLyricLines(written, c1, ['', ...lines.slice(1)])).toThrow(/line 1/u);
     expect(() => setLyricLines(written, c1, ['Zorblax the night', ...lines.slice(1)])).toThrow(/zorblax/iu);
+  });
+});
+
+describe('changed words re-fit the rhythm when a stress lands on a weak note (owner 2026-12-12: "play time")', () => {
+  const words = (song: Song, section: string) => sungSections(song).find((s) => s.name === section)!.words;
+  const lines = (song: Song, section: string) => lyricLines(song.arrangement[section]!.overrides.Vocal!.bars!);
+
+  it('a changed line sung against its stress is recut (the melody kept); its stresses then clash less', () => {
+    const [v1] = verses as [string];
+    const text = [...words(written, v1)];
+    // "snack" (stressed: "snack time") would fall on the weak note "your" has
+    text[0] = 'Your play time is up again';
+    const old = lineStressClashes(text[0], lines(written, v1)[0]!)!;
+    expect(old.length).toBeGreaterThan(0);
+    const out = setLyricLines(written, v1, text);
+    expect(onsets(out, v1)).not.toEqual(onsets(written, v1));
+    expect(lineStressClashes(text[0], lines(out, v1)[0]!)!.length).toBeLessThan(old.length);
+  });
+
+  it('an unchanged line that already clashes does not make an edit elsewhere recut', () => {
+    const p1 = names.find((n) => n.startsWith('preChorus'))!;
+    const text = [...words(written, p1)];
+    expect(lineStressClashes(text[1]!, lines(written, p1)[1]!)!.length).toBeGreaterThan(0);
+    text[0] = text[0]!.replace(/Fast$/iu, 'Last');
+    const out = setLyricLines(written, p1, text);
+    expect(onsets(out, p1)).toEqual(onsets(written, p1));
   });
 });
