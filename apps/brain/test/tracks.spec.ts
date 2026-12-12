@@ -309,6 +309,22 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(both.status).toBe(400);
   });
 
+  it('copyLeadMelody gives another section of the kind the pitches, keeping its rhythm (owner 2026-12-12)', async () => {
+    const first = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const one = ((await first.json()) as { song: Song }).song;
+    const other = NOTES.map((n) => ({ ...n, start: n.start + 0.5, duration: n.duration - 0.5, midi: n.midi - 5 }));
+    const second = await post(`${h.url}/api/tracks/edit`, { song: one, op: { kind: 'setLeadMelody', section: 'chorus2', sections: ['chorus2'], notes: other } });
+    const song = ((await second.json()) as { song: Song }).song;
+    const res = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'copyLeadMelody', section: 'chorus1' } });
+    expect(res.status).toBe(200);
+    const copied = ((await res.json()) as { song: Song }).song;
+    // half a beat into each of chorus 1's notes: its pitch
+    expect(leadOf(copied, 'chorus2')).toEqual(NOTES.map((n) => [n.start + 0.5, n.midi]));
+    expect(leadOf(copied, 'chorus1')).toEqual(NOTES.map((n) => [n.start, n.midi]));
+    const again = await post(`${h.url}/api/tracks/edit`, { song: copied, op: { kind: 'copyLeadMelody', section: 'chorus1' } });
+    expect(again.status).toBe(400);
+  });
+
   it('while Sing runs, an edit of another section goes through and one of a section being sung is refused (owner 2026-12-12)', async () => {
     const { createTracksRouter } = await import('../src/routes/tracks.js');
     const express = (await import('express')).default;

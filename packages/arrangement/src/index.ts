@@ -438,6 +438,7 @@ export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-son
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
 export { refitLyrics, setLeadMelody, type PlayedNote } from './edits/played-melody.js';
+export { copyLeadMelody, pitchAt } from './edits/lead-melody-copy.js';
 export { moveLeadNotes, setLeadPitch, setLeadTiming } from './edits/lead-pitch.js';
 export { setSectionChords } from './edits/section-chords.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';

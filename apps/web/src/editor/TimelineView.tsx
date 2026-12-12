@@ -42,7 +42,7 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, resingRequest, resingingRanges, sectionsSharingTake, type PendingResing, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, melodyCopyable, rapLyricsIn, resingRequest, resingingRanges, sectionsSharingTake, type PendingResing, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -733,6 +733,8 @@ export function TimelineView() {
   /** A new melody for every section of the clicked section's type ("chorus2" → all choruses). */
   const newMelody = (section: string) => edits.runShown({ kind: 'newMelody', section }, `Writing a new melody for all ${plural(section)}`, activeSong?.id);
   /** Another rhythm bent to the words of every section of the clicked section's type (lyrics written first). */
+  const copyMelody = (section: string) =>
+    edits.runShown({ kind: 'copyLeadMelody', section }, `Giving the other ${plural(section)} the melody line of ${section}`, activeSong?.id);
   const newRhythm = (section: string) => edits.runShown({ kind: 'newRhythm', section }, `Bending a new rhythm to the words of all ${plural(section)}`, activeSong?.id);
   // The Vocal track's steps (docs/superpowers/specs/2026-11-25-vocal-tasks-design.md): Write melody is an edit; Write
   // lyrics a background task on the song (the Tasks menu shows it; its words go in when playback stops).
@@ -1380,6 +1382,11 @@ export function TimelineView() {
               onNewRhythm={
                 t.name === LEAD_VOCAL_NAME && viewSong
                   ? (s) => (lyricsFirstType(viewSong, model.sections[s]!.name) ? () => newRhythm(model.sections[s]!.name) : undefined)
+                  : undefined
+              }
+              onCopyMelody={
+                t.name === LEAD_VOCAL_NAME && viewSong
+                  ? (s) => (melodyCopyable(viewSong, model.sections[s]!.name) ? () => copyMelody(model.sections[s]!.name) : undefined)
                   : undefined
               }
               vocal={
@@ -2098,6 +2105,7 @@ function TrackMenu({
   onNewPattern,
   onNewMelody,
   onNewRhythm,
+  onCopyMelody,
   vocal,
   onRemove,
   onCleanUp,
@@ -2127,6 +2135,9 @@ function TrackMenu({
   onNewMelody: ((section: number) => void) | undefined;
   /** Per section: New rhythm, when its type's lyrics were written first. */
   onNewRhythm: ((section: number) => (() => void) | undefined) | undefined;
+  /** Per section: Copy melody to other verses (its pitches; their rhythm and words stay), when another of its kind has
+   *  a melody of its own. */
+  onCopyMelody: ((section: number) => (() => void) | undefined) | undefined;
   /** The lead vocal's steps: Write melody, Write lyrics (with why they cannot be done now). */
   vocal: VocalSteps | undefined;
   /** Delete…: asks whether the clip in `section` or the whole track. */
@@ -2237,6 +2248,11 @@ function TrackMenu({
                 {onNewRhythm?.(section) ? (
                   <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onNewRhythm(section)?.()}>
                     New rhythm <span className="ml-auto pl-6 text-[12px] text-white/40">all {plural(sections[section]!.name)}</span>
+                  </ContextMenuItem>
+                ) : null}
+                {onCopyMelody?.(section) ? (
+                  <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onCopyMelody(section)?.()}>
+                    Copy melody to other {plural(sections[section]!.name)} <span className="ml-auto pl-6 text-[12px] text-white/40">their rhythm stays</span>
                   </ContextMenuItem>
                 ) : null}
                 <ContextMenuSeparator className="my-1 h-px bg-line" />

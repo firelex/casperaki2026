@@ -14,6 +14,21 @@ export function lyricsFirstType(song: { readonly generator?: { readonly params?:
   return recuts !== undefined && (section in recuts || section.replace(/\d+$/u, '') in recuts);
 }
 
+/** Whether Copy melody to other verses (owner 2026-12-12) has something to change from `section`: another section of
+ *  its kind sings a melody of its own, not the one `section` sings (where a melody is kept: its own played or
+ *  transcribed melody, its own chosen part, or the chosen part of its kind; the brain's copyLeadMelody). */
+export function melodyCopyable(song: { readonly songStructure: readonly { readonly name: string }[]; readonly generator?: { readonly params?: unknown } }, section: string): boolean {
+  const p = (song.generator?.params as { params?: Record<string, Record<string, unknown> | undefined> } | undefined)?.params ?? {};
+  const kind = (name: string) => /^[A-Za-z]+/u.exec(name)?.[0] ?? name;
+  const owner = (name: string): string | undefined => {
+    for (const key of ['playedMelody', 'sungMelody', 'chosenMelodies']) if (p[key] !== undefined && name in p[key]!) return `${key}:${name}`;
+    return p['chosenMelodies'] !== undefined && kind(name) in p['chosenMelodies']! ? `chosenMelodies:${kind(name)}` : undefined;
+  };
+  const mine = owner(section);
+  if (mine === undefined) return false;
+  return song.songStructure.some(({ name }) => name !== section && kind(name) === kind(section) && owner(name) !== undefined && owner(name) !== mine);
+}
+
 /** Whether the song has written lyrics (generator params: section → lines), as Sing needs them. */
 
 export function lyricsWritten(song: { readonly generator?: { readonly params?: unknown } }): boolean {

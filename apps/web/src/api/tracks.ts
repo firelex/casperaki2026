@@ -63,6 +63,8 @@ export type TrackEdit =
     }
   /** One lead note moved up or down (owner 2026-12-11): only its pitch changes (start: beats from the section start). */
   | { readonly kind: 'setLeadPitch'; readonly section: string; readonly start: number; readonly midi: number }
+  /** Copy melody to other verses (owner 2026-12-12): the section's pitches to the others of its kind; rhythm and words stay. */
+  | { readonly kind: 'copyLeadMelody'; readonly section: string }
   | { readonly kind: 'moveLeadNotes'; readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }
   | { readonly kind: 'setLeadTiming'; readonly section: string; readonly start: number; readonly to: number; readonly duration: number }
   /** Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections` in order; the answer's
