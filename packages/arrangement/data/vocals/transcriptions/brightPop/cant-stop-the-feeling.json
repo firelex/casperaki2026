@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 110,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening groove with the vocal pickup in the fourth bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza and the two phrases leading into the build."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Harmonic change and sung build before the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main dance refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Title response through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate opening stanza on the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The harmonic build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Shared title response and extended second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Bass-led breakdown, with clipped title pickups before the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final main refrain with overlapping backing responses."
+    },
+    {
+      "type": "Outro",
+      "bars": 12,
+      "notes": "Repeated closing vocal responses and a stripped-down four-bar tag."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

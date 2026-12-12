@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Sparse accompaniment before the vocal."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza in two eight-bar phrases."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain through the first bar of the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Keyboard turnaround under the fading vocal."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed stanza over the repeated accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain through the alternate ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting repeated vocal over sparse accompaniment before the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain returns through the first bar of the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Held final note."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

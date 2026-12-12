@@ -8,6 +8,83 @@
   "timeSignature": "4/4",
   "tempo": 114,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Piano figure, with the bass entering in the second bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Four bars of repeated verse harmony followed by a four-bar title build."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Riff break with brief vocal interjections."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain through the first ending's title line."
+    },
+    {
+      "type": "Other",
+      "bars": 1,
+      "notes": "Break and keyboard pickup before the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build returns with the alternate verse entry."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Riff break with brief vocal interjections."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain through the second ending's title line."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Two extra title statements."
+    },
+    {
+      "type": "Bridge",
+      "bars": 14,
+      "notes": "Opening riff returns under spoken interjections and spaced vocal phrases, then a pickup into the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain returns after the breakdown."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second final refrain, with overlapping lead vocals."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Closing riff and final title line."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

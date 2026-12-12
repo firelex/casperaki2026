@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Accompaniment sets up the first sung entrance."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Title echoes through the To Coda mark on the first pass."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza in the first ending leads to the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build returns after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Four common bars plus the four-bar second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal section."
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Wordless vocal link ends at the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the refrain at the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Common title echoes played before the coda jump."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Coda extends the title echoes."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Closing reprise of the bridge."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

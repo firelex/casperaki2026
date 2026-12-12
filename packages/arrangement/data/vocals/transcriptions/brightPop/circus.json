@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 116,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Opening vocal pickup leads into the first stanza at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Sung build and one resolving bar before the first refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Short vocal tag leads to the D.S."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Alternate opening stanza on the return to the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The build ends at the To Coda mark."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain written out at the coda."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Two-bar vocal break before the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Sparse calls over the returning verse accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First pass of the closing refrain repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass of the closing refrain repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final vocal hit."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

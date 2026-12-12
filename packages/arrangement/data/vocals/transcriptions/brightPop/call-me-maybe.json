@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 115,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Opening accompaniment figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Short vocal build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar refrain statements through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate printed verse on the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Build returns after the second verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two refrain statements through the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting repeated vocal phrase."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano-led link before the short refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Short refrain fragment ends at the D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Segno returns to the second half of the main refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Bridge reprise cut short by the coda jump."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Final sung title tag and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

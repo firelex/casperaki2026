@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 123,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening accompaniment and spoken pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening stanza before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build over the harmonic change."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two consecutive eight-bar hook variations."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both hook variations return."
+    },
+    {
+      "type": "Rap",
+      "bars": 20,
+      "notes": "Guest rap through the pickup into the refrain return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain at the segno completes in the first coda bar."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Title echoes and final cutoff."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
