@@ -94,3 +94,27 @@ def test_a_note_on_the_pitch_before_starts_where_the_voice_breaks_not_at_a_wobbl
     t, midi = tighten.analysis(y, SR)
     call = tighten.vowel_start(t, midi, (t >= 0.75 - 0.11) & (t <= 0.75 + 0.11), 61, 61)
     assert call is not None and abs(call - 0.80) < 0.015
+
+
+def test_a_note_sung_too_late_for_the_pitch_search_is_found_where_its_vowel_was_heard():
+    """'We'd' (If I was boss, chorus) came 0.3 s late, beyond the pitch search around its time: where the phoneme
+    recogniser heard its vowel guides the search, and the note lands on the score."""
+    beats = [1, 3, 4, 5]
+    midis = [64, 61, 62, 64]
+    score = np.array(beats) * 0.5
+    sung_at = score + np.array([0.0, 0.28, 0.0, 0.0])
+    y = sung(sung_at, midis, 4.0)
+    heard = [float(sung_at[0]), float(sung_at[1]) + 0.01, None, float(sung_at[3])]
+    z, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM, heard)
+    assert abs(vowels_near(z, score[1:2], midis[1:2])[0] - score[1]) < 0.015
+    # without it, the note stays late
+    z0, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
+    assert vowels_near(z0, score[1:2] + 0.28, midis[1:2], window=0.05)[0] - score[1] > 0.2
+
+
+def test_a_heard_time_far_from_the_score_is_not_trusted():
+    beats = [1, 2, 3]
+    midis = [64, 62, 64]
+    y = sung(np.array(beats) * 0.5, midis, 3.0)
+    a = tighten.anchors(y, SR, notes_of(beats, midis), BPM, [0.5, 1.0 - 0.4, 1.5])
+    assert all(abs(x - s) < 0.02 for x, s in a[1:-1])

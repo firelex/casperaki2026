@@ -101,6 +101,13 @@ class FakeJob:
         return Step()
 
 
+class NoVowelsHeard:
+    """The phoneme recogniser stubbed: no vowel heard, so tightening goes by pitch alone."""
+
+    def vowel_starts(self, audio, sr, notes, bpm):
+        return [None] * len(notes)
+
+
 def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
     sr = 24000
 
@@ -109,6 +116,7 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
             assert voice_audio == paths.VOICE_AUDIO and voice_meta == paths.VOICE_META  # the job's singer
             self.sr = sr
             self.reports = []
+            self.syllables = NoVowelsHeard()
 
         def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
@@ -209,6 +217,7 @@ def stubbed_run(tmp_path, monkeypatch, **over):
         def __init__(self, device, voice_audio, voice_meta):
             self.sr = sr
             self.reports = []
+            self.syllables = NoVowelsHeard()
 
         def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
             return lines_sung(notes, bars, section, only, kept)

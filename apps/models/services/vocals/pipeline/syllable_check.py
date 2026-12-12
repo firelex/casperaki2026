@@ -25,6 +25,9 @@ import numpy as np
 from . import paths
 
 SR = 16000  # the recogniser's rate
+# Vowel starts for tightening: a line aligned with ALIGN_PAD_S either side (stopping LINE_GAP_S before the next line),
+# FRAME_S a recogniser frame, EDGE_FRAMES at either end of the stretch never taken.
+ALIGN_PAD_S, LINE_GAP_S, FRAME_S, EDGE_FRAMES = 0.4, 0.05, 0.02, 2
 EXTRA_SCORE = 0.0  # how a word with a syllable too many scores, next to Whisper's word likelihoods (word_check)
 
 # The dictionary's sounds (ARPAbet, as the notes carry them) in espeak's symbols, which the recogniser writes.
@@ -169,6 +172,52 @@ class SyllableChecker:
                 heard[w].append(self.symbols[a])
             prev, prev_word = (a if w is not None else None), w
         return [(name, written_syllables(phones), heard_syllables(heard[k])) for k, (name, phones) in enumerate(words)]
+
+    def vowel_starts(self, audio: np.ndarray, sr: int, notes: list[dict], bpm: float) -> list[float | None]:
+        """Where each note's vowel is heard (seconds in `audio`, a section sung from its start), notes sorted by start;
+        None where it is not. notes: [{"start", "duration" (beats), "phonemes"}]. Each sung line (soulx.phrase_groups)
+        is aligned on its own, from ALIGN_PAD_S before its first note to ALIGN_PAD_S after its last (never into the
+        next line); a vowel at the very edge of that stretch is not taken (the aligner parks what it cannot place
+        there). The recogniser's frames are FRAME_S long: tightening places the start exactly by pitch near it."""
+        import librosa
+
+        from .soulx import phrase_groups
+
+        x = np.asarray(audio, dtype=np.float32)
+        if x.ndim != 1:
+            raise ValueError(f"vowel starts: the take must be mono, got shape {x.shape}")
+        beat = 60.0 / float(bpm)
+        ns = sorted(notes, key=lambda n: float(n["start"]))
+        position = {id(n): i for i, n in enumerate(ns)}
+        out: list[float | None] = [None] * len(ns)
+        groups = phrase_groups(ns)
+        for gi, g in enumerate(groups):
+            a0 = max(0.0, float(g[0]["start"]) * beat - ALIGN_PAD_S)
+            a1 = (float(g[-1]["start"]) + float(g[-1]["duration"])) * beat + ALIGN_PAD_S
+            if gi + 1 < len(groups):
+                a1 = min(a1, float(groups[gi + 1][0]["start"]) * beat - LINE_GAP_S)
+            a1 = min(a1, len(x) / sr)
+            seg = x[int(a0 * sr):int(a1 * sr)]
+            lp = self._logprobs(librosa.resample(seg, orig_sr=sr, target_sr=SR) if sr != SR else seg)
+            tokens, vowel_of = [], {}
+            for k, n in enumerate(g):
+                if not n.get("phonemes"):
+                    raise ValueError(f"vowel starts: the note at beat {n['start']:g} has no phonemes")
+                for ph in n["phonemes"]:
+                    sym = ipa(ph)
+                    if is_vowel(sym) and k not in vowel_of:
+                        vowel_of[k] = len(tokens)
+                    tokens.append(self.vocab[sym])
+            first: dict[int, int] = {}
+            for f, tok in enumerate(self._align(lp, tokens)):
+                if tok >= 0 and tok not in first:
+                    first[tok] = f
+            for k, n in enumerate(g):
+                f = first.get(vowel_of.get(k, -1))
+                if f is None or f <= EDGE_FRAMES or f >= len(lp) - 1 - EDGE_FRAMES:
+                    continue
+                out[position[id(n)]] = a0 + f * FRAME_S
+        return out
 
     def scores(self, audio: np.ndarray, sr: int, phrase) -> list[tuple[str, float]]:
         """As word_check scores: a word sung with a syllable too many scores EXTRA_SCORE (the line is sung again)."""

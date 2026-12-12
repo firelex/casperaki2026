@@ -5,7 +5,8 @@ phrase is put on the score on its own, note by note, by time-stretching the audi
 SoulX sings each phrase separately (pipeline.soulx.phrase_groups), so each phrase has its own timing error (the owner
 heard "Morning bakes the brick walls" start late). A note's start is where its vowel arrives: the first frames at the
 note's pitch (pyin), where the beat sits in singing, consonants and breaths before it. A note whose vowel is not
-found clearly (e.g. tied on from the same pitch) moves by its own phrase's median offset, so a phrase's soft first note never leaves the phrase late; a phrase with no note
+found clearly by pitch near its time is looked for where the phoneme recogniser (wav2vec2) heard its vowel
+(see GUIDE_S); one found nowhere (e.g. tied on from the same pitch) moves by its own phrase's median offset, so a phrase's soft first note never leaves the phrase late; a phrase with no note
 found is left as it is. Every stretch factor stays within [MIN_FACTOR, MAX_FACTOR]; a note too far off for that (or
 on the take's very first instant, with no audio before it) moves only as far as the limits allow.
 """
@@ -26,6 +27,14 @@ PITCH_TOL, VOWEL_HOLD = 0.5, 3
 # A short pitch window (23 ms at 22.05 kHz): a centred window hears a vowel half its length before it starts.
 PITCH_FRAME = 512
 VOWEL_LAG_S = 0.001
+# A note the pitch does not find near its time is looked for near where the phoneme recogniser heard its vowel
+# (syllable_check.vowel_starts; owner 2026-12-12: "use wav2vec2 for the tightening, too, to be sure we catch the
+# syllables"): by pitch within GUIDE_S of it, else at the heard time itself (a syllable going on at the same pitch with
+# no break, "and you"). Heard times further than HEARD_MAX_OFF_S from the score are not trusted (the recogniser now and
+# then places a vowel 0.3-0.4 s off where the pitch shows it plainly).
+# Where the pitch found a start AGREE_S or more from the heard one ("have" after "we'd" rising into its pitch), the
+# pitch near the heard time wins when it shows a start there; else the pitch's own start stands.
+GUIDE_S, HEARD_MAX_OFF_S, AGREE_S = 0.06, 0.35, 0.08
 
 
 def analysis(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
@@ -72,10 +81,11 @@ def vowel_start(t: np.ndarray, midi: np.ndarray, m: np.ndarray, target: float, p
     return None
 
 
-def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float) -> list[tuple[float, float]]:
+def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[float | None] | None = None) -> list[tuple[float, float]]:
     """[(time in the take, score time)] for the notes, phrase by phrase, plus the take's two ends.
     notes: [{"start", "duration" (beats from the take's start), "midi", "word"}] (the word: the phrases are
-    soulx.phrase_groups, a held syllable sung with its word)."""
+    soulx.phrase_groups, a held syllable sung with its word); heard: where each note's vowel was heard (seconds, notes
+    sorted by start; None: not heard), for the notes the pitch does not find near their time."""
     from .soulx import phrase_groups
 
     t, midi = analysis(y, sr)
@@ -94,6 +104,20 @@ def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float) -> list[tuple
             found.append(None)
             continue
         found.append(vowel_start(t, midi, m, float(n["midi"]), float(ns[i - 1]["midi"]) if i else None))
+    if heard is not None:
+        if len(heard) != len(ns):
+            raise ValueError(f"tighten: {len(heard)} heard vowel starts for {len(ns)} notes")
+        for i, h in enumerate(heard):
+            if h is None or abs(h - times[i]) > HEARD_MAX_OFF_S:
+                continue
+            if found[i] is not None and abs(found[i] - h) <= AGREE_S:
+                continue
+            m = (t >= h - GUIDE_S) & (t <= h + GUIDE_S)
+            f = vowel_start(t, midi, m, float(ns[i]["midi"]), float(ns[i - 1]["midi"]) if i else None) if m.any() else None
+            if f is not None:
+                found[i] = f
+            elif found[i] is None:
+                found[i] = h
     # A note not found moves with its own phrase.
     position = {id(n): i for i, n in enumerate(ns)}
     source: list[float | None] = list(found)
@@ -168,6 +192,7 @@ def apply(y: np.ndarray, sr: int, anc: list[tuple[float, float]]) -> np.ndarray:
     return out[:total]
 
 
-def tighten(y: np.ndarray, sr: int, notes: list[dict], bpm: float) -> tuple[np.ndarray, list[tuple[float, float]]]:
-    anc = anchors(y, sr, notes, bpm)
+def tighten(y: np.ndarray, sr: int, notes: list[dict], bpm: float,
+            heard: list[float | None] | None = None) -> tuple[np.ndarray, list[tuple[float, float]]]:
+    anc = anchors(y, sr, notes, bpm, heard)
     return apply(y, sr, anc), anc

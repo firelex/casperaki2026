@@ -428,7 +428,9 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             sf.write(out / raw_name, raw, singer.sr)
             # Tightened onto the score (pipeline.tighten); the backing vocals are re-pitched from this take, so they
             # come out tight too.
-            audio, anc = tighten.tighten(raw, singer.sr, item["notes"], p["bpm"])
+            # The notes the pitch alone does not find are looked for where the phoneme recogniser hears their vowels.
+            heard = singer.syllables.vowel_starts(raw, singer.sr, item["notes"], p["bpm"])
+            audio, anc = tighten.tighten(raw, singer.sr, item["notes"], p["bpm"], heard)
             name = f"{item['tag']}_soulx.wav"
             sf.write(out / name, audio, singer.sr)
             sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}
