@@ -7,6 +7,83 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 128,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano groove and sung pickup before the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Opening statement of the main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Title echoes over the full groove."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Reduced accompaniment with two sung title pickups. The vocal tail shares the first bar and the verse enters over the last."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First rhythmic stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build through the first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain returns at the repeat sign."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Title echoes return."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Reduced accompaniment and sung pickups before the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate rhythmic stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build through the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano groove and pickup into the breakdown."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Stripped-down refrain over the marked claps and stomps."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second refrain statement with both hands playing again."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "Final title echoes and cutoff."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

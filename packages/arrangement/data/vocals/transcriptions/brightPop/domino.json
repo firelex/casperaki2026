@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Accompaniment figure with a pickup into the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two eight-bar phrases over the same accompaniment groove."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The harmony changes for the vocal build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar refrain phrases."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First-ending turnaround with a pickup into the new stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate first phrase followed by the shared second phrase."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Vocal build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain before the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal figure through its first ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Bridge repeats with a shortened vocal response in the second ending and a pickup into the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final two refrain phrases end at the cutoff."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

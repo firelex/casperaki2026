@@ -7,6 +7,88 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 132,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "First stanza over three cycles of the opening groove."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Short vocal build, with the refrain pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main paired-opposites refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Answering phrase followed by a short return of the title hook."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First-ending turnaround before the repeat to the opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second short build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain returns."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Answering phrase and short title return."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Second ending switches harmony for the bridge lead-in."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Contrasting sung section including the resolving bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 5,
+      "notes": "Short reprise of the opening verse with the refrain pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeat of the main refrain through the second ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Final answering phrase and title return."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Held closing chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

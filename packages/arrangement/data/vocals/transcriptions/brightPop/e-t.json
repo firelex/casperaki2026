@@ -7,6 +7,63 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 75,
+  "form": [
+    {
+      "type": "Rap",
+      "bars": 8,
+      "notes": "Opening guest rap over a two-bar bass figure played four times."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Four opening sung bars and four at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Harmonic change and sung build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain through the first ending's title bar."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Sustained vocal tail and keyboard turnaround at the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Alternate stanza at the repeat sign."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "The build returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main refrain through the second ending's title bar."
+    },
+    {
+      "type": "Rap",
+      "bars": 9,
+      "notes": "Second guest rap starts under the held title note and leads to the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno, with the last bar taken from the coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Title echoes and a closing reprise of the latter half of the refrain."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

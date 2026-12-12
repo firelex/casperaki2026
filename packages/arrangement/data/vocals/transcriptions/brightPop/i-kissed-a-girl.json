@@ -7,6 +7,48 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 125,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza in two eight-bar phrases."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain through the last title answer."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "First ending with a sustained vocal tail and a turnaround."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate stanza on the repeat to the beginning."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain returns before the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Contrasting vocal melody and held cadence."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Opening hook bar before the D.S., then the remainder from the segno through the coda jump."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Final title answer and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

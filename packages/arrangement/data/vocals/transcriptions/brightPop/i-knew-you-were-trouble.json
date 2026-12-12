@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 150,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Piano pattern sets up the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza in two eight-bar phrases."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sustained lead vocal over the moving accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar statements, with a fuller accompaniment on the second."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Wordless responses and title echoes through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Alternate printed stanza on the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second vocal build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both refrain statements return."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Wordless responses and title echoes through the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Contrasting vocal over sustained chords before the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Both main refrain statements return from the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Coda supplies the last bar of the title responses."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Two short hook fragments and final title cutoff."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

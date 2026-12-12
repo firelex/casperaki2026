@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Opening call and response after the unbarred vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Four speech-rhythm bars followed by four sung bars."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Descending vocal phrase leads into the hook pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Two call-and-response phrases."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Title answer extends the refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Four new speech-rhythm bars followed by the alternate sung stanza at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Build repeats after the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Three bars before the To Coda jump and five in the coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Four-bar piano and ad-lib passage, then a five-bar reprise of the build with a held lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Four closing call-and-response phrases."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Final title answer."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
