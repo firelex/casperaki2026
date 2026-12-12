@@ -33,6 +33,8 @@
 //                                          (notes: beats from the section start; section: the one shown, among sections)
 //       | { kind: 'setLeadTiming', section, start, to, duration }  one lead note made longer or shorter and moved in
 //                                       time (owner 2026-12-12), its pitch and word with it
+//       | { kind: 'moveLeadNotes', section, starts, rows, shift }  several lead notes moved together, up or down
+//                                          (rows: semitones) or in time (shift: beats) (owner 2026-12-12)
 //       | { kind: 'setLeadPitch', section, start, midi }  one lead note moved up or down, nothing else changed (owner
 //                                          2026-12-11; start: beats from the section start)
 //       | { kind: 'refitLyrics', section, sections }  the lyrics put onto the played notes of `sections` (Refit lyrics,
@@ -73,6 +75,7 @@ import {
   publicNameOf,
   refitLyrics,
   setLeadMelody,
+  moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
   setSectionChords,
@@ -128,6 +131,8 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setLeadPitch'), section: z.string().min(1), start: z.number().finite(), midi: z.number().int() }).strict(),
   // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
   z.object({ kind: z.literal('setLeadTiming'), section: z.string().min(1), start: z.number().finite(), to: z.number().finite(), duration: z.number().finite() }).strict(),
+  // Several lead notes moved together (owner 2026-12-12): up or down, or in time.
+  z.object({ kind: z.literal('moveLeadNotes'), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), rows: z.number().int(), shift: z.number().finite() }).strict(),
   // Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections`, in order.
   z.object({ kind: z.literal('refitLyrics'), section: z.string().min(1), sections: z.array(z.string().min(1)).min(1) }).strict(),
   // Chords set for sections (found for a played melody, or typed): one chord list per bar.
@@ -241,6 +246,7 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
     if (op.kind === 'setLyrics') return run(res, () => ({ song: setLyricLines(song, op.section, op.lines), track: 'Vocal' }));
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
+    if (op.kind === 'moveLeadNotes') return run(res, () => ({ song: moveLeadNotes(song, { section: op.section, starts: op.starts, rows: op.rows, shift: op.shift }), track: 'Vocal' }));
     if (op.kind === 'setLeadMelody') {
       if (!op.sections.includes(op.section)) {
         return res.status(400).json({ error: 'section_not_edited', message: `The section shown (${op.section}) is not among the sections to change (${op.sections.join(', ')}).` });

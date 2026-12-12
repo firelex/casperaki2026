@@ -120,8 +120,12 @@ describe('the note area: a click on empty space places the cursor', () => {
     expect(got).toEqual([]);
   });
 
-  it('a drag in the note area does not move the cursor', () => {
-    expect(run(false, 100 + 1 * PX, 100 + 3 * PX)).toEqual({ sel: [], cursor: [] });
+  it('a drag across empty space selects (owner 2026-12-12), clearing the cursor, and does not place it', () => {
+    const got: { sel: (BarRange | undefined)[]; cursor: (number | undefined)[] } = { sel: [], cursor: [] };
+    pressNoteArea({ button: 0, clientX: 100 + 1 * PX, target: target(false), currentTarget: el } as never, { el, pxPerBeat: PX, beats: 8, grid: 8, onSel: (r) => got.sel.push(r), onCursor: (b) => got.cursor.push(b) });
+    g.window!.dispatchEvent(pointer('pointermove', 100 + 3 * PX));
+    g.window!.dispatchEvent(pointer('pointerup', 100 + 3 * PX));
+    expect(got).toEqual({ sel: [{ start: 1, end: 3 }], cursor: [undefined] });
   });
 });
 

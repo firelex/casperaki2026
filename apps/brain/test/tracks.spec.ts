@@ -294,6 +294,21 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(over.status).toBe(400);
   });
 
+  it('moveLeadNotes moves several lead notes together, up or in time (owner 2026-12-12)', async () => {
+    const played = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const song = ((await played.json()) as { song: Song }).song;
+    const starts = [NOTES[1]!.start, NOTES[2]!.start];
+    const up = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'moveLeadNotes', section: 'chorus1', starts, rows: 2, shift: 0 } });
+    expect(up.status).toBe(200);
+    expect(leadOf(((await up.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [n.start, n.midi + (i === 1 || i === 2 ? 2 : 0)]));
+    const later = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'moveLeadNotes', section: 'chorus1', starts, rows: 0, shift: 0.25 } });
+    expect(later.status).toBe(200);
+    // the group now ends at 4.25: the next note (from 4) is shortened to start there
+    expect(leadOf(((await later.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [i >= 1 ? n.start + 0.25 : n.start, n.midi]));
+    const both = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'moveLeadNotes', section: 'chorus1', starts, rows: 1, shift: 0.25 } });
+    expect(both.status).toBe(400);
+  });
+
   it('while Sing runs, an edit of another section goes through and one of a section being sung is refused (owner 2026-12-12)', async () => {
     const { createTracksRouter } = await import('../src/routes/tracks.js');
     const express = (await import('express')).default;

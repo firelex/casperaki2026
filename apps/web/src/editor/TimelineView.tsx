@@ -1850,6 +1850,14 @@ export function TimelineView() {
                 }
               : undefined
           }
+          onMoveLeadNotes={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? async (starts, rows, shift) => {
+                  const section = model.sections[detail.section]!.name;
+                  await edits.run({ kind: 'moveLeadNotes', section, starts, rows, shift }, `Moving notes of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
           onSetLeadMelody={
             detailTrack.name === LEAD_VOCAL_NAME
               ? async (sections, notes) => {

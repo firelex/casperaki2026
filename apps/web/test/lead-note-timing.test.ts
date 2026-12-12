@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { noteTimeShift } from '../src/editor/sequencer/ClipDetail';
+import { groupTimeShift, notesInSelection, noteTimeShift } from '../src/editor/sequencer/ClipDetail';
 
 // Owner 2026-12-12: "adjust note lengths and adjust the position slightly" in the piano roll, from either end; a note
 // may run into its neighbour, which is shortened to fit ("first extend a note and then make the other fit").
@@ -29,5 +29,25 @@ describe('a lead note dragged in time or at an edge', () => {
     expect(noteTimeShift(notes, 1, -0.5, 'start', 0.25, 8)).toBe(-0.5);
     expect(noteTimeShift(notes, 1, -5, 'start', 0.25, 8)).toBe(-1.75);
     expect(noteTimeShift(notes, 1, 2, 'start', 0.25, 8)).toBe(0.25);
+  });
+});
+
+// Owner 2026-12-12: "select several notes in the piano roll and move them".
+describe('several lead notes selected and dragged together', () => {
+  const notes = [
+    { start: 0, length: 1 },
+    { start: 1, length: 1 },
+    { start: 2, length: 0.5 },
+    { start: 4, length: 1 },
+  ];
+  it('the selection takes the notes starting in it', () => {
+    expect(notesInSelection(notes, { start: 1, end: 4 })).toEqual([1, 2]);
+    expect(notesInSelection(notes, undefined)).toEqual([]);
+  });
+  it('the run moves on the grid; the notes around it keep a step; it stays in the section', () => {
+    expect(groupTimeShift(notes, 1, 2, 0.3, 0.25, 8)).toBe(0.25);
+    expect(groupTimeShift(notes, 1, 2, -3, 0.25, 8)).toBe(-0.75);
+    expect(groupTimeShift(notes, 1, 2, 9, 0.25, 8)).toBe(2.25);
+    expect(groupTimeShift(notes, 2, 3, 9, 0.25, 8)).toBe(3);
   });
 });

@@ -126,3 +126,95 @@ export function setLeadTiming(working: Song, edit: { readonly section: string; r
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
   return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
 }
+
+/**
+ * The song with several lead notes of `section` (their starts, beats from the section start) moved together
+ * (owner 2026-12-12: select several notes in the piano roll and move them): `rows` semitones up (or down, below 0), or
+ * `shift` beats later (or earlier). One edit, so one re-render and one undo. What moves with them is as for one note:
+ * setLeadPitch for a pitch (the other verses' notes at the same places, where they had the same pitch), setLeadTiming for
+ * time (the notes before and after the group are shortened to fit, keeping MIN_NEIGHBOUR beats). Notes moved in time
+ * must follow one another (a run of notes, as a selection in the piano roll gives). Refused (400): an unknown section,
+ * no notes, a start with no note, a pitch outside 0 to 127, both or neither of rows and shift, a run with gaps, a group
+ * that would leave its section (or pattern) or leave a neighbour too short.
+ */
+export function moveLeadNotes(working: Song, edit: { readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }): Song {
+  const { section, starts, rows, shift } = edit;
+  if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
+  if (starts.length === 0) throw new TrackEditError(400, 'no_note', 'No notes to move.');
+  if (!Number.isInteger(rows) || !Number.isFinite(shift)) throw new TrackEditError(400, 'bad_move', `Notes move by whole semitones and by a number of beats (got ${rows} and ${shift}).`);
+  if ((rows !== 0) === (Math.abs(shift) > EPS)) throw new TrackEditError(400, 'bad_move', 'Notes move either up or down, or in time, one at a time.');
+  const base = generatorParams(working);
+  const inner: Record<string, unknown> = { ...(base.params ?? {}) };
+  const indices = (notes: readonly { readonly start: number }[], ats: readonly number[]): number[] => {
+    const out = [...new Set(ats.map((at) => {
+      const i = notes.findIndex((n) => Math.abs(n.start - at) < EPS);
+      if (i < 0) throw new TrackEditError(400, 'no_note', `${section} has no lead note starting at beat ${at}.`);
+      return i;
+    }))].sort((a, b) => a - b);
+    return out;
+  };
+  const pitched = <N extends { readonly midi: number }>(notes: readonly N[], idx: readonly number[]): N[] =>
+    notes.map((n, k) => {
+      if (!idx.includes(k)) return n;
+      const midi = n.midi + rows;
+      if (midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `A note would go to ${midi}, outside the MIDI notes (0 to 127).`);
+      return { ...n, midi };
+    });
+  const timed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], idx: readonly number[], span: number): N[] => {
+    const first = idx[0]!;
+    const last = idx[idx.length - 1]!;
+    if (last - first + 1 !== idx.length) throw new TrackEditError(400, 'not_together', 'Notes moved in time together must follow one another.');
+    const from = notes[first]!.start + shift;
+    const end = notes[last]!.start + notes[last]!.duration + shift;
+    if (from < -EPS || end > span + EPS) throw new TrackEditError(400, 'note_outside', `The notes would run from beat ${from} to ${end}, outside ${section}.`);
+    const prev = notes[first - 1];
+    const next = notes[last + 1];
+    if (prev && from < prev.start + MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'notes_overlap', 'The notes would start too early: the note before them would be left too short.');
+    if (next && end > next.start + next.duration - MIN_NEIGHBOUR + EPS) throw new TrackEditError(400, 'notes_overlap', 'The notes would run too far: the note after them would be left too short.');
+    return notes.map((n, k) => {
+      if (k >= first && k <= last) return { ...n, start: n.start + shift };
+      if (k === first - 1 && from < n.start + n.duration - EPS) return { ...n, duration: from - n.start };
+      if (k === last + 1 && end > n.start + EPS) return { ...n, start: end, duration: n.start + n.duration - end };
+      return n;
+    });
+  };
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+
+  for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
+    const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
+    if (!(section in of)) continue;
+    const notes = of[section]!;
+    const idx = indices(notes, starts);
+    inner[key] = { ...of, [section]: rows !== 0 ? pitched(notes, idx) : timed(notes, idx, sectionBeats) };
+    return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
+  }
+
+  const chosen = chosenMelodiesOf(base.params);
+  const type = segmentType(section);
+  const part = section in chosen ? section : type in chosen ? type : undefined;
+  if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
+  const melody = chosen[part]!;
+  const pattern = melody.bars * BEATS_PER_BAR;
+  // within the pattern the section repeats: the notes' places in it
+  const idx = indices(melody.notes, starts.map((s) => s % pattern));
+  const next = { ...chosen, [part]: { ...melody, notes: rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern) } };
+  const changed = new Set([part]);
+  if (rows !== 0) {
+    // The other verses' parts: their notes at the same places, where they had the same pitch, move too (as setLeadPitch).
+    for (const other of Object.keys(chosen).filter((o) => o !== part && segmentType(o) === segmentType(part))) {
+      const m = chosen[other]!;
+      const same = idx.flatMap((i) => {
+        const was = melody.notes[i]!;
+        const k = m.notes.findIndex((n) => Math.abs(n.start - (was.start % (m.bars * BEATS_PER_BAR))) < EPS);
+        return k >= 0 && m.notes[k]!.midi === was.midi ? [k] : [];
+      });
+      if (same.length > 0) {
+        next[other] = { ...m, notes: pitched(m.notes, same) };
+        changed.add(other);
+      }
+    }
+  }
+  inner[CHOSEN_MELODIES_PARAM] = next;
+  const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
+  return spliceVocalSections(working, { ...base, params: inner }, (name) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name));
+}
