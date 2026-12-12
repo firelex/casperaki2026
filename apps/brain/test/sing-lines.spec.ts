@@ -176,7 +176,7 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     const changed = changeLine(song, 'verse1', 0);
     const sid = await save(h, id, changed);
     const r = await startLines(h, sid, changed, [{ section: 'verse1', indexes: [0] }]);
-    expect(r).toMatchObject({ status: 409, body: { error: 'vocal_fx_open', message: 'Apply or discard the vocal effects run first, then re-sing' } });
+    expect(r).toMatchObject({ status: 409, body: { error: 'vocal_fx_open', message: 'Apply the vocal effects run first, then re-sing' } });
     // once the run is applied, the same re-sing starts
     const applied = await apply(h, fx.id);
     const after = changeLine(await songOf(h, applied), 'verse1', 0);
