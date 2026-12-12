@@ -1,4 +1,4 @@
-import { OWN_WORDS_TYPES } from '@casperaki/song-schema';
+import { OWN_WORDS_TYPES } from '@casperaki/song-schema/section-types';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { AllNone } from './AllNone';

@@ -15,6 +15,10 @@
       "types": "./dist/vocal-take-input.d.ts",
       "import": "./dist/vocal-take-input.js"
     },
+    "./section-types": {
+      "types": "./dist/section-types.d.ts",
+      "import": "./dist/section-types.js"
+    },
     "./parse": {
       "types": "./dist/parse.d.ts",
       "import": "./dist/parse.js"
