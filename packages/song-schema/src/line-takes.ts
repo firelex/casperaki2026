@@ -31,12 +31,21 @@ export function lineCanonical(notes: readonly SungNote[]): string {
   });
 }
 
-/** Whether a line fitted against `recorded` still fits with the room it has now (`current`; null: no limit): less
- *  room than it was fitted to (its last note was held into room that is now sung over) makes it out of date. */
-export function roomStillFits(recorded: number | null, current: number | null): boolean {
+/** The most a sung line uses after its written end (apps/models vocals soulx.py): its last note held on up to
+ *  CODA_BEATS, BREATH_BEATS kept clear before the next line, and SIB_TAIL_S more for a line ending in "s". */
+const LINE_CODA_BEATS = 1;
+const LINE_BREATH_BEATS = 0.5;
+const LINE_SIB_TAIL_S = 0.3;
+
+/** Whether a line ending at `lineEnd` (beats), fitted against `recorded`, still fits with the room it has now
+ *  (`current`; null: no limit). Less room than it was fitted to makes it out of date only where the singer used that
+ *  room: the line takes at most LINE_CODA_BEATS + LINE_BREATH_BEATS + LINE_SIB_TAIL_S after its end, so the next line
+ *  coming earlier but still past that leaves it as sung (owner 2026-12-12: line 3 greyed with plenty of space). */
+export function roomStillFits(recorded: number | null, current: number | null, lineEnd: number, bpm: number): boolean {
   if (current === null) return true;
   if (recorded === null) return false;
-  return current >= recorded - EPS;
+  const used = lineEnd + LINE_CODA_BEATS + LINE_BREATH_BEATS + (LINE_SIB_TAIL_S * bpm) / 60;
+  return current >= Math.min(recorded, used) - EPS;
 }
 
 type LaneBar = { notes?: Record<string, readonly unknown[] | undefined> } & Record<string, unknown>;
@@ -221,7 +230,7 @@ export function staleLinesWith(song: Song, take: AIArtifact, hash: (text: string
   const fresh: TakeLine[] = [];
   for (const cur of currentLines(song, at.segment)) {
     const rec = lines.find((l) => Math.abs(l.startBeat - cur.startBeat) < EPS && Math.abs(l.endBeat - cur.endBeat) < EPS);
-    if (rec !== undefined && rec.fingerprint === hash(lineCanonical(cur.notes)) && roomStillFits(rec.fitTo, cur.fitTo)) fresh.push(rec);
+    if (rec !== undefined && rec.fingerprint === hash(lineCanonical(cur.notes)) && roomStillFits(rec.fitTo, cur.fitTo, cur.endBeat, song.bpm)) fresh.push(rec);
     else stale.push({ startBeat: cur.startBeat, endBeat: cur.endBeat });
   }
   return { stale, fresh };
