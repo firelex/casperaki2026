@@ -35,6 +35,12 @@ VOWEL_LAG_S = 0.001
 # Where the pitch found a start AGREE_S or more from the heard one ("have" after "we'd" rising into its pitch), the
 # pitch near the heard time wins when it shows a start there; else the pitch's own start stands.
 GUIDE_S, HEARD_MAX_OFF_S, AGREE_S = 0.06, 0.35, 0.08
+# A syllable sung starting on the pitch of the note before and sliding into its own (owner 2026-12-12, If I was boss:
+# "to-day", "day" begun 0.15 s early on "to"'s pitch, so "to" was rushed) starts where its voice comes back after its
+# consonant, not where the pitch arrives: when that is at most GLIDE_MAX_S before the arrival, the voice runs on from it
+# to the arrival without a break, starts nearer the note before's pitch than its own, and the phoneme recogniser heard
+# the vowel there (from GUIDE_S before that point, and nearer it than the arrival).
+GLIDE_MAX_S = 0.2
 
 
 def analysis(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
@@ -81,6 +87,31 @@ def vowel_start(t: np.ndarray, midi: np.ndarray, m: np.ndarray, target: float, p
     return None
 
 
+def glide_start(t: np.ndarray, midi: np.ndarray, found: float, heard: float, prev: float, target: float,
+                prev_found: float | None) -> float | None:
+    """Where a note found by its pitch at `found` really starts when its syllable slid into the pitch from the note
+    before's (`prev`): the first voiced frame of the unbroken voice leading into `found`, under the GLIDE_MAX_S rule; None
+    when the rule does not apply (no slide, no break before it, too long, not heard there)."""
+    if prev == target:
+        return None
+    k = int(np.searchsorted(t, found + VOWEL_LAG_S))
+    j = k
+    while j > 0 and np.isfinite(midi[j - 1]):
+        j -= 1
+    if j == 0 or j >= k:
+        return None
+    start = float(t[j]) - VOWEL_LAG_S
+    if found - start < MIN_MOVE_S or found - start > GLIDE_MAX_S:
+        return None
+    if prev_found is not None and start <= prev_found:
+        return None
+    if abs(midi[j] - prev) >= abs(midi[j] - target):
+        return None
+    if not (start - GUIDE_S <= heard <= found) or abs(heard - start) >= abs(heard - found):
+        return None
+    return start
+
+
 def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[float | None] | None = None) -> list[tuple[float, float]]:
     """[(time in the take, score time)] for the notes, phrase by phrase, plus the take's two ends.
     notes: [{"start", "duration" (beats from the take's start), "midi", "word"}] (the word: the phrases are
@@ -118,6 +149,12 @@ def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[f
                 found[i] = f
             elif found[i] is None:
                 found[i] = h
+    if heard is not None:
+        for i in range(1, len(ns)):
+            if found[i] is not None and heard[i] is not None:
+                g = glide_start(t, midi, found[i], heard[i], float(ns[i - 1]["midi"]), float(ns[i]["midi"]), found[i - 1])
+                if g is not None:
+                    found[i] = g
     # A note not found moves with its own phrase.
     position = {id(n): i for i, n in enumerate(ns)}
     source: list[float | None] = list(found)

@@ -118,3 +118,24 @@ def test_a_heard_time_far_from_the_score_is_not_trusted():
     y = sung(np.array(beats) * 0.5, midis, 3.0)
     a = tighten.anchors(y, SR, notes_of(beats, midis), BPM, [0.5, 1.0 - 0.4, 1.5])
     assert all(abs(x - s) < 0.02 for x, s in a[1:-1])
+
+
+def test_a_syllable_sliding_in_from_the_note_before_starts_where_its_voice_comes_back():
+    """Owner 2026-12-12, If I was boss: "day" in "to-day" begun on "to"'s pitch after its "d" and slid down to its own:
+    it starts where the voice came back, not where the pitch arrived ("to" was rushed)."""
+    from pipeline.tighten import glide_start
+
+    t = np.arange(0, 1, 0.01)
+    midi = np.full(len(t), np.nan)
+    midi[10:40] = 59.5  # "to"
+    midi[50:62] = np.linspace(59.5, 57.4, 12)  # "day" after its "d" (40-50 unvoiced), sliding down
+    midi[62:90] = 57.0
+    arrival = 0.62
+    got = glide_start(t, midi, arrival, heard=0.53, prev=59.0, target=57.0, prev_found=0.10)
+    assert got is not None and abs(got - 0.50) < 0.011
+    # not heard there, no break before it, or the note before on the same pitch: the pitch's start stands
+    assert glide_start(t, midi, arrival, heard=0.62, prev=59.0, target=57.0, prev_found=0.10) is None
+    assert glide_start(t, midi, arrival, heard=0.53, prev=57.0, target=57.0, prev_found=0.10) is None
+    joined = midi.copy()
+    joined[40:50] = 59.5
+    assert glide_start(t, joined, arrival, heard=0.53, prev=59.0, target=57.0, prev_found=0.10) is None
