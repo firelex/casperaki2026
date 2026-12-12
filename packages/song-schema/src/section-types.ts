@@ -10,6 +10,10 @@
 export const SONG_SECTION_TYPES = ['intro', 'verse', 'preChorus', 'chorus', 'bridge', 'break', 'outro'] as const;
 export type SongSectionType = (typeof SONG_SECTION_TYPES)[number];
 
+/** Section types whose every section has words of its own (Write lyrics writes each verse apart); the others sing the
+ *  same words every time. */
+export const OWN_WORDS_TYPES: ReadonlySet<string> = new Set(['verse']);
+
 export function isSongSectionType(t: string): t is SongSectionType {
   return (SONG_SECTION_TYPES as readonly string[]).includes(t);
 }

@@ -39,6 +39,27 @@ export function splitMarks(line: string): { text: string; breaks: number[] } {
 
 export const hasMarks = (line: string): boolean => line.includes(MARK);
 
+/** The line with its marks written in (" / " after each word a sub-phrase ends after): splitMarks the other way round.
+ *  Throws when the marks do not fit the line (a break past its words, or after its last word). */
+export function withMarks(line: string, breaks: readonly number[]): string {
+  if (breaks.length === 0) return line;
+  const tokens = line.trim().split(/\s+/u);
+  const out: string[] = [];
+  let words = 0;
+  for (const t of tokens) {
+    out.push(t);
+    const n = wordsOf(t).length;
+    words += n;
+    if (n > 0 && breaks.includes(words - 1)) out.push(MARK);
+  }
+  const marked = out.join(' ');
+  const back = splitMarks(marked);
+  if (back.text !== tokens.join(' ') || back.breaks.join() !== [...breaks].join()) {
+    throw new Error(`sub-phrases: the marks after words ${breaks.join(', ')} do not fit the line "${line}"`);
+  }
+  return marked;
+}
+
 /** The stored marks of a part's lines; a line whose word count changed since it was marked has none. */
 export function marksOf(stored: SubPhrases | undefined, part: string, lines: readonly string[]): number[][] {
   const marks = stored?.[part];

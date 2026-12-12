@@ -51,7 +51,7 @@ import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/Rap
 import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
-import { firstTicked, LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
+import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
@@ -749,11 +749,15 @@ export function TimelineView() {
   const lyricsTask = tasks?.find((t) => t.kind === 'writeLyrics' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   // Write melody on a song with a melody asks which kinds of section first (owner 2026-11-28: it had overwritten the
   // whole melody); a song without one gets it everywhere.
-  const [choosingMelody, setChoosingMelody] = useState<string[] | undefined>(undefined);
-  const writeMelody = () => {
+  // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12); every chorus shares the melody.
+  const [choosingMelody, setChoosingMelody] = useState<{ types: string[]; ticked: string[] } | undefined>(undefined);
+  const writeMelody = (clicked: number | undefined) => {
     const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
-    if (melodyShown && sung.length > 0) setChoosingMelody(melodyTypesOf(sung));
+    if (melodyShown && sung.length > 0) {
+      const types = melodyTypesOf(sung);
+      setChoosingMelody({ types, ticked: firstTicked(types, clicked === undefined ? undefined : melodyTypesOf([model!.sections[clicked]!.name])[0]) });
+    }
     else edits.runShown({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
   };
   const writeMelodyOf = (types: string[]) => {
@@ -1133,8 +1137,8 @@ export function TimelineView() {
     const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
     if (sung.length === 0) return startTask('writeLyrics', 'Write lyrics');
-    const types = melodyTypesOf(sung);
-    setChoosingLyrics({ types, ticked: firstTicked(types, clicked === undefined ? undefined : model!.sections[clicked]!.name) });
+    const types = lyricsPartsOf(sung);
+    setChoosingLyrics({ types, ticked: firstTicked(types, clicked === undefined ? undefined : lyricsPartOf(model!.sections[clicked]!.name)) });
     return Promise.resolve();
   };
   const writeLyricsOf = (types: string[], about: string | undefined) => {
@@ -1380,7 +1384,7 @@ export function TimelineView() {
                 t.name === LEAD_VOCAL_NAME
                   ? {
                       menu,
-                      onWriteMelody: writeMelody,
+                      onWriteMelody: () => writeMelody(menuAt?.track === t.name ? menuAt.section : undefined),
                       onWriteLyrics: () => void writeLyrics(menuAt?.track === t.name ? menuAt.section : undefined),
                       onLyrics: () => setLyricsOpen(true),
                       onSing: () => void sing(),
@@ -1677,7 +1681,7 @@ export function TimelineView() {
           onClose={() => setUserTrack(undefined)}
         />
       ) : null}
-      {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
+      {choosingMelody ? <MelodyDialog types={choosingMelody.types} ticked={choosingMelody.ticked} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
       {choosingLyrics ? <LyricsDialog types={choosingLyrics.types} ticked={choosingLyrics.ticked} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {lyricsOpen && viewSong && activeSong ? (
         <LyricsWindow

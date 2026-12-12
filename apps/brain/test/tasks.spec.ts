@@ -195,6 +195,37 @@ describe('background tasks', () => {
     expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: done, song: after, types: ['solo'] })).status).toBe(400);
   });
 
+  // Owner 2026-12-12: chosen like Sing's sections, to be selective in rewriting.
+  it('writes one verse only: the other verses and kinds keep their words and their sub-phrase marks', async () => {
+    const model = fakeLyricModel();
+    h = await boot(model);
+    const { id, working } = await songWithMelody(h);
+    const first = (await startLyrics(h, id, working)).body.task as TaskJson;
+    await h.tasks.idle();
+    const appliedId = (await send('POST', `${h.url}/api/tasks/${first.id}/apply`)).body.songId as string;
+    const written = (await send('GET', `${h.url}/api/songs/${appliedId}`)).body.song as Song;
+    const verses = sungSections(written).filter((x) => x.type === 'verse').map((x) => x.name);
+    expect(verses.length).toBeGreaterThan(1);
+    const [one, two] = verses as [string, string];
+    const again = await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: appliedId, song: written, types: [two] });
+    expect(again.status).toBe(201);
+    await h.tasks.idle();
+    const brief = model.calls.at(-1)!.messages.find((m) => m.role === 'user')!.content;
+    expect(brief).toMatch(/Parts, in this order: Verse 2 \(/u);
+    const done = (await send('POST', `${h.url}/api/tasks/${(again.body.task as TaskJson).id}/apply`)).body.songId as string;
+    const after = (await send('GET', `${h.url}/api/songs/${done}`)).body.song as Song;
+    const words = (song: Song, name: string) => sungSections(song).find((x) => x.name === name)!.words;
+    const typeWords = (song: Song, type: string) => sungSections(song).filter((x) => x.type === type).map((x) => x.words);
+    expect(words(after, one)).toEqual(words(written, one));
+    expect(words(after, two)).not.toEqual(words(written, two));
+    expect(typeWords(after, 'chorus')).toEqual(typeWords(written, 'chorus'));
+    const marks = (song: Song) => (song.generator!.params as { params: { subPhrases?: Record<string, unknown> } }).params.subPhrases?.[one];
+    expect(marks(written)).toBeDefined();
+    expect(marks(after)).toEqual(marks(written));
+    // a verse the song does not have is refused
+    expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: done, song: after, types: ['verse9'] })).status).toBe(400);
+  });
+
   // Owner 2026-12-08: "It should be about a small child that dreams of running his dad's company."
   it('writes about what the user said the song is about, instead of a drawn situation', async () => {
     const model = fakeLyricModel();

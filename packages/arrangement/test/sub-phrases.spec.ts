@@ -5,7 +5,7 @@ import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstPart
 import { SIXTEENTHS_PARAM } from '../src/vocals/recut.js';
 import { rhythmPool } from '../src/vocals/precedents.js';
 import { recutRhythm } from '../src/vocals/recut.js';
-import { splitMarks, SUB_PHRASES_PARAM } from '../src/vocals/sub-phrases.js';
+import { splitMarks, SUB_PHRASES_PARAM, withMarks } from '../src/vocals/sub-phrases.js';
 
 /** Notes (by index in the line) held 1.5 beats or more, or followed by half a beat or more of rest, but the last. */
 function heldOrRested(notes: readonly { start: number; duration: number }[]): number[] {
@@ -26,6 +26,18 @@ describe('splitMarks', () => {
     expect(() => splitMarks('/ hello there')).toThrow();
     expect(() => splitMarks('hello there /')).toThrow();
     expect(() => splitMarks('hello / / there')).toThrow();
+  });
+});
+
+describe('withMarks', () => {
+  it('writes the marks back in, splitMarks the other way round', () => {
+    expect(withMarks("I was wrong a thousand ways", [2])).toBe("I was wrong / a thousand ways");
+    expect(splitMarks(withMarks("We'd get the big stuff done", [1, 4]))).toEqual({ text: "We'd get the big stuff done", breaks: [1, 4] });
+    expect(withMarks('no marks here', [])).toBe('no marks here');
+  });
+  it('throws on marks that do not fit the line', () => {
+    expect(() => withMarks('two words', [1])).toThrow(/sub-phrases: the line "two words \/" ends with/u);
+    expect(() => withMarks('two words', [5])).toThrow(/do not fit/u);
   });
 });
 

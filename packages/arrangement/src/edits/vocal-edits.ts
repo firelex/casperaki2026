@@ -5,7 +5,7 @@
 // The brain writes the words (a language model); this module is pure: it says which lines the melody has, checks
 // nothing itself (see vocals/written-lyrics.ts) and splices regenerated sections into the working song.
 
-import { baseGenre, generationRecipe, genreRecipe, parseSong, sectionFingerprintForLines, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, TakeLineSchema, type AIArtifact, type Song, type TakeLine } from '@casperaki/song-schema';
+import { baseGenre, generationRecipe, genreRecipe, OWN_WORDS_TYPES, parseSong, sectionFingerprintForLines, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, TakeLineSchema, type AIArtifact, type Song, type TakeLine } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { generatorContext, RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
@@ -504,8 +504,8 @@ export type LyricsByType = Readonly<Record<string, readonly string[]>>;
 const LINE_BARS = 2;
 /** The beats a genre's every second lyric line leaves empty (its recipe's vocal space), 0 for none. */
 const vocalRestBeats = (genre: string): number => genreRecipe(genre)?.vocalSpace?.restBeats ?? 0;
-/** Section types whose every section has words of its own; the others sing the same words every time. */
-export const OWN_WORDS_TYPES: ReadonlySet<string> = new Set(['verse']);
+/** Section types whose every section has words of its own (song-schema, which the web shares). */
+export { OWN_WORDS_TYPES };
 
 /** How long the melody of a section type is before it repeats (bars): a chosen melody's, else the borrowed one's. */
 function melodyBarsOf(params: GenerateParams, generated: Song): (type: string) => number | undefined {

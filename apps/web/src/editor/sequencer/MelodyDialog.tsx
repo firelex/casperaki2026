@@ -1,17 +1,37 @@
+import { OWN_WORDS_TYPES } from '@casperaki/song-schema';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { AllNone } from './AllNone';
 
 const CONTENT = 'w-[min(420px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
-/** The section types of these sections ("verse2" → "verse"), each once, in song order. */
-/** The kinds Write lyrics starts with ticked: the right-clicked section's kind only (owner 2026-12-12: to be selective
- *  in rewriting), every kind when none was clicked or the clicked one is not sung. */
-export function firstTicked(types: readonly string[], clicked: string | undefined): string[] {
-  const own = clicked === undefined ? undefined : melodyTypesOf([clicked])[0];
-  return own !== undefined && types.includes(own) ? [own] : [...types];
+/** What a dialog starts with ticked: the right-clicked section's own entry only (owner 2026-12-12: to be selective in
+ *  rewriting), every entry when none was clicked or the clicked one is not listed. */
+export function firstTicked(entries: readonly string[], clicked: string | undefined): string[] {
+  return clicked !== undefined && entries.includes(clicked) ? [clicked] : [...entries];
 }
 
+/** Write lyrics' part of a section: a verse's own name (each verse has its own words: OWN_WORDS_TYPES), else its type
+ *  (every chorus sings the same words). */
+export function lyricsPartOf(sectionName: string): string {
+  const type = melodyTypesOf([sectionName])[0]!;
+  return OWN_WORDS_TYPES.has(type) ? sectionName : type;
+}
+
+/** Write lyrics' parts of these sections, each once, in song order (owner 2026-12-12: chosen like Sing's sections). */
+export function lyricsPartsOf(sectionNames: readonly string[]): string[] {
+  return [...new Set(sectionNames.map(lyricsPartOf))];
+}
+
+/** "verse2" → "Verse 2"; a type → its plural ("Choruses"). */
+export function lyricsPartLabel(part: string): string {
+  const own = /^([A-Za-z]+?)(\d+)$/u.exec(part);
+  if (!own) return melodyTypeLabel(part);
+  const words = own[1]!.replace(/([a-z])([A-Z])/gu, '$1-$2').toLowerCase();
+  return `${words[0]!.toUpperCase()}${words.slice(1)} ${own[2]}`;
+}
+
+/** The section types of these sections ("verse2" → "verse"), each once, in song order. */
 export function melodyTypesOf(sectionNames: readonly string[]): string[] {
   const out: string[] = [];
   for (const n of sectionNames) {
@@ -37,6 +57,7 @@ export function SectionKindsDialog({
   action,
   types,
   ticked: initial,
+  labelOf = melodyTypeLabel,
   onStart,
   onClose,
   children,
@@ -45,6 +66,8 @@ export function SectionKindsDialog({
   description: string;
   action: string;
   types: readonly string[];
+  /** An entry's name in the list (a kind's plural when not given). */
+  labelOf?: (type: string) => string;
   /** The kinds ticked at first (all when not given). */
   ticked?: readonly string[];
   onStart(types: string[]): void;
@@ -72,7 +95,7 @@ export function SectionKindsDialog({
                 checked={ticked.includes(t)}
                 onChange={(e) => setTicked(types.filter((x) => (x === t ? e.target.checked : ticked.includes(x))))}
               />
-              <span>{melodyTypeLabel(t)}</span>
+              <span>{labelOf(t)}</span>
             </label>
           ))}
         </fieldset>
@@ -96,13 +119,14 @@ export function SectionKindsDialog({
 }
 
 /** Write melody's: a new melody for the kinds ticked; their words go. */
-export function MelodyDialog({ types, onStart, onClose }: { types: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+export function MelodyDialog({ types, ticked, onStart, onClose }: { types: readonly string[]; ticked?: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
   return (
     <SectionKindsDialog
       title="Write melody"
       description="A new melody for the sections you choose. Every section of a kind shares its melody, and their words go; the others keep theirs."
       action="Write melody"
       types={types}
+      {...(ticked ? { ticked } : {})}
       onStart={onStart}
       onClose={onClose}
     />
@@ -120,9 +144,10 @@ export function LyricsDialog({ types, ticked, about, onStart, onClose }: { types
   return (
     <SectionKindsDialog
       title="Write lyrics"
-      description="New words for the sections you choose. Every section of a kind shares its words (each verse has its own); the others keep theirs, and the new words are written to go with them."
+      description="New words for the parts you choose. Each verse has its own words; every other kind shares its words. The others keep theirs, and the new words are written to go with them."
       action="Write lyrics"
       types={types}
+      labelOf={lyricsPartLabel}
       {...(ticked ? { ticked } : {})}
       onStart={(t) => onStart(t, text.trim() || undefined)}
       onClose={onClose}
