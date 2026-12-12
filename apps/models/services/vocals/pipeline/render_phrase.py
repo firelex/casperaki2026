@@ -31,6 +31,7 @@ SIB_FRAME_S, SIB_HOP_S, SIB_FLOOR_DB = 0.02, 0.005, -40.0
 # A hiss counts as an "s" when it outweighs the voice by SIB_CLEAR_DB somewhere (sung "s"/"sh": 35-40 dB; the breathy
 # fade of a held vowel: under 20 dB), and as after the vowel with SIB_VOWEL_S of voice before it.
 SIB_CLEAR_DB, SIB_VOWEL_S = 25.0, 0.05
+SIB_LATE_S = 0.2  # at sung tempo: how far past a line's written end its final "s" is looked for (SoulX sings it late)
 SIB_ONSETS = ("S", "SH", "Z", "ZH", "CH", "JH")  # a word starting with one of these starts with a hiss of its own
 RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: audio past its end
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)

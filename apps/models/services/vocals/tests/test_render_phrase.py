@@ -283,3 +283,26 @@ def test_the_final_s_is_looked_for_over_the_whole_last_note(monkeypatch):
     assert f == pytest.approx(60 / bpm, abs=0.02)
     # and reaches at least past the note's written length (to the line's end, with its ending room)
     assert t - f >= 2 * 60 / bpm - 0.01
+
+
+def test_a_final_s_sung_just_after_the_written_end_is_looked_for_and_kept(monkeypatch):
+    """Owner 2026-12-12: "shots" lost its "s" again: SoulX sang the "ts" just after the note's written end, and the
+    line was cut at that end. The search reaches SIB_LATE_S past it (never into the next line) and the line stops where
+    the "s" it finds ends."""
+    bpm = 120.0
+    shots = {"start": 1.0, "duration": 1.0, "midi": 60, "word": "shots", "phonemes": ["sh", "aa1", "t", "s"]}
+    # the next line starts 3 beats after "shots" ends
+    notes = [n(0.0, 1.0), shots, n(5.0, 1.0)]
+    real_release = rp.release
+    ends = []
+    monkeypatch.setattr(rp, "release", lambda a, sr, end, fade: (ends.append(end), real_release(a, sr, end, fade))[1])
+    # No "s" heard: the line ends at its written end.
+    monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: None)
+    stub_singer().sing(notes, bpm, 4, "chorus1")
+    written_end = ends[0]
+    # An "s" heard as late as the search reaches: the line ends after it, past the written end.
+    seen, ends[:] = [], []
+    monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: (seen.append(t), t)[1])
+    stub_singer().sing(notes, bpm, 4, "chorus1")
+    assert seen[0] == pytest.approx(written_end + rp.SIB_LATE_S, abs=1e-6)
+    assert ends[0] == pytest.approx(seen[0])
