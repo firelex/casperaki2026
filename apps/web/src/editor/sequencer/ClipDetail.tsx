@@ -143,6 +143,7 @@ export function ClipDetail({
   onEditLyrics,
   onSetLeadPitch,
   onSetLeadTiming,
+  onAddLeadNote,
   onMoveLeadNotes,
   onSetLeadMelody,
   lead,
@@ -207,6 +208,8 @@ export function ClipDetail({
   onSetLeadPitch?: ((start: number, midi: number) => Promise<void>) | undefined;
   /** The lead: a note moved in time or made longer or shorter (its start before, its new start and length). */
   onSetLeadTiming?: ((start: number, to: number, duration: number) => Promise<void>) | undefined;
+  /** The lead: a note drawn on empty space (owner 2026-12-13): its start, length (beats) and pitch. */
+  onAddLeadNote?: ((start: number, duration: number, midi: number) => Promise<void>) | undefined;
   /** The lead vocal: several notes (their starts, beats from the section start) moved together, `rows` semitones up or
    *  `shift` beats later (owner 2026-12-12). */
   onMoveLeadNotes?: ((starts: readonly number[], rows: number, shift: number) => Promise<void>) | undefined;
@@ -412,6 +415,13 @@ export function ClipDetail({
           if (!n) throw new Error(`move a note: there is no note ${i}`);
           setPitchError(undefined);
           onSetLeadTiming(n.start, to, duration).catch((err: unknown) => setPitchError(`Changing the note failed: ${err instanceof Error ? err.message : String(err)}`));
+        }
+      : undefined;
+  const addNote =
+    onAddLeadNote && !entering && !busy
+      ? (start: number, duration: number, midi: number) => {
+          setPitchError(undefined);
+          onAddLeadNote(start, duration, midi).catch((err: unknown) => setPitchError(`Adding the note failed: ${err instanceof Error ? err.message : String(err)}`));
         }
       : undefined;
   const moveGroup =
@@ -1007,6 +1017,7 @@ export function ClipDetail({
               {...(movePitch ? { onPitch: movePitch } : {})}
               {...(moveTiming ? { onTiming: moveTiming } : {})}
               {...(moveGroup ? { onMoveNotes: moveGroup } : {})}
+              {...(addNote ? { onAdd: addNote } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
               {...(chordLane ? { above: chordLane } : {})}
               {...(greyLines ? { greyRanges: greyLines } : {})}
@@ -1038,7 +1049,7 @@ export function ClipDetail({
             : notesFromSong && asSung && melodyView === 'sung'
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
-              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
+              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${onAddLeadNote ? ' Drag on empty space to draw a note (double-click: a note one grid step long); it has no word of its own (it holds the syllable before it) until you type one. Right-drag selects.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
@@ -1305,6 +1316,80 @@ export function pressNoteArea(
   // (owner 2026-12-13: selecting on the ruler and among the notes should be one and the same).
   if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
   pressRuler(e, opts);
+}
+
+/** A note drawn on empty space (owner 2026-12-13, as in Reaper): from the grid cell pressed to the grid line nearest the
+ *  pointer, at least one grid step (with `exact`, Alt: where pressed and let go, at least a 64th); within the section.
+ *  Undefined when the press is at the section's end. */
+export function drawnNote(from: number, to: number, grid: Grid, exact: boolean, beats: number): { start: number; length: number } | undefined {
+  const step = gridStep(grid);
+  const start = Math.max(0, exact ? from : Math.floor(from / step + 1e-9) * step);
+  const end = Math.min(beats, exact ? Math.max(start + 1 / 16, to) : Math.max(start + step, Math.round(to / step) * step));
+  return end - start > 1e-9 ? { start, length: end - start } : undefined;
+}
+
+/** The key row under a point `y` px below the top of the note area (the highest row `high`, rows `rowH` px tall). */
+export function pitchAtY(y: number, high: number, rowH: number): number {
+  return high - Math.floor(y / rowH);
+}
+
+/**
+ * The left button on the lead's empty space draws a note, as in Reaper (owner 2026-12-13): dragging past the threshold
+ * shows it (onDraft) and letting go adds it (onDraw); a press that does not move is a click (onClick: the cursor, as
+ * on the ruler). Positions against `el`, whose top-left is beat 0 of the highest row.
+ */
+export function pressDraw(
+  e: React.PointerEvent<HTMLElement>,
+  opts: {
+    el: HTMLElement;
+    pxPerBeat: number;
+    beats: number;
+    grid: Grid;
+    high: number;
+    rowH: number;
+    onDraft(note: { start: number; length: number; pitch: number } | undefined): void;
+    onDraw(note: { start: number; length: number; pitch: number }): void;
+    onClick(beat: number, ev: PointerEvent): void;
+  },
+): void {
+  if (e.button !== 0) return;
+  const { el, pxPerBeat, beats, grid } = opts;
+  const box = el.getBoundingClientRect();
+  const x0 = e.clientX;
+  const from = (x0 - box.left) / pxPerBeat;
+  const pitch = pitchAtY(e.clientY - box.top, opts.high, opts.rowH);
+  let dragging = false;
+  let note: { start: number; length: number; pitch: number } | undefined;
+  const at = (ev: PointerEvent) => {
+    const n = drawnNote(from, (ev.clientX - el.getBoundingClientRect().left) / pxPerBeat, grid, ev.altKey, beats);
+    return n && { ...n, pitch };
+  };
+  const move = (ev: PointerEvent) => {
+    if (!dragging && Math.abs(ev.clientX - x0) < DRAG_THRESHOLD) return;
+    dragging = true;
+    ev.preventDefault();
+    note = at(ev);
+    opts.onDraft(note);
+  };
+  const stop = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', cancel);
+  };
+  const up = (ev: PointerEvent) => {
+    stop();
+    if (!dragging) return opts.onClick(Math.max(0, Math.min(beats, (ev.clientX - el.getBoundingClientRect().left) / pxPerBeat)), ev);
+    if (note) opts.onDraw(note);
+    else opts.onDraft(undefined);
+  };
+  // A cancelled touch draws nothing and leaves no listener behind.
+  const cancel = () => {
+    stop();
+    opts.onDraft(undefined);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', cancel);
 }
 
 /** The cursor moved one grid step forward (1) or back (-1), kept within the section. */
@@ -1628,10 +1713,14 @@ export function PianoRoll({
   onPitch,
   onTiming,
   onMoveNotes,
+  onAdd,
   greyRanges,
   resing,
   ...selection
 }: SelectionProps & {
+  /** The lead vocal: a note drawn on empty space, as in Reaper (owner 2026-12-13): a left drag draws it, a double-click
+   *  adds one a grid step long; its start, length (beats) and pitch. A right drag there selects. */
+  onAdd?: (start: number, length: number, midi: number) => void;
   /** The lead's line takes: notes starting in these ranges (beats from the section start: lines changed since they were
    *  sung) are drawn in the grey of clips that do not play. */
   greyRanges?: readonly LineRange[];
@@ -1685,10 +1774,16 @@ export function PianoRoll({
    *  notes arrive or the edit ends, so the note does not jump back meanwhile (owner 2026-12-13). */
   const notesKey = notes.map((n) => `${n.start}:${n.length}:${n.pitch}`).join(' ');
   const wasBusy = useRef(busy === true);
+  /** A note being drawn on empty space (onAdd), held where it was let go like a dragged one. */
+  const [drawn, setDrawn] = useState<{ start: number; length: number; pitch: number; held?: string } | undefined>(undefined);
   useEffect(() => {
     if (drag?.held !== undefined && heldDragDone(drag.held, notesKey, wasBusy.current, busy === true)) setDrag(undefined);
+    if (drawn?.held !== undefined && heldDragDone(drawn.held, notesKey, wasBusy.current, busy === true)) setDrawn(undefined);
     wasBusy.current = busy === true;
-  }, [notesKey, busy, drag]);
+  }, [notesKey, busy, drag, drawn]);
+  /** A right press on empty space (Reaper: a right drag selects, a right click opens the menu): whether it dragged,
+   *  whether the browser's menu event came at the press (Mac, Linux) and was held back, whether the button is up. */
+  const rightPress = useRef<{ dragged: boolean; swallowed: boolean; up: boolean } | undefined>(undefined);
   /** The notes the selection takes: dragging one of them (by its middle) moves them all. */
   const selected = onMoveNotes !== undefined && !busy ? notesInSelection(notes, selection.sel) : [];
   /** Whether note k moves with the drag, and by how much in time. */
@@ -1725,18 +1820,87 @@ export function PianoRoll({
         <div
           className="relative overflow-hidden"
           style={{ width: gridW, height }}
-          {...(selection.onCursor
-            ? { onPointerDown: (e: React.PointerEvent<HTMLElement>) => pressNoteArea(e, { el: e.currentTarget, pxPerBeat, beats, grid, onSel: selection.onSel, onCursor: selection.onCursor! }) }
-            : {})}
-          {...(fx
+          onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
+            if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
+            const area = e.currentTarget;
+            if (e.button === 2) {
+              // Reaper: a right drag on empty space selects; a right click opens the menu (on its button-up).
+              const g = { dragged: false, swallowed: false, up: false };
+              rightPress.current = g;
+              window.addEventListener('pointerup', () => setTimeout(() => (rightPress.current === g && g.dragged ? (rightPress.current = undefined) : undefined), 300), { once: true });
+              beginRangeDrag(e, {
+                el: area,
+                pxPerBar: pxPerBeat,
+                totalBars: beats,
+                snap: gridSnap(grid, beats),
+                button: 2,
+                onRange: (r) => {
+                  g.dragged = true;
+                  selection.onSel(r);
+                  selection.onCursor?.(undefined);
+                },
+                onClick: (_beat, ev) => {
+                  g.up = true;
+                  if (!g.swallowed) return; // the browser's own menu event is still to come (Windows)
+                  rightPress.current = undefined;
+                  area.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY, button: 2 }));
+                },
+              });
+              return;
+            }
+            if (onAdd && !busy) {
+              pressDraw(e, {
+                el: area,
+                pxPerBeat,
+                beats,
+                grid,
+                high,
+                rowH: KEY_ROW_H,
+                onDraft: setDrawn,
+                onDraw: (n) => {
+                  setDrawn({ ...n, held: notesKey });
+                  onAdd(n.start, n.length, n.pitch);
+                },
+                onClick: (beat, ev) => {
+                  selection.onSel(undefined);
+                  selection.onCursor?.(snapBeat(beat, grid, ev.altKey, beats));
+                },
+              });
+              return;
+            }
+            if (selection.onCursor) pressNoteArea(e, { el: area, pxPerBeat, beats, grid, onSel: selection.onSel, onCursor: selection.onCursor });
+          }}
+          {...(onAdd && !busy
             ? {
-                onContextMenu: (e: React.MouseEvent) => {
-                  const el = (e.target as HTMLElement).closest('[data-note]');
-                  const i = el === null ? undefined : Number(el.getAttribute('data-note'));
-                  setFxNotes(i === undefined ? undefined : notesForMenu(notes, i, selection.sel).map((k) => notes[k]!.start));
+                onDoubleClick: (e: React.MouseEvent<HTMLElement>) => {
+                  if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
+                  const box = e.currentTarget.getBoundingClientRect();
+                  const beat = (e.clientX - box.left) / pxPerBeat;
+                  const n = drawnNote(beat, beat, grid, false, beats);
+                  if (!n) return;
+                  const pitch = pitchAtY(e.clientY - box.top, high, KEY_ROW_H);
+                  setDrawn({ ...n, pitch, held: notesKey });
+                  onAdd(n.start, n.length, pitch);
                 },
               }
             : {})}
+          onContextMenu={(e: React.MouseEvent) => {
+            const el = (e.target as HTMLElement).closest('[data-note]');
+            const g = rightPress.current;
+            if (el === null && g && e.nativeEvent.isTrusted) {
+              // the browser's menu event for a right press on empty space: held back while the button is down (it may
+              // become a drag) and after a drag; let through on a click's button-up (Windows sends it then)
+              if (!g.up || g.dragged) {
+                e.preventDefault();
+                g.swallowed = true;
+                return;
+              }
+              rightPress.current = undefined;
+            }
+            if (!fx) return;
+            const i = el === null ? undefined : Number(el.getAttribute('data-note'));
+            setFxNotes(i === undefined ? undefined : notesForMenu(notes, i, selection.sel).map((k) => notes[k]!.start));
+          }}
         >
           {Array.from({ length: rows }, (_, i) => high - i).map((p, i) => (
             <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
@@ -1750,6 +1914,13 @@ export function PianoRoll({
               title={`As written: ${n.label ?? ''} ${+n.length.toFixed(3)} beats`}
             />
           ))}
+          {drawn ? (
+            <span
+              data-drawn-note=""
+              className="pointer-events-none absolute rounded-[2px] opacity-80"
+              style={{ left: drawn.start * pxPerBeat, width: Math.max(4, drawn.length * pxPerBeat - 2), top: (high - drawn.pitch) * KEY_ROW_H + 0.5, height: KEY_ROW_H - 1, background: color }}
+            />
+          ) : null}
           {notes.map((n, i) => {
             const grey = greyRanges !== undefined && inLines(n.start, greyRanges);
             return (

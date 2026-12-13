@@ -132,6 +132,8 @@ export const VocalNoteEventSchema = BaseEvent.extend({
   endOfPhrase: z.boolean().optional(),
   /** The first note of a lyric line (lyric-lines.ts): where the written words' lines start. */
   lineStart: z.literal(true).optional(),
+  /** A note drawn by hand that holds the syllable before it (written-lyrics HELD_NOTES_PARAM, owner 2026-12-13). */
+  held: z.literal(true).optional(),
 }).passthrough();
 export type VocalNoteEvent = z.infer<typeof VocalNoteEventSchema>;
 

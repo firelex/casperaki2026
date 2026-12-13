@@ -35,9 +35,11 @@ export function beginRangeDrag(
     onClick(bar: number, ev: PointerEvent): void;
     /** Snapping in this surface's units (default: the sequencer's beat/bar snap). */
     snap?(value: number, exact: boolean): number;
+    /** The mouse button that drags (default the main one; the piano roll selects with the right one, as Reaper). */
+    button?: number;
   },
 ): void {
-  if (e.button !== 0) return;
+  if (e.button !== (opts.button ?? 0)) return;
   const { el, pxPerBar, totalBars } = opts;
   const snap = opts.snap ?? ((v: number, exact: boolean) => snapBar(v, pxPerBar, totalBars, exact));
   const x0 = e.clientX;

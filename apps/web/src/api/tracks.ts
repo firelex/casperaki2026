@@ -73,6 +73,7 @@ export type TrackEdit =
   /** Copy melody to other verses (owner 2026-12-12): the section's pitches to the others of its kind; rhythm and words stay. */
   | { readonly kind: 'copyLeadMelody'; readonly section: string }
   | { readonly kind: 'moveLeadNotes'; readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }
+  | { readonly kind: 'addLeadNote'; readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }
   | { readonly kind: 'setLeadTiming'; readonly section: string; readonly start: number; readonly to: number; readonly duration: number }
   /** Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections` in order; the answer's
    *  `dropped` counts the syllables left over, `spare` the notes that got none. `section` is the one shown, and must be among `sections`. */

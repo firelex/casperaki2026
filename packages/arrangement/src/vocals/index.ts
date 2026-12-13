@@ -31,7 +31,7 @@ import { clashes, LONG_BEATS } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
 import { attachSungMelody, playedMelodyOf, sungMelodyOf } from './sung-melody.js';
-import { attachWrittenLyrics, lyricLineStartsOf, writtenLyricsOf } from './written-lyrics.js';
+import { attachWrittenLyrics, heldNotesOf, lyricLineStartsOf, writtenLyricsOf } from './written-lyrics.js';
 import { melodyVariantsOf } from './melody-variants.js';
 import type { VocalBar, VocalResult, VocalSegment } from './types.js';
 import { formatBarBeat } from '@casperaki/music-theory';
@@ -155,6 +155,7 @@ export function writeVocals(
   // sections.
   const written = writtenLyricsOf(ctx.params.params);
   const lineStarts = lyricLineStartsOf(ctx.params.params);
+  const heldNotes = heldNotesOf(ctx.params.params);
   for (const name of Object.keys(written)) {
     if (!bankResult.segments.some((s) => s.segmentName === name)) throw new Error(`written lyrics: the song has no sung section "${name}"`);
   }
@@ -178,7 +179,7 @@ export function writeVocals(
         : sungMelody[s.segmentName]
         ? attachSungMelody(s, sungMelody[s.segmentName]!)
         : written[s.segmentName]
-          ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms, lineStarts[s.segmentName])
+          ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms, lineStarts[s.segmentName], heldNotes[s.segmentName])
           : s,
     ),
   };

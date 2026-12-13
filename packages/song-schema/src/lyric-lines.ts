@@ -43,6 +43,9 @@ export interface LyricSlot {
    *  marks every line's first note), which then win over the bar grid (owner 2026-12-12: an upbeat moved earlier fell
    *  into the line before, and that line's words no longer fitted). */
   readonly lineStart?: true;
+  /** The note holds the syllable before it whatever the words (a note drawn by hand in the piano roll, owner
+   *  2026-12-13): the words are fitted to the other notes. */
+  readonly held?: true;
 }
 
 export type LyricLine = readonly LyricSlot[];
@@ -54,13 +57,13 @@ export type VocalBarsLike = readonly { readonly notes?: Readonly<Record<string, 
 export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
   const slots: LyricSlot[] = [];
   bars.forEach((bar, barIndex) => {
-    const notes: { beat: number; duration: number; lineStart: boolean }[] = [];
+    const notes: { beat: number; duration: number; lineStart: boolean; held: boolean }[] = [];
     for (const [key, evs] of Object.entries(bar.notes ?? {})) {
       for (const ev of evs ?? []) {
-        const e = ev as { type?: unknown; duration?: unknown; lineStart?: unknown };
+        const e = ev as { type?: unknown; duration?: unknown; lineStart?: unknown; held?: unknown };
         if (e.type !== 'vocalNote') continue;
         if (typeof e.duration !== 'number' || !(e.duration > 0)) throw new Error(`lyricSlots: bar ${barIndex + 1} beat ${key}: a vocal note without a positive duration`);
-        notes.push({ beat: Number.parseFloat(key), duration: e.duration, lineStart: e.lineStart === true });
+        notes.push({ beat: Number.parseFloat(key), duration: e.duration, lineStart: e.lineStart === true, held: e.held === true });
       }
     }
     notes.sort((a, b) => a.beat - b.beat);
@@ -75,6 +78,7 @@ export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
         prevInBar: notes[i - 1]?.duration,
         nextInBar: notes[i + 1]?.duration,
         ...(n.lineStart ? { lineStart: true as const } : {}),
+        ...(n.held ? { held: true as const } : {}),
       }),
     );
   });

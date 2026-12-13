@@ -48,13 +48,28 @@ export function lyricLineStartsOf(params: Readonly<Record<string, unknown>> | un
   return LyricLineStartsSchema.parse(raw);
 }
 
-/** The params' inner block without the recorded lyric line starts of the sections of these types: a new melody or
- *  rhythm cuts its lines afresh. */
+/** Notes drawn by hand that hold the syllable before them (owner 2026-12-13: drag on empty space in the piano roll draws
+ *  a note): section name → their starts (beats from the section start). The words are fitted to the other notes; a
+ *  word typed on one of them takes it off the list. */
+export const HELD_NOTES_PARAM = 'heldNotes';
+export const HeldNotesSchema = z.record(z.string().min(1), z.array(z.number().finite()));
+export type HeldNotes = z.infer<typeof HeldNotesSchema>;
+
+/** The held notes in generator params (empty when the key is absent). */
+export function heldNotesOf(params: Readonly<Record<string, unknown>> | undefined): HeldNotes {
+  const raw = params?.[HELD_NOTES_PARAM];
+  if (raw === undefined) return {};
+  return HeldNotesSchema.parse(raw);
+}
+
+/** The params' inner block without the recorded lyric line starts and held notes of the sections of these types: a
+ *  new melody or rhythm cuts its lines afresh, and has no hand-drawn notes. */
 export function withoutLineStarts(inner: Readonly<Record<string, unknown>>, types: ReadonlySet<string>, typeOf: (section: string) => string): Record<string, unknown> {
-  const starts = lyricLineStartsOf(inner);
-  const kept = Object.fromEntries(Object.entries(starts).filter(([section]) => !types.has(typeOf(section))));
-  const { [LYRIC_LINE_STARTS_PARAM]: _old, ...rest } = inner;
-  return Object.keys(kept).length > 0 ? { ...rest, [LYRIC_LINE_STARTS_PARAM]: kept } : rest;
+  const keep = <T>(of: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(of).filter(([section]) => !types.has(typeOf(section))));
+  const starts = keep(lyricLineStartsOf(inner));
+  const held = keep(heldNotesOf(inner));
+  const { [LYRIC_LINE_STARTS_PARAM]: _old, [HELD_NOTES_PARAM]: _held, ...rest } = inner;
+  return { ...rest, ...(Object.keys(starts).length > 0 ? { [LYRIC_LINE_STARTS_PARAM]: starts } : {}), ...(Object.keys(held).length > 0 ? { [HELD_NOTES_PARAM]: held } : {}) };
 }
 
 /** The written lyrics in generator params (empty when the key is absent). */
@@ -626,8 +641,20 @@ function planAsWritten(words: readonly ParsedWord[], slots: LyricLine): LinePlan
   return cutSyllables.length === slots.length ? { words: cut, syllables: cutSyllables, held: new Set(), split: new Set() } : undefined;
 }
 
-/** The plan for a line: as written (lyrics first), or the old planner's (words fitted to a melody). */
-const planFor = (words: readonly ParsedWord[], slots: LyricLine, asWritten: boolean) => (asWritten ? planAsWritten(words, slots) : planLine(words, slots));
+/** The plan for a line: as written (lyrics first), or the old planner's (words fitted to a melody). Notes marked held
+ *  (drawn by hand: HELD_NOTES_PARAM) hold the syllable before them, the words fitted to the other notes; a line whose
+ *  first note is marked does not fit (there is no syllable before it to hold). */
+function planFor(words: readonly ParsedWord[], slots: LyricLine, asWritten: boolean): LinePlan | undefined {
+  const forced = slots.flatMap((s, i) => (s.held ? [i] : []));
+  if (forced.length === 0) return asWritten ? planAsWritten(words, slots) : planLine(words, slots);
+  if (forced[0] === 0) return undefined;
+  const rest = slots.flatMap((s, i) => (s.held ? [] : [i]));
+  const sub = rest.map((i) => slots[i]!);
+  const plan = asWritten ? planAsWritten(words, sub) : planLine(words, sub);
+  if (!plan) return undefined;
+  const back = (ix: ReadonlySet<number>) => new Set([...ix].map((k) => rest[k]!));
+  return { ...plan, held: new Set([...back(plan.held), ...forced]), split: back(plan.split) };
+}
 
 function sungNotes(slots: LyricLine, plan: LinePlan): SungNote[] {
   const out: SungNote[] = [];
@@ -920,15 +947,16 @@ export const beatKey = (start: number) => {
  *  rhythm was cut (planAsWritten). `lineStarts` (LYRIC_LINE_STARTS_PARAM): where lines 2 onwards start, each on a note
  *  (an error otherwise); without them the lines are cut on the bar grid (lyricLines). Every line's first note comes out
  *  marked (lineStart), so the song's lines are the ones the words were put on. */
-export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false, lineStarts?: readonly number[]): VocalSegment {
-  const lines = lyricLines(lineStarts === undefined ? segment.bars : markedLineStarts(segment, lineStarts));
+export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false, lineStarts?: readonly number[], heldStarts?: readonly number[]): VocalSegment {
+  const marked = heldStarts === undefined || heldStarts.length === 0 ? segment : { ...segment, bars: markedHeld(segment, heldStarts) };
+  const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(marked, lineStarts));
   if (text.length !== lines.length) {
     throw new Error(`written lyrics for ${segment.segmentName}: ${text.length} lines written for ${lines.length} lyric lines of its melody`);
   }
   // Every vocal note by its start (beats from the section start).
   const original = new Map<number, VocalNoteEvent>();
   const startOf = (barIndex: number, beat: string) => Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
-  const bars: VocalBar[] = segment.bars.map((bar, barIndex) => {
+  const bars: VocalBar[] = marked.bars.map((bar, barIndex) => {
     const notes: VocalBar['notes'] = {};
     for (const [beat, evs] of Object.entries(bar.notes)) {
       const kept = (evs ?? []).filter((ev) => {
@@ -964,6 +992,22 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
     });
   });
   return { ...segment, bars };
+}
+
+/** The segment's bars with the vocal notes starting at `starts` marked held (HELD_NOTES_PARAM); a start on no note is an
+ *  error. */
+function markedHeld(segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
+  const left = new Set(starts.map((t) => Math.round(t * 1e6)));
+  const bars = segment.bars.map((bar, barIndex) => {
+    const notes: VocalBar['notes'] = {};
+    for (const [beat, evs] of Object.entries(bar.notes)) {
+      const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
+      notes[beat as keyof typeof notes] = (evs ?? []).map((ev) => (ev.type === 'vocalNote' && left.delete(at) ? { ...ev, held: true as const } : ev));
+    }
+    return { ...bar, notes };
+  });
+  if (left.size > 0) throw new Error(`written lyrics for ${segment.segmentName}: the notes recorded as held at beats ${[...left].map((t) => t / 1e6).join(', ')} are not there`);
+  return bars;
 }
 
 /** The segment's bars with the vocal notes starting at `starts` marked as opening a lyric line (any other mark gone). */

@@ -24,7 +24,7 @@ import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-varian
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody, type SungNote } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
-import { lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
+import { HELD_NOTES_PARAM, heldNotesOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -813,7 +813,47 @@ export function editLyricSyllables(working: Song, section: string, syllables: re
     at += l.length;
     return line;
   });
-  return setLyricLines(working, section, text);
+  // A word typed on a note drawn by hand (held: it carried the syllable before it) makes it a note of its own words.
+  const slots = lines.flat();
+  const worded = slots.flatMap((s, i) => (s.held && syllables[i]!.trim() !== HELD ? [s.start] : []));
+  return setLyricLines(worded.length > 0 ? unheld(working, section, worded) : working, section, text);
+}
+
+/** The song with the held marks (HELD_NOTES_PARAM) at these starts gone from `section` and every section that shares
+ *  its words, in the params and on their lead notes. */
+function unheld(working: Song, section: string, starts: readonly number[]): Song {
+  const type = segmentType(section);
+  const names = OWN_WORDS_TYPES.has(type) ? [section] : sungSections(working).filter((s) => s.type === type).map((s) => s.name);
+  const gone = (t: number) => starts.some((x) => Math.abs(x - t) < 1e-6);
+  const base = generatorParams(working);
+  const held = heldNotesOf(base.params);
+  const next = Object.fromEntries(
+    Object.entries(held)
+      .map(([name, ts]) => [name, names.includes(name) ? ts.filter((t) => !gone(t)) : ts] as const)
+      .filter(([, ts]) => ts.length > 0),
+  );
+  const { [HELD_NOTES_PARAM]: _old, ...rest } = base.params ?? {};
+  const params = withInner(base, Object.keys(next).length > 0 ? { ...rest, [HELD_NOTES_PARAM]: next } : rest);
+  const arrangement = { ...working.arrangement };
+  for (const name of names) {
+    const lane = arrangement[name]?.overrides?.[LEAD_VOCAL_TRACK];
+    if (!lane?.bars) continue;
+    const bars = lane.bars.map((bar, bi) => ({
+      ...bar,
+      notes: Object.fromEntries(
+        Object.entries(bar.notes ?? {}).map(([beat, evs]) => [
+          beat,
+          (evs ?? []).map((ev) => {
+            if (ev.type !== 'vocalNote' || !gone(bi * 4 + Number.parseFloat(beat))) return ev;
+            const { held: _h, ...plain } = ev as typeof ev & { held?: true };
+            return plain;
+          }),
+        ]),
+      ),
+    }));
+    arrangement[name] = { ...arrangement[name]!, overrides: { ...arrangement[name]!.overrides, [LEAD_VOCAL_TRACK]: { ...lane, bars } } };
+  }
+  return { ...working, arrangement, generator: { ...working.generator!, params: { ...(working.generator!.params as Record<string, unknown>), params: params.params } } } as Song;
 }
 
 /** Same played notes: the same starts, lengths and pitches, words aside. */

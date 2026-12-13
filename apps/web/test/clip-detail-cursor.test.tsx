@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, followScrollLeft, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, drawnNote, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -372,5 +372,64 @@ describe('Follow playhead in the clip window (owner 2026-12-13)', () => {
     expect(scrollLineTo(box, { top: 200, bottom: 260 })).toBeUndefined();
     expect(scrollLineTo(box, { top: 520, bottom: 580 })).toBeCloseTo(520 - 100 - 400 / 3, 9);
     expect(scrollLineTo(box, { top: 40, bottom: 90 })).toBeCloseTo(40 - 100 - 400 / 3, 9);
+  });
+});
+
+describe('drawing a note on empty space, as in Reaper (owner 2026-12-13)', () => {
+  it('from the grid cell pressed to the grid line nearest the pointer, at least one step, within the section', () => {
+    // grid 8: an eighth note (0.5 beat) a step
+    expect(drawnNote(2.3, 3.6, 8, false, 8)).toEqual({ start: 2, length: 1.5 });
+    expect(drawnNote(2.3, 2.3, 8, false, 8)).toEqual({ start: 2, length: 0.5 });
+    expect(drawnNote(2.3, 1, 8, false, 8)).toEqual({ start: 2, length: 0.5 });
+    expect(drawnNote(7.8, 12, 8, false, 8)).toEqual({ start: 7.5, length: 0.5 });
+    expect(drawnNote(8, 9, 8, false, 8)).toBeUndefined();
+    const exact = drawnNote(2.3, 3.6, 8, true, 8)!;
+    expect(exact.start).toBeCloseTo(2.3, 9);
+    expect(exact.length).toBeCloseTo(1.3, 9);
+  });
+  it('the key row under the pointer', () => {
+    expect(pitchAtY(0, 72, 10)).toBe(72);
+    expect(pitchAtY(9.9, 72, 10)).toBe(72);
+    expect(pitchAtY(25, 72, 10)).toBe(70);
+  });
+
+  describe('the press', () => {
+    const g = globalThis as unknown as { window?: EventTarget };
+    let saved: unknown;
+    beforeEach(() => {
+      saved = g.window;
+      g.window = new EventTarget();
+    });
+    afterEach(() => {
+      g.window = saved as EventTarget | undefined;
+    });
+    const el = { getBoundingClientRect: () => ({ left: 100, top: 50 }) } as unknown as HTMLElement;
+    const press = (downX: number, moves: number[], upX: number) => {
+      const got: { draft: unknown[]; drawn: unknown[]; click: number[] } = { draft: [], drawn: [], click: [] };
+      pressDraw({ button: 0, clientX: downX, clientY: 50 + 25 } as never, {
+        el,
+        pxPerBeat: PX,
+        beats: 8,
+        grid: 8,
+        high: 72,
+        rowH: 10,
+        onDraft: (n) => got.draft.push(n),
+        onDraw: (n) => got.drawn.push(n),
+        onClick: (b) => got.click.push(b),
+      });
+      for (const x of moves) g.window!.dispatchEvent(pointer('pointermove', x));
+      g.window!.dispatchEvent(pointer('pointerup', upX));
+      return got;
+    };
+    it('a drag draws the note at the pressed row', () => {
+      const got = press(100 + 1 * PX, [100 + 2 * PX], 100 + 2 * PX);
+      expect(got.drawn).toEqual([{ start: 1, length: 1, pitch: 70 }]);
+      expect(got.click).toEqual([]);
+    });
+    it('a click draws nothing: it is a click (the cursor)', () => {
+      const got = press(100 + 1 * PX, [], 100 + 1 * PX);
+      expect(got.drawn).toEqual([]);
+      expect(got.click).toHaveLength(1);
+    });
   });
 });

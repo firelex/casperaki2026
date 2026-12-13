@@ -8,7 +8,7 @@ import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf } from '../vocals/sung-melody.js';
 import { lyricLines } from '../vocals/lyric-lines.js';
-import { LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, writtenLyricsOf } from '../vocals/written-lyrics.js';
+import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, writtenLyricsOf } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
 
@@ -228,6 +228,66 @@ export function moveLeadNotes(working: Song, edit: { readonly section: string; r
 }
 
 /**
+ * The song with a new lead note in `section` at `start` (beats from the section start), `duration` beats long, at `midi`
+ * (owner 2026-12-13: drag on empty space in the piano roll draws a note, as in Reaper). The lead sings one note at a
+ * time: a note sounding through `start` is cut there, and the new note ends where the next one starts. Every other note
+ * keeps its place, pitch and word. What takes it is as for a note moved in time (setLeadTiming): a played or
+ * transcribed melody, that section only (the new note has no word until one is typed); a chosen melody, its part
+ * (every chorus, every repeat of its pattern), whose written words are fitted again (a spare note holds a syllable) with
+ * the lyric lines kept where they start. Refused (400): an unknown section, a pitch that is not a MIDI note, a length
+ * not above 0, a note outside the section (or its pattern), a note already starting there, a note cut shorter than
+ * MIN_NEIGHBOUR, no room before the next note.
+ */
+export function addLeadNote(working: Song, edit: { readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }): Song {
+  const { section, start, duration, midi } = edit;
+  if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
+  if (!Number.isInteger(midi) || midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `${midi} is not a MIDI note (0 to 127).`);
+  if (!Number.isFinite(start) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${start}, length ${duration}).`);
+  const base = generatorParams(working);
+  const inner: Record<string, unknown> = { ...(base.params ?? {}) };
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+  const added = <N extends { readonly start: number; readonly duration: number; readonly midi: number }>(notes: readonly N[], at: number, span: number): { notes: N[]; index: number } => {
+    if (at < -EPS || at + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${start} to ${start + duration}, outside ${section}.`);
+    if (notes.some((n) => Math.abs(n.start - at) < EPS)) throw new TrackEditError(400, 'note_there', `${section} already has a note starting at beat ${start}.`);
+    const next = notes.find((n) => n.start > at + EPS);
+    const length = next ? Math.min(duration, next.start - at) : duration;
+    if (length < MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'no_room', `There is no room for a note at beat ${start}: the next note starts too soon.`);
+    const out = notes.map((n) => {
+      if (n.start < at && n.start + n.duration > at + EPS) {
+        if (at - n.start < MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'notes_overlap', `The note at beat ${start} would leave the note before it too short.`);
+        return { ...n, duration: at - n.start };
+      }
+      return n;
+    });
+    const index = out.filter((n) => n.start < at).length;
+    out.splice(index, 0, { start: at, duration: length, midi } as N);
+    return { notes: out, index };
+  };
+
+  for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
+    const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
+    if (!(section in of)) continue;
+    inner[key] = { ...of, [section]: added([...of[section]!].sort((a, b) => a.start - b.start), start, sectionBeats).notes };
+    return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
+  }
+
+  const chosen = chosenMelodiesOf(base.params);
+  const type = segmentType(section);
+  const part = section in chosen ? section : type in chosen ? type : undefined;
+  if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to add a note to.`);
+  const melody = chosen[part]!;
+  const pattern = melody.bars * BEATS_PER_BAR;
+  // within the pattern the section repeats: the note's place in it
+  const { notes, index } = added(melody.notes, start % pattern, pattern);
+  inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
+  const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
+  const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
+  // the old notes in their new places (the new one aside), in the same order as before
+  keepLyricLines(working, inner, base.params, only, melody.notes, notes.filter((_, k) => k !== index), pattern, notes[index]!.start);
+  return spliceVocalSections(working, { ...base, params: inner }, only);
+}
+
+/**
  * Lead notes of a chosen melody's part moved in time (`before` → `after`, the same notes in the same order, the part
  * `pattern` beats long): every section singing it with written lyrics keeps its lyric lines, their starts recorded
  * (LYRIC_LINE_STARTS_PARAM) and moved with their first notes, so the words stay on their notes (owner 2026-12-12: an
@@ -241,21 +301,28 @@ function keepLyricLines(
   before: readonly { readonly start: number }[],
   after: readonly { readonly start: number }[],
   pattern: number,
+  added?: number,
 ): void {
   const written = writtenLyricsOf(params);
   const kept: Record<string, number[]> = { ...lyricLineStartsOf(params) };
-  for (const { name } of working.songStructure) {
+  const held: Record<string, number[]> = { ...heldNotesOf(params) };
+  for (const { name, bars: sectionBars } of working.songStructure) {
     if (!sings(name) || !(name in written)) continue;
     const bars = working.arrangement[name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
     if (!bars) throw new Error(`${name} has written lyrics but no lead vocal`);
-    kept[name] = lyricLines(bars).slice(1).map((line) => {
-      const t = line[0]!.start;
+    const moved = (t: number, what: string) => {
       const repeat = Math.floor(t / pattern + EPS);
       const at = t - repeat * pattern;
       const k = before.findIndex((n) => Math.abs(n.start - at) < EPS);
-      if (k < 0) throw new Error(`${name}: its lyric line starting at beat ${t} starts on no note of its melody`);
+      if (k < 0) throw new Error(`${name}: ${what} at beat ${t} is on no note of its melody`);
       return repeat * pattern + after[k]!.start;
-    });
+    };
+    kept[name] = lyricLines(bars).slice(1).map((line) => moved(line[0]!.start, 'its lyric line starting'));
+    // The notes drawn by hand move with their notes; a new one is held in every repeat of the pattern.
+    const marks = (held[name] ?? []).map((t) => moved(t, 'a held note'));
+    if (added !== undefined) for (let t = added; t < sectionBars.length * BEATS_PER_BAR - EPS; t += pattern) marks.push(t);
+    if (marks.length > 0) held[name] = marks.sort((a, b) => a - b);
   }
   inner[LYRIC_LINE_STARTS_PARAM] = kept;
+  if (Object.keys(held).length > 0) inner[HELD_NOTES_PARAM] = held;
 }

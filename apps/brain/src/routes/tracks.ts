@@ -31,6 +31,7 @@
 //       | { kind: 'newRhythm', section }   another rhythm bent to the words of every section of that type
 //       | { kind: 'setLeadMelody', section, sections, notes }  the lead of `sections` played in from a MIDI keyboard
 //                                          (notes: beats from the section start; section: the one shown, among sections)
+//       | { kind: 'addLeadNote', section, start, duration, midi }  a lead note drawn in the piano roll (owner 2026-12-13)
 //       | { kind: 'setLeadTiming', section, start, to, duration }  one lead note made longer or shorter and moved in
 //                                       time (owner 2026-12-12), its pitch and word with it
 //       | { kind: 'moveLeadNotes', section, starts, rows, shift }  several lead notes moved together, up or down
@@ -88,6 +89,7 @@ import {
   moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
+  addLeadNote,
   setSectionChords,
   songDrumSounds,
   TrackEditError,
@@ -140,6 +142,7 @@ const VocalEditSchema = z.union([
   // A lead note moved up or down (owner 2026-12-11): only its pitch changes.
   z.object({ kind: z.literal('setLeadPitch'), section: z.string().min(1), start: z.number().finite(), midi: z.number().int() }).strict(),
   // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
+  z.object({ kind: z.literal('addLeadNote'), section: z.string().min(1), start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
   z.object({ kind: z.literal('setLeadTiming'), section: z.string().min(1), start: z.number().finite(), to: z.number().finite(), duration: z.number().finite() }).strict(),
   // Several lead notes moved together (owner 2026-12-12): up or down, or in time.
   z.object({ kind: z.literal('moveLeadNotes'), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), rows: z.number().int(), shift: z.number().finite() }).strict(),
@@ -260,6 +263,7 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
     if (op.kind === 'editLyrics') return run(res, () => ({ song: editLyricSyllables(song, op.section, op.syllables), track: 'Vocal' }));
     if (op.kind === 'setLyrics') return run(res, () => ({ song: setLyricLines(song, op.section, op.lines), track: 'Vocal' }));
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
+    if (op.kind === 'addLeadNote') return run(res, () => ({ song: addLeadNote(song, { section: op.section, start: op.start, duration: op.duration, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
     if (op.kind === 'moveLeadNotes') return run(res, () => ({ song: moveLeadNotes(song, { section: op.section, starts: op.starts, rows: op.rows, shift: op.shift }), track: 'Vocal' }));
     if (op.kind === 'setDrumPattern') return run(res, () => ({ song: setDrumPattern(song, { sections: op.sections, pattern: op.pattern }), track: 'Drums' }));
