@@ -6,7 +6,7 @@ import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { CHOP_POST_SEC, CHOP_PRE_SEC, withConsonants, chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { CHOP_POST_SEC, CHOP_PRE_SEC, consonantLeadSec, withConsonants, chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -246,14 +246,27 @@ describe("a chop's consonants never reach into the next or last sung word (owner
   it('with room around it: its consonant margins whole', () => {
     expect(withConsonants({ ...s, prevEndSec: 0, nextStartSec: 3 })).toMatchObject({ fromSec: 1 - CHOP_PRE_SEC, lengthSec: 0.25 + CHOP_PRE_SEC + CHOP_POST_SEC });
   });
-  it('the next word sung straight after it: no tail (the next word starts its consonant before its beat)', () => {
-    const c = withConsonants({ ...s, prevEndSec: 0, nextStartSec: 1.25 });
-    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.25 - CHOP_PRE_SEC, 9);
+  it("the tail runs up to the next word's first sound (owner 2026-12-13: 'cut a bit tightly ... extend until the next phoneme')", () => {
+    // a vowel on the beat: up to the beat
+    const v = withConsonants({ ...s, prevEndSec: 0, nextStartSec: 1.3, nextLeadSec: 0 });
+    expect(v.fromSec + v.lengthSec).toBeCloseTo(1.3, 9);
+    // "shots": its "sh" starts before the beat
+    const c = withConsonants({ ...s, prevEndSec: 0, nextStartSec: 1.3, nextLeadSec: consonantLeadSec(['sh', 'aa1', 't', 's']) });
+    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.3 - consonantLeadSec(['sh', 'aa1', 't', 's']), 9);
   });
-  it('a tail cut short where the next word begins, a lead-in where the last one ended', () => {
-    const c = withConsonants({ ...s, prevEndSec: 0.98, nextStartSec: 1.35 });
-    expect(c.fromSec).toBeCloseTo(0.98, 9);
-    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.35 - CHOP_PRE_SEC, 9);
+  it('the next word sung straight after it: its own vowel is kept up to the next word\'s first sound', () => {
+    const c = withConsonants({ ...s, prevEndSec: 0, nextStartSec: 1.25, nextLeadSec: consonantLeadSec(['t', 'uw1']) });
+    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.25 - consonantLeadSec(['t', 'uw1']), 9);
+  });
+  it('a lead-in where the last word ended', () => {
+    expect(withConsonants({ ...s, prevEndSec: 0.98, nextStartSec: 3, nextLeadSec: 0 }).fromSec).toBeCloseTo(0.98, 9);
+  });
+  it("a word's first sound starts before its beat by its consonants: none for a vowel, a little for a stop, more for a hiss, more again for a cluster", () => {
+    expect(consonantLeadSec(['ay1'])).toBe(0);
+    expect(consonantLeadSec(['t', 'uw1'])).toBeGreaterThan(0);
+    expect(consonantLeadSec(['sh', 'aa1'])).toBeGreaterThan(consonantLeadSec(['t', 'uw1']));
+    expect(consonantLeadSec(['s', 'n', 'ae1', 'k'])).toBeGreaterThan(consonantLeadSec(['s', 'ah1']));
+    expect(consonantLeadSec(['s', 't', 'r', 'iy1'])).toBeLessThanOrEqual(CHOP_PRE_SEC * 2);
   });
   it("each held syllable knows where its neighbours are sung, short ones too", () => {
     const written = applyLyricsFirst(orchestrate({ genre: 'schlager', key: 'C', bpm: 120, seed: 'lines', params: { catchyMelodies: true } }), {
@@ -267,6 +280,7 @@ describe("a chop's consonants never reach into the next or last sung word (owner
     expect(held.length).toBeGreaterThan(2);
     for (const h of held) {
       if (h.nextStartSec !== undefined) expect(h.nextStartSec).toBeGreaterThanOrEqual(h.fromSec + h.lengthSec - 1e-9);
+      if (h.nextStartSec !== undefined) expect(h.nextLeadSec).toBeGreaterThanOrEqual(0);
       if (h.prevEndSec !== undefined) expect(h.prevEndSec).toBeLessThanOrEqual(h.fromSec + 1e-9);
     }
     expect(held.filter((h) => h.nextStartSec !== undefined).length).toBeGreaterThan(held.length / 2);

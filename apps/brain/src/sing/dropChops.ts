@@ -112,6 +112,8 @@ export interface HeldSyllable extends Syllable {
    *  the section's edges. A chop's consonant margins stop there (withConsonants). */
   readonly prevEndSec?: number;
   readonly nextStartSec?: number;
+  /** How long before its beat the next sung word's first sound starts (consonantLeadSec). */
+  readonly nextLeadSec?: number;
 }
 
 /** Every held syllable (sung at least MIN_SYLLABLE_BEATS) of the sung section `segment`, in sung order. */
@@ -136,7 +138,7 @@ export function heldSyllables(song: Song, segment: string): HeldSyllable[] {
         line: k,
         beats,
         ...(prev ? { prevEndSec: (prev.n.start + prev.beats) * spb + delay } : {}),
-        ...(next ? { nextStartSec: next.n.start * spb + delay } : {}),
+        ...(next ? { nextStartSec: next.n.start * spb + delay, nextLeadSec: consonantLeadSec(next.n.phonemes ?? []) } : {}),
       },
     ];
   });
@@ -179,14 +181,35 @@ export function chopSyllables(song: Song, segment: string, style: ChopSyllables)
 export const CHOP_PRE_SEC = 0.06;
 export const CHOP_POST_SEC = 0.12;
 
+/** How long a sung consonant takes, by kind (seconds): a stop's burst is short, a nasal, liquid or glide a little
+ *  longer, a hiss (fricative or affricate) longest. Estimates, not measured on the takes. */
+const CONSONANT_SEC = { stop: 0.02, voiced: 0.035, breath: 0.04, hiss: 0.07 } as const;
+const STOPS = new Set(['p', 'b', 't', 'd', 'k', 'g']);
+const HISSES = new Set(['s', 'z', 'sh', 'zh', 'f', 'v', 'th', 'dh', 'ch', 'jh']);
+/** The longest lead of consonants before a vowel (a cluster like "str"). */
+const MAX_LEAD_SEC = 0.12;
+
+/** How long before its beat a sung word's first sound starts: its consonants before the first vowel (Vocaloid
+ *  phonemes; vowels carry a stress digit), sung ahead so the vowel lands on the beat. 0 for a word starting on a vowel. */
+export function consonantLeadSec(phonemes: readonly string[]): number {
+  let sec = 0;
+  for (const p of phonemes) {
+    if (/\d/u.test(p)) break;
+    sec += STOPS.has(p) ? CONSONANT_SEC.stop : HISSES.has(p) ? CONSONANT_SEC.hiss : p === 'hh' ? CONSONANT_SEC.breath : CONSONANT_SEC.voiced;
+  }
+  return Math.min(MAX_LEAD_SEC, sec);
+}
+
 /** A held syllable with its consonants: up to CHOP_PRE_SEC earlier and CHOP_POST_SEC longer, never into the sung
- *  word before it (not before its end) or after it (not past where its own early consonant starts, CHOP_PRE_SEC before
- *  it): owner 2026-12-13, "the" sung straight into "shots" took the start of "shots" along, heard twice ("dirty chops"). */
-export function withConsonants(s: Syllable & { readonly prevEndSec?: number; readonly nextStartSec?: number }): Syllable {
+ *  word before it (not before its end) or after it (not past where its first sound starts: consonantLeadSec before
+ *  its beat; CHOP_PRE_SEC when its phonemes are not known): owner 2026-12-13, "the" sung straight into "shots" took the start of "shots" along, heard twice ("dirty chops"). */
+export function withConsonants(s: Syllable & { readonly prevEndSec?: number; readonly nextStartSec?: number; readonly nextLeadSec?: number }): Syllable {
   const pre = Math.max(0, Math.min(CHOP_PRE_SEC, s.fromSec, s.prevEndSec === undefined ? Infinity : s.fromSec - s.prevEndSec));
   const end = s.fromSec + s.lengthSec;
-  const post = Math.max(0, Math.min(CHOP_POST_SEC, s.nextStartSec === undefined ? Infinity : s.nextStartSec - CHOP_PRE_SEC - end));
-  const cut = s.nextStartSec === undefined ? 0 : Math.max(0, end - (s.nextStartSec - CHOP_PRE_SEC));
+  // where the next word's first sound starts (owner 2026-12-13: "extend until the next phoneme")
+  const nextSound = s.nextStartSec === undefined ? undefined : s.nextStartSec - (s.nextLeadSec ?? CHOP_PRE_SEC);
+  const post = Math.max(0, Math.min(CHOP_POST_SEC, nextSound === undefined ? Infinity : nextSound - end));
+  const cut = nextSound === undefined ? 0 : Math.max(0, end - nextSound);
   return { fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + post - cut, midi: s.midi, word: s.word };
 }
 
