@@ -13,11 +13,11 @@ import { fakePlayback } from './fakePlayback.js';
 
 interface Harness { url: string; store: SongsStore; stop: () => Promise<void> }
 
-async function boot(): Promise<Harness> {
+async function boot(extra: { soundRange?: (id: string) => { low: number; high: number } | undefined } = {}): Promise<Harness> {
   const store = openSongsStore({ path: ':memory:' });
   // The real mix table (the details endpoint reads it as the engine does).
   const mixConfig = readFileSync(fileURLToPath(new URL('../../../../casperaki_engine/config/mix-config.json', import.meta.url)), 'utf8');
-  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, playback: fakePlayback({ mixConfig }) });
+  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, playback: fakePlayback({ mixConfig }), ...extra });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -47,6 +47,19 @@ describe('sounds', () => {
     expect(ids).not.toContain('vocals');
     expect(body.families.find((f: { id: string }) => f.id === 'kickDrums')).toMatchObject({ label: 'Kicks', group: 'Drum hits' });
     expect(body.families.every((f: { count: number }) => f.count > 0)).toBe(true);
+  });
+
+  it('sounds for a track carry the notes they can play, when the library has a range (owner 2026-12-13)', async () => {
+    const basses = '81ee2630bac36694'; // Session Strings Pro 2 Basses Pizzicato
+    const h2 = await boot({ soundRange: (id) => (id === basses ? { low: 36, high: 54 } : undefined) });
+    try {
+      const list = async (query: string) => ((await (await fetch(`${h2.url}/api/sounds?${query}`)).json()) as { items: { id: string; range?: unknown }[] }).items;
+      expect((await list('useAs=popStrings&q=Cinematic%20Palace')).find((i) => i.id === basses)!.range).toEqual({ low: 36, high: 54 });
+      expect((await list('useAs=popStrings&limit=5')).filter((i) => i.id !== basses).every((i) => i.range === undefined)).toBe(true);
+      expect((await list('family=popStrings&q=Cinematic%20Palace')).find((i) => i.id === basses)!.range).toBeUndefined();
+    } finally {
+      await h2.stop();
+    }
   });
 
   it('pages a family and filters by text and style', async () => {

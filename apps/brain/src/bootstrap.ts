@@ -37,6 +37,7 @@ import { createSuggestionsRouter } from './routes/suggestions.js';
 import { createSchoolsRouter } from './routes/schools.js';
 import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
+import { playableRanges, type PlayableRange } from './sounds/playableRanges.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
 import { createSingersRouter, readSingers, singersOf, singerVoice, speakingSinger, singerNameOf } from './routes/singers.js';
@@ -96,6 +97,8 @@ export interface CreateAppDeps {
   readonly renders?: RenderService;
   /** Tests: the DAW export jobs. */
   readonly dawExports?: DawExportService;
+  /** The notes each sound can play (tests); by default read from the sound library, when one is set up. */
+  readonly soundRange?: (soundId: string) => PlayableRange | undefined;
   /** Music videos (tests inject one with a fake planner / renderer). */
   readonly videos?: VideoService;
   /** The casting videos' renderer (tests inject a fake; default: the engine's renderCastingVideo). */
@@ -491,6 +494,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const tasks = new BackgroundTasks({ store, events, ...(titler ? { naming: (owner: string, songId: string) => titler.naming(owner, songId) } : {}), ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createAdlibsRouter(lyricModel ? { chat: lyricModel } : {}));
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
+  const soundRange = deps.soundRange ?? (config.sampleLibraryRoot ? playableRanges(config.sampleLibraryRoot) : undefined);
   app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
@@ -510,7 +514,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
       ...(artwork ? { artwork } : {}),
     }),
   );
-  app.use(createSoundsRouter({ playback }));
+  app.use(createSoundsRouter({ playback, ...(soundRange ? { soundRange } : {}) }));
   readSingers(config.singersDir); // fail at startup, naming the file, if the singers list is broken
   app.use(createSingersRouter({ dir: config.singersDir, ...(userSingers ? { users: userSingers } : {}), tasks, ...(speakingVoices ? { voices: speakingVoices } : {}) }));
   if (!config.avatarPacksDir) console.warn('[brain] BRAIN_AVATAR_PACKS_DIR not set — Avatars answer 503.');

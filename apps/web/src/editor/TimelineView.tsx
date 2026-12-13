@@ -2401,6 +2401,7 @@ export function TimelineView() {
           track={dialog.track}
           songStyle={viewSong.genre}
           options={edits.options.data}
+          part={model.tracks.find((t) => t.name === dialog.track)?.pitchRange ?? null}
           onClose={() => setDialog(undefined)}
           onPick={(soundId) => {
             setDialog(undefined);

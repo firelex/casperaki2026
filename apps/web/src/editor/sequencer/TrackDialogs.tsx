@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import { SoundBrowser, stopSoundPreview } from '../sounds/SoundBrowser';
+import { rangeWarning, type NoteRange } from '../sounds/rangeWarning';
 
 import type { DrumKitRow, InstrumentFamily, TrackOptions } from '../../api/tracks';
 import type { SeqSection } from '../sequencerModel';
@@ -14,11 +15,14 @@ export function ChangeSoundDialog({
   track,
   options,
   songStyle,
+  part,
   onPick,
   onClose,
 }: {
   track: string;
   options: TrackOptions;
+  /** The track's lowest and highest note (null: none), to warn when a sound cannot play them where written. */
+  part: NoteRange | null;
   /** The song's style: the list starts with the sounds that suit it. */
   songStyle: string | undefined;
   onPick(soundId: string): void;
@@ -32,6 +36,8 @@ export function ChangeSoundDialog({
   const useAs = info.family;
   // Stop a preview still playing when the dialog closes.
   useEffect(() => stopSoundPreview, []);
+  /** A sound picked that the part does not fit: asked about before it goes in (owner 2026-12-13). */
+  const [asking, setAsking] = useState<{ id: string; name: string; warning: string } | undefined>(undefined);
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className="flex h-[min(86vh,900px)] w-[min(1200px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-[12px] border border-line bg-[#1b1c1f] p-0 text-white sm:max-w-none">
@@ -49,21 +55,42 @@ export function ChangeSoundDialog({
           actionLabel=""
           highlight={info.soundId ?? undefined}
           autoFocus
-          action={(s) =>
-            s.id === info.soundId ? (
-              <span className="text-[12px] text-white/50">Current</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onPick(s.id)}
-                className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
-                title={`Put ${s.name} on ${track}`}
-              >
-                Use
-              </button>
-            )
-          }
+          action={(s) => {
+            if (s.id === info.soundId) return <span className="text-[12px] text-white/50">Current</span>;
+            const warning = rangeWarning(part, s.range);
+            return (
+              <span className="flex items-center gap-2">
+                {warning ? (
+                  <span className="text-[13px] text-amber-300" title={warning} aria-label={warning}>
+                    ⚠
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => (warning ? setAsking({ id: s.id, name: s.name, warning }) : onPick(s.id))}
+                  className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
+                  title={warning ? `${s.name}: ${warning}` : `Put ${s.name} on ${track}`}
+                >
+                  Use
+                </button>
+              </span>
+            );
+          }}
         />
+        {asking ? (
+          <div className="flex items-center gap-3 border-t border-amber-300/40 bg-amber-300/10 px-5 py-3 text-[13px]" role="alert">
+            <span className="text-amber-300">⚠</span>
+            <span className="flex-1 text-white/85">
+              <b className="text-white">{asking.name}</b> on {track}: {asking.warning}
+            </span>
+            <button type="button" className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white" onClick={() => setAsking(undefined)}>
+              Cancel
+            </button>
+            <button type="button" className="h-7 rounded-full bg-white px-4 text-[12px] text-black hover:bg-white/85" onClick={() => onPick(asking.id)}>
+              Use it anyway
+            </button>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

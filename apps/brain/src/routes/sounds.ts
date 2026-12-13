@@ -10,6 +10,7 @@
 //   GET  /api/sounds/:id/details         what the engine does with it in a song:
 //                                        volume, octave, loudness, bus + inserts, sends
 
+import type { PlayableRange } from '../sounds/playableRanges.js';
 import { createHash } from 'node:crypto';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -66,8 +67,13 @@ const PreviewBody = z
   })
   .strict();
 
-export function createSoundsRouter(deps: { playback: PlaybackService | undefined }): Router {
-  const { playback } = deps;
+export function createSoundsRouter(deps: {
+  playback: PlaybackService | undefined;
+  /** The notes a sound can play (MIDI; undefined: every note), from the sound library; absent when no library is set
+   *  up (nothing can be heard then either): the sounds are listed without ranges. */
+  soundRange?: (soundId: string) => PlayableRange | undefined;
+}): Router {
+  const { playback, soundRange } = deps;
   const router = Router();
   const notConfigured = { error: 'playback_not_configured', message: 'CASPERAKI_SAMPLE_LIBRARY_ROOT is not set on the brain.' };
 
@@ -81,8 +87,8 @@ export function createSoundsRouter(deps: { playback: PlaybackService | undefined
       const issue = q.error.issues[0];
       return res.status(400).json({ error: 'invalid_query', message: issue ? `${issue.path.join('.') || 'query'}: ${issue.message}` : 'invalid query' });
     }
-    return run(res, () =>
-      searchSounds({
+    return run(res, () => {
+      const found = searchSounds({
         ...(q.data.family !== undefined ? { family: q.data.family } : {}),
         ...(q.data.useAs !== undefined ? { useAs: q.data.useAs } : {}),
         ...(q.data.transition !== undefined ? { transition: q.data.transition } : {}),
@@ -91,8 +97,12 @@ export function createSoundsRouter(deps: { playback: PlaybackService | undefined
         ...(q.data.style !== undefined ? { style: q.data.style } : {}),
         cursor: q.data.cursor ?? 0,
         limit: q.data.limit ?? 60,
-      }),
-    );
+      });
+      // Sounds for a track (Change sound): each one's playable range, so one the part does not fit warns before it
+      // goes in (owner 2026-12-13).
+      if (q.data.useAs === undefined || soundRange === undefined) return found;
+      return { ...found, items: found.items.map((x) => { const range = soundRange(x.id); return range ? { ...x, range } : x; }) };
+    });
   });
 
   router.get('/api/sounds/:id', (req, res) => run(res, () => soundOf(req.params.id)));

@@ -19,6 +19,8 @@ export interface SoundItem {
   readonly useAs: 'keys' | 'bass' | 'pad' | 'pluckedSynths' | 'synths' | 'guitar' | 'popStrings' | 'popBrass' | null;
   /** Drum hits: the kit's drums it can replace (engine roles, e.g. snareDrum1). */
   readonly drumRoles: readonly string[];
+  /** Sounds listed for a track: the notes it can play (MIDI), when the recording is silent outside them. */
+  readonly range?: { readonly low: number; readonly high: number };
 }
 
 /** What the engine applies when this sound plays, public facts only. */
