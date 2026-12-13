@@ -16,6 +16,9 @@ import {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
@@ -2580,30 +2583,24 @@ function TrackMenu({
   onOverview: (() => void) | undefined;
   children: ReactNode;
 }) {
-  // The section's and the track's items (beside the vocal tools, or alone).
+  // The section's and the track's items (beside the vocal tools, or alone), from the narrowest reach to the widest
+  // (owner 2026-12-13: "organized more logically"): this clip, every section of its kind, its chops, the whole track,
+  // then a new track.
+  const chopsItems = section !== undefined ? sectionChops(section) : [];
   const trackItems = (
     <>
         {emptySection !== undefined && onAddHere ? (
           <>
+            <MenuHeading>This section · {sections[emptySection]!.name}</MenuHeading>
             <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onAddHere(emptySection)}>
-              Add {track.name} here <span className="ml-auto pl-6 text-[12px] text-white/40">{sections[emptySection]!.name}</span>
-            </ContextMenuItem>
-            <ContextMenuSeparator className="my-1 h-px bg-line" />
-          </>
-        ) : null}
-        {section !== undefined && drums ? (
-          <>
-            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onPattern(section)}>
-              Drum pattern…
-            </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onFill(section)}>
-              New fill…
+              Add {track.name} here
             </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
           </>
         ) : null}
         {section !== undefined ? (
           <>
+            <MenuHeading>This section · {sections[section]!.name}</MenuHeading>
             {hasNotes(track) || track.clips.find((c) => c.section === section)?.text ? (
               <ContextMenuItem className={ITEM} onSelect={() => onOpen(section)}>
                 Open <span className="ml-auto pl-6 text-[12px] text-white/40">Double-click</span>
@@ -2620,20 +2617,26 @@ function TrackMenu({
                 </ContextMenuItem>
               ) : null;
             })()}
-            {sectionChops(section).map((c) => (
-              <ContextMenuItem key={c.label} className={ITEM} disabled={busy || c.disabled === true} onSelect={c.onSelect}>
-                {c.label} <MenuHint text={c.hint} />
-              </ContextMenuItem>
-            ))}
+            {drums ? (
+              <>
+                <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onPattern(section)}>
+                  Drum pattern…
+                </ContextMenuItem>
+                <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onFill(section)}>
+                  New fill…
+                </ContextMenuItem>
+              </>
+            ) : null}
             <ContextMenuSeparator className="my-1 h-px bg-line" />
             {onNewMelody ? (
               <>
+                <MenuHeading>All {plural(sections[section]!.name)}</MenuHeading>
                 <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onNewMelody(section)}>
-                  Change melody <span className="ml-auto pl-6 text-[12px] text-white/40">all {plural(sections[section]!.name)}</span>
+                  Change melody
                 </ContextMenuItem>
                 {onNewRhythm?.(section) ? (
                   <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onNewRhythm(section)?.()}>
-                    New rhythm <span className="ml-auto pl-6 text-[12px] text-white/40">all {plural(sections[section]!.name)}</span>
+                    New rhythm
                   </ContextMenuItem>
                 ) : null}
                 {onCopyMelody?.(section) ? (
@@ -2644,46 +2647,62 @@ function TrackMenu({
                 <ContextMenuSeparator className="my-1 h-px bg-line" />
               </>
             ) : null}
+            {chopsItems.length > 0 ? (
+              <>
+                <MenuHeading>Vocal chops</MenuHeading>
+                {chopsItems.map((c) => (
+                  <ContextMenuItem key={c.label} className={ITEM} disabled={busy || c.disabled === true} onSelect={c.onSelect}>
+                    {c.label} <MenuHint text={c.hint} />
+                  </ContextMenuItem>
+                ))}
+                <ContextMenuSeparator className="my-1 h-px bg-line" />
+              </>
+            ) : null}
           </>
         ) : null}
+        <MenuHeading>Whole track</MenuHeading>
         {/* An audio-only track (ad-libs) has no notes, sound or pattern: none of these apply. */}
         {hasNotes(track) ? (
           <>
             <ContextMenuItem className={ITEM} disabled={!onOverview} onSelect={() => onOverview?.()}>
               Show whole track… <span className="ml-auto pl-6 text-[12px] text-white/40">roll / score</span>
             </ContextMenuItem>
-            <ContextMenuSeparator className="my-1 h-px bg-line" />
             <ContextMenuItem className={ITEM} disabled={!soundChangeable || busy} onSelect={onChangeSound}>
               Change sound…
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={!editable || busy} onSelect={onNewPattern}>
               New pattern
             </ContextMenuItem>
-            <ContextMenuSeparator className="my-1 h-px bg-line" />
           </>
         ) : null}
         {onCleanUp ? (
-          <>
-            <ContextMenuItem className={ITEM} disabled={busy} onSelect={onCleanUp}>
-              Clean up… <span className="ml-auto pl-6 text-[12px] text-white/40">de-reverb, vocal chain</span>
-            </ContextMenuItem>
-            <ContextMenuSeparator className="my-1 h-px bg-line" />
-          </>
+          <ContextMenuItem className={ITEM} disabled={busy} onSelect={onCleanUp}>
+            Clean up… <span className="ml-auto pl-6 text-[12px] text-white/40">de-reverb, vocal chain</span>
+          </ContextMenuItem>
         ) : null}
         <ContextMenuItem className={`${ITEM} text-err`} disabled={busy} onSelect={() => onRemove(section)}>
           Delete… <span className="ml-auto pl-6 text-[12px] text-white/40">Del</span>
         </ContextMenuItem>
         <ContextMenuSeparator className="my-1 h-px bg-line" />
-        <ContextMenuItem className={ITEM} disabled={busy || noMidi} onSelect={() => onAdd(section)}>
-          Add MIDI track… {noMidi ? <MenuHint text="not in an empty song" /> : null}
-        </ContextMenuItem>
-        <AceLayerMenuItem item={aceLayer} />
-        <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onUserTrack('upload')}>
-          Upload track…
-        </ContextMenuItem>
-        <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onUserTrack('record')}>
-          Record track…
-        </ContextMenuItem>
+        <ContextMenuSub>
+          <ContextMenuSubTrigger className={ITEM} disabled={busy}>
+            Add track
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent className={MENU}>
+            <ContextMenuItem className={ITEM} disabled={noMidi} onSelect={() => onAdd(section)}>
+              MIDI track… <MenuHint text={noMidi ? 'not in an empty song' : 'an instrument playing notes'} />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={aceLayer.disabled} onSelect={aceLayer.onSelect}>
+              AI track… <MenuHint text={aceLayer.disabled ? 'one is being made' : 'a part AI plays over the song'} />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} onSelect={() => onUserTrack('upload')}>
+              Upload track… <MenuHint text="your own audio" />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} onSelect={() => onUserTrack('record')}>
+              Record track… <MenuHint text="from the microphone" />
+            </ContextMenuItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
     </>
   );
   return (
@@ -2705,6 +2724,8 @@ function TrackMenu({
         {vocal ? (
           <div className="flex gap-1">
             <div className="flex min-w-[230px] flex-col border-r border-line pr-1">
+            {/* The song's vocals, in the order of the work: write, sing, effects, more voices. */}
+            <MenuHeading>Write</MenuHeading>
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.writeMelody.disabled} onSelect={vocal.onWriteMelody}>
               Write melody <MenuHint text={vocal.menu.writeMelody.hint} />
             </ContextMenuItem>
@@ -2714,18 +2735,24 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={busy} onSelect={vocal.onLyrics}>
               Lyrics…
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.sing.disabled} onSelect={vocal.onSing}>
-              {vocal.menu.sing.label} <MenuHint text={vocal.menu.sing.hint} />
-            </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.transcribe.disabled} onSelect={() => vocal.onTranscribe(section)}>
               Transcribe melody <MenuHint text={vocal.menu.transcribe.hint} />
             </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+            <MenuHeading>Sing</MenuHeading>
+            <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.sing.disabled} onSelect={vocal.onSing}>
+              {vocal.menu.sing.label} <MenuHint text={vocal.menu.sing.hint} />
+            </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+            <MenuHeading>Effects</MenuHeading>
             <ContextMenuItem className={ITEM} disabled={busy || vocal.vocalFx.add.disabled} onSelect={vocal.onAddVocalFx}>
               Add vocal FX <MenuHint text={vocal.vocalFx.add.hint} />
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={vocal.vocalFx.list.disabled} onSelect={vocal.onVocalFx}>
               Vocal FX… <MenuHint text={vocal.vocalFx.list.hint} />
             </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+            <MenuHeading>More voices</MenuHeading>
             {adlibs.map((a) => (
               <ContextMenuItem key={a.label} className={ITEM} disabled={a.disabled} onSelect={a.onSelect}>
                 {a.label} <MenuHint text={a.hint} />
@@ -2745,6 +2772,7 @@ function TrackMenu({
             {trackOffersRap(track.name, LEAD_VOCAL_NAME) ? (
           // The Rap track's own menu offers them too (owner 2026-11-28).
           <>
+            <MenuHeading>Rap</MenuHeading>
             <ContextMenuItem className={ITEM} disabled={busy || rap.write.disabled} onSelect={rap.write.onSelect}>
               {rap.write.label} <MenuHint text={rap.write.hint} />
             </ContextMenuItem>
@@ -3025,6 +3053,11 @@ interface VocalSteps {
   readonly vocalFx: { readonly add: MenuState; readonly list: MenuState };
   onAddVocalFx(): void;
   onVocalFx(): void;
+}
+
+/** A group's heading in a menu (owner 2026-12-13: the track menu grouped by what an item reaches). */
+function MenuHeading({ children }: { children: ReactNode }) {
+  return <ContextMenuLabel className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">{children}</ContextMenuLabel>;
 }
 
 function MenuHint({ text }: { text: string }) {
