@@ -7,8 +7,10 @@ import {
   canUndo,
   initEditState,
   nextUniqueSegmentName,
+  sectionEffectOf,
+  sectionEffectTracks,
 } from '../src/index.js';
-import { adlibsOf } from '@casperaki/song-schema';
+import { adlibsOf, parseSong, type Song } from '@casperaki/song-schema';
 import { makeValidSong } from './song-fixture-valid.js';
 
 /** The fixture with ad-libs written in verse1 and chorus1 (their settings in the generator params). */
@@ -609,5 +611,59 @@ describe('removeTrack: uploaded tracks', () => {
     expect(state.lastError).toBeUndefined();
     expect(state.working.aiArtifacts.some((a) => a.id === upload.id)).toBe(false);
     expect(state.working.trackOrder).toEqual(['Bass']);
+  });
+});
+
+describe('setSectionEffect: a filter sweep or a fade over one section, on every track (owner 2026-12-13)', () => {
+  const SHA = 'a'.repeat(64);
+  /** The fixture with a vocal track, an AI guitar in the intro, an uploaded guitar over the intro and an uploaded vocal. */
+  function withLayers() {
+    const song = makeValidSong();
+    const upload = (instrument: string, group: string, startSec: number) => ({
+      id: `user-audio:${instrument}:${SHA.slice(0, 8)}`,
+      kind: 'user-audio',
+      modelId: 'user',
+      modelVersion: 'upload',
+      output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA, durationSeconds: 4, lufs: -20 },
+      attachedTo: { scope: 'track', instrument, group, startSec, bpm: song.bpm },
+    });
+    return parseSong({
+      ...song,
+      arrangement: { ...song.arrangement, intro: { ...song.arrangement.intro!, instruments: { ...song.arrangement.intro!.instruments, Vocal: true }, signalProcessors: { Pad: { type: 'lowPassFilter', volume: [{ pointIn32ndNotes: 0, value: -3 }] } } } },
+      instrumentDefinitions: [{ id: 1, name: 'Vocal', instrumentGroup: 'Vocal' } as never],
+      aiArtifacts: [
+        { id: 'ace-1', kind: 'ace-step-conditioned', modelId: 'ace', modelVersion: '1', output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA }, attachedTo: { scope: 'segment', instrument: 'AI Electric Guitar', segment: 'intro' } },
+        { id: 'ace-2', kind: 'ace-step-conditioned', modelId: 'ace', modelVersion: '1', output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA }, attachedTo: { scope: 'segment', instrument: 'AI Backing Vocals', segment: 'intro' } },
+        upload('Guitar take', 'electricGuitars', 1),
+        upload('Late guitar', 'electricGuitars', 60),
+        upload('Vocal take', 'vocals', 0),
+      ],
+    } as Song);
+  }
+
+  it('sets it on every instrument, AI layer and upload playing there, never on the singing', () => {
+    const song = withLayers();
+    expect(sectionEffectTracks(song, 'intro')).toEqual(['Drums', 'Bass', 'Keys', 'AI Electric Guitar', 'Guitar take']);
+    const s = applyCommand(initEditState(song), { kind: 'setSectionEffect', segments: ['intro'], effect: 'lowPassFilter700SweepUp' }).working;
+    const sp = s.arrangement.intro!.signalProcessors;
+    for (const t of ['Drums', 'Bass', 'Keys', 'AI Electric Guitar', 'Guitar take']) expect(sp[t]!.type, t).toBe('lowPassFilter700SweepUp');
+    expect(sp.Vocal).toBeUndefined();
+    expect(sectionEffectOf(s, 'intro')).toBe('lowPassFilter700SweepUp');
+  });
+
+  it('replaces or removes the effect there, keeping the volume curves (a pump) the tracks have', () => {
+    const song = withLayers();
+    expect(sectionEffectOf(song, 'intro')).toBe('lowPassFilter');
+    const faded = applyCommand(initEditState(song), { kind: 'setSectionEffect', segments: ['intro'], effect: 'fadeIn' }).working;
+    expect(faded.arrangement.intro!.signalProcessors.Pad).toEqual({ volume: [{ pointIn32ndNotes: 0, value: -3 }] });
+    const none = applyCommand(initEditState(faded), { kind: 'setSectionEffect', segments: ['intro'], effect: null }).working;
+    expect(none.arrangement.intro!.signalProcessors).toEqual({ Pad: { volume: [{ pointIn32ndNotes: 0, value: -3 }] } });
+    expect(sectionEffectOf(none, 'intro')).toBeUndefined();
+  });
+
+  it('several sections at once, as one undo', () => {
+    const state = applyCommand(initEditState(makeValidSong()), { kind: 'setSectionEffect', segments: ['intro', 'outro'], effect: 'fadeOut' });
+    expect(sectionEffectOf(state.working, 'outro')).toBe('fadeOut');
+    expect(sectionEffectOf(applyCommand(state, { kind: 'undo' }).working, 'intro')).toBeUndefined();
   });
 });

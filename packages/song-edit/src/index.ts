@@ -23,7 +23,8 @@
 // pure Zod. The subpath is declared in @casperaki/song-schema's
 // `exports` field, so this is a supported entry point.
 import { parseSong } from '@casperaki/song-schema/parse';
-import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, RAP_TRACK } from '@casperaki/song-schema/ace-layer';
+import { userAudioTracks, userAudioWindow } from '@casperaki/song-schema/user-audio';
 import { withAdlibSections } from '@casperaki/song-schema/adlibs';
 
 /** Where the rap's words live in the generator params (as @casperaki/arrangement's RAP_LYRICS_PARAM). */
@@ -73,6 +74,9 @@ export type EditCommand =
   /** A generated track's clips in the sections named silenced or heard again (`mutes[track] = true` in the section;
    *  the engine adapter plays a muted lane as silent, the clip stays). Owner 2026-12-13. */
   | { kind: 'setClipsMuted'; track: string; segments: string[]; muted: boolean }
+  /** A filter sweep or a volume fade over the sections named, on every track playing there except the singing
+   *  (sectionEffectTracks); null takes the effect off. Owner 2026-12-13. */
+  | { kind: 'setSectionEffect'; segments: string[]; effect: SectionEffect | null }
   /** A whole new working song, e.g. the brain's answer to a track edit
    *  (new sound, new pattern, added track). Undoable like any edit. */
   | { kind: 'replaceSong'; song: Song }
@@ -281,6 +285,9 @@ function mutate(song: Song, command: EditCommand): Song {
       return command.segments.reduce((s, segment) => removeClip(s, command.track, segment), song);
     case 'setClipsMuted':
       return setClipsMuted(song, command.track, command.segments, command.muted);
+    case 'setSectionEffect':
+      if (command.segments.length === 0) throw new Error('setSectionEffect: no sections named');
+      return command.segments.reduce((s, segment) => setSectionEffect(s, segment, command.effect), song);
     case 'setDrumHit':
       return setDrumHit(song, command.segments, command.pitch, command.step, command.on);
     case 'replaceSong':
@@ -288,6 +295,65 @@ function mutate(song: Song, command: EditCommand): Song {
     default:
       throw new Error(`unreachable mutation kind ${(command as { kind: string }).kind}`);
   }
+}
+
+// --- section effects (owner 2026-12-13: "a low-pass filter sweep, volume in/out ... the user can't add/remove them") --
+
+/** The effects a section can have on all its tracks, as the generator's tags (the engine adapter expands each into a
+ *  filter or volume curve over the section): a low-pass filter opening from 100, 300, 700 or 1000 Hz to fully open,
+ *  or a fade in or out. */
+export const SECTION_EFFECTS = ['lowPassFilter100SweepUp', 'lowPassFilter300SweepUp', 'lowPassFilter700SweepUp', 'lowPassFilter1000SweepUp', 'fadeIn', 'fadeOut'] as const;
+export type SectionEffect = (typeof SECTION_EFFECTS)[number];
+
+const VOCAL_GROUP = 'Vocal';
+
+/** The tracks a section effect goes on: the generated instruments playing in the section, the AI layers sung or
+ *  played there and the uploaded tracks sounding there, never a vocal one (the generator leaves the singing out too). */
+export function sectionEffectTracks(song: Song, segment: string): string[] {
+  const idx = findSegmentIndex(song, segment);
+  const payload = song.arrangement[segment];
+  if (!payload) throw new Error(`segment '${segment}' has no arrangement`);
+  const vocal = new Set(song.instrumentDefinitions.filter((d) => d.instrumentGroup === VOCAL_GROUP).map((d) => d.name));
+  const tracks = Object.entries(payload.instruments ?? {}).filter(([name, on]) => on && !vocal.has(name)).map(([name]) => name);
+  const add = (name: string) => {
+    if (!tracks.includes(name)) tracks.push(name);
+  };
+  for (const a of song.aiArtifacts) {
+    const at = a.attachedTo as { scope?: string; segment?: string; instrument?: string };
+    if (a.kind !== ACE_LAYER_KIND || at.scope !== 'segment' || at.segment !== segment || at.instrument === undefined) continue;
+    const instrument = aceInstrumentOfTrack(at.instrument);
+    if (instrument === undefined) throw new Error(`The AI track "${at.instrument}" has no instrument the app knows`);
+    if (!ACE_MIX_TYPES[instrument].startsWith('vocals')) add(at.instrument);
+  }
+  const secPerBeat = 60 / song.bpm;
+  const startSec = song.songStructure.slice(0, idx).reduce((n, s) => n + s.bars.length * 4, 0) * secPerBeat;
+  const endSec = startSec + song.songStructure[idx]!.bars.length * 4 * secPerBeat;
+  for (const a of userAudioTracks(song)) {
+    if (a.attachedTo.group === 'vocals') continue;
+    const w = userAudioWindow(a);
+    if (w.startSec < endSec && w.startSec + w.lengthSec > startSec) add(a.attachedTo.instrument);
+  }
+  return tracks;
+}
+
+/** The effect a section has: the tag on its tracks (the first one found), or undefined. */
+export function sectionEffectOf(song: Song, segment: string): string | undefined {
+  const sp = song.arrangement[segment]?.signalProcessors ?? {};
+  return Object.values(sp).map((b) => b.type).find((t): t is string => typeof t === 'string' && t.length > 0);
+}
+
+/** The section's effect (every tag there, the drums' break filter too) replaced by `effect` on sectionEffectTracks,
+ *  or removed (null). Other curves on a track (a sidechain pump's volume) stay. */
+function setSectionEffect(song: Song, segment: string, effect: SectionEffect | null): Song {
+  const payload = song.arrangement[segment];
+  if (!payload) throw new Error(`segment '${segment}' has no arrangement`);
+  const sp: SegmentPayload['signalProcessors'] = {};
+  for (const [track, block] of Object.entries(payload.signalProcessors ?? {})) {
+    const { type: _type, ...rest } = block;
+    if (Object.keys(rest).length > 0) sp[track] = rest;
+  }
+  if (effect !== null) for (const track of sectionEffectTracks(song, segment)) sp[track] = { ...sp[track], type: effect };
+  return { ...song, arrangement: { ...song.arrangement, [segment]: { ...payload, signalProcessors: sp } } };
 }
 
 function findSegmentIndex(song: Song, name: string): number {

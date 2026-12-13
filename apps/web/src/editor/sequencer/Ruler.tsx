@@ -14,6 +14,17 @@ import {
   ContextMenuTrigger,
 } from '@teamsuzie/ui';
 
+/** The section effects on offer (song-edit's SECTION_EFFECTS), in the menu's order and words. */
+export const SECTION_EFFECT_ITEMS = [
+  ['lowPassFilter100SweepUp', 'Filter sweep up from 100 Hz'],
+  ['lowPassFilter300SweepUp', 'Filter sweep up from 300 Hz'],
+  ['lowPassFilter700SweepUp', 'Filter sweep up from 700 Hz'],
+  ['lowPassFilter1000SweepUp', 'Filter sweep up from 1 kHz'],
+  ['fadeIn', 'Fade in'],
+  ['fadeOut', 'Fade out'],
+] as const;
+export type SectionEffectTag = (typeof SECTION_EFFECT_ITEMS)[number][0];
+
 export type SectionAction = 'play' | 'loop' | 'transitions' | 'rename' | 'duplicate' | 'addBar' | 'removeBar' | 'addBefore' | 'addAfter' | 'delete';
 const MENU = 'z-50 min-w-[230px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl';
 const ITEM = 'cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 data-[disabled]:opacity-40';
@@ -43,6 +54,8 @@ export function Ruler({
   onRangeChange,
   onMoveSection,
   onSectionAction,
+  sectionEffects,
+  onSectionEffect,
   badges,
 }: {
   model: SequencerModel;
@@ -58,6 +71,10 @@ export function Ruler({
   onMoveSection(name: string, targetIndex: number): void;
   /** The section's right-click menu. */
   onSectionAction(action: SectionAction, name: string, index: number): void;
+  /** Each section's effect on all its tracks (a filter sweep, a fade; a generated one may be another tag), if any. */
+  sectionEffects: Readonly<Record<string, string | undefined>>;
+  /** That effect set on every track of the section, or taken off (null). */
+  onSectionEffect(name: string, effect: SectionEffectTag | null): void;
   /** After Check loudness: each section's badge (level and brightness against the verse), greyed when the song
    *  changed since (owner 2026-12-13). */
   badges?: { readonly text: Readonly<Record<string, string>>; readonly stale: boolean };
@@ -237,6 +254,18 @@ export function Ruler({
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('duplicate', s.name, i)}>Duplicate</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('addBar', s.name, i)}>Add a bar</ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={s.bars <= 1} onSelect={() => onSectionAction('removeBar', s.name, i)}>Remove a bar</ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+            <ContextMenuLabel className="px-3 pt-1 pb-0.5 text-[11px] font-normal uppercase tracking-wide text-white/40">Effect on every track</ContextMenuLabel>
+            {SECTION_EFFECT_ITEMS.map(([tag, label]) => (
+              <ContextMenuItem key={tag} className={ITEM} onSelect={() => onSectionEffect(s.name, tag)}>
+                <span className="inline-block w-4">{sectionEffects[s.name] === tag ? '✓' : ''}</span>
+                {label}
+              </ContextMenuItem>
+            ))}
+            <ContextMenuItem className={ITEM} disabled={sectionEffects[s.name] === undefined} onSelect={() => onSectionEffect(s.name, null)}>
+              <span className="inline-block w-4" />
+              {sectionEffects[s.name] !== undefined && !SECTION_EFFECT_ITEMS.some(([t]) => t === sectionEffects[s.name]) ? 'Remove its filter' : 'No effect'}
+            </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('addBefore', s.name, i)}>Add section before…</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('addAfter', s.name, i)}>Add section after…</ContextMenuItem>

@@ -56,6 +56,7 @@ import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, m
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { scopeChoice, type ScopeChoice } from './sectionScope';
 import { ChopsDialog, type ChopsPlace } from './sequencer/ChopsDialog';
+import { sectionEffectOf } from '../state/song-edit';
 import { carryChopEdits, chopEdit, type ChopAction } from './sequencer/chopEdits';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
@@ -817,6 +818,11 @@ export function TimelineView() {
   const [checkingLoudness, setCheckingLoudness] = useState(false);
   /** The last Check loudness of the open song and the song it measured (its badges grey once the song changes). */
   const [lastCheck, setLastCheck] = useState<{ songId: string; song: Song; result: LoudnessCheckResult } | undefined>(undefined);
+  /** Each section's effect on all its tracks (a filter sweep or a fade), for the section menu's tick. */
+  const sectionEffects = useMemo(
+    () => (viewSong ? Object.fromEntries(viewSong.songStructure.map((x) => [x.name, sectionEffectOf(viewSong, x.name)])) : {}),
+    [viewSong],
+  );
   const checkBadges = useMemo(() => {
     if (!lastCheck || !activeSong || lastCheck.songId !== activeSong.id || !viewSong) return undefined;
     const verse = verseOf(lastCheck.result.check.againstVerse);
@@ -1500,6 +1506,8 @@ export function TimelineView() {
                 onRangeChange={setRange}
                 onMoveSection={(name, targetIndex) => applyEdit({ kind: 'moveSegment', segmentName: name, targetIndex })}
                 {...(checkBadges ? { badges: checkBadges } : {})}
+                sectionEffects={sectionEffects}
+                onSectionEffect={(name, effect) => applyEdit({ kind: 'setSectionEffect', segments: [name], effect })}
                 onSectionAction={(action, name, index) => {
                   const sec = model.sections[index]!;
                   if (action === 'play') seek(sec.startBar * secondsPerBar);
