@@ -313,3 +313,13 @@ describe('a Shift+click in the score', () => {
     expect(scoreSelection(notes, 0.25, 1.5)).toEqual({ start: 0.25, end: 2 });
   });
 });
+
+describe('a released note drag is held until the edit is in (owner 2026-12-13: it snapped back first)', () => {
+  it('held while the edit runs; gone when the notes change or the edit ends', async () => {
+    const { heldDragDone } = await import('../src/editor/sequencer/ClipDetail');
+    expect(heldDragDone('a', 'a', false, true)).toBe(false);
+    expect(heldDragDone('a', 'a', true, true)).toBe(false);
+    expect(heldDragDone('a', 'b', true, true)).toBe(true);
+    expect(heldDragDone('a', 'a', true, false)).toBe(true);
+  });
+});

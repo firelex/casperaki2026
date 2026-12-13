@@ -1683,7 +1683,15 @@ export function PianoRoll({
   const [fxNotes, setFxNotes] = useState<number[] | undefined>(undefined);
   /** A note being dragged: its index, where the press was, and how it has moved. `edge`: its right edge, so its length
    *  changes; else the first few pixels decide whether it moves up or down (rows, up positive) or in time (beats). */
-  const [drag, setDrag] = useState<{ i: number; x0: number; y0: number; grip: NoteGrip; axis?: 'pitch' | 'time'; rows: number; beats: number; group?: readonly number[] } | undefined>(undefined);
+  const [drag, setDrag] = useState<{ i: number; x0: number; y0: number; grip: NoteGrip; axis?: 'pitch' | 'time'; rows: number; beats: number; group?: readonly number[]; held?: string } | undefined>(undefined);
+  /** The notes as a key: a released drag stays drawn where it was let go (`held`: the notes then) until the edit's
+   *  notes arrive or the edit ends, so the note does not jump back meanwhile (owner 2026-12-13). */
+  const notesKey = notes.map((n) => `${n.start}:${n.length}:${n.pitch}`).join(' ');
+  const wasBusy = useRef(busy === true);
+  useEffect(() => {
+    if (drag?.held !== undefined && heldDragDone(drag.held, notesKey, wasBusy.current, busy === true)) setDrag(undefined);
+    wasBusy.current = busy === true;
+  }, [notesKey, busy, drag]);
   /** The notes the selection takes: dragging one of them (by its middle) moves them all. */
   const selected = onMoveNotes !== undefined && !busy ? notesInSelection(notes, selection.sel) : [];
   /** Whether note k moves with the drag, and by how much in time. */
@@ -1776,6 +1784,7 @@ export function PianoRoll({
                       setDrag({ i, x0: e.clientX, y0: e.clientY, grip, rows: 0, beats: 0, ...(grip !== 'move' ? { axis: 'time' as const } : {}), ...(group ? { group } : {}) });
                     },
                     onPointerMove: (e: React.PointerEvent) => {
+                      if (drag?.held !== undefined) return;
                       if (drag?.i !== i) {
                         // over the right edge: the length can be dragged there
                         if (retimable && drag === undefined && !(selected.length > 1 && selected.includes(i))) (e.currentTarget as HTMLElement).style.cursor = gripAt(e.currentTarget.getBoundingClientRect(), e.clientX) === 'move' ? 'grab' : 'ew-resize';
@@ -1790,13 +1799,16 @@ export function PianoRoll({
                       if (axis !== drag.axis || rows !== drag.rows || moved !== drag.beats) setDrag({ ...drag, ...(axis ? { axis } : {}), rows, beats: moved });
                     },
                     onPointerUp: () => {
-                      if (drag?.i !== i) return;
+                      if (drag?.i !== i || drag.held !== undefined) return;
+                      // drawn where it was let go until the edit's notes come (see notesKey)
+                      const hold = () => setDrag({ ...drag, held: notesKey });
                       setDrag(undefined);
                       if (drag.group) {
                         const shift = drag.axis === 'time' ? groupShift(drag) : 0;
                         const rows = drag.axis === 'pitch' ? drag.rows : 0;
                         if (rows !== 0 || Math.abs(shift) > 1e-9) {
                           dragged.current = true;
+                          hold();
                           onMoveNotes!(drag.group, rows, shift);
                           // the selection goes with the notes, so it still takes them and only them
                           if (shift !== 0 && selection.sel) selection.onSel({ start: selection.sel.start + shift, end: selection.sel.end + shift });
@@ -1805,11 +1817,13 @@ export function PianoRoll({
                       }
                       if (drag.axis === 'pitch' && drag.rows !== 0) {
                         dragged.current = true;
+                        hold();
                         onPitch!(i, n.pitch! + drag.rows);
                       }
                       const shift = drag.axis === 'time' ? timeShift(drag) : 0;
                       if (Math.abs(shift) > 1e-9) {
                         dragged.current = true;
+                        hold();
                         if (drag.grip === 'end') onTiming!(i, n.start, n.length + shift);
                         else if (drag.grip === 'start') onTiming!(i, n.start + shift, n.length - shift);
                         else onTiming!(i, n.start + shift, n.length);
@@ -1920,6 +1934,12 @@ function FxMenu({ fx, resing, menuFor, onClose, children }: { fx: PianoRollFx | 
 export type ResingMenuProps = { items: ResingItem[] | { none: string }; onResing(item: ResingItem): void };
 
 /** Whether a note starting at `start` lies in one of the lines (from its first note's start to its last note's end). */
+/** Whether a released note drag, held where it was let go (`held`: the notes then, as a key), can go: the notes changed
+ *  (the edit's answer is in) or the edit ended (busy, then not: it was refused, or changed nothing). */
+export function heldDragDone(held: string, notesNow: string, wasBusy: boolean, busy: boolean): boolean {
+  return held !== notesNow || (wasBusy && !busy);
+}
+
 export function inLines(start: number, lines: readonly LineRange[]): boolean {
   return lines.some((l) => start >= l.startBeat - 1e-6 && start < l.endBeat - 1e-6);
 }

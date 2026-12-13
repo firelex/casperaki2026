@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import abcjs, { type NoteTimingEvent } from 'abcjs';
 
+import { watchDragLedgers } from './dragLedgers';
 import { notesToAbc, type ScoreNote } from './notation';
+
+/** A dragged note and its ledger lines. */
+const DRAG_COLOR = '#d32f2f';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ON = 'cs-note-on';
@@ -183,7 +187,7 @@ export function Score<N extends ScoreNote>({
       ...(draggable
         ? {
             dragging: true,
-            dragColor: '#d32f2f',
+            dragColor: DRAG_COLOR,
             // abcjs counts steps down the staff; the score is engraved again from the edited song.
             // abcjs takes the mouse while dragging is on: the page's click lands on the whole staff, so a click on a
             // note (no drag) is picked here, and the page's click handler below is left the white space.
@@ -238,6 +242,8 @@ export function Score<N extends ScoreNote>({
     svg.appendChild(mark);
     editCursor.current = mark;
     litAt.current = undefined;
+    // a dragged note's ledger lines follow its new place, not abcjs's moved copy of its old ones
+    const stopLedgers = draggable ? watchDragLedgers(svg, DRAG_COLOR) : undefined;
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('fill', 'rgba(255, 0, 0, 0.14)');
     rect.setAttribute('stroke', 'none');
@@ -306,6 +312,7 @@ export function Score<N extends ScoreNote>({
     el.addEventListener('mousedown', onMouseDown, true);
     el.addEventListener('click', onClick);
     return () => {
+      stopLedgers?.();
       el.removeEventListener('pointerdown', onPress, true);
       el.removeEventListener('mousedown', onMouseDown, true);
       el.removeEventListener('click', onClick);
