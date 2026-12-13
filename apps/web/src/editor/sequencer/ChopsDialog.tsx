@@ -46,6 +46,8 @@ const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
   { id: 4000, label: '4 kHz' },
   { id: 2000, label: '2 kHz' },
   { id: 1000, label: '1 kHz' },
+  { id: 500, label: '500 Hz' },
+  { id: 250, label: '250 Hz' },
 ];
 
 /** The sound choices remembered in this browser for the next chops (the words are the section's own). */

@@ -28,8 +28,8 @@ export const ChopOptionsSchema = z
     stutter: z.boolean(),
     /** Octave-up blips before a held note: in no riff, some, or every one. */
     blips: z.enum(['none', 'some', 'every']),
-    /** A low-pass filter (Hz) over the chops, or none. */
-    lowpassHz: z.union([z.literal(4000), z.literal(2000), z.literal(1000)]).nullable(),
+    /** A low-pass filter (Hz) over the chops, or none (500 and 250 Hz: steep, the muffled sound). */
+    lowpassHz: z.union([z.literal(4000), z.literal(2000), z.literal(1000), z.literal(500), z.literal(250)]).nullable(),
     /** A tempo-synced echo bouncing left and right: every eighth, dotted eighth or quarter note; or none. */
     delay: z.enum(['1/8', '3/16', '1/4']).nullable(),
     /** Only where the lead does not sing (its lines): the chops fill the gaps. */

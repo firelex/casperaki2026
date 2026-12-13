@@ -6,7 +6,7 @@ import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -215,3 +215,28 @@ describe('a section turned into vocal chops', () => {
   });
 });
 
+
+describe('the chops low-pass below 1 kHz (owner 2026-12-13: "a true low-pass filter effect, which means going below 1khz")', () => {
+  const sine = (hz: number) => Float32Array.from({ length: 44100 }, (_, i) => Math.sin((2 * Math.PI * hz * i) / 44100));
+  const peakAfter = (x: Float32Array) => x.subarray(22050).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  it('250 and 500 Hz are steep (24 dB an octave): a 2 kHz tone all but gone', () => {
+    const at250 = sine(2000);
+    chopsLowpass(at250, 250);
+    expect(peakAfter(at250)).toBeLessThan(0.002);
+    const at500 = sine(2000);
+    chopsLowpass(at500, 500);
+    expect(peakAfter(at500)).toBeLessThan(0.01);
+  });
+  it('a tone under the cutoff passes', () => {
+    const low = sine(100);
+    chopsLowpass(low, 500);
+    expect(peakAfter(low)).toBeGreaterThan(0.9);
+  });
+  it('1 kHz and up stay as they were (12 dB an octave)', () => {
+    const a = sine(4000);
+    const b = sine(4000);
+    chopsLowpass(a, 1000);
+    lowpass(b, 1000);
+    expect(a).toEqual(b);
+  });
+});

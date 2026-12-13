@@ -316,6 +316,13 @@ export { ChopOptionsSchema, type ChopOptions };
 const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, fifth: 0, notes: 'scale', rhythm: 'riff' } as const;
 
 /** A 12 dB/octave low-pass (RBJ biquad, Q 0.707) over `x`, in place. */
+/** The chops' Low-pass choice: 4, 2 and 1 kHz take the edge off (12 dB an octave); 500 and 250 Hz are the muffled,
+ *  through-the-wall sound (owner 2026-12-13: "a true low-pass filter effect"), the filter run twice (24 dB an octave). */
+export function chopsLowpass(x: Float32Array, hz: number): void {
+  lowpass(x, hz);
+  if (hz < 1000) lowpass(x, hz);
+}
+
 export function lowpass(x: Float32Array, hz: number): void {
   const w = (2 * Math.PI * hz) / RATE;
   const alpha = Math.sin(w) / (2 * Math.SQRT1_2);
@@ -469,7 +476,7 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   // the same processing on both; the kept chops scaled as the whole riff is, so taking one out leaves the rest as loud
   const finish = (x: Float32Array): Float32Array => {
     if (opts.stutter) gate(x, spb, startSec);
-    if (opts.lowpassHz !== null) lowpass(x, opts.lowpassHz);
+    if (opts.lowpassHz !== null) chopsLowpass(x, opts.lowpassHz);
     const echoes = opts.delay === null ? undefined : pingPong(x, spb, opts.delay);
     if (opts.gapsOnly) {
       for (const d of drops) {
