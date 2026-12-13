@@ -1,0 +1,13 @@
+{
+ "about": "Real songs' forms (dance), from data/vocals/transcriptions/dance by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Anywhere","file":"dance/anywhere.json","intro":0,"outro":12,"form":[["verse",8],["preChorus",4],["chorus",8],["break",16],["verse",8],["preChorus",4],["chorus",8],["break",12],["bridge",4],["chorus",8]]},
+  {"title":"Believe","file":"dance/believe.json","intro":16,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",8],["verse",8],["preChorus",8],["chorus",8],["bridge",16],["chorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Blame","file":"dance/blame.json","intro":4,"outro":16,"form":[["verse",4],["preChorus",4],["chorus",16],["break",12],["verse",4],["preChorus",4],["chorus",16],["break",12],["break",12],["bridge",8]]},
+  {"title":"Break free","file":"dance/break-free.json","intro":4,"outro":8,"form":[["verse",8],["preChorus",8],["chorus",16],["break",4],["verse",8],["preChorus",8],["chorus",16],["break",4],["bridge",8],["break",4],["chorus",16]]},
+  {"title":"Burn","file":"dance/burn.json","intro":8,"outro":4,"form":[["verse",12],["preChorus",4],["chorus",16],["break",8],["verse",12],["chorus",16],["break",8],["chorus",16],["break",8],["bridge",16],["chorus",16],["break",8],["chorus",16]]},
+  {"title":"Cheap Thrills","file":"dance/cheap-thrills.json","intro":4,"outro":16,"form":[["verse",4],["preChorus",4],["chorus",4],["break",8],["verse",4],["preChorus",4],["chorus",4],["break",12],["break",12],["chorus",4]]},
+  {"title":"Clarity","file":"dance/clarity.json","intro":4,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",16],["break",16],["chorus",16],["break",4],["verse",8],["preChorus",8],["chorus",16],["break",16],["break",16],["chorus",16]]},
+  {"title":"Closer","file":"dance/closer.json","intro":4,"outro":16,"form":[["verse",8],["preChorus",8],["chorus",8],["break",8],["verse",8],["preChorus",8],["chorus",8],["break",8],["chorus",8]]}
+ ]
+}

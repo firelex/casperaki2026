@@ -1,0 +1,32 @@
+{
+ "about": "Real songs' forms (brightPop), from data/vocals/transcriptions/brightPop by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"22","file":"brightPop/22.json","intro":4,"outro":16,"form":[["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["preChorus",8],["chorus",8],["break",8],["bridge",8],["break",4],["chorus",8]]},
+  {"title":"Blank Space","file":"brightPop/blank-space.json","intro":4,"outro":0,"form":[["verse",16],["chorus",16],["break",4],["verse",16],["chorus",16],["bridge",8],["chorus",16]]},
+  {"title":"California Gurls","file":"brightPop/california-gurls.json","intro":4,"outro":8,"form":[["verse",8],["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["verse",8],["verse",8],["chorus",16]]},
+  {"title":"Call Me Maybe","file":"brightPop/call-me-maybe.json","intro":4,"outro":4,"form":[["verse",8],["preChorus",4],["chorus",16],["verse",8],["preChorus",4],["chorus",16],["bridge",8],["break",4],["chorus",16],["chorus",16],["bridge",8]]},
+  {"title":"Can't Stop the Feeling!","file":"brightPop/cant-stop-the-feeling.json","intro":4,"outro":12,"form":[["verse",16],["preChorus",8],["chorus",8],["break",4],["verse",16],["preChorus",8],["chorus",8],["break",8],["bridge",8],["chorus",8]]},
+  {"title":"Circus","file":"brightPop/circus.json","intro":0,"outro":0,"form":[["verse",12],["preChorus",8],["chorus",8],["break",4],["verse",12],["preChorus",8],["chorus",8],["break",4],["bridge",8],["chorus",8],["chorus",8]]},
+  {"title":"Cool for the Summer","file":"brightPop/cool-for-the-summer.json","intro":4,"outro":4,"form":[["verse",8],["preChorus",8],["break",4],["chorus",8],["verse",8],["preChorus",8],["break",4],["chorus",8],["break",4],["bridge",16],["chorus",8],["chorus",8]]},
+  {"title":"Dark Horse","file":"brightPop/dark-horse.json","intro":8,"outro":8,"form":[["verse",8],["preChorus",8],["chorus",8],["break",12],["verse",8],["preChorus",8],["chorus",8],["break",8],["verse",8],["verse",8],["chorus",8]]},
+  {"title":"Die Young","file":"brightPop/die-young.json","intro":4,"outro":8,"form":[["chorus",8],["break",16],["verse",8],["preChorus",8],["chorus",8],["break",16],["verse",8],["preChorus",8],["break",4],["chorus",8],["chorus",8]]},
+  {"title":"Domino","file":"brightPop/domino.json","intro":4,"outro":0,"form":[["verse",16],["preChorus",8],["chorus",16],["break",4],["verse",16],["preChorus",8],["chorus",16],["bridge",8],["bridge",8],["chorus",16]]},
+  {"title":"E.T.","file":"brightPop/e-t.json","intro":0,"outro":8,"form":[["verse",8],["verse",8],["preChorus",4],["chorus",8],["verse",8],["preChorus",4],["chorus",8],["verse",8],["chorus",8]]},
+  {"title":"Good as Hell","file":"brightPop/good-as-hell.json","intro":0,"outro":4,"form":[["chorus",4],["verse",8],["preChorus",4],["chorus",4],["break",4],["verse",8],["preChorus",4],["chorus",4],["bridge",8],["chorus",4]]},
+  {"title":"Hot N Cold","file":"brightPop/hot-n-cold.json","intro":0,"outro":8,"form":[["verse",12],["preChorus",4],["chorus",8],["break",12],["verse",12],["preChorus",4],["chorus",8],["break",16],["bridge",8],["verse",12],["chorus",8],["chorus",8]]},
+  {"title":"I Kissed a Girl","file":"brightPop/i-kissed-a-girl.json","intro":0,"outro":4,"form":[["verse",16],["chorus",16],["break",4],["verse",16],["chorus",16],["bridge",12],["chorus",16]]},
+  {"title":"I Knew You Were Trouble","file":"brightPop/i-knew-you-were-trouble.json","intro":4,"outro":16,"form":[["verse",16],["preChorus",8],["chorus",16],["break",8],["verse",16],["preChorus",8],["chorus",16],["break",8],["bridge",8],["chorus",16]]},
+  {"title":"Love Me Like You Do","file":"brightPop/love-me-like-you-do.json","intro":8,"outro":4,"form":[["verse",16],["chorus",8],["verse",16],["preChorus",8],["chorus",8],["chorus",8],["break",4],["preChorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Love You Like a Love Song","file":"brightPop/love-you-like-a-love-song.json","intro":4,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["bridge",8],["chorus",16]]},
+  {"title":"Moves Like Jagger","file":"brightPop/moves-like-jagger.json","intro":8,"outro":4,"form":[["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["bridge",16],["chorus",16]]},
+  {"title":"One More Night","file":"brightPop/one-more-night.json","intro":4,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",8],["verse",8],["preChorus",8],["chorus",8],["bridge",8],["preChorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Part of Me","file":"brightPop/part-of-me.json","intro":0,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["bridge",16],["chorus",16],["chorus",16]]},
+  {"title":"Party in the U.S.A.","file":"brightPop/party-in-the-usa.json","intro":4,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",12],["verse",8],["preChorus",8],["chorus",12],["bridge",8],["chorus",12],["chorus",12]]},
+  {"title":"Price Tag","file":"brightPop/price-tag.json","intro":4,"outro":8,"form":[["verse",8],["preChorus",4],["chorus",8],["verse",8],["preChorus",4],["chorus",8],["verse",8],["chorus",8],["chorus",8]]},
+  {"title":"Roar","file":"brightPop/roar.json","intro":4,"outro":8,"form":[["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["preChorus",8],["chorus",8],["break",8],["bridge",8],["chorus",8]]},
+  {"title":"Shake It Off","file":"brightPop/shake-it-off.json","intro":4,"outro":16,"form":[["verse",16],["preChorus",8],["chorus",16],["verse",16],["preChorus",8],["chorus",16],["break",8],["bridge",8],["verse",16],["chorus",16]]},
+  {"title":"Teenage Dream","file":"brightPop/teenage-dream.json","intro":4,"outro":4,"form":[["verse",16],["preChorus",8],["chorus",16],["verse",16],["preChorus",8],["chorus",16],["bridge",8],["break",4],["chorus",16],["bridge",8]]},
+  {"title":"We R Who We R","file":"brightPop/we-r-who-we-r.json","intro":4,"outro":4,"form":[["verse",8],["break",4],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["bridge",8],["break",8],["chorus",16],["chorus",16]]},
+  {"title":"Wide Awake","file":"brightPop/wide-awake.json","intro":8,"outro":16,"form":[["verse",16],["preChorus",8],["chorus",16],["verse",16],["preChorus",8],["chorus",16],["bridge",16],["break",8],["chorus",16]]}
+ ]
+}

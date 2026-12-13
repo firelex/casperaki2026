@@ -1,0 +1,14 @@
+{
+ "about": "Real songs' forms (christmas), from data/vocals/transcriptions/christmas by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"All I Want for Christmas Is You","file":"christmas/all-i-want-for-christmas-is-you.json","intro":4,"outro":4,"form":[["verse",16],["break",4],["verse",16],["preChorus",8],["chorus",8],["verse",16],["preChorus",8],["chorus",8],["bridge",16],["verse",16],["preChorus",8],["chorus",8]]},
+  {"title":"Driving Home for Christmas","file":"christmas/driving-home-for-christmas.json","intro":16,"outro":12,"form":[["verse",16],["preChorus",8],["chorus",4],["break",8],["verse",16],["preChorus",8],["chorus",4],["break",4],["bridge",16],["break",16],["verse",16],["preChorus",8],["chorus",4],["break",12],["bridge",16]]},
+  {"title":"Feliz Navidad","file":"christmas/feliz-navidad.json","intro":0,"outro":0,"form":[["chorus",8],["chorus",8],["verse",8],["verse",8],["chorus",8]]},
+  {"title":"Jingle Bells","file":"christmas/jingle-bells.json","intro":0,"outro":0,"form":[["verse",16],["chorus",16],["verse",16],["chorus",16],["verse",16],["chorus",16]]},
+  {"title":"Merry Christmas Everyone","file":"christmas/merry-christmas-everyone.json","intro":4,"outro":8,"form":[["chorus",8],["verse",8],["bridge",4],["verse",8],["break",8],["bridge",4],["chorus",8],["break",8],["chorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Mistletoe","file":"christmas/mistletoe.json","intro":0,"outro":16,"form":[["verse",8],["verse",8],["chorus",8],["verse",8],["verse",8],["chorus",8],["chorus",8],["bridge",16],["verse",8],["verse",8],["chorus",8],["chorus",8]]},
+  {"title":"Santa Tell Me","file":"christmas/santa-tell-me.json","intro":4,"outro":0,"form":[["chorus",8],["verse",8],["preChorus",4],["chorus",8],["verse",8],["preChorus",4],["chorus",8],["bridge",8],["break",4],["chorus",8],["chorus",8]]},
+  {"title":"Step Into Christmas","file":"christmas/step-into-christmas.json","intro":4,"outro":0,"form":[["verse",4],["verse",4],["preChorus",12],["chorus",12],["verse",4],["verse",4],["preChorus",12],["chorus",12],["bridge",8],["break",4],["verse",4],["verse",4],["preChorus",12],["chorus",12]]},
+  {"title":"Underneath the Tree","file":"christmas/underneath-the-tree.json","intro":4,"outro":8,"form":[["chorus",16],["verse",16],["preChorus",8],["chorus",16],["verse",16],["preChorus",8],["chorus",16],["break",16],["bridge",8],["chorus",16]]}
+ ]
+}

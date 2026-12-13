@@ -1,0 +1,10 @@
+{
+ "about": "Real songs' forms (schlager), from data/vocals/transcriptions/schlager by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Aber bitte mit Sahne","file":"schlager/aber-bitte-mit-sahne.json","intro":8,"outro":12,"form":[["verse",16],["chorus",4],["verse",16],["chorus",4],["verse",16],["chorus",4],["break",8],["verse",16],["break",4],["chorus",4]]},
+  {"title":"Griechischer Wein","file":"schlager/griechischer-wein.json","intro":4,"outro":4,"form":[["verse",12],["verse",12],["chorus",16],["verse",12],["verse",12],["chorus",16]]},
+  {"title":"Ich war noch niemals in New York","file":"schlager/ich-war-noch-niemals-in-new-york.json","intro":8,"outro":0,"form":[["verse",16],["preChorus",12],["chorus",16],["break",4],["verse",16],["preChorus",12],["chorus",16],["break",8],["verse",16],["preChorus",12],["chorus",16],["chorus",16]]},
+  {"title":"Immer wieder geht die Sonne auf","file":"schlager/immer-wieder-geht-die-sonne-auf.json","intro":8,"outro":0,"form":[["verse",8],["break",4],["verse",8],["chorus",12],["chorus",12],["verse",8],["break",4],["verse",8],["chorus",12],["chorus",12]]},
+  {"title":"Mit 66 Jahren","file":"schlager/mit-66-jahren.json","intro":8,"outro":0,"form":[["verse",12],["verse",12],["chorus",12],["verse",12],["verse",12],["chorus",12],["break",4],["verse",12],["verse",12],["chorus",12],["chorus",12]]}
+ ]
+}

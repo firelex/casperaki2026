@@ -1,0 +1,23 @@
+{
+ "about": "Real songs' forms (bigBand), from data/vocals/transcriptions/bigBand by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Ain't That a Kick in the Head","file":"bigBand/aint-that-a-kick-in-the-head.json","intro":4,"outro":0,"form":[["verse",8],["verse",8],["bridge",8],["chorus",8],["verse",8],["verse",8],["bridge",8],["chorus",8]]},
+  {"title":"Beyond the Sea","file":"bigBand/beyond-the-sea.json","intro":0,"outro":0,"form":[["verse",12],["verse",12],["bridge",8],["bridge",8],["chorus",12],["verse",12],["verse",12],["bridge",8],["bridge",8],["chorus",12]]},
+  {"title":"Candyman","file":"bigBand/candyman.json","intro":12,"outro":16,"form":[["verse",8],["chorus",8],["break",4],["verse",8],["chorus",8],["bridge",12],["chorus",8],["break",4],["verse",8],["break",12],["break",12],["preChorus",4],["chorus",8]]},
+  {"title":"Cheek to Cheek","file":"bigBand/cheek-to-cheek.json","intro":8,"outro":0,"form":[["verse",16],["verse",16],["bridge",8],["bridge",8],["bridge",8],["chorus",16],["verse",16],["verse",16],["bridge",8],["bridge",8],["bridge",8],["chorus",16]]},
+  {"title":"Come Fly with Me","file":"bigBand/come-fly-with-me.json","intro":0,"outro":0,"form":[["verse",12],["verse",12],["bridge",16],["chorus",16]]},
+  {"title":"Everything","file":"bigBand/everything.json","intro":0,"outro":12,"form":[["verse",16],["chorus",8],["break",4],["verse",16],["chorus",8],["break",4],["bridge",4],["bridge",4],["chorus",8]]},
+  {"title":"Feeling Good","file":"bigBand/feeling-good.json","intro":4,"outro":4,"form":[["verse",8],["chorus",4],["verse",8],["chorus",4],["bridge",8],["break",4],["verse",8],["chorus",4]]},
+  {"title":"Fly Me to the Moon","file":"bigBand/fly-me-to-the-moon.json","intro":4,"outro":8,"form":[["verse",8],["chorus",8],["verse",8],["chorus",8],["break",16],["verse",8],["chorus",8]]},
+  {"title":"Haven't Met You Yet","file":"bigBand/havent-met-you-yet.json","intro":4,"outro":16,"form":[["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["preChorus",8],["chorus",8],["bridge",8],["break",8],["preChorus",8],["chorus",8],["chorus",8]]},
+  {"title":"It Don't Mean a Thing","file":"bigBand/it-dont-mean-a-thing.json","intro":0,"outro":0,"form":[["verse",8],["verse",8],["bridge",8],["chorus",8]]},
+  {"title":"I've Got You Under My Skin","file":"bigBand/ive-got-you-under-my-skin.json","intro":4,"outro":4,"form":[["verse",16],["verse",16],["bridge",16],["chorus",8],["verse",16],["verse",16],["bridge",16],["chorus",8]]},
+  {"title":"L-O-V-E","file":"bigBand/l-o-v-e.json","intro":0,"outro":4,"form":[["verse",16],["chorus",16],["verse",16],["chorus",16]]},
+  {"title":"New York, New York","file":"bigBand/new-york-new-york.json","intro":8,"outro":8,"form":[["verse",8],["verse",8],["bridge",8],["chorus",16],["break",8],["bridge",8],["chorus",16]]},
+  {"title":"Puttin' on the Ritz","file":"bigBand/puttin-on-the-ritz.json","intro":4,"outro":0,"form":[["verse",8],["verse",8],["verse",8],["bridge",8],["chorus",8],["verse",8],["verse",8],["bridge",8],["chorus",8]]},
+  {"title":"Sway","file":"bigBand/sway.json","intro":8,"outro":16,"form":[["verse",8],["verse",8],["bridge",8],["chorus",8],["break",8],["bridge",8],["chorus",8],["verse",8]]},
+  {"title":"That's Life","file":"bigBand/thats-life.json","intro":0,"outro":0,"form":[["verse",8],["verse",8],["bridge",8],["chorus",8]]},
+  {"title":"The Lady Is a Tramp","file":"bigBand/the-lady-is-a-tramp.json","intro":4,"outro":4,"form":[["verse",16],["verse",16],["bridge",8],["chorus",8],["verse",16],["verse",16],["bridge",8],["chorus",8]]},
+  {"title":"The Way You Look Tonight","file":"bigBand/the-way-you-look-tonight.json","intro":4,"outro":8,"form":[["verse",16],["verse",16],["bridge",16],["chorus",16],["break",8],["bridge",16],["chorus",16]]}
+ ]
+}

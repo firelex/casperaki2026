@@ -6,15 +6,36 @@
 // length window; a song draws its form, intro and outro among the combinations whose length at its tempo falls in the
 // window (the closest when none does). Fresh songs only (STRUCTURE_PARAM); songs made before keep the legacy pick.
 //
+// Real forms (owner 2026-12-13): a genre with real songs' forms (data/structures/real-forms-<folder>.json, from the
+// sheet-music transcriptions, structure/real-forms.ts) draws among those, so new songs are laid out like real songs of
+// their genre. Songs made with the hand-written lists below (STRUCTURE_PARAM true) keep them.
+//
 // Forms list section types and bars; sections are numbered in order (verse1, verse2, ...). Every sung section type
 // keeps one length within a form (lyrics and melodies are written per type). Sections of 4 to 16 bars only (the
 // melody banks have no longer patterns).
 
 import type { Rng } from '@casperaki/music-theory';
 
+import { loadRealForms } from './real-forms.js';
+
 /** The generator param marking a song made with the genre forms: set on every fresh song (freshGenerateParams); songs
- *  made before lack it and regenerate with the legacy pick, exactly as they were made. */
+ *  made before lack it and regenerate with the legacy pick, exactly as they were made. `true`: the hand-written
+ *  GENRE_FORMS; REAL_FORMS_MARK: the real songs' forms where the genre has them (realGenreForms). */
 export const STRUCTURE_PARAM = 'genreForms';
+/** STRUCTURE_PARAM's value on songs made with the real forms (fresh songs since 2026-12-13). */
+export const REAL_FORMS_MARK = 2;
+
+/** Genres (GENRE_FORMS keys) with real forms → their transcription folder (data/vocals/transcriptions/<folder>).
+ *  Rock, urban and organicVibes have no transcribed forms yet (2026-12-13) and keep the hand-written lists; adding a
+ *  genre here, or re-running the converter with new songs, changes the forms of songs made with REAL_FORMS_MARK on
+ *  regenerate, so it needs a new mark value. The "dance" folder (EDM) has no entry: EDM's forms are its recipe's own
+ *  (genre recipes' structureChoices), not GENRE_FORMS. */
+export const REAL_FORM_FOLDERS: Readonly<Record<string, string>> = {
+  brightPop: 'brightPop',
+  latin: 'latin',
+  ballad: 'ballad',
+  schlager: 'schlager',
+};
 
 export type SectionType = 'intro' | 'verse' | 'preChorus' | 'chorus' | 'bridge' | 'break' | 'outro';
 export type Form = readonly (readonly [SectionType, number])[];
@@ -52,6 +73,8 @@ const POP: readonly Form[] = [
   [V(16), P(4), C(), V(16), P(4), C(), B(), C(), C()],
 ];
 
+/** The hand-written forms (songs marked STRUCTURE_PARAM true; for genres without real forms, every fresh song). Frozen:
+ *  songs made with them regenerate from them. */
 export const GENRE_FORMS: Readonly<Record<string, GenreForms>> = {
   brightPop: { minSec: 170, maxSec: 230, intros: [4, 8], outros: [0, 4, 8], forms: POP },
   // (Casperaki Pop runs as Bright Pop: these forms when its recipe has no structure of its own)
@@ -110,6 +133,39 @@ export const GENRE_FORMS: Readonly<Record<string, GenreForms>> = {
     ],
   },
 };
+
+const realCache = new Map<string, GenreForms>();
+
+/** A genre's forms for songs made with the real forms: the real songs' bodies (each distinct form once) with the intro
+ *  and outro lengths they had (0 = none), in the hand-written entry's length window; the hand-written entry for a genre
+ *  without real forms. */
+export function realGenreForms(genre: string): GenreForms {
+  const own = GENRE_FORMS[genre];
+  if (!own) throw new Error(`realGenreForms: no genre forms for "${genre}"`);
+  const folder = REAL_FORM_FOLDERS[genre];
+  if (!folder) return own;
+  const hit = realCache.get(genre);
+  if (hit) return hit;
+  const songs = loadRealForms(folder);
+  const forms = new Map<string, Form>();
+  for (const s of songs) forms.set(JSON.stringify(s.form), s.form);
+  const lengths = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
+  const spec: GenreForms = { minSec: own.minSec, maxSec: own.maxSec, intros: lengths(songs.map((s) => s.intro)), outros: lengths(songs.map((s) => s.outro)), forms: [...forms.values()] };
+  realCache.set(genre, spec);
+  return spec;
+}
+
+/** The genre forms a song uses by its STRUCTURE_PARAM mark (undefined: none, the legacy pick). */
+export function genreFormsOf(genre: string, mark: unknown): GenreForms | undefined {
+  if (mark === undefined || mark === false) return undefined;
+  if (mark === true) {
+    const spec = GENRE_FORMS[genre];
+    if (!spec) throw new Error(`genreFormsOf: no genre forms for "${genre}"`);
+    return spec;
+  }
+  if (mark === REAL_FORMS_MARK) return realGenreForms(genre);
+  throw new Error(`genreFormsOf: unknown ${STRUCTURE_PARAM} value ${JSON.stringify(mark)}`);
+}
 
 /** Song length windows for genre recipes with their own form choices (picked among those that fit). */
 export const RECIPE_WINDOWS: Readonly<Record<string, { readonly minSec: number; readonly maxSec: number }>> = {

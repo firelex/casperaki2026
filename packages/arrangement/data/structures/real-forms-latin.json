@@ -1,0 +1,29 @@
+{
+ "about": "Real songs' forms (latin), from data/vocals/transcriptions/latin by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Ain't it funny","file":"latin/aint-it-funny.json","intro":8,"outro":0,"form":[["verse",16],["chorus",8],["verse",16],["chorus",8],["bridge",8],["break",4],["chorus",8]]},
+  {"title":"Asereje","file":"latin/asereje.json","intro":0,"outro":0,"form":[["verse",8],["preChorus",12],["chorus",12],["chorus",12]]},
+  {"title":"Bailando","file":"latin/bailando.json","intro":16,"outro":16,"form":[["verse",16],["chorus",16],["break",16],["bridge",16],["break",8],["verse",16],["chorus",16],["break",16],["bridge",16]]},
+  {"title":"Bamboleo","file":"latin/bamboleo.json","intro":16,"outro":8,"form":[["verse",12],["verse",12],["preChorus",8],["chorus",8],["chorus",8],["break",8],["verse",12],["verse",12],["verse",12],["chorus",8],["break",12],["break",12],["chorus",8],["break",8],["chorus",8],["chorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Despacito","file":"latin/despacito.json","intro":8,"outro":8,"form":[["verse",8],["preChorus",8],["chorus",8],["break",8],["verse",8],["break",8],["chorus",8],["break",8],["bridge",4]]},
+  {"title":"Échame la Culpa","file":"latin/echame-la-culpa.json","intro":8,"outro":16,"form":[["verse",8],["verse",8],["chorus",8],["chorus",8],["bridge",16],["chorus",8],["chorus",8],["break",16],["bridge",16],["chorus",8],["chorus",8]]},
+  {"title":"Felices Los 4","file":"latin/felices-los-4.json","intro":4,"outro":12,"form":[["verse",16],["preChorus",16],["chorus",16],["break",8],["verse",16],["bridge",16],["chorus",16],["break",8],["preChorus",16],["chorus",16],["break",8],["bridge",16]]},
+  {"title":"Hasta El Amanecer","file":"latin/hasta-el-amanecer.json","intro":0,"outro":8,"form":[["chorus",16],["chorus",16],["verse",16],["preChorus",8],["chorus",16],["verse",16],["bridge",16],["chorus",16],["chorus",16],["chorus",16]]},
+  {"title":"Havana","file":"latin/havana.json","intro":4,"outro":8,"form":[["chorus",8],["verse",8],["preChorus",8],["chorus",8],["verse",8],["chorus",8],["bridge",4],["bridge",4],["break",4],["bridge",4],["chorus",8]]},
+  {"title":"Hips don't lie","file":"latin/hips-dont-lie.json","intro":4,"outro":4,"form":[["verse",4],["preChorus",4],["chorus",4],["verse",4],["verse",4],["preChorus",4],["chorus",4],["chorus",4],["verse",4],["bridge",4],["verse",4],["preChorus",4],["bridge",4],["break",4],["verse",4],["chorus",4],["chorus",4]]},
+  {"title":"La tortura","file":"latin/la-tortura.json","intro":16,"outro":8,"form":[["verse",16],["chorus",12],["break",12],["break",12],["verse",16],["chorus",12],["break",12],["break",12],["bridge",16],["break",12],["chorus",12],["chorus",12]]},
+  {"title":"Livin' la vida loca","file":"latin/livin-la-vida-loca.json","intro":0,"outro":16,"form":[["verse",8],["break",4],["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16],["break",8],["preChorus",8],["chorus",16]]},
+  {"title":"Maria Maria","file":"latin/maria-maria.json","intro":8,"outro":12,"form":[["chorus",16],["break",4],["verse",8],["break",4],["chorus",16],["break",4],["verse",8],["break",8],["bridge",8],["chorus",16]]},
+  {"title":"Mi Gente","file":"latin/mi-gente.json","intro":4,"outro":8,"form":[["verse",4],["chorus",4],["chorus",4],["verse",4],["preChorus",4],["chorus",4],["chorus",4],["verse",4],["verse",4],["verse",4],["preChorus",4],["chorus",4],["chorus",4]]},
+  {"title":"Nobody wants to be lonely","file":"latin/nobody-wants-to-be-lonely.json","intro":8,"outro":8,"form":[["verse",8],["preChorus",4],["chorus",16],["break",8],["verse",8],["preChorus",4],["chorus",16],["break",4],["bridge",8],["chorus",16],["chorus",16]]},
+  {"title":"Señorita","file":"latin/senorita.json","intro":8,"outro":16,"form":[["chorus",8],["verse",16],["chorus",8],["chorus",8],["verse",16],["bridge",4],["chorus",8],["chorus",8]]},
+  {"title":"She Bangs","file":"latin/she-bangs.json","intro":16,"outro":0,"form":[["verse",8],["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["verse",8],["preChorus",8],["chorus",8],["break",12],["preChorus",8],["chorus",8],["chorus",8],["chorus",8]]},
+  {"title":"Smooth","file":"latin/smooth.json","intro":0,"outro":16,"form":[["verse",16],["preChorus",12],["chorus",8],["break",4],["verse",16],["preChorus",12],["chorus",8],["break",8],["chorus",8]]},
+  {"title":"Súbeme La Radio","file":"latin/subeme-la-radio.json","intro":8,"outro":8,"form":[["chorus",8],["chorus",8],["verse",16],["preChorus",8],["chorus",8],["chorus",8],["verse",16],["chorus",8],["chorus",8],["verse",16],["verse",16],["bridge",8],["bridge",8],["chorus",8],["chorus",8]]},
+  {"title":"The fire inside","file":"latin/the-fire-inside.json","intro":4,"outro":12,"form":[["verse",8],["chorus",12],["break",8],["verse",8],["chorus",12],["break",8],["bridge",4],["chorus",12]]},
+  {"title":"Un, dos, tres","file":"latin/un-dos-tres.json","intro":0,"outro":0,"form":[["chorus",8],["break",16],["verse",8],["preChorus",8],["chorus",8],["verse",8],["preChorus",8],["chorus",8],["break",8],["bridge",8],["break",4],["chorus",8],["break",8],["preChorus",8],["chorus",8]]},
+  {"title":"Vivir Mi Vida","file":"latin/vivir-mi-vida.json","intro":0,"outro":0,"form":[["chorus",8],["break",8],["verse",8],["preChorus",8],["chorus",8],["break",8],["verse",8],["preChorus",8],["chorus",8],["break",8],["bridge",12],["break",8],["chorus",8]]},
+  {"title":"Waka waka","file":"latin/waka-waka.json","intro":4,"outro":12,"form":[["verse",8],["preChorus",8],["chorus",8],["break",8],["verse",8],["preChorus",8],["chorus",8],["bridge",8],["bridge",8],["chorus",8]]},
+  {"title":"Whenever, Wherever","file":"latin/whenever-wherever.json","intro":8,"outro":4,"form":[["verse",8],["preChorus",4],["chorus",8],["break",4],["verse",8],["preChorus",4],["chorus",8],["break",4],["bridge",8],["chorus",8],["chorus",8]]}
+ ]
+}

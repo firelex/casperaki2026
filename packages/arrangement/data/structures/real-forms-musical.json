@@ -1,0 +1,21 @@
+{
+ "about": "Real songs' forms (musical), from data/vocals/transcriptions/musical by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Corner of the Sky","file":"musical/corner-of-the-sky.json","intro":4,"outro":8,"form":[["verse",8],["chorus",12],["verse",8],["chorus",12],["verse",8],["chorus",12]]},
+  {"title":"Defying Gravity","file":"musical/defying-gravity.json","intro":4,"outro":12,"form":[["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["preChorus",8],["chorus",8],["bridge",12],["chorus",8],["break",4],["verse",8],["chorus",8]]},
+  {"title":"How Far I'll Go","file":"musical/how-far-ill-go.json","intro":4,"outro":4,"form":[["verse",8],["preChorus",4],["chorus",8],["verse",8],["preChorus",4],["chorus",8],["chorus",8]]},
+  {"title":"I Dreamed a Dream","file":"musical/i-dreamed-a-dream.json","intro":4,"outro":4,"form":[["verse",8],["verse",8],["bridge",8],["verse",8],["verse",8],["chorus",8]]},
+  {"title":"Let It Go","file":"musical/let-it-go.json","intro":8,"outro":4,"form":[["verse",16],["preChorus",12],["chorus",16],["break",4],["verse",16],["preChorus",12],["chorus",16],["break",4],["bridge",16],["chorus",16]]},
+  {"title":"Mamma Mia","file":"musical/mamma-mia.json","intro":4,"outro":0,"form":[["verse",8],["preChorus",12],["chorus",12],["chorus",12],["break",4],["verse",8],["preChorus",12],["chorus",12],["chorus",12],["break",8],["preChorus",12],["chorus",12],["chorus",12]]},
+  {"title":"Never Enough","file":"musical/never-enough.json","intro":4,"outro":12,"form":[["verse",8],["preChorus",4],["chorus",8],["break",8],["chorus",8]]},
+  {"title":"On My Own","file":"musical/on-my-own.json","intro":8,"outro":4,"form":[["verse",12],["break",4],["chorus",8],["chorus",8],["bridge",8],["chorus",8],["chorus",8]]},
+  {"title":"Part of Your World","file":"musical/part-of-your-world.json","intro":4,"outro":8,"form":[["verse",8],["verse",8],["preChorus",12],["verse",8],["verse",8],["chorus",8],["bridge",16],["verse",8],["chorus",8]]},
+  {"title":"Popular","file":"musical/popular.json","intro":0,"outro":16,"form":[["verse",16],["chorus",12],["chorus",12],["bridge",8],["chorus",12],["break",8],["bridge",8],["chorus",12]]},
+  {"title":"Rewrite the Stars","file":"musical/rewrite-the-stars.json","intro":0,"outro":12,"form":[["verse",8],["preChorus",12],["chorus",16],["break",4],["verse",8],["preChorus",12],["chorus",16],["bridge",12],["chorus",16]]},
+  {"title":"Seasons of Love","file":"musical/seasons-of-love.json","intro":4,"outro":4,"form":[["verse",16],["chorus",8],["break",4],["verse",16],["chorus",8]]},
+  {"title":"This Is Me","file":"musical/this-is-me.json","intro":4,"outro":8,"form":[["verse",8],["preChorus",4],["chorus",12],["break",8],["verse",8],["preChorus",4],["chorus",12],["break",8],["bridge",8],["chorus",12],["chorus",12]]},
+  {"title":"Wait for It","file":"musical/wait-for-it.json","intro":8,"outro":12,"form":[["verse",16],["chorus",16],["verse",16],["chorus",16],["bridge",8],["bridge",8],["chorus",16],["chorus",16]]},
+  {"title":"Waving Through a Window","file":"musical/waving-through-a-window.json","intro":4,"outro":8,"form":[["verse",16],["preChorus",8],["chorus",12],["chorus",12],["break",4],["verse",16],["preChorus",8],["chorus",12],["chorus",12],["bridge",12],["bridge",12],["chorus",12],["chorus",12]]},
+  {"title":"You Can't Stop the Beat","file":"musical/you-cant-stop-the-beat.json","intro":8,"outro":12,"form":[["verse",12],["preChorus",8],["chorus",16],["break",8],["verse",12],["preChorus",8],["chorus",16],["break",8],["verse",12],["preChorus",8],["chorus",16],["break",8],["verse",12],["preChorus",8],["chorus",16],["bridge",12],["chorus",16]]}
+ ]
+}

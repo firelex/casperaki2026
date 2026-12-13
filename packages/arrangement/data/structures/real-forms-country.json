@@ -1,0 +1,21 @@
+{
+ "about": "Real songs' forms (country), from data/vocals/transcriptions/country by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"Any Man of Mine","file":"country/any-man-of-mine.json","intro":0,"outro":4,"form":[["verse",8],["verse",8],["preChorus",12],["chorus",12],["chorus",12],["break",4],["verse",8],["preChorus",12],["chorus",12],["chorus",12],["break",4],["preChorus",12],["chorus",12],["chorus",12]]},
+  {"title":"Before He Cheats","file":"country/before-he-cheats.json","intro":8,"outro":12,"form":[["verse",12],["chorus",16],["break",4],["verse",12],["chorus",16],["bridge",8],["bridge",8],["chorus",16]]},
+  {"title":"Body Like a Back Road","file":"country/body-like-a-back-road.json","intro":4,"outro":8,"form":[["verse",8],["chorus",8],["verse",8],["chorus",8],["break",4],["bridge",8],["chorus",8]]},
+  {"title":"Cruise","file":"country/cruise.json","intro":12,"outro":8,"form":[["verse",8],["chorus",16],["break",4],["verse",8],["chorus",16],["break",8],["bridge",12],["bridge",12],["chorus",16],["chorus",16]]},
+  {"title":"Die a Happy Man","file":"country/die-a-happy-man.json","intro":4,"outro":8,"form":[["verse",8],["preChorus",4],["chorus",8],["break",4],["verse",8],["preChorus",4],["chorus",8],["break",4],["bridge",8],["chorus",8]]},
+  {"title":"Friends in Low Places","file":"country/friends-in-low-places.json","intro":4,"outro":0,"form":[["verse",12],["preChorus",4],["chorus",16],["break",8],["verse",12],["preChorus",4],["chorus",16],["chorus",16],["chorus",16]]},
+  {"title":"Islands in the Stream","file":"country/islands-in-the-stream.json","intro":4,"outro":0,"form":[["verse",16],["preChorus",8],["chorus",12],["verse",16],["preChorus",8],["chorus",12],["break",4],["bridge",4],["chorus",12],["chorus",12]]},
+  {"title":"Jolene","file":"country/jolene.json","intro":0,"outro":8,"form":[["chorus",12],["chorus",12],["verse",12],["verse",12],["verse",12],["verse",12],["verse",12],["verse",12],["chorus",12],["chorus",12]]},
+  {"title":"Love Story","file":"country/love-story.json","intro":8,"outro":8,"form":[["verse",8],["verse",8],["preChorus",8],["chorus",8],["break",4],["verse",8],["preChorus",8],["chorus",8],["chorus",8],["break",8],["bridge",8],["chorus",8],["chorus",8]]},
+  {"title":"Man! I Feel Like a Woman!","file":"country/man-i-feel-like-a-woman.json","intro":8,"outro":16,"form":[["verse",8],["break",4],["verse",8],["preChorus",4],["chorus",16],["break",4],["verse",8],["preChorus",4],["chorus",16],["break",8],["preChorus",4],["chorus",16],["chorus",16]]},
+  {"title":"Need You Now","file":"country/need-you-now.json","intro":4,"outro":16,"form":[["verse",8],["preChorus",8],["chorus",12],["break",4],["verse",8],["preChorus",8],["chorus",12],["break",8],["bridge",4],["chorus",12]]},
+  {"title":"Should've Been a Cowboy","file":"country/shouldve-been-a-cowboy.json","intro":8,"outro":12,"form":[["verse",12],["verse",12],["chorus",16],["verse",12],["verse",12],["chorus",16],["break",12],["chorus",16]]},
+  {"title":"Take Me Home, Country Roads","file":"country/take-me-home-country-roads.json","intro":4,"outro":8,"form":[["verse",16],["chorus",16],["verse",16],["chorus",16],["bridge",16],["chorus",16]]},
+  {"title":"The House That Built Me","file":"country/the-house-that-built-me.json","intro":12,"outro":8,"form":[["verse",16],["verse",16],["chorus",12],["chorus",12],["break",4],["verse",16],["chorus",12],["chorus",12],["break",4],["bridge",12],["chorus",12],["chorus",12]]},
+  {"title":"Wagon Wheel","file":"country/wagon-wheel.json","intro":12,"outro":16,"form":[["verse",16],["chorus",16],["break",8],["verse",16],["chorus",16],["break",8],["verse",16],["chorus",16],["chorus",16]]},
+  {"title":"You Belong with Me","file":"country/you-belong-with-me.json","intro":4,"outro":8,"form":[["verse",16],["preChorus",8],["chorus",8],["break",4],["verse",16],["preChorus",8],["chorus",8],["chorus",8],["break",8],["bridge",12],["chorus",8]]}
+ ]
+}
