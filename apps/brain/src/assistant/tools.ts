@@ -6,9 +6,9 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addSection, editTrack, rapLyricsOf, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addSection, editTrack, rapLyricsOf, writeAdlibs, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
-import { ACE_ADLIB_VOICES, ACE_INSTRUMENTS, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
+import { ACE_INSTRUMENTS, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -578,15 +578,17 @@ export const TOOLS = [
   }),
   tool({
     name: 'add_adlibs',
-    description: `ACE sings ad-libs (short shouts and echoes) under the choruses, kept in these sections. lyrics: the ad-libs, one per line, e.g. "(oh yeah)"; style: the voice in a few words; voice: ${ACE_ADLIB_VOICES.join(' or ')}.`,
-    params: z.object({ lyrics: z.string().trim().min(1).max(1000), style: z.string().trim().max(200), voice: z.enum(ACE_ADLIB_VOICES), sections: z.array(z.string()).min(1) }).strict(),
+    description:
+      'Write ad-libs (short calls of 1 to 4 words, e.g. "oh yeah", "come on") on the Ad-libs track over and between the lead singer\'s lines in these sections, in harmony with the lead, and have them sung by a singer of their own (list_singers; best another than the lead\'s). lines: the ad-libs, sung in turn; take: another number gives other notes (default 1).',
+    params: z.object({ lines: z.array(z.string().trim().min(1).max(60)).min(1).max(12), sections: z.array(z.string()).min(1), singerId: z.string().min(1), take: z.number().int().min(1).optional() }).strict(),
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
-      return startJob(
-        ctx,
-        { kind: 'aceLayer', instrument: 'adlibs', lyrics: a.lyrics, voice: a.voice, sections: a.sections, ...(a.style ? { words: a.style } : {}) },
-        `ad-libs in ${a.sections.join(', ')}`,
-      );
+      requireSinger(jobsOf(ctx), a.singerId);
+      const song = arrangementEdit(() => writeAdlibs(ctx.song, { lines: a.lines, sections: a.sections, singerId: a.singerId, take: a.take ?? 1 }).song);
+      const job = startJob({ ...ctx, song }, { kind: 'adlibs' }, `ad-libs in ${a.sections.join(', ')}`);
+      ctx.song = song;
+      outdate(ctx, 'mix', 'levels', 'notes');
+      return { ...job, song };
     },
   }),
   tool({

@@ -22,6 +22,7 @@ export const JOB_LABELS: Readonly<Partial<Record<TaskKind, string>>> = {
   writeLyrics: 'Write lyrics',
   writeRapLyrics: 'Write rap lyrics',
   sing: 'Sing',
+  adlibs: 'Sing ad-libs',
   transcribe: 'Transcribe melody',
   transcribeTrack: 'Write out the notes',
   cleanTrack: 'Clean up',

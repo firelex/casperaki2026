@@ -39,7 +39,7 @@ describe('starting jobs', () => {
     await tasksApi.startTranscribeTrack('s1', song, 'Upload');
     await tasksApi.startCleanTrack('s1', song, { track: 'Upload', separate: true, dereverb: false, chain: true });
     await tasksApi.startAceLayer('s1', song, 'synth', ' warm pad ', { startBar: 4, endBar: 8 }, undefined, ['Drums', 'Keys']);
-    await tasksApi.startAdlibs('s1', song, '(oh)', 'soul', 'vocals', ['chorus2']);
+    await tasksApi.startSingAdlibs('s1', song);
     await tasksApi.startRap('s1', song, 'fast', ['verse1'], { verse1: 'a\nb' });
     const bodies = post.mock.calls.map((c) => c[1]);
     const base = { songId: 's1', song };
@@ -51,7 +51,7 @@ describe('starting jobs', () => {
       { kind: 'transcribeTrack', track: 'Upload', ...base },
       { kind: 'cleanTrack', track: 'Upload', separate: true, dereverb: false, chain: true, ...base },
       { kind: 'aceLayer', instrument: 'synth', hearsTracks: ['Drums', 'Keys'], words: 'warm pad', range: { startBar: 4, endBar: 8 }, ...base },
-      { kind: 'aceLayer', instrument: 'adlibs', lyrics: '(oh)', voice: 'vocals', sections: ['chorus2'], words: 'soul', ...base },
+      { kind: 'adlibs', ...base },
       { kind: 'aceLayer', instrument: 'rap', sections: ['verse1'], words: 'fast', rapWords: { verse1: 'a\nb' }, ...base },
     ]);
   });

@@ -3,12 +3,13 @@ import { asSung } from '../api/asSung';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import type { Song } from '@casperaki/song-schema';
+import type { AdlibsSettings, Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { PianoVoice } from '../audio/pianoVoice';
-import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
+import { finalChoruses, type AceInstrument } from '@casperaki/song-schema/ace-layer';
+import { ADLIBS_TRACK, adlibsOf } from '@casperaki/song-schema/adlibs';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -48,7 +49,7 @@ import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
 import { AceLayerDialog } from './sequencer/AceLayerDialog';
 import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/RapDialog';
-import { AdlibsDialog } from './sequencer/AdlibsDialog';
+import { AdlibsDialog, adlibsMenu, applyAdlibs } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
 import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
@@ -1043,25 +1044,76 @@ export function TimelineView() {
     }
   };
   const aceLayerItem: AceLayerItem = { disabled: Boolean(aceTask), onSelect: () => setLayering(true) };
-  /** Add ad-libs: ACE sings them over the song, kept in the final chorus(es) (none: the item says why). */
+  /** Ad-libs sung by SoulX (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md): Add / Edit ad-libs… writes
+   *  them on the Ad-libs lane (one undo) and then sings them; Sing ad-libs again when a take is missing or stale. */
   const [adlibbing, setAdlibbing] = useState(false);
-  const adlibSections = model ? finalChoruses(model.sections.map((s) => s.name)) : [];
-  const adlibItem: AceLayerItem & { label: string; hint: string } = {
-    label: 'Add ad-libs…',
-    disabled: Boolean(aceTask) || adlibSections.length === 0,
-    hint: aceTask ? 'an AI track is being made' : adlibSections.length === 0 ? 'the song does not end in a chorus' : '',
-    onSelect: () => setAdlibbing(true),
-  };
-  const addAdlibs = async (lyrics: string, style: string, voice: AceAdlibVoice, sections: string[]) => {
-    setAdlibbing(false);
+  const adlibStored = viewSong ? adlibsOf(viewSong) : undefined;
+  const adlibTask = tasks?.find((t) => t.kind === 'adlibs' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
+  const adlibSections = useMemo(
+    // the sections the lead sings in (its lane has notes there)
+    () => (viewSong ? viewSong.songStructure.map((x) => x.name).filter((n) => (viewSong.arrangement[n]?.overrides?.['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0)) : []),
+    [viewSong],
+  );
+  const leadSingers = useMemo(
+    () => [...new Set((viewSong?.aiArtifacts ?? []).flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal' && typeof a.singerId === 'string' ? [a.singerId] : [])))],
+    [viewSong],
+  );
+  const singAdlibs = async () => {
     setTaskError(undefined);
     try {
-      await onSaved((songId, song) => tasksApi.startAdlibs(songId, song, lyrics, style, voice, sections));
+      await onSaved((songId, song) => tasksApi.startSingAdlibs(songId, song));
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
     } catch (err) {
-      setTaskError(`Add ad-libs failed: ${err instanceof Error ? err.message : String(err)}`);
+      setTaskError(`Sing ad-libs failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
+  // Apply writes the ad-libs, then sings them once the editor shows them (the save starts from the page as rendered).
+  const [pendingAdlibs, setPendingAdlibs] = useState<AdlibsSettings | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingAdlibs || !viewSong) return;
+    const now = adlibsOf(viewSong);
+    if (now === undefined || JSON.stringify(now) !== JSON.stringify(pendingAdlibs)) return;
+    setPendingAdlibs(undefined);
+    void singAdlibs();
+    // singAdlibs reads the page as rendered; the effect runs once the written ad-libs are shown
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAdlibs, viewSong]);
+  const applyAdlibsDialog = (settings: AdlibsSettings) => {
+    setAdlibbing(false);
+    setTaskError(undefined);
+    void applyAdlibs(settings, {
+      write: async (s) => {
+        let answer: { empty: readonly string[] } | undefined;
+        await edits.runSongEdit('Writing the ad-libs', async (song) => {
+          const r = await tracksApi.edit(song, { kind: 'setAdlibs', settings: s });
+          answer = { empty: r.empty ?? [] };
+          return r.song;
+        });
+        if (answer === undefined) throw new Error('the ad-libs could not be written');
+        return answer;
+      },
+      sing: async () => setPendingAdlibs(settings),
+    })
+      .then(({ empty }) => {
+        if (empty.length > 0) setTaskError(`No ad-lib fitted in ${empty.join(', ')}: the others are being sung.`);
+      })
+      .catch((err: unknown) => setTaskError(`Ad-libs failed: ${err instanceof Error ? err.message : String(err)}`));
+  };
+  const adlibItems: (AceLayerItem & { label: string; hint: string })[] = adlibsMenu({
+    has: adlibStored !== undefined,
+    sections: adlibStored?.sections.filter((x) => viewSong?.arrangement[x]?.overrides?.[ADLIBS_TRACK] !== undefined) ?? [],
+    sung: new Set((viewSong?.aiArtifacts ?? []).flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK ? [a.attachedTo.segment] : []))),
+    stale: stale.data ?? new Set(),
+  }).map((i) => ({
+    label: i.label,
+    disabled: i.action !== 'remove' && adlibTask !== undefined,
+    hint: i.action !== 'remove' && adlibTask !== undefined ? (adlibTask.state === 'running' ? 'being sung' : 'sung, being put in') : '',
+    onSelect: () => {
+      if (i.action === 'open') setAdlibbing(true);
+      else if (i.action === 'sing') void singAdlibs();
+      else void edits.runSongEdit('Removing the ad-libs', async (song) => (await tracksApi.edit(song, { kind: 'removeAdlibs' })).song);
+    },
+  }));
   /** Rap like singing (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): Write rap lyrics… writes the
    *  chosen sections' words into the song; Rap… raps the chosen sections with their words onto the "Rap" track. */
   const [writingRap, setWritingRap] = useState(false);
@@ -1515,7 +1567,7 @@ export function TimelineView() {
               onUserTrack={(kind) => openUserTrack(kind, t.name)}
               noMidi={emptySong}
               aceLayer={aceLayerItem}
-              adlibs={adlibItem}
+              adlibs={adlibItems}
               rap={rapItems}
               clipMute={(s) => clipMute(t, s)}
               sectionChops={(s) => sectionChops(t, s)}
@@ -1893,8 +1945,16 @@ export function TimelineView() {
       {choosingSinger && viewSong ? (
         <SingerDialog preselected={lastSinger} sections={transcribeSections(viewSong)} onClose={() => setChoosingSinger(false)} onStart={(id, secs) => void startSing(id, secs)} />
       ) : null}
-      {adlibbing ? (
-        <AdlibsDialog choruses={model.sections.map((x) => x.name).filter((n) => /^chorus\d*$/u.test(n))} sections={adlibSections} onClose={() => setAdlibbing(false)} onStart={(l, st, v, secs) => void addAdlibs(l, st, v, secs)} />
+      {adlibbing && viewSong ? (
+        <AdlibsDialog
+          song={viewSong}
+          sections={adlibSections}
+          finals={finalChoruses(viewSong.songStructure.map((x) => x.name))}
+          stored={adlibStored}
+          leadSingers={leadSingers}
+          onClose={() => setAdlibbing(false)}
+          onApply={applyAdlibsDialog}
+        />
       ) : null}
       {rapWordsOpen ? (
         <RapWordsDialog
@@ -2359,8 +2419,8 @@ function TrackMenu({
   onUserTrack(kind: 'upload' | 'record'): void;
   /** Add ACE layer… (disabled while the song's ACE layer task runs). */
   aceLayer: AceLayerItem;
-  /** Add ad-libs… (the final chorus(es); disabled with why). */
-  adlibs: AceLayerItem & { label: string; hint: string };
+  /** Add ad-libs… / Edit ad-libs…, Sing ad-libs again, Remove ad-libs (disabled with why). */
+  adlibs: readonly (AceLayerItem & { label: string; hint: string })[];
   /** Write rap lyrics… and Rap… (disabled with why). */
   rap: RapItems;
   /** Per section: Mute clip / Unmute clip, when the track has takes there. */
@@ -2517,9 +2577,11 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={vocal.vocalFx.list.disabled} onSelect={vocal.onVocalFx}>
               Vocal FX… <MenuHint text={vocal.vocalFx.list.hint} />
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={adlibs.disabled} onSelect={adlibs.onSelect}>
-              {adlibs.label} <MenuHint text={adlibs.hint} />
-            </ContextMenuItem>
+            {adlibs.map((a) => (
+              <ContextMenuItem key={a.label} className={ITEM} disabled={a.disabled} onSelect={a.onSelect}>
+                {a.label} <MenuHint text={a.hint} />
+              </ContextMenuItem>
+            ))}
             <ContextMenuItem className={ITEM} disabled={busy || rap.write.disabled} onSelect={rap.write.onSelect}>
               {rap.write.label} <MenuHint text={rap.write.hint} />
             </ContextMenuItem>

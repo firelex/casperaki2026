@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Song } from '@casperaki/song-schema';
+import { adlibsOf, type Song } from '@casperaki/song-schema';
 
 import type { AssistantLlm, ChatMessage, ModelTurn } from '../src/assistant/llm.js';
 import type { JobsContext } from '../src/assistant/jobTools.js';
@@ -150,6 +150,20 @@ describe('the job tools', () => {
     const lyrics = await run('write_lyrics', { sectionKinds: ['verse'] }, ctx);
     expect(lyrics.action).toEqual({ kind: 'startJob', label: 'Write lyrics', job: { kind: 'writeLyrics', types: ['verse'] } });
     expect(taskCount()).toBe(before);
+  });
+
+  it('add_adlibs writes the ad-libs into the song and hands the page Sing ad-libs to start', async () => {
+    h = await boot();
+    const { id, song } = await songWithLyrics('jobs-adlibs');
+    const ctx = ctxFor(id, song);
+    const choruses = song.songStructure.map((s) => s.name).filter((n) => n.startsWith('chorus'));
+    const before = taskCount();
+    const r = await run('add_adlibs', { lines: ['oh yeah', 'hey'], sections: choruses, singerId: 'yue2_female_dry2' }, ctx);
+    expect(adlibsOf(r.song!)).toEqual({ lines: ['oh yeah', 'hey'], sections: choruses, singerId: 'yue2_female_dry2', take: 1 });
+    expect(r.action).toEqual({ kind: 'startJob', label: 'Sing ad-libs', job: { kind: 'adlibs' } });
+    expect(taskCount()).toBe(before);
+    expect(await refusal('add_adlibs', { lines: ['oh yeah'], sections: choruses, singerId: 'katy' }, ctxFor(id, song))).toContain('no singer "katy"');
+    expect(await refusal('add_adlibs', { lines: ['oh zorblax'], sections: choruses, singerId: 'yue2_female_dry2' }, ctxFor(id, song))).toContain('zorblax');
   });
 
   it('refuse what the buttons would refuse, saying why', async () => {

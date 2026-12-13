@@ -1,4 +1,4 @@
-import type { ChopOptions } from '@casperaki/song-schema';
+import type { AdlibsSettings, ChopOptions } from '@casperaki/song-schema';
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
 import type { DrumPatternChoice } from '../editor/drumPatterns';
 import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
@@ -107,6 +107,9 @@ export type TrackEdit =
   /** A cleaned-up track's new audio (a finished Clean up task). */
   | { readonly kind: 'setUserAudioTake'; readonly track: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }
   | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }
+  /** Ad-libs written on the Ad-libs lane (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md), or taken away. */
+  | { readonly kind: 'setAdlibs'; readonly settings: AdlibsSettings }
+  | { readonly kind: 'removeAdlibs' }
   /** The track list in the order the user dragged it. */
   | { readonly kind: 'setTrackOrder'; readonly order: readonly string[] }
   /** A finished Sing task's result (the apply response's `result`) put into the working copy. */
@@ -195,13 +198,18 @@ export function makeSectionChops(song: Song, section: string, options: ChopOptio
   return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section, options });
 }
 
+/** A few short ad-lib lines the language model suggests from the song's chorus. */
+export function suggestAdlibLines(song: Song): Promise<{ lines: string[] }> {
+  return defaultBrainClient.post<{ lines: string[] }>('/api/adlibs/suggest', { song });
+}
+
 export const tracksApi = {
   options: (song: Song, signal?: AbortSignal) =>
     defaultBrainClient.post<TrackOptions>('/api/tracks/options', { song }, { signal }),
   /** The brain rewrites one track with the generator and returns the whole song. */
   /** `songId`: the saved project the song belongs to; the brain refuses Write melody / New melody while it is being sung. */
   edit: (song: Song, op: TrackEdit, signal?: AbortSignal, songId?: string) =>
-    defaultBrainClient.post<{ song: Song; track: string; dropped?: number; spare?: number }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
+    defaultBrainClient.post<{ song: Song; track: string; dropped?: number; spare?: number; empty?: string[] }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
   /** Switch a transition on or off in sections (the brain writes snare-roll grids). */
   setTransition: (
     song: Song,

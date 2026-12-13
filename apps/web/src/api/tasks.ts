@@ -34,6 +34,7 @@ export type JobRequest =
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
   | { readonly kind: 'vocalFx'; readonly place?: readonly PlaceMoment[] }
+  | { readonly kind: 'adlibs' }
   | { readonly kind: 'cleanTrack'; readonly track: string; readonly separate: boolean; readonly dereverb: boolean; readonly chain: boolean }
   | {
       readonly kind: 'aceLayer';
@@ -54,7 +55,7 @@ export interface SingLines {
   readonly indexes: readonly number[];
 }
 
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -131,8 +132,8 @@ export const tasksApi = {
       ...(words.trim() ? { words: words.trim() } : {}), ...(range ? { range } : {}), ...(sectionKinds ? { sectionKinds } : {}),
     }),
   /** Add ad-libs: ACE sings `lyrics` (under every chorus) in `style` on the chosen voice; clips only in `sections`. */
-  startAdlibs: (songId: string, song: Song, lyrics: string, style: string, voice: AceAdlibVoice, sections: readonly string[]) =>
-    startRequest(songId, song, { kind: 'aceLayer', instrument: 'adlibs', lyrics, voice, sections, ...(style.trim() ? { words: style.trim() } : {}) }),
+  /** Sing ad-libs: the song's Ad-libs lane sung by the singer its ad-libs settings name (write them first: setAdlibs). */
+  startSingAdlibs: (songId: string, song: Song) => startRequest(songId, song, { kind: 'adlibs' }),
   /** Rap: ACE raps in `style` over `sections`, each with its words (`rapWords`: section → lines as text). */
   startRap: (songId: string, song: Song, style: string, sections: readonly string[], rapWords: Record<string, string>) =>
     startRequest(songId, song, { kind: 'aceLayer', instrument: 'rap', sections, words: style, rapWords }),
@@ -144,4 +145,4 @@ export const tasksApi = {
 };
 
 /** What a task does, in words ("Write lyrics"). */
-export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX' };
+export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', adlibs: 'Sing ad-libs', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX' };
