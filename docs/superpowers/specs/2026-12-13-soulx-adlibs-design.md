@@ -14,9 +14,10 @@ ad-libs get a singer of their own.
   - the choruses they go into (the final ones ticked first);
   - the singer (any singer, by default not the lead's);
   - a take number.
-- The app writes an **"Ad-libs" note track**: short phrases with words, on notes, like a vocal lane. They sit mostly in
-  the gaps after the lead's lines, and now and then start over the lead's last held note (call and response). The
-  owner chose option 1 (a note track) and this placement on 2026-12-13.
+- The app writes an **"Ad-libs" note track**: short phrases with words, on notes, like a vocal lane. They generally
+  overlap the singing, and the gaps are used too (owner 2026-12-13: "Ad-libs should generally overlap with the singing
+  voice, not just sing in the breaks. The melody needs to work with the main melody of course."). The owner chose
+  option 1 (a note track) on 2026-12-13.
 - SoulX sings that track with the chosen singer. The result plays on its own "Ad-libs" lane next to the lead, each
   phrase panned far left or far right in turn.
 - The settings are stored on the song. "Edit ad-libs…" reopens them, and Apply makes the ad-libs again. The same take
@@ -43,10 +44,13 @@ ad-libs get a singer of their own.
   song's chorus lyrics and asks for 1-4 words each, in the song's spirit ("oh yeah", "call the shots!"). It is a
   synchronous route, like the avatar backstory one: one model call, JSON answer, one correction round.
 - **Phrases:** a pure arrangement edit `writeAdlibs(song, {lines, sections, seed})` with these rules:
-  - Per chosen chorus, it finds the rests after the lead's lines; a rest is used when it is at least one beat.
-  - Lines are placed there in turn. A phrase of 1-4 words gets a short rhythm (8ths and quarters).
-  - Its pitches are chord notes near the lead's range. It sometimes starts on the lead's last held note, as an
-    overlap.
+  - Per chosen chorus, it places the lines in turn, mostly over the lead's held notes (a lead note of a beat or more)
+    and in its rests, so the ad-libs answer and colour the singing rather than covering its words. A phrase of 1-4
+    words gets a short rhythm (8ths and quarters).
+  - Its pitches fit the main melody. Every ad-lib note is a note of the chord under it, and against the lead note
+    sounding with it forms a third, a sixth, a fifth or an octave: never a second, a seventh, a tritone or a unison.
+    The phrase keeps to one side of the lead, mostly above it (a harmony line), within the singer's range. Over a lead
+    rest it moves by step from its last note.
   - Words get phonemes as the lyric writer does.
   - It adds an "Ad-libs" vocal lane (Vocal group) and records the settings in the generator params
     (`adlibs: {lines, sections, singerId, seed}`).

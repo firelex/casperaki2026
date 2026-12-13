@@ -4,7 +4,8 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** "Add ad-libs…" writes an "Ad-libs" vocal note track and has SoulX sing it with a singer of its own. The ad-libs
-sit in the gaps after the lead's lines, panned wide, and their settings are kept for "Edit ad-libs…".
+mostly overlap the singing, in harmony with the main melody, and use the gaps too. They are panned wide, and their
+settings are kept for "Edit ad-libs…".
 
 **Architecture:**
 - **Arrangement:** a pure edit (packages/arrangement) writes the phrases onto a new Vocal-group lane and keeps the
@@ -33,8 +34,9 @@ sit in the gaps after the lead's lines, panned wide, and their settings are kept
 
 ## Review Focus
 
-1. **A chorus whose lead has no gap of a beat or more:** it gets no ad-lib there, and the task says which chorus had
-   no room. It does not fail the whole run unless every chorus is empty.
+1. **A chorus where no harmony note fits the lead:** every candidate note clashes (a busy chromatic line). It gets no
+   ad-lib there, and the task says which chorus had no room. It does not fail the whole run unless every chorus is
+   empty.
 2. **An ad-lib word not in the dictionary:** the dialog names it before anything is made, the same way the lyric
    editor refuses unknown words.
 3. **Re-singing the lead (Sing, or a lines re-sing) after ad-libs exist:** the Ad-libs takes stay, and stay fresh.
@@ -61,25 +63,34 @@ sit in the gaps after the lead's lines, panned wide, and their settings are kept
   - `adlibsOf(song): AdlibsSettings | undefined`.
   - `ADLIBS_TRACK`.
 
-**How the phrases are placed:**
-- Per chosen section, the gaps come from `currentLines(song, section)`: after each line up to the next line's start,
-  and after the last line up to the section's end. A gap is used when it is at least 1 beat.
-- The settings' lines go into the gaps in turn, across all sections in song order.
-- The rng is `createRng(\`${seed}/adlibs/${take}\`)`.
-- With chance 0.3, when the lead's last note in that line lasts at least 1.5 beats, the phrase starts 1 beat before
-  the gap, over the held note.
-- Rhythm: each syllable gets 0.5 beat and the last one 1 beat. A phrase that does not fit its room is dropped from
-  the gap, and the next gap tries the next line.
-- Pitch: the first note is the chord note nearest to the lead's last note + 4 semitones. Each following note is the
-  next lower chord note, using the chord under that note (`songStructure[..].bars[..].chords[beat]`).
-- Syllables and phonemes come from the written-lyrics helpers (`pronounceLine` and the syllabifier the lyric editor
-  uses). An unknown word throws `TrackEditError(400, 'unknown_word', …)` naming it.
-- The lane is a Vocal-group `instrumentDefinitions` entry (as `Backing vocals 1`) plus per-section
-  `overrides['Ad-libs'].bars` with `vocalNote` events (`fullWord`, `vocaloidPhonemes`, `endOfPhrase` on each
-  phrase's last note).
+**How the phrases are placed** (owner 2026-12-13: "Ad-libs should generally overlap with the singing voice, not just
+sing in the breaks. The melody needs to work with the main melody of course."):
+- **Slots:** per chosen section, from the lead's notes (`leadSungNotes`), every lead note of 1 beat or more (a held
+  note), and every lead rest of 1 beat or more (after a line, up to the next line or the section's end).
+- **Filling:** the settings' lines go into the slots in turn, across all sections in song order. Of the slots in a
+  line, about two in three take a phrase. The rng is `createRng(\`${seed}/adlibs/${take}\`)`. Over a held note the
+  phrase starts half a beat after the held note's start, so the lead's word is heard first.
+- **Rhythm:** each syllable gets 0.5 beat and the last one 1 beat. A phrase that does not fit its slot (to the slot's
+  end, plus half a beat) is not placed there, and the next slot tries the next line.
+- **Pitch:** this is how the melody works with the main melody.
+  - Each ad-lib note is a note of the chord under it (`songStructure[..].bars[..].chords[beat]`).
+  - Against every lead note sounding during it, it forms a consonant interval: 3, 4, 7, 8, 9, 12, 15 or 16
+    semitones: thirds, fifths, sixths, octaves and the compound thirds. Never 0, 1, 2, 5, 6, 10, 11 or 13, 14 semitones.
+  - The phrase stays above the lead (MIN 3 semitones above the highest lead note it overlaps), within the lead's
+    range + 9 semitones.
+  - Among the allowed notes, the first note is the one nearest the lead's note + 4. Each next note is the allowed note
+    nearest the previous one, by step.
+  - Over a lead rest, the notes only need to be chord notes and within range.
+  - A phrase with a note that has no allowed pitch is not placed there.
+- **Words:** syllables and phonemes come from the written-lyrics helpers (`pronounceLine` and the syllabifier the
+  lyric editor uses). An unknown word throws `TrackEditError(400, 'unknown_word', …)` naming it.
+- **The lane:** a Vocal-group `instrumentDefinitions` entry (as `Backing vocals 1`) plus per-section
+  `overrides['Ad-libs'].bars` with `vocalNote` events (`fullWord`, `vocaloidPhonemes`, `endOfPhrase` on each phrase's
+  last note).
 
 - [ ] Step 1: Write the failing tests in `adlibs.spec.ts`. The song is the one `lyric-syllables.spec.ts` builds.
-  - `places a phrase in each gap of a beat or more, none over the lead except the held-note overlaps`
+  - `most phrases overlap the lead's singing (over its held notes), the rest sit in its rests`
+  - `every ad-lib note against every lead note sounding with it is a third, fifth, sixth or octave (3, 4, 7, 8, 9, 12, 15 or 16 semitones), above the lead`
   - `the same settings give the same notes; another take gives other notes`
   - `every ad-lib note sits on a note of the chord under it`
   - `a chorus with no room is listed in empty`
