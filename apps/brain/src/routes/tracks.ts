@@ -88,6 +88,8 @@ import {
   DRUM_PATTERN_CHOICES,
   newSectionFill,
   setDrumPattern,
+  removeAdlibs,
+  writeAdlibs,
   moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
@@ -100,7 +102,7 @@ import {
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
-import { ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
@@ -181,6 +183,9 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setUserAudioFades'), track: z.string().min(1), fadeInSec: z.number().finite(), fadeOutSec: z.number().finite() }).strict(),
   z.object({ kind: z.literal('deleteUserAudio'), track: z.string().min(1) }).strict(),
   z.object({ kind: z.literal('setUserAudioTake'), track: z.string().min(1), sha256: z.string().min(1), durationSeconds: z.number().positive(), lufs: z.number().finite() }).strict(),
+  // Ad-libs (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md): written on the Ad-libs lane, or taken away.
+  z.object({ kind: z.literal('setAdlibs'), settings: AdlibsSettingsSchema }).strict(),
+  z.object({ kind: z.literal('removeAdlibs') }).strict(),
   z.object({ kind: z.literal('setTrackOrder'), order: z.array(z.string().min(1)) }).strict(),
   z
     .object({
@@ -293,6 +298,8 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
         return { song: refitted, track: 'Vocal', dropped, spare };
       });
     }
+    if (op.kind === 'setAdlibs') return run(res, () => ({ ...writeAdlibs(song, op.settings), track: ADLIBS_TRACK }));
+    if (op.kind === 'removeAdlibs') return run(res, () => ({ song: removeAdlibs(song), track: ADLIBS_TRACK }));
     if (op.kind === 'setSectionChords') return run(res, () => ({ song: setSectionChords(song, op.sections, op.bars), track: 'Vocal' }));
     if (op.kind === 'addUserAudio') {
       const { kind: _k, ...upload } = op;

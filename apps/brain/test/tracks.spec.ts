@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
-import { vocalFxOf, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, laneSungNotes, vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { sectionChords } from '../src/hum/sectionChords.js';
@@ -39,6 +39,32 @@ describe('track editing routes', () => {
   let h: Harness;
   beforeEach(async () => { h = await boot(); });
   afterEach(async () => { await h.stop(); });
+
+  it('the setAdlibs op writes the lane and answers the empty choruses; removeAdlibs removes it', async () => {
+    const base = applyLyricsFirst(orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' }), {
+      verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+      preChorus: ['Now I am walking fast', 'Hoping this will last', 'Do not wait for me', 'I am already past'],
+      chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'],
+      bridge: ['Turn the corner lose the map', 'I do not want it back', 'Maybe it is nothing', 'But I like it like that'],
+    });
+    const choruses = sungSections(base).map((x) => x.name).filter((n) => n.startsWith('chorus'));
+    const settings = { lines: ['oh yeah', 'hey'], sections: choruses, singerId: 'u-1', take: 1 };
+    const set = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'setAdlibs', settings } });
+    expect(set.status).toBe(200);
+    const a = (await set.json()) as { song: Song; track: string; empty: string[] };
+    expect(a.track).toBe(ADLIBS_TRACK);
+    expect(a.empty).toEqual([]);
+    expect(adlibsOf(a.song)).toEqual(settings);
+    expect(laneSungNotes(a.song, choruses[0]!, ADLIBS_TRACK).length).toBeGreaterThan(0);
+    const bad = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'setAdlibs', settings: { ...settings, lines: ['oh zorblax'] } } });
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { message: string }).message).toMatch(/zorblax/u);
+    const removed = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'removeAdlibs' } });
+    expect(removed.status).toBe(200);
+    const r = (await removed.json()) as { song: Song };
+    expect(adlibsOf(r.song)).toBeUndefined();
+    expect(r.song.instrumentDefinitions.some((d) => d.name === ADLIBS_TRACK)).toBe(false);
+  });
 
   it('POST /api/tracks/edit applyVocalFx then setVocalFxOn: patches stored, ticked by id', async () => {
     const base = song();

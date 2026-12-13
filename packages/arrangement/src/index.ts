@@ -395,6 +395,7 @@ export {
   wordsRhyme,
   HELD_SYLLABLE,
   pronounce,
+  pronounceLine,
   wordsOf,
   type WrittenLyrics,
   type LineProblem,

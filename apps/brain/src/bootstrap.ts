@@ -42,6 +42,7 @@ import { createSoundsRouter } from './routes/sounds.js';
 import { createSingersRouter, readSingers, singersOf, singerVoice, speakingSinger, singerNameOf } from './routes/singers.js';
 import { SpeakingVoices } from './singers/speakingVoice.js';
 import { UserSingers } from './singers/userSingers.js';
+import { createAdlibsRouter } from './routes/adlibs.js';
 import { createAvatarsRouter } from './routes/avatars.js';
 import { createCastingRouter } from './routes/casting.js';
 import { createTalentRouter } from './routes/talent.js';
@@ -488,6 +489,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const musicVideo = lyricModel && config.taskFilesDir ? { chat: lyricModel, filesDir: resolve(config.taskFilesDir), ...(musicVideoRender ? { render: musicVideoRender } : {}) } : undefined;
   if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
   const tasks = new BackgroundTasks({ store, events, ...(titler ? { naming: (owner: string, songId: string) => titler.naming(owner, songId) } : {}), ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
+  app.use(createAdlibsRouter(lyricModel ? { chat: lyricModel } : {}));
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
   app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
