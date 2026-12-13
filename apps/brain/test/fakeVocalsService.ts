@@ -112,6 +112,21 @@ function singScript(params: Record<string, unknown>) {
   return { script, result: { takes } };
 }
 
+/** The adlibs stage (pipeline/adlibs.py run): one SoulX step and one chain step per section, then the levels; one take
+ *  (and its dry version) per section. */
+function adlibsScript(params: Record<string, unknown>) {
+  const sections = params['sections'] as { segment: string; notes: unknown[]; phrase_starts: number[] }[];
+  const script: Job['script'] = [
+    ...sections.map((s) => ({ id: `soulx:${s.segment}`, label: `SoulX sings the ad-libs of ${s.segment}`, numbers: { notes: s.notes.length }, files: [`${s.segment}_adlibs_soulx.wav`] })),
+    ...sections.map((s) => ({ id: `chain:Ad-libs:${s.segment}`, label: `Vocal chain on the ad-libs of ${s.segment}`, files: [`${s.segment}_adlibs_chain.wav`] })),
+    { id: 'levels', label: 'Set the levels', files: sections.flatMap((s) => [`take_${s.segment}_ad_libs.wav`, `take_${s.segment}_ad_libs_dry.wav`]) },
+  ];
+  const takes = sections.map((s) => ({
+    segment: s.segment, track: 'Ad-libs', kind: 'soulx-vocal', file: `take_${s.segment}_ad_libs.wav`, durationSeconds: 0.5, variants: { dry: `take_${s.segment}_ad_libs_dry.wav` },
+  }));
+  return { script, result: { takes } };
+}
+
 /** The transcribe stage (pipeline/transcribe.py run): its steps, and as notes `count` 16ths spread evenly over the
  *  section (start i * section_beats / count on the 16th grid, a 16th long, midi from setTranscribeMidi); with no count, only the
  *  voice. */
@@ -227,10 +242,10 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
       if (req.method === 'POST' && u.pathname === '/generate') {
         const params = JSON.parse(await body(req)) as Record<string, unknown>;
         const stage = String(params['stage']);
-        if (stage !== 'sing' && stage !== 'transcribe' && stage !== 'add_singer' && stage !== 'fx') return send(400, { error: `unknown stage ${stage}` });
+        if (stage !== 'sing' && stage !== 'adlibs' && stage !== 'transcribe' && stage !== 'add_singer' && stage !== 'fx') return send(400, { error: `unknown stage ${stage}` });
         let scripted;
         try {
-          scripted = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
+          scripted = stage === 'sing' ? singScript(params) : stage === 'adlibs' ? adlibsScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
         } catch (e) {
           // the service refuses a job with bad params (the harness answers 400 with the error)
           return send(400, { error: e instanceof Error ? e.message : String(e) });

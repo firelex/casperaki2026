@@ -101,7 +101,7 @@ export interface MixDismissal {
 
 /** A background task (src/tasks/tasks.ts), on a song (its song follows the project when saves move it) or, for
  *  addSinger (a new singer made from a recording), on no song. */
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'musicVideoShotList' | 'musicVideoRender' | 'vocalFx';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'musicVideoShotList' | 'musicVideoRender' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task as the Tasks page lists it (the brain's own steps and a model service's, in the order they run). */
@@ -123,6 +123,8 @@ export interface TaskStep {
 export interface TaskJobs {
   /** Sing: the vocals service's sing stage job. */
   readonly sing?: string;
+  /** Sing ad-libs: the vocals service's adlibs stage job. */
+  readonly adlibs?: string;
   readonly transcribe?: string;
   /** Clean up an uploaded track: the vocals service's clean stage job. */
   readonly clean?: string;
@@ -694,7 +696,7 @@ interface TaskDbRow {
   options: string | null;
 }
 
-const TASK_KINDS: readonly TaskKind[] = ['writeLyrics', 'writeRapLyrics', 'sing', 'transcribe', 'transcribeTrack', 'cleanTrack', 'aceLayer', 'addSinger', 'speakingVoice', 'avatarBuild', 'castingScript', 'castingPerformance', 'castingSoundtrack', 'castingVideo', 'musicVideoShotList', 'musicVideoRender', 'vocalFx'];
+const TASK_KINDS: readonly TaskKind[] = ['writeLyrics', 'writeRapLyrics', 'sing', 'adlibs', 'transcribe', 'transcribeTrack', 'cleanTrack', 'aceLayer', 'addSinger', 'speakingVoice', 'avatarBuild', 'castingScript', 'castingPerformance', 'castingSoundtrack', 'castingVideo', 'musicVideoShotList', 'musicVideoRender', 'vocalFx'];
 /** The song_id of a task on no song. */
 const NO_SONG = '';
 const TASK_STATES: readonly TaskState[] = ['running', 'ready', 'done', 'failed'];

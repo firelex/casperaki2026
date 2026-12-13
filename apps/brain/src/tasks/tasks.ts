@@ -24,8 +24,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -37,6 +37,7 @@ import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst,
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, LinesRefusal, planLines, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
+import { adlibSections, runAdlibs } from '../sing/adlibsTask.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
@@ -201,6 +202,7 @@ export type JobRequest =
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
   | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place']; readonly afterResing?: VocalFxOptions['afterResing']; readonly within?: VocalFxOptions['within'] }
+  | { readonly kind: 'adlibs' }
   | ({ readonly kind: 'cleanTrack' } & CleanTrackOptions)
   | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>);
 
@@ -567,6 +569,11 @@ export class BackgroundTasks {
     return store.getTask(ownerId, id)!;
   }
 
+  /** Starts Sing ad-libs: the song's Ad-libs lane sung by the singer its ad-libs settings name. */
+  startAdlibs(ownerId: string, songId: string, song: Song): TaskRow {
+    return this.startJob(ownerId, songId, song, { kind: 'adlibs' });
+  }
+
   /** Starts cleaning up an uploaded track (the vocals service's clean stage, with the ticked steps). */
   startCleanTrack(ownerId: string, songId: string, song: Song, o: CleanTrackOptions): TaskRow {
     return this.startJob(ownerId, songId, song, { kind: 'cleanTrack', ...o });
@@ -744,6 +751,10 @@ export class BackgroundTasks {
             : undefined;
         this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
         return { kind: 'vocalFx', ...(options ? { options } : {}) };
+      }
+      case 'adlibs': {
+        this.checkCanStart(ownerId, songId, 'adlibs', song, {});
+        return { kind: 'adlibs' };
       }
       case 'cleanTrack': {
         const { kind: _kind, ...o } = job;
@@ -1564,6 +1575,22 @@ export class BackgroundTasks {
         if (problem !== null) throw new TaskError(400, 'invalid_place', problem);
       }
     }
+    if (kind === 'adlibs') {
+      if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', 'Sing ad-libs is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+      const settings = adlibsOf(song);
+      if (settings === undefined) throw new TaskError(400, 'no_adlibs', 'The song has no ad-libs: write them first (Add ad-libs).');
+      try {
+        adlibSections(song);
+      } catch (err) {
+        throw new TaskError(400, 'no_adlibs', err instanceof Error ? err.message : String(err));
+      }
+      try {
+        this.deps.sing.singerVoice(ownerId, settings.singerId);
+      } catch (err) {
+        throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
+      }
+      if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'The ad-libs of this song are already being sung.');
+    }
     if (kind === 'cleanTrack') {
       const o3 = o.cleanTrack;
       if (!o3) throw new Error('checkCanStart: a clean track task without its options');
@@ -2046,6 +2073,34 @@ export class BackgroundTasks {
         singerId: singOptionsOf(task).singerId,
         ...(singOptionsOf(task).sections ? { sections: singOptionsOf(task).sections! } : {}),
         ...(singOptionsOf(task).lines ? { lines: singOptionsOf(task).lines! } : {}),
+      });
+    }
+    if (task.kind === 'adlibs') {
+      const sing = this.deps.sing;
+      if (!sing) throw new Error('the brain is not set up to sing (VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR, BRAIN_VOCAL_TAKES_DIR)');
+      const { store, events, clock } = this.deps;
+      const input = parseSong(JSON.parse(task.input));
+      const settings = adlibsOf(input);
+      if (settings === undefined) throw new Error('the song has no ad-libs');
+      return await runAdlibs({
+        taskId: task.id,
+        input,
+        client: sing.client,
+        filesDir: join(resolve(sing.filesDir), task.id),
+        takesDir: resolve(sing.takesDir),
+        ffmpegBin: sing.ffmpegBin,
+        pollMs: sing.pollMs,
+        signal,
+        jobs: task.jobs,
+        setJobs: (jobs) => store.setTaskJobs(task.id, jobs),
+        setSteps: (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: now.songId, state: 'running' });
+        },
+        now: clock,
+        voice: sing.singerVoice(task.ownerId, settings.singerId),
       });
     }
     if (task.kind === 'transcribe') {
@@ -2658,6 +2713,11 @@ function resultInto(task: TaskRow, song: Song): Song {
     // the others are rendered again by the vocalFx run apply starts.
     const drop = new Set(effectsAfterResing(withChops, result.resung).drop);
     return parseSong({ ...withChops, aiArtifacts: withChops.aiArtifacts.filter((a) => !drop.has(a.id)) });
+  }
+  if (task.kind === 'adlibs') {
+    const result = SingResultSchema.parse(task.result);
+    checkUnchanged(parseSong(JSON.parse(task.input)), song, result);
+    return applyAdlibTakes(song, result.takes);
   }
   if (task.kind === 'writeRapLyrics') return applyRapLyrics(song, WriteRapLyricsResultSchema.parse(task.result).rapLyrics);
   if (task.kind === 'transcribe') {
