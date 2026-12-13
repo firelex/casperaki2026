@@ -659,6 +659,8 @@ export function ClipDetail({
   // selection made in the piano roll.
   const resingRange = sel ?? (cursor !== undefined ? { start: cursor, end: cursor } : undefined);
   const rollResing = resingFor(resingRange);
+  // right-click on notes: their lines (owner 2026-12-13: right-clicking "Teddy" re-sang line 1, where the cursor was)
+  const resingOn = (starts: readonly number[]) => resingFor(sectionLines ? resingRangeOf(starts, sectionLines.lines) : undefined);
   const scoreResing = resingFor(resingRange);
   const banner = !resing
     ? undefined
@@ -1015,7 +1017,7 @@ export function ClipDetail({
                           ? 'Sung as written: the phrasing changes nothing here.'
                           : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
                     </p>
-                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing } : {})} {...selectionProps} />
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing, resingOn } : {})} {...selectionProps} />
                   </>
                 );
               })()
@@ -1051,7 +1053,7 @@ export function ClipDetail({
                   : {})}
               {...(chordLane ? { above: chordLane } : {})}
               {...(greyLines ? { greyRanges: greyLines } : {})}
-              {...(rollResing ? { resing: rollResing } : {})}
+              {...(rollResing ? { resing: rollResing, resingOn } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -1780,6 +1782,7 @@ export function PianoRoll({
   onAdd,
   greyRanges,
   resing,
+  resingOn,
   ...selection
 }: SelectionProps & {
   /** The lead vocal: a note drawn on empty space, as in Reaper (owner 2026-12-13): a left drag draws it, a double-click
@@ -1788,8 +1791,10 @@ export function PianoRoll({
   /** The lead's line takes: notes starting in these ranges (beats from the section start: lines changed since they were
    *  sung) are drawn in the grey of clips that do not play. */
   greyRanges?: readonly LineRange[];
-  /** The lead's line takes: Re-sing on the right-click menus of the ruler and the notes. */
+  /** The lead's line takes: Re-sing on the right-click menus of the ruler and the notes (for the selection or cursor). */
   resing?: ResingMenuProps;
+  /** Re-sing for notes right-clicked (their starts): their lines, not the cursor's. */
+  resingOn?: (starts: readonly number[]) => ResingMenuProps | undefined;
   /** The lead vocal: a note dragged up or down, its index and new pitch (owner 2026-12-11: only its pitch changes). */
   onPitch?: (i: number, midi: number) => void;
   /** The lead vocal: a note moved in time (dragged sideways) or made longer or shorter (its right edge dragged): its
@@ -1886,7 +1891,7 @@ export function PianoRoll({
           ))}
         </div>
         {/* Notes that ring past the section's end are cut at its edge. */}
-        <FxMenu fx={fx} resing={resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
+        <FxMenu fx={fx} resing={fxNotes !== undefined && resingOn ? (resingOn(fxNotes) ?? resing) : resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
           className="relative overflow-hidden"
           style={{ width: gridW, height }}
@@ -1967,7 +1972,7 @@ export function PianoRoll({
               }
               rightPress.current = undefined;
             }
-            if (!fx && !levels) return;
+            if (!fx && !levels && !resingOn) return;
             const i = el === null ? undefined : Number(el.getAttribute('data-note'));
             setFxNotes(i === undefined ? undefined : notesForMenu(notes, i, selection.sel).map((k) => notes[k]!.start));
           }}
@@ -2273,6 +2278,14 @@ export function hyphenEnds(value: string, selStart: number | null, selEnd: numbe
 export type ResingMenuProps = { items: ResingItem[] | { none: string }; onResing(item: ResingItem): void };
 
 /** Whether a note starting at `start` lies in one of the lines (from its first note's start to its last note's end). */
+/** The range Re-sing takes for notes right-clicked (their starts): the whole of every line they are in (a note between
+ *  lines: just its place). */
+export function resingRangeOf(starts: readonly number[], lines: readonly LineRange[]): { start: number; end: number } {
+  if (starts.length === 0) throw new Error('resingRangeOf: no notes');
+  const spans = starts.map((t) => lines.find((l) => t >= l.startBeat - 1e-6 && t < l.endBeat) ?? { startBeat: t, endBeat: t });
+  return { start: Math.min(...spans.map((l) => l.startBeat)), end: Math.max(...spans.map((l) => l.endBeat)) };
+}
+
 /** Whether a released note drag, held where it was let go (`held`: the notes then, as a key), can go: the notes changed
  *  (the edit's answer is in) or the edit ended (busy, then not: it was refused, or changed nothing). */
 export function heldDragDone(held: string, notesNow: string, wasBusy: boolean, busy: boolean): boolean {
