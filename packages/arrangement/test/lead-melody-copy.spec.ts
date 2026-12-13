@@ -70,7 +70,7 @@ describe('copyLeadMelody', () => {
     // every verse sings the one verse part
     expect(() => copyLeadMelody(written, { section: v1! })).toThrow(TrackEditError);
     const copied = copyLeadMelody(split, { section: v1! });
-    expect(() => copyLeadMelody(copied, { section: v1! })).toThrow(/already sing/u);
+    expect(() => copyLeadMelody(copied, { section: v1! })).toThrow(/already follow/u);
     expect(() => copyLeadMelody(split, { section: 'nowhere' })).toThrow(TrackEditError);
   });
 });

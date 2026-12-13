@@ -118,7 +118,7 @@ export function copyLeadMelody(working: Song, edit: { readonly section: string }
       }
     }
   }
-  if (changed.length === 0) throw new TrackEditError(400, 'already_same', `The other ${kind}s already sing ${section}'s melody line.`);
+  if (changed.length === 0) throw new TrackEditError(400, 'already_same', `The other ${kind}s already follow ${section}'s melody line: each of their notes has ${section}'s pitch at the same beat. Their rhythm is their own (the copy changes pitches only), so they can still sound different.`);
   for (const key of new Set(changed.map((o) => o.key))) inner[key] = next[key];
   const sings = (name: string) => {
     const owner = ownerOf(name);
