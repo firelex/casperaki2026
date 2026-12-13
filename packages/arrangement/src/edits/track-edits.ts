@@ -48,6 +48,8 @@ export class TrackEditError extends Error {
 export const TrackEditRequestSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('changeSound'), track: z.string().min(1), soundId: z.string().min(1) }).strict(),
   z.object({ kind: z.literal('newPattern'), track: z.string().min(1) }).strict(),
+  /** A generated track put into sections where it is silent (owner 2026-12-13: Add here), with its own pattern. */
+  z.object({ kind: z.literal('addClip'), track: z.string().min(1), segments: z.array(z.string().min(1)).min(1) }).strict(),
   z
     .object({
       kind: z.literal('addTrack'),
@@ -159,6 +161,30 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   const params = generatorParams(working);
   const existing = recordedTrackEdits(params.params);
+  if (op.kind === 'addClip') {
+    const track = op.track;
+    const names = new Set(namesTaken(working));
+    const sectionNames = working.songStructure.map((s) => s.name);
+    if (!names.has(track)) throw new TrackEditError(400, 'unknown_track', `The song has no track "${track}".`);
+    if (!laneFamilyOf(track) || !working.instrumentDefinitions.some((d) => d.name === track)) {
+      throw new TrackEditError(400, 'not_editable', `Track "${track}" is not generated from a pattern, so it cannot be put into more sections.`);
+    }
+    for (const s of op.segments) {
+      if (!sectionNames.includes(s)) throw new TrackEditError(400, 'unknown_section', `The song has no section "${s}".`);
+      const wa = working.arrangement[s];
+      if (wa?.overrides[track] !== undefined || wa?.instruments[track] === true) throw new TrackEditError(400, 'already_there', `${track} already plays in ${s}.`);
+    }
+    const base = orchestrate(withEdits(params, existing));
+    const segments = generatorSections(base, op.segments);
+    // the brass writer's pair (Staccato and Legato) goes in together
+    const partner = laneFamilyOf(track) === 'popBrass' && params.params?.[BRASS_WRITER_PARAM] === true ? brassPartnerOf(track) : undefined;
+    const tracks = partner !== undefined && working.instrumentDefinitions.some((d) => d.name === partner) ? [track, partner] : [track];
+    const edits = [...existing, ...tracks.map((t): RecordedTrackEdit => ({ kind: 'addClip', track: t, segments }))];
+    const regenerated = orchestrate(withEdits(params, edits));
+    const added = new Set(op.segments);
+    const spliced = tracks.reduce((song, t) => spliceTrack(song, regenerated, t, added, (s) => added.has(s)), working);
+    return { song: withRecorded(working, spliced, params, edits), track };
+  }
   if (isBrassPairEdit(working, params, existing, op)) return editBrassPair(working, params, existing, op);
   const names = new Set(namesTaken(working));
   const sectionNames = working.songStructure.map((s) => s.name);
@@ -240,10 +266,36 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
   return { song, track };
 }
 
+/** The generator's sections for working sections (renamed or duplicated ones: the first of the same kind). */
+export function generatorSections(base: Song, segments: readonly string[]): string[] {
+  const baseSections = base.songStructure.map((s) => s.name);
+  return [
+    ...new Set(
+      segments.map((name) => {
+        if (baseSections.includes(name)) return name;
+        const sameType = baseSections.find((b) => segmentType(b) === segmentType(name));
+        if (!sameType) throw new TrackEditError(400, 'unknown_section_type', `Cannot generate a pattern for section "${name}": the song's generator has no section of that kind.`);
+        return sameType;
+      }),
+    ),
+  ];
+}
+
+/** The spliced song with `edits` recorded in its generator block. */
+function withRecorded(working: Song, spliced: Song, params: GenerateParams, edits: readonly RecordedTrackEdit[]): Song {
+  return parseSong({
+    ...spliced,
+    generator: {
+      ...working.generator,
+      params: { ...(working.generator!.params as Record<string, unknown>), params: { ...(params.params ?? {}), [TRACK_EDITS_PARAM]: edits } },
+    },
+  });
+}
+
 /** Whether an edit acts on a brass pair (arrangement-polish/brass-writer): brass on a song with the brass writer mark,
  *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark), unless the song
  *  opts out (the mark set to false). */
-function isBrassPairEdit(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): boolean {
+function isBrassPairEdit(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'addClip' }>): boolean {
   const family = op.kind === 'addTrack' ? op.family : laneFamilyOf(op.track);
   if (family !== 'popBrass') return false;
   const mark = params.params?.[BRASS_WRITER_PARAM];
@@ -264,7 +316,7 @@ function isBrassPairEdit(working: Song, params: GenerateParams, existing: readon
  * edits"): adding brass adds both "PopBrass" (Staccato) and "PopBrass Long" (the same sound's Legato); a sound change on
  * either moves both; a new pattern redraws both. Both are regenerated and spliced. Returns the stabs track's name.
  */
-function editBrassPair(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): { song: Song; track: string } {
+function editBrassPair(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'addClip' }>): { song: Song; track: string } {
   const genre = baseGenre(params.genre);
   const entries = loadValidatedCatalog().entries;
   const entryOf = (id: string) => {
@@ -381,7 +433,7 @@ function setDrumSound(working: Song, role: string, soundId: string | null): { so
   return { song, track };
 }
 
-function withEdits(params: GenerateParams, edits: readonly RecordedTrackEdit[]): GenerateParams {
+export function withEdits(params: GenerateParams, edits: readonly RecordedTrackEdit[]): GenerateParams {
   const inner = { ...(params.params ?? {}) };
   if (edits.length > 0) inner[TRACK_EDITS_PARAM] = edits;
   else delete inner[TRACK_EDITS_PARAM];
@@ -461,6 +513,8 @@ export function spliceTrack(
         const ov = ra.overrides[track]!;
         next.overrides[track] = { ...structuredClone(ov), ...(ov.bars ? { bars: fitBars(ov.bars, seg.bars.length) } : {}) };
         for (const block of SIDE_BLOCKS) {
+          // a clip muted by hand (Mute clip: mutes[track] = true) stays muted
+          if (block === 'mutes' && (wa.mutes as Record<string, unknown> | undefined)?.[track] === true) continue;
           const v = (ra[block] as Record<string, unknown>)[track];
           if (v !== undefined) (next[block] as Record<string, unknown>)[track] = structuredClone(v);
           else delete (next[block] as Record<string, unknown>)[track];

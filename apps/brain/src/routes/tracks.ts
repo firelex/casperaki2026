@@ -35,6 +35,10 @@
 //                                       time (owner 2026-12-12), its pitch and word with it
 //       | { kind: 'moveLeadNotes', section, starts, rows, shift }  several lead notes moved together, up or down
 //                                          (rows: semitones) or in time (shift: beats) (owner 2026-12-12)
+//       | { kind: 'setDrumPattern', sections, pattern }  the drums of `sections` given one of the generator's patterns
+//                                          (DRUM_PATTERN_CHOICES), or the generator's own again (null) (owner 2026-12-13)
+//       | { kind: 'newSectionFill', sections, size }  a new fill ending each of `sections` (small, medium, big; null:
+//                                          none) (owner 2026-12-13)
 //       | { kind: 'copyLeadMelody', section }  the section's melody line (pitches) given to the other sections of its
 //                                          kind, each keeping its rhythm and words (owner 2026-12-12)
 //       | { kind: 'setLeadPitch', section, start, midi }  one lead note moved up or down, nothing else changed (owner
@@ -78,6 +82,9 @@ import {
   refitLyrics,
   setLeadMelody,
   copyLeadMelody,
+  DRUM_PATTERN_CHOICES,
+  newSectionFill,
+  setDrumPattern,
   moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
@@ -136,6 +143,9 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setLeadTiming'), section: z.string().min(1), start: z.number().finite(), to: z.number().finite(), duration: z.number().finite() }).strict(),
   // Several lead notes moved together (owner 2026-12-12): up or down, or in time.
   z.object({ kind: z.literal('moveLeadNotes'), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), rows: z.number().int(), shift: z.number().finite() }).strict(),
+  // Drum pattern… and New fill (owner 2026-12-13): one section or every section of its kind.
+  z.object({ kind: z.literal('setDrumPattern'), sections: z.array(z.string().min(1)).min(1), pattern: z.enum(DRUM_PATTERN_CHOICES).nullable() }).strict(),
+  z.object({ kind: z.literal('newSectionFill'), sections: z.array(z.string().min(1)).min(1), size: z.enum(['small', 'medium', 'big']).nullable() }).strict(),
   // Copy melody to other verses (owner 2026-12-12): the pitches only; rhythm and words stay.
   z.object({ kind: z.literal('copyLeadMelody'), section: z.string().min(1) }).strict(),
   // Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections`, in order.
@@ -252,6 +262,8 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
     if (op.kind === 'moveLeadNotes') return run(res, () => ({ song: moveLeadNotes(song, { section: op.section, starts: op.starts, rows: op.rows, shift: op.shift }), track: 'Vocal' }));
+    if (op.kind === 'setDrumPattern') return run(res, () => ({ song: setDrumPattern(song, { sections: op.sections, pattern: op.pattern }), track: 'Drums' }));
+    if (op.kind === 'newSectionFill') return run(res, () => ({ song: newSectionFill(song, { sections: op.sections, size: op.size }), track: 'Drums' }));
     if (op.kind === 'copyLeadMelody') return run(res, () => ({ song: copyLeadMelody(song, { section: op.section }), track: 'Vocal' }));
     if (op.kind === 'setLeadMelody') {
       if (!op.sections.includes(op.section)) {

@@ -258,6 +258,44 @@ const MASK_TYPES: ReadonlySet<string> = new Set<DrumMaskType>([
   'noPercussion',
 ]);
 
+/** The drum patterns a section can be given by hand (owner 2026-12-13: Drum pattern…), by the generator's override
+ *  names; "plain" is the track's pattern without any override. */
+export const DRUM_PATTERN_CHOICES = [
+  'plain',
+  'fourOnTheFloorBassDrum',
+  'fourOnTheFloorBassDrumAndHandClap',
+  'oneOnTheFloorBassDrum',
+  'oneOnTheFloorBassDrumAndHandClap',
+  'bassDrumOnly',
+  'noBassDrum',
+  'bassDrumAndSnareDrumOnly',
+  'hiHatOnly',
+  'percussionOnly',
+  'secondaryPattern',
+] as const;
+export type DrumPatternChoice = (typeof DRUM_PATTERN_CHOICES)[number];
+
+/** Generator params: section name → the drum pattern chosen for it by hand (DRUM_PATTERN_CHOICES). */
+export const DRUM_OVERRIDES_PARAM = 'drumOverrides';
+
+/** The chosen drum patterns in generator params (none when absent); an unknown choice throws. */
+export function chosenDrumOverridesOf(params: Readonly<Record<string, unknown>> | undefined): Record<string, DrumPatternChoice> {
+  const raw = params?.[DRUM_OVERRIDES_PARAM];
+  if (raw === undefined) return {};
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`params.${DRUM_OVERRIDES_PARAM} must map section names to drum patterns`);
+  for (const [section, choice] of Object.entries(raw)) {
+    if (!(DRUM_PATTERN_CHOICES as readonly unknown[]).includes(choice)) throw new Error(`params.${DRUM_OVERRIDES_PARAM}.${section}: "${String(choice)}" is not a drum pattern (${DRUM_PATTERN_CHOICES.join(', ')})`);
+  }
+  return raw as Record<string, DrumPatternChoice>;
+}
+
+/** The generator's decisions with the hand-chosen drum patterns in place of the drawn ones. */
+export function withChosenDrumOverrides(decisions: Record<string, DrumOverrideDecision>, chosen: Readonly<Record<string, DrumPatternChoice>>): Record<string, DrumOverrideDecision> {
+  const out = { ...decisions };
+  for (const [section, choice] of Object.entries(chosen)) out[section] = choice === 'plain' ? { kind: 'none' } : overrideStringToDecision(choice);
+  return out;
+}
+
 /** Map a legacy override string (or `undefined` = empty) to a decision. */
 function overrideStringToDecision(override: string | undefined): DrumOverrideDecision {
   if (override === undefined || override === '') return { kind: 'none' };

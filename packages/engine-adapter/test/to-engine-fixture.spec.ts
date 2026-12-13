@@ -388,6 +388,16 @@ describe('toEngineFixture (Bass)', () => {
     expect(envelope.arrangement.chorus1!.instruments.Drums).toBe(true);
   });
 
+  it('plays a muted clip as silent: the Bass muted in chorus1 (owner 2026-12-13); the Drums still play', () => {
+    const song = makeBrainSongWithBass();
+    const chorus = song.arrangement.chorus1 as unknown as { mutes?: Record<string, unknown> };
+    chorus.mutes = { Bass: true };
+    const envelope = toEngineFixture(song, { brainHash: HASH, generatorParams: PARAMS }).songJson as EmittedEnvelope;
+    expect(envelope.arrangement.chorus1!.instruments.Bass).toBe(false);
+    expect(envelope.arrangement.chorus1!.overrides.Bass).toBeUndefined();
+    expect(envelope.arrangement.chorus1!.instruments.Drums).toBe(true);
+  });
+
   it('emits adapter diagnostics describing Bass lowering scope', () => {
     const fixture = toEngineFixture(makeBrainSongWithBass(), {
       brainHash: HASH,

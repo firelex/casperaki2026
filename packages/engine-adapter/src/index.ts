@@ -1051,10 +1051,31 @@ function finishParametricLaneInst(
 /** The engine instrument id of the sung-vocals audioClips lane (clear of loop playsample ids, 50000+). */
 const VOCAL_CLIPS_INST_ID = 60000;
 
+/**
+ * The song with its muted clips (owner 2026-12-13: Mute clip on any track, `arrangement[section].mutes[track] = true`)
+ * turned off: the track's `instruments` flag false in those sections, so every lane (drums, tonal, loops) plays them as
+ * silent. The clip's notes stay in the song.
+ */
+export function withClipMutes(song: Song): Song {
+  let changed = false;
+  const arrangement: Song['arrangement'] = {};
+  for (const [name, payload] of Object.entries(song.arrangement ?? {})) {
+    const muted = Object.entries((payload.mutes ?? {}) as Record<string, unknown>).filter(([, v]) => v === true).map(([k]) => k);
+    if (muted.length === 0) {
+      arrangement[name] = payload;
+      continue;
+    }
+    changed = true;
+    arrangement[name] = { ...payload, instruments: { ...payload.instruments, ...Object.fromEntries(muted.map((t) => [t, false])) } };
+  }
+  return changed ? { ...song, arrangement } : song;
+}
+
 export function toEngineFixture(
-  song: Song,
+  input: Song,
   options: ToEngineFixtureOptions,
 ): EngineFixture {
+  const song = withClipMutes(input);
   const diagnostics: AdapterDiagnostic[] = [];
   const envelope = JSON.parse(BASE_ENGINE_SONG) as EngineSong;
 

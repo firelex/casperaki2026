@@ -66,8 +66,12 @@ export type EditCommand =
   | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean }
   /** Take a track out of every section and drop its instrument. */
   | { kind: 'removeTrack'; track: string }
-  /** One track's part in one section (and that section's takes on the track): the clip there. */
-  | { kind: 'removeClip'; track: string; segment: string }
+  /** One track's part in the sections named (and their takes on the track): the clips there (owner 2026-12-13: one
+   *  section, or every section of its kind, as one edit). */
+  | { kind: 'removeClip'; track: string; segments: string[] }
+  /** A generated track's clips in the sections named silenced or heard again (`mutes[track] = true` in the section;
+   *  the engine adapter plays a muted lane as silent, the clip stays). Owner 2026-12-13. */
+  | { kind: 'setClipsMuted'; track: string; segments: string[]; muted: boolean }
   /** A whole new working song, e.g. the brain's answer to a track edit
    *  (new sound, new pattern, added track). Undoable like any edit. */
   | { kind: 'replaceSong'; song: Song }
@@ -272,7 +276,10 @@ function mutate(song: Song, command: EditCommand): Song {
     case 'removeTrack':
       return removeTrack(song, command.track);
     case 'removeClip':
-      return removeClip(song, command.track, command.segment);
+      if (command.segments.length === 0) throw new Error('removeClip: no sections named');
+      return command.segments.reduce((s, segment) => removeClip(s, command.track, segment), song);
+    case 'setClipsMuted':
+      return setClipsMuted(song, command.track, command.segments, command.muted);
     case 'setDrumHit':
       return setDrumHit(song, command.segments, command.pitch, command.step, command.on);
     case 'replaceSong':
@@ -397,6 +404,26 @@ function removeClip(song: Song, track: string, segment: string): Song {
   if (song.aiArtifacts.some(here)) found = true;
   if (!found) throw new Error(`track '${track}' has nothing in section '${segment}'`);
   return { ...song, arrangement: { ...song.arrangement, [segment]: next }, aiArtifacts: song.aiArtifacts.filter((a) => !here(a)) };
+}
+
+function setClipsMuted(song: Song, track: string, segments: readonly string[], muted: boolean): Song {
+  if (segments.length === 0) throw new Error('setClipsMuted: no sections named');
+  const arrangement = { ...song.arrangement };
+  for (const segment of segments) {
+    const payload = arrangement[segment];
+    if (!payload) throw new Error(`section '${segment}' is not in this song`);
+    if (payload.overrides?.[track] === undefined && payload.instruments?.[track] !== true) throw new Error(`track '${track}' has no clip in section '${segment}'`);
+    const mutes = { ...(payload.mutes ?? {}) } as Record<string, unknown>;
+    if (muted) mutes[track] = true;
+    else delete mutes[track];
+    arrangement[segment] = { ...payload, mutes };
+  }
+  return { ...song, arrangement };
+}
+
+/** Whether `track`'s clip in a section is muted (setClipsMuted). */
+export function clipMuted(payload: SegmentPayload | undefined, track: string): boolean {
+  return (payload?.mutes as Record<string, unknown> | undefined)?.[track] === true;
 }
 
 function duplicateSegment(song: Song, name: string): Song {

@@ -439,6 +439,8 @@ export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSection
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
 export { refitLyrics, setLeadMelody, type PlayedNote } from './edits/played-melody.js';
 export { copyLeadMelody, pitchAt } from './edits/lead-melody-copy.js';
+export { newSectionFill, setDrumPattern } from './edits/drum-sections.js';
+export { DRUM_OVERRIDES_PARAM, DRUM_PATTERN_CHOICES, type DrumPatternChoice } from './arrangement-polish/overrides.js';
 export { moveLeadNotes, setLeadPitch, setLeadTiming } from './edits/lead-pitch.js';
 export { setSectionChords } from './edits/section-chords.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';

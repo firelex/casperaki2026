@@ -380,7 +380,9 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
       const clips = rawClips.map((c) => {
         if (user) return c;
         const key = takeKey(name, sections[c.section]!.name);
-        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) ? { muted: true } : {}) };
+        // a generated track's clip muted by Mute clip (owner 2026-12-13: arrangement[section].mutes[track])
+        const clipMuted = (song.arrangement[sections[c.section]!.name]?.mutes as Record<string, unknown> | undefined)?.[name] === true;
+        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) || clipMuted ? { muted: true } : {}) };
       });
       const pitches = clips.flatMap((c) => c.notes.map((n) => n.pitch).filter((p): p is number => p !== null));
       return {

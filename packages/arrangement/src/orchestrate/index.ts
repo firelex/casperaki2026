@@ -53,7 +53,7 @@ import { applyEdmBuilds } from '../arrangement-polish/edm-builds.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
-import { applyArrangementOverrides, decideDrumOverrides } from '../arrangement-polish/overrides.js';
+import { applyArrangementOverrides, chosenDrumOverridesOf, decideDrumOverrides, withChosenDrumOverrides } from '../arrangement-polish/overrides.js';
 import { generateChords } from '../chords/index.js';
 import { generatePatterns } from '../patterns/index.js';
 import { selectInstruments } from '../selection/index.js';
@@ -240,10 +240,10 @@ export function arrangeParts(
   // transition. Compute the decisions ONCE (fork is name-keyed + order-
   // independent, so this is identical to applyArrangementOverrides' own fork)
   // and thread them into both the override baker and the transition generator.
-  const drumDecisions = decideDrumOverrides(
-    ctx.rng.fork('arrangement-polish/drum-overrides'),
-    structureWithChords,
-    ctx.params.genre,
+  // A section's drum pattern chosen by hand (owner 2026-12-13: Drum pattern…) replaces the drawn one; the draws stay.
+  const drumDecisions = withChosenDrumOverrides(
+    decideDrumOverrides(ctx.rng.fork('arrangement-polish/drum-overrides'), structureWithChords, ctx.params.genre),
+    chosenDrumOverridesOf(ctx.params.params),
   );
   const written = (sel: SelectionResult, variants: ReadonlyMap<string, number>, forks: ReadonlyMap<string, string>) =>
     applyArrangementOverrides(ctx, structureWithChords, sel, generatePatterns(ctx, structureWithChords, sel, variants, forks), drumDecisions);

@@ -1,4 +1,5 @@
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
+import type { DrumPatternChoice } from '../editor/drumPatterns';
 import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
 
 /** Instrument families the generator can write a part for. */
@@ -63,6 +64,12 @@ export type TrackEdit =
     }
   /** One lead note moved up or down (owner 2026-12-11): only its pitch changes (start: beats from the section start). */
   | { readonly kind: 'setLeadPitch'; readonly section: string; readonly start: number; readonly midi: number }
+  /** A generated track put into sections where it is silent (owner 2026-12-13: Add here). */
+  | { readonly kind: 'addClip'; readonly track: string; readonly segments: readonly string[] }
+  /** Drum pattern… (owner 2026-12-13): the generator's override names; null = the generator's own again. */
+  | { readonly kind: 'setDrumPattern'; readonly sections: readonly string[]; readonly pattern: DrumPatternChoice | null }
+  /** New fill (owner 2026-12-13): a new fill ending each section; null = none. */
+  | { readonly kind: 'newSectionFill'; readonly sections: readonly string[]; readonly size: 'small' | 'medium' | 'big' | null }
   /** Copy melody to other verses (owner 2026-12-12): the section's pitches to the others of its kind; rhythm and words stay. */
   | { readonly kind: 'copyLeadMelody'; readonly section: string }
   | { readonly kind: 'moveLeadNotes'; readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }

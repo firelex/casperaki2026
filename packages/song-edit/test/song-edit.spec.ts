@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clipMuted,
   applyCommand,
   canRedo,
   canUndo,
@@ -530,7 +531,7 @@ describe('removeClip', () => {
       output: { uri: `vocal-take:${'a'.repeat(64)}.ogg`, sha256: 'a'.repeat(64), durationSeconds: 8 },
     };
     const withTake = { ...song, aiArtifacts: [...song.aiArtifacts, take, { ...take, id: 't2', attachedTo: { ...take.attachedTo, segment: second! } }] } as typeof song;
-    const state = applyCommand(initEditState(withTake), { kind: 'removeClip', track, segment: first! });
+    const state = applyCommand(initEditState(withTake), { kind: 'removeClip', track, segments: [first!] });
     expect(state.lastError).toBeUndefined();
     expect(track in (state.working.arrangement[first!]!.instruments ?? {})).toBe(false);
     expect(track in (state.working.arrangement[first!]!.overrides ?? {})).toBe(false);
@@ -542,8 +543,31 @@ describe('removeClip', () => {
 
   it('reports a track with nothing in that section', () => {
     const song = makeValidSong();
-    const state = applyCommand(initEditState(song), { kind: 'removeClip', track: 'Nope', segment: song.songStructure[0]!.name });
+    const state = applyCommand(initEditState(song), { kind: 'removeClip', track: 'Nope', segments: [song.songStructure[0]!.name] });
     expect(state.lastError).toMatch(/nothing/);
+  });
+});
+
+describe('setClipsMuted (owner 2026-12-13)', () => {
+  it('mutes a track in the sections named and unmutes it again, as one undoable edit; the clip stays', () => {
+    const song = makeValidSong();
+    const names = song.songStructure.map((s) => s.name);
+    const track = Object.keys(song.arrangement[names[0]!]!.instruments).find((t) => song.arrangement[names[0]!]!.instruments[t] === true)!;
+    const withClip = names.filter((n) => song.arrangement[n]!.instruments[track] === true);
+    const state = applyCommand(initEditState(song), { kind: 'setClipsMuted', track, segments: withClip, muted: true });
+    expect(state.lastError).toBeUndefined();
+    for (const n of withClip) {
+      expect(clipMuted(state.working.arrangement[n], track)).toBe(true);
+      expect(state.working.arrangement[n]!.instruments[track]).toBe(true);
+    }
+    const back = applyCommand(state, { kind: 'setClipsMuted', track, segments: withClip, muted: false });
+    for (const n of withClip) expect(clipMuted(back.working.arrangement[n], track)).toBe(false);
+    expect(applyCommand(state, { kind: 'undo' }).working).toBe(song);
+  });
+  it('refuses a section where the track has no clip', () => {
+    const song = makeValidSong();
+    const state = applyCommand(initEditState(song), { kind: 'setClipsMuted', track: 'Nope', segments: [song.songStructure[0]!.name], muted: true });
+    expect(state.lastError).toMatch(/no clip/);
   });
 });
 

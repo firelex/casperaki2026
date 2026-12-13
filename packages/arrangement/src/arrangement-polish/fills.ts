@@ -41,6 +41,8 @@ export const SECTION_FILLS_PARAM = 'sectionFills';
  *  replacing it. */
 type SectionFill =
   | { readonly figure: string; readonly beats: number; readonly take?: number; readonly over?: boolean }
+  /** New fill (owner 2026-12-13): another fill of this size from the song's own figures; each take a new one. */
+  | { readonly size: FillSize; readonly take: number }
   /** A fill given as is, lane -> one bar of the 32nd-note grid (owner 2026-12-02: one chorus's fill in every chorus). */
   | { readonly grids: Readonly<Record<string, string>> }
   | null;
@@ -55,6 +57,12 @@ function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<
   for (const [slot, fill] of Object.entries(own)) {
     if (!(FILL_SLOTS as readonly string[]).includes(slot)) throw new Error(`params.${SECTION_FILLS_PARAM}.${section}: no fill slot "${slot}" (${FILL_SLOTS.join(', ')})`);
     if (fill === null) continue;
+    const size = (fill as { size?: unknown }).size;
+    if (size !== undefined) {
+      if (size !== 'small' && size !== 'medium' && size !== 'big') throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.size: small, medium or big expected`);
+      if (!Number.isInteger((fill as { take?: unknown }).take) || ((fill as { take: number }).take < 1)) throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.take: a whole number from 1 expected`);
+      continue;
+    }
     const grids = (fill as { grids?: unknown }).grids;
     if (grids !== undefined) {
       if (typeof grids !== 'object' || grids === null || !Object.values(grids).every((g) => typeof g === 'string' && /^[-x0]{32}$/u.test(g))) {
@@ -174,6 +182,7 @@ export function generateFills(
       (slot, take) => ctx.rng.fork(`fills/section/${segment.name}/${slot}/${take}`),
       family,
       segment.bars.length,
+      songFills,
     );
     if (block) bySegment[segment.name] = { [DRUMS_DISPLAY_NAME]: block };
   }
@@ -231,6 +240,7 @@ function withSectionFills(
   rngFor: (slot: FillSlot, take: number) => Rng,
   family: FillFamily,
   barCount: number,
+  songFills: SongFills,
 ): FillBlock | undefined {
   if (!own) return block;
   const patterns: Record<string, Record<string, string>> = { ...(block?.patterns as Record<string, Record<string, string>> | undefined) };
@@ -244,6 +254,10 @@ function withSectionFills(
     if (!slotApplies(slot, barCount)) throw new Error(`params.${SECTION_FILLS_PARAM}: a ${barCount}-bar section has no ${slot}`);
     if ('grids' in fill) {
       patterns[slot] = { ...fill.grids };
+      continue;
+    }
+    if ('size' in fill) {
+      patterns[slot] = new SongFills(rngFor(slot, fill.take), family, false, songFills.accented, songFills.weights).next(fill.size);
       continue;
     }
     const made = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);

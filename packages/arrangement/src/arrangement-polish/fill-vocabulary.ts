@@ -288,7 +288,13 @@ export class SongFills {
     lessons = false,
     /** The fills carry accents and ghost notes (withAccents; EDM builds). */
     private readonly accents = false,
+    /** The figures to draw from (another song's palette, `palette`): none drawn then. */
+    given?: Readonly<Record<string, number>>,
   ) {
+    if (given !== undefined) {
+      this.palette = given;
+      return;
+    }
     const weights = lessons ? { ...FAMILY_WEIGHTS[family], ...LESSON_WEIGHTS[family] } : FAMILY_WEIGHTS[family];
     const size = rng.pick([4, 5, 6]);
     // Every song keeps its family's signature figure: tom runs on a played kit, a roll on an electronic one.
@@ -300,6 +306,16 @@ export class SongFills {
   /** True with this probability, from the song's fill stream. */
   coin(share: number): boolean {
     return this.rng.next() < share;
+  }
+
+  /** The figures this song draws from, with their weights. */
+  get weights(): Readonly<Record<string, number>> {
+    return this.palette;
+  }
+
+  /** The fills carry accents and ghost notes. */
+  get accented(): boolean {
+    return this.accents;
   }
 
   /** The figures this song draws from. */

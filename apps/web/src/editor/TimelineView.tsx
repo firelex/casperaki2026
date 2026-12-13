@@ -53,6 +53,9 @@ import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
 import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { LyricsWindow } from './sequencer/LyricsWindow';
+import { scopeChoice, type ScopeChoice } from './sectionScope';
+import { ScopeDialog } from './sequencer/ScopeDialog';
+import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
@@ -237,7 +240,11 @@ export function TimelineView() {
   });
   const [selectedTrack, setSelectedTrack] = useState<string | undefined>(undefined);
   /** Where the last right-click landed: which track, which section. */
-  const [menuAt, setMenuAt] = useState<{ track: string; section: number | undefined; inSelection: boolean } | undefined>(undefined);
+  /** Where a per-section edit goes (owner 2026-12-13): the scope dialog while it asks. */
+  const [scopeAsk, setScopeAsk] = useState<ScopeAsk | undefined>(undefined);
+  const [menuAt, setMenuAt] = useState<{ track: string; section: number | undefined; empty?: number; inSelection: boolean } | undefined>(undefined);
+  /** Drum pattern… or New fill… asking what and where (owner 2026-12-13). */
+  const [drumAsk, setDrumAsk] = useState<{ kind: 'pattern' | 'fill'; section: string } | undefined>(undefined);
 
   // Per-track waveforms: measured in a background worker for the version on
   // screen (a moment after editing stops), filling in as it runs.
@@ -1121,16 +1128,49 @@ export function TimelineView() {
     })().catch((err: unknown) => setTaskError(`Could not play the song: ${err instanceof Error ? err.message : String(err)}`));
   };
   /** Right-click a clip with takes: Mute clip / Unmute clip (every take of the track in that section). */
+  const sectionNames = model.sections.map((s) => s.name);
+  /** The sections (by name) `track` has a clip in. */
+  const clipSections = (track: SeqTrack): Set<string> => new Set(track.clips.map((c) => model.sections[c.section]!.name));
+  /** Add <track> here (owner 2026-12-13): a generated track put into a section where it is silent, here or in every
+   *  silent section of the kind, with its own pattern and sound. */
+  const addHere = (track: SeqTrack, section: number) => {
+    const name = model.sections[section]!.name;
+    const has = clipSections(track);
+    const scope = scopeChoice(sectionNames, name, (n) => !has.has(n));
+    const apply = (segments: readonly string[]) => {
+      setScopeAsk(undefined);
+      edits.runShown({ kind: 'addClip', track: track.name, segments }, `Adding ${track.name} to ${segments.join(', ')}`, activeSong?.id);
+    };
+    if (scope.all) setScopeAsk({ title: `Add ${track.name}`, description: `${track.name} plays its own pattern there. In which sections?`, scope, onPick: apply });
+    else apply([name]);
+  };
+  /** Mute clip / Unmute clip on any track (owner 2026-12-13): a section with sung or recorded takes mutes its takes; a
+   *  generated track's clip is muted in the song (mutes). Here or in every section of its kind with a clip of the same
+   *  sort; the clicked clip says whether they are muted or unmuted. */
   const clipMute = (track: SeqTrack, section: number): ClipMute | undefined => {
     if (!viewSong) return undefined;
     const name = model?.sections[section]?.name;
-    if (!name) return undefined;
-    const takes = clipTakes(viewSong, track.name, name);
-    if (takes.length === 0) return undefined;
-    const muted = takes.every((a) => a.muted === true);
+    const clip = track.clips.find((c) => c.section === section);
+    if (!name || !clip) return undefined;
+    const withTakes = (n: string) => clipTakes(viewSong, track.name, n).length > 0;
+    const takes = withTakes(name);
+    if (!takes && (track.userAudio || track.audioOnly)) return undefined;
+    const muted = clip.muted === true;
+    const has = clipSections(track);
+    const scope = scopeChoice(sectionNames, name, (n) => has.has(n) && withTakes(n) === takes);
+    const verb = muted ? 'Unmute' : 'Mute';
+    const apply = (segments: readonly string[]) => {
+      setScopeAsk(undefined);
+      const label = `${muted ? 'Unmuting' : 'Muting'} ${track.name} in ${segments.join(', ')}`;
+      if (takes) void edits.runAndSave(segments.map((segment) => ({ kind: 'setTakesMuted' as const, track: track.name, segment, muted: !muted })), label).catch(() => undefined);
+      else applyEdit({ kind: 'setClipsMuted', track: track.name, segments: [...segments], muted: !muted });
+    };
     return {
       muted,
-      onToggle: () => edits.runShown({ kind: 'setTakesMuted', track: track.name, segment: name, muted: !muted }, `${muted ? 'Unmuting' : 'Muting'} ${track.name} in ${name}`),
+      onToggle: () =>
+        scope.all
+          ? setScopeAsk({ title: `${verb} clip`, description: `${verb} ${track.name} in which sections?`, scope, onPick: apply })
+          : apply([name]),
     };
   };
   const selectionMenu: SelectionActions = { ...selectionBase, aceLayer: aceLayerItem };
@@ -1369,6 +1409,9 @@ export function TimelineView() {
               key={t.name}
               track={t}
               section={menuAt?.track === t.name ? menuAt.section : undefined}
+              emptySection={menuAt?.track === t.name ? menuAt.empty : undefined}
+              onAddHere={editable(t.name) && !t.userAudio ? (s) => addHere(t, s) : undefined}
+              drums={t.isDrums && editable(t.name) ? { onPattern: (s) => setDrumAsk({ kind: 'pattern', section: model.sections[s]!.name }), onFill: (s) => setDrumAsk({ kind: 'fill', section: model.sections[s]!.name }) } : undefined}
               selection={menuAt?.track === t.name && menuAt.inSelection ? selectionMenu : undefined}
               sections={model.sections}
               editable={editable(t.name)}
@@ -1427,6 +1470,7 @@ export function TimelineView() {
                   setMenuAt({
                     track: t.name,
                     section: s >= 0 && t.clips.some((c) => c.section === s) ? s : undefined,
+                    ...(s >= 0 && !t.clips.some((c) => c.section === s) ? { empty: s } : {}),
                     inSelection: Boolean(range && bar !== undefined && bar >= range.start && bar <= range.end),
                   });
                   setSelectedTrack(t.name);
@@ -1648,12 +1692,60 @@ export function TimelineView() {
           onClose={() => setBandOpen(false)}
         />
       ) : null}
-      {deleting ? (
+      {drumAsk ? (
+        <DrumSectionDialog
+          kind={drumAsk.kind}
+          scope={scopeChoice(sectionNames, drumAsk.section, (n) => {
+            const d = model.tracks.find((x) => x.isDrums);
+            return d !== undefined && clipSections(d).has(n);
+          })}
+          onPattern={(sections, pattern) => {
+            setDrumAsk(undefined);
+            edits.runShown({ kind: 'setDrumPattern', sections, pattern }, `Setting the drum pattern of ${sections.join(', ')}`, activeSong?.id);
+          }}
+          onFill={(sections, size) => {
+            setDrumAsk(undefined);
+            edits.runShown({ kind: 'newSectionFill', sections, size }, `${size === null ? 'Taking out the fill' : 'A new fill'} in ${sections.join(', ')}`, activeSong?.id);
+          }}
+          onClose={() => setDrumAsk(undefined)}
+        />
+      ) : null}
+      {scopeAsk ? (
+        <ScopeDialog
+          title={scopeAsk.title}
+          description={scopeAsk.description}
+          scope={scopeAsk.scope}
+          onPick={scopeAsk.onPick}
+          {...(scopeAsk.onTrack ? { onTrack: scopeAsk.onTrack } : {})}
+          danger={scopeAsk.danger === true}
+          onClose={() => setScopeAsk(undefined)}
+        />
+      ) : null}
+      {deleting && deleting.section ? (
+        <ScopeDialog
+          title="Delete"
+          description={`Delete ${deleting.track}'s clip here, in every section of its kind, or the whole track? Ctrl+Z brings it back.`}
+          scope={scopeChoice(sectionNames, deleting.section, (n) => {
+            const t = model.tracks.find((x) => x.name === deleting.track);
+            return t !== undefined && clipSections(t).has(n);
+          })}
+          onPick={(segments) => {
+            applyEdit({ kind: 'removeClip', track: deleting.track, segments: [...segments] });
+            setDeleting(undefined);
+          }}
+          onTrack={() => {
+            edits.removeTrack(deleting.track);
+            setDeleting(undefined);
+          }}
+          danger
+          onClose={() => setDeleting(undefined)}
+        />
+      ) : deleting ? (
         <DeleteTrackDialog
           track={deleting.track}
           section={deleting.section}
           onClip={() => {
-            applyEdit({ kind: 'removeClip', track: deleting.track, segment: deleting.section! });
+            applyEdit({ kind: 'removeClip', track: deleting.track, segments: [deleting.section!] });
             setDeleting(undefined);
           }}
           onTrack={() => {
@@ -2106,6 +2198,9 @@ function TrackMenu({
   onNewMelody,
   onNewRhythm,
   onCopyMelody,
+  emptySection,
+  onAddHere,
+  drums,
   vocal,
   onRemove,
   onCleanUp,
@@ -2135,6 +2230,12 @@ function TrackMenu({
   onNewMelody: ((section: number) => void) | undefined;
   /** Per section: New rhythm, when its type's lyrics were written first. */
   onNewRhythm: ((section: number) => (() => void) | undefined) | undefined;
+  /** The section right-clicked where the track has no clip (Add here). */
+  emptySection: number | undefined;
+  /** Add <track> here, for a generated track. */
+  onAddHere: ((section: number) => void) | undefined;
+  /** The Drums track: Drum pattern… and New fill… per section. */
+  drums: { onPattern(section: number): void; onFill(section: number): void } | undefined;
   /** Per section: Copy melody to other verses (its pitches; their rhythm and words stay), when another of its kind has
    *  a melody of its own. */
   onCopyMelody: ((section: number) => (() => void) | undefined) | undefined;
@@ -2217,6 +2318,25 @@ function TrackMenu({
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={rap.rap.disabled} onSelect={rap.rap.onSelect}>
               {rap.rap.label} <MenuHint text={rap.rap.hint} />
+            </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+          </>
+        ) : null}
+        {emptySection !== undefined && onAddHere ? (
+          <>
+            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onAddHere(emptySection)}>
+              Add {track.name} here <span className="ml-auto pl-6 text-[12px] text-white/40">{sections[emptySection]!.name}</span>
+            </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+          </>
+        ) : null}
+        {section !== undefined && drums ? (
+          <>
+            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onPattern(section)}>
+              Drum pattern…
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => drums.onFill(section)}>
+              New fill…
             </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
           </>
@@ -2328,6 +2448,15 @@ interface SelectionActions {
 type RapItems = { readonly write: AceLayerItem & { label: string; hint: string }; readonly rap: AceLayerItem & { label: string; hint: string } };
 /** A clip's Mute clip / Unmute clip item. */
 type ClipMute = { readonly muted: boolean; onToggle(): void };
+/** The scope dialog's question (owner 2026-12-13). */
+type ScopeAsk = {
+  readonly title: string;
+  readonly description: string;
+  readonly scope: ScopeChoice;
+  onPick(sections: readonly string[]): void;
+  onTrack?: () => void;
+  readonly danger?: boolean;
+};
 
 interface AceLayerItem {
   readonly disabled: boolean;

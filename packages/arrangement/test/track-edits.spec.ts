@@ -253,3 +253,40 @@ describe('a track given another sound still follows the melody', () => {
     });
   }
 });
+
+describe('addClip: a track put into sections where it is silent (owner 2026-12-13)', () => {
+  const song = base();
+  const plays = (s: Song, track: string, section: string) => s.arrangement[section]!.overrides[track] !== undefined;
+  // a pitched track silent in some section of a kind it plays in elsewhere, or in any section
+  const pick = (() => {
+    for (const d of song.instrumentDefinitions) {
+      if (!laneFamilyOf(d.name) || laneFamilyOf(d.name) === 'drums') continue;
+      const silent = song.songStructure.map((x) => x.name).filter((n) => !plays(song, d.name, n));
+      if (silent.length > 0 && song.songStructure.some((x) => plays(song, d.name, x.name))) return { track: d.name, silent };
+    }
+    throw new Error('no track is silent anywhere in the test song');
+  })();
+
+  it("plays there afterwards, with its sound; its other sections and the other tracks stay", () => {
+    const at = pick.silent[0]!;
+    const { song: out } = editTrack(song, { kind: 'addClip', track: pick.track, segments: [at] });
+    expect(plays(out, pick.track, at)).toBe(true);
+    expect(out.arrangement[at]!.instruments[pick.track]).toBe(true);
+    for (const s of song.songStructure.map((x) => x.name)) {
+      if (s === at) continue;
+      expect(JSON.stringify(out.arrangement[s]!.overrides[pick.track] ?? null)).toBe(JSON.stringify(song.arrangement[s]!.overrides[pick.track] ?? null));
+    }
+    expect(out.instrumentDefinitions).toEqual(song.instrumentDefinitions);
+    otherTracksSame(song, out, pick.track);
+    // recorded: a later edit of another track keeps it
+    const other = song.instrumentDefinitions.find((d) => d.name !== pick.track && laneFamilyOf(d.name) && laneFamilyOf(d.name) !== 'drums')!.name;
+    const later = editTrack(out, { kind: 'newPattern', track: other }).song;
+    expect(plays(later, pick.track, at)).toBe(true);
+  });
+
+  it('refuses a section where the track already plays, and an unknown track', () => {
+    const playing = song.songStructure.map((x) => x.name).find((n) => plays(song, pick.track, n))!;
+    expect(() => editTrack(song, { kind: 'addClip', track: pick.track, segments: [playing] })).toThrow(TrackEditError);
+    expect(() => editTrack(song, { kind: 'addClip', track: 'Nope', segments: [pick.silent[0]!] })).toThrow(TrackEditError);
+  });
+});
