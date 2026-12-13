@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, drawnNote, leadInNotes, hyphenEnds, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, drawnNote, groupTimeShift, leadInNotes, noteTimeShift, hyphenEnds, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -460,5 +460,25 @@ describe('the upbeat bar before a section (owner 2026-12-13)', () => {
     );
     expect(html).toContain('data-testid="lead-in"');
     expect([...html.matchAll(/data-lead-in-note/gu)]).toHaveLength(1);
+  });
+});
+
+describe("the lead's own pickup in the bar before the section (owner 2026-12-13)", () => {
+  const notes = [{ start: 0, length: 1 }, { start: 1, length: 2 }];
+  it('the first note may be dragged back into that bar, not further', () => {
+    expect(noteTimeShift(notes, 0, -1, 'move', 0.5, 16)).toBe(0);
+    expect(noteTimeShift(notes, 0, -1, 'move', 0.5, 16, 4)).toBe(-1);
+    expect(noteTimeShift(notes, 0, -9, 'move', 0.5, 16, 4)).toBe(-4);
+    expect(groupTimeShift(notes, 0, 1, -2, 0.5, 16, 4)).toBe(-2);
+  });
+  it('a note may be drawn there', () => {
+    expect(drawnNote(-1.2, -0.4, 4, false, 16)).toEqual({ start: 0, length: 1 });
+    expect(drawnNote(-1.2, -0.4, 4, false, 16, 4)).toEqual({ start: -2, length: 2 });
+  });
+  it('the roll shows a press area over that bar for the lead', () => {
+    const html = renderToStaticMarkup(
+      createElement(PianoRoll, { notes: [{ pitch: 64, start: -1, length: 1, kind: 'note' as const }], leadIn: [], pickups: true, beats: 8, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
+    );
+    expect(html).toContain('data-testid="pickup-area"');
   });
 });

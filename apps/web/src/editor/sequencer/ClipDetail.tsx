@@ -67,12 +67,13 @@ export type NoteGrip = 'move' | 'start' | 'end';
 /** How far a lead note dragged `dragged` beats moves its start (`move`, `start`) or its end (`end`), on the grid of
  *  `step` beats. It may run into a neighbour, which the brain shortens to fit (owner 2026-12-12), but leaves it at least a
  *  step; it stays in the section and keeps at least a step itself. */
-export function noteTimeShift(notes: readonly { readonly start: number; readonly length: number }[], i: number, dragged: number, grip: NoteGrip, step: number, sectionBeats: number): number {
+export function noteTimeShift(notes: readonly { readonly start: number; readonly length: number }[], i: number, dragged: number, grip: NoteGrip, step: number, sectionBeats: number, pickupBeats = 0): number {
   const n = notes[i];
   if (!n) throw new Error(`move a note: there is no note ${i}`);
   const prev = notes[i - 1];
   const next = notes[i + 1];
-  const earliest = prev ? prev.start + step : 0;
+  // the first note may go back into the bar before the section (a pickup, `pickupBeats`)
+  const earliest = prev ? prev.start + step : 0 - pickupBeats;
   const latest = next ? next.start + next.length - step : sectionBeats;
   const end = n.start + n.length;
   const snapped = Math.round(dragged / step) * step;
@@ -89,13 +90,13 @@ export function notesInSelection(notes: readonly { readonly start: number; reado
 
 /** How far a run of lead notes (indices `first` to `last`) dragged `dragged` beats moves, on the grid of `step` beats:
  *  as noteTimeShift for one note, the notes before and after the run keep at least a step, and it stays in the section. */
-export function groupTimeShift(notes: readonly { readonly start: number; readonly length: number }[], first: number, last: number, dragged: number, step: number, sectionBeats: number): number {
+export function groupTimeShift(notes: readonly { readonly start: number; readonly length: number }[], first: number, last: number, dragged: number, step: number, sectionBeats: number, pickupBeats = 0): number {
   const a = notes[first];
   const b = notes[last];
   if (!a || !b || last < first) throw new Error(`move notes: there are no notes ${first} to ${last}`);
   const prev = notes[first - 1];
   const next = notes[last + 1];
-  const earliest = prev ? prev.start + step : 0;
+  const earliest = prev ? prev.start + step : 0 - pickupBeats;
   const latest = next ? next.start + next.length - step : sectionBeats;
   const snapped = Math.round(dragged / step) * step;
   return Math.min(latest - (b.start + b.length), Math.max(earliest - a.start, snapped));
@@ -296,7 +297,8 @@ export function ClipDetail({
   const startBeat = clip.startBar * BEATS_PER_BAR;
   const notes = useMemo(() => clip.notes.map((n) => ({ ...n, start: n.start - startBeat })), [clip, startBeat]);
   // the upbeat: the bar before the section, greyed (pitched tracks)
-  const leadIn = useMemo(() => (track.isDrums ? undefined : leadInNotes(track.clips, startBeat)), [track, startBeat]);
+  // (the section's own pickups are its notes, drawn in its own colour over that bar)
+  const leadIn = useMemo(() => (track.isDrums ? undefined : leadInNotes(track.clips.filter((c) => c !== clip), startBeat)), [track, clip, startBeat]);
   /** Drums: the one bar the preview loops (the first bar of each drum), for Learn. */
   const drumPattern = useMemo(() => (track.isDrums ? drumBarPattern(notes, clip.bars) : new Map<number, Set<number>>()), [track.isDrums, notes, clip.bars]);
   const offSixteenth = notes.some((n) => Math.abs(n.start * 4 - Math.round(n.start * 4)) > 1e-6);
@@ -1070,7 +1072,7 @@ export function ClipDetail({
               {...(chordLane ? { above: chordLane } : {})}
               {...(greyLines ? { greyRanges: greyLines } : {})}
               {...(rollResing ? { resing: rollResing, resingOn } : {})}
-              {...(leadIn ? { leadIn } : {})}
+              {...(leadIn ? { leadIn, pickups: leadOn } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -1370,9 +1372,9 @@ export function pressNoteArea(
 /** A note drawn on empty space (owner 2026-12-13, as in Reaper): from the grid cell pressed to the grid line nearest the
  *  pointer, at least one grid step (with `exact`, Alt: where pressed and let go, at least a 64th); within the section.
  *  Undefined when the press is at the section's end. */
-export function drawnNote(from: number, to: number, grid: Grid, exact: boolean, beats: number): { start: number; length: number } | undefined {
+export function drawnNote(from: number, to: number, grid: Grid, exact: boolean, beats: number, pickupBeats = 0): { start: number; length: number } | undefined {
   const step = gridStep(grid);
-  const start = Math.max(0, exact ? from : Math.floor(from / step + 1e-9) * step);
+  const start = Math.max(0 - pickupBeats, exact ? from : Math.floor(from / step + 1e-9) * step);
   const end = Math.min(beats, exact ? Math.max(start + 1 / 16, to) : Math.max(start + step, Math.round(to / step) * step));
   return end - start > 1e-9 ? { start, length: end - start } : undefined;
 }
@@ -1399,6 +1401,8 @@ export function pressDraw(
     onDraft(note: { start: number; length: number; pitch: number } | undefined): void;
     onDraw(note: { start: number; length: number; pitch: number }): void;
     onClick(beat: number, ev: PointerEvent): void;
+    /** Beats before the section a note may be drawn in (a pickup); 0 when absent. */
+    pickupBeats?: number;
   },
 ): void {
   if (e.button !== 0) return;
@@ -1410,7 +1414,7 @@ export function pressDraw(
   let dragging = false;
   let note: { start: number; length: number; pitch: number } | undefined;
   const at = (ev: PointerEvent) => {
-    const n = drawnNote(from, (ev.clientX - el.getBoundingClientRect().left) / pxPerBeat, grid, ev.altKey, beats);
+    const n = drawnNote(from, (ev.clientX - el.getBoundingClientRect().left) / pxPerBeat, grid, ev.altKey, beats, opts.pickupBeats ?? 0);
     return n && { ...n, pitch };
   };
   const move = (ev: PointerEvent) => {
@@ -1803,6 +1807,7 @@ export function PianoRoll({
   resing,
   resingOn,
   leadIn,
+  pickups,
   ...selection
 }: SelectionProps & {
   /** The lead vocal: a note drawn on empty space, as in Reaper (owner 2026-12-13): a left drag draws it, a double-click
@@ -1817,6 +1822,8 @@ export function PianoRoll({
   resingOn?: (starts: readonly number[]) => ResingMenuProps | undefined;
   /** The upbeat: the notes of the bar before the section (beats from that bar's start), drawn greyed before it. */
   leadIn?: readonly SeqNote[];
+  /** The lead's own pickup (owner 2026-12-13): its notes may be drawn and moved into the bar before the section. */
+  pickups?: boolean;
   /** The lead vocal: a note dragged up or down, its index and new pitch (owner 2026-12-11: only its pitch changes). */
   onPitch?: (i: number, midi: number) => void;
   /** The lead vocal: a note moved in time (dragged sideways) or made longer or shorter (its right edge dragged): its
@@ -1848,6 +1855,8 @@ export function PianoRoll({
   // A lead with no notes yet (MIDI step entry starts there) shows the singing range around middle C.
   const ps = notes.length + (ghosts?.length ?? 0) + (leadIn?.length ?? 0) > 0 ? [...notes, ...(ghosts ?? []), ...(leadIn ?? [])].map((n) => n.pitch!) : [60, 72];
   const leadW = leadIn ? LEAD_IN_BEATS * pxPerBeat : 0;
+  // The lead's pickups (notes before the section) are drawn over the bar before it, and can be drawn and moved there.
+  const pickupBeats = pickups && leadIn ? LEAD_IN_BEATS : 0;
   // At least an octave and a half of keys, centred on the part.
   const spread = Math.max(...ps) - Math.min(...ps);
   const extra = Math.max(2, Math.ceil((18 - spread) / 2));
@@ -1883,12 +1892,12 @@ export function PianoRoll({
   /** Whether note k moves with the drag, and by how much in time. */
   const inDrag = (k: number) => drag !== undefined && (drag.group ? drag.group.includes(k) : drag.i === k);
   const groupShift = (d: { group?: readonly number[]; beats: number }) =>
-    d.group ? groupTimeShift(notes, d.group[0]!, d.group[d.group.length - 1]!, d.beats, gridStep(grid), beats) : 0;
+    d.group ? groupTimeShift(notes, d.group[0]!, d.group[d.group.length - 1]!, d.beats, gridStep(grid), beats, pickupBeats) : 0;
   /** A drag just ended: the click that follows it does not open the word. */
   const dragged = useRef(false);
   const movable = onPitch !== undefined && !busy;
   const retimable = onTiming !== undefined && !busy;
-  const timeShift = (d: { i: number; grip: NoteGrip; beats: number }) => noteTimeShift(notes, d.i, d.beats, d.grip, gridStep(grid), beats);
+  const timeShift = (d: { i: number; grip: NoteGrip; beats: number }) => noteTimeShift(notes, d.i, d.beats, d.grip, gridStep(grid), beats, pickupBeats);
   /** The part of a note a press at clientX takes: an edge within a few pixels (a third of a short note), else the note. */
   const gripAt = (box: DOMRect, clientX: number): NoteGrip => {
     const near = Math.min(EDGE_PX, box.width / 3);
@@ -1917,8 +1926,9 @@ export function PianoRoll({
         {/* Notes that ring past the section's end are cut at its edge. */}
         <FxMenu fx={fx} resing={fxNotes !== undefined && resingOn ? (resingOn(fxNotes) ?? resing) : resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
-          className="relative overflow-hidden"
-          style={{ width: gridW, height }}
+          className={pickupBeats > 0 ? 'relative' : 'relative overflow-hidden'}
+          // with pickups the notes show over the bar before the section too (clipped there, not at the section's start)
+          style={{ width: gridW, height, ...(pickupBeats > 0 ? { clipPath: `inset(0 0 0 -${leadW}px)` } : {}) }}
           onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
             if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
             const area = e.currentTarget;
@@ -1960,6 +1970,7 @@ export function PianoRoll({
                   setDrawn({ ...n, held: notesKey });
                   onAdd(n.start, n.length, n.pitch);
                 },
+                pickupBeats,
                 onClick: (beat, ev) => {
                   selection.onSel(undefined);
                   selection.onCursor?.(snapBeat(beat, grid, ev.altKey, beats));
@@ -1975,7 +1986,7 @@ export function PianoRoll({
                   if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
                   const box = e.currentTarget.getBoundingClientRect();
                   const beat = (e.clientX - box.left) / pxPerBeat;
-                  const n = drawnNote(beat, beat, grid, false, beats);
+                  const n = drawnNote(beat, beat, grid, false, beats, pickupBeats);
                   if (!n) return;
                   const pitch = pitchAtY(e.clientY - box.top, high, KEY_ROW_H);
                   setDrawn({ ...n, pitch, held: notesKey });
@@ -2004,6 +2015,8 @@ export function PianoRoll({
           {Array.from({ length: rows }, (_, i) => high - i).map((p, i) => (
             <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
           ))}
+          {/* the bar before the section: presses there draw this section's pickup */}
+          {pickupBeats > 0 ? <span data-testid="pickup-area" className="absolute top-0 bottom-0" style={{ left: -leadW, width: leadW }} /> : null}
           <GridColumns beats={beats} grid={grid} pxPerBeat={pxPerBeat} height={height} />
           {targetPitch !== undefined ? (
             <span data-target-row="" className="pointer-events-none absolute left-0 right-0 border-y border-amber-300/80 bg-amber-300/15" style={{ top: (high - targetPitch) * KEY_ROW_H, height: KEY_ROW_H }} />
