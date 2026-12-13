@@ -495,7 +495,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createAdlibsRouter(lyricModel ? { chat: lyricModel } : {}));
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
   const soundRange = deps.soundRange ?? (config.sampleLibraryRoot ? playableRanges(config.sampleLibraryRoot) : undefined);
-  app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId) }));
+  app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId), ...(soundRange ? { soundRange } : {}) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));

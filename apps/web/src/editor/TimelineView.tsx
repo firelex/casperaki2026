@@ -56,7 +56,7 @@ import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, m
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { scopeChoice, type ScopeChoice } from './sectionScope';
 import { ChopsDialog, type ChopsPlace } from './sequencer/ChopsDialog';
-import { sectionEffectOf } from '../state/song-edit';
+import { applyCommand, initEditState, sectionEffectOf } from '../state/song-edit';
 import { carryChopEdits, chopEdit, type ChopAction } from './sequencer/chopEdits';
 import { ChopsWindow } from './sequencer/ChopsWindow';
 import { ScopeDialog } from './sequencer/ScopeDialog';
@@ -88,7 +88,7 @@ import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
 import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
-import { makeSectionChops, tracksApi, uploadTrackAudio, type ChopOptions, type DrumKitRow } from '../api/tracks';
+import { makeSectionChops, tracksApi, uploadTrackAudio, type ChopOptions, type DrumKitRow, type InstrumentFamily } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
@@ -1125,6 +1125,22 @@ export function TimelineView() {
       const base = changing !== undefined ? (await tracksApi.edit(song, { kind: 'deleteUserAudio', track: changing })).song : song;
       return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, chopList, ...(withSinging ? { withSinging } : {}), options })).song;
     });
+  /** A track turned into another kind of instrument (owner 2026-12-13): a new track of that kind with `soundId` in the
+   *  sections the old one plays, put where the old one was in the list; the old one removed. One undo. */
+  const replaceTrackKind = (track: string, family: InstrumentFamily, soundId: string, name: string): Promise<void> => {
+    const old = model.tracks.find((t) => t.name === track);
+    if (!old) throw new Error(`The song has no track "${track}"`);
+    const segments = [...new Set(old.clips.map((c) => model.sections[c.section]!.name))];
+    if (segments.length === 0) throw new Error(`${track} plays in no section`);
+    const order = model.tracks.map((t) => t.name);
+    return edits.runSongEdit(`Turning ${track} into ${name}`, async (song) => {
+      const added = await tracksApi.edit(song, { kind: 'addTrack', family, segments, soundId });
+      const without = applyCommand(initEditState(added.song), { kind: 'removeTrack', track }).working;
+      const newTracks = without.instrumentDefinitions.map((d) => d.name).filter((n) => !order.includes(n));
+      const placed = order.flatMap((n) => (n === track ? newTracks : [n]));
+      return (await tracksApi.edit(without, { kind: 'setTrackOrder', order: placed })).song;
+    });
+  };
   /** The vocal chops window (double-click a chops clip; owner 2026-12-13), by its track. */
   const [chopsWindow, setChopsWindow] = useState<string | undefined>(undefined);
   /** Chops muted, unmuted or deleted (owner 2026-12-13): the section's chops cut again without them. */
@@ -2402,11 +2418,15 @@ export function TimelineView() {
           track={dialog.track}
           songStyle={viewSong.genre}
           options={edits.options.data}
-          part={model.tracks.find((t) => t.name === dialog.track)?.pitchRange ?? null}
+          notes={(model.tracks.find((t) => t.name === dialog.track)?.clips ?? []).flatMap((c) => c.notes.flatMap((n) => (n.kind === 'note' && n.pitch !== null ? [n.pitch] : [])))}
           onClose={() => setDialog(undefined)}
           onPick={(soundId) => {
             setDialog(undefined);
             edits.runShown({ kind: 'changeSound', track: dialog.track, soundId }, `Changing the sound of ${dialog.track}`);
+          }}
+          onPickKind={(family, soundId, name) => {
+            setDialog(undefined);
+            void replaceTrackKind(dialog.track, family, soundId, name);
           }}
         />
       ) : null}

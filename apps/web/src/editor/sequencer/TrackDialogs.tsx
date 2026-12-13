@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import { SoundBrowser, stopSoundPreview } from '../sounds/SoundBrowser';
-import { rangeWarning, type NoteRange } from '../sounds/rangeWarning';
+import { rangeLabel, rangeWarning } from '../sounds/rangeWarning';
 
 import type { DrumKitRow, InstrumentFamily, TrackOptions } from '../../api/tracks';
 import type { SeqSection } from '../sequencerModel';
@@ -10,33 +10,41 @@ import type { SeqSection } from '../sequencerModel';
 const CONTENT =
   'w-[min(560px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
-/** Pick another sound of the same family for a track. */
+/** Pick another sound for a track: of its own kind, or of another kind (owner 2026-12-13: switch the track to another
+ *  instrument), which makes a new track of that kind in the same sections in its place. */
 export function ChangeSoundDialog({
   track,
   options,
   songStyle,
-  part,
+  notes,
   onPick,
+  onPickKind,
   onClose,
 }: {
   track: string;
   options: TrackOptions;
-  /** The track's lowest and highest note (null: none), to warn when a sound cannot play them where written. */
-  part: NoteRange | null;
   /** The song's style: the list starts with the sounds that suit it. */
   songStyle: string | undefined;
+  /** The track's notes (MIDI), to warn when a sound plays them in another octave than now. */
+  notes: readonly number[];
   onPick(soundId: string): void;
+  /** A sound of another kind: the track turned into that kind of instrument. */
+  onPickKind(family: InstrumentFamily, soundId: string, name: string): void;
   onClose(): void;
 }) {
   const info = options.tracks[track];
   if (!info) throw new Error(`No options for track "${track}".`);
   if (!info.family || info.family === 'drums') throw new Error(`The sound of ${track} cannot be changed here.`);
-  const family = options.families.find((f) => f.family === info.family);
-  if (!family) throw new Error(`No ${info.family} sounds are offered for ${track}.`);
-  const useAs = info.family;
+  const own = info.family;
+  const kinds = options.families.filter((f): f is typeof f & { family: typeof own } => f.family !== 'drums' && f.sounds.length > 0);
+  type Kind = typeof own;
+  const [kind, setKind] = useState<Kind>(own);
+  const family = kinds.find((f) => f.family === kind);
+  if (!family) throw new Error(`No ${kind} sounds are offered for ${track}.`);
+  const otherKind = kind !== own;
   // Stop a preview still playing when the dialog closes.
   useEffect(() => stopSoundPreview, []);
-  /** A sound picked that the part does not fit: asked about before it goes in (owner 2026-12-13). */
+  /** A sound picked that plays the part in another octave: asked about before it goes in (owner 2026-12-13). */
   const [asking, setAsking] = useState<{ id: string; name: string; warning: string } | undefined>(undefined);
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
@@ -44,22 +52,43 @@ export function ChangeSoundDialog({
         <div className="border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Change the sound of {track}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">
-            Every {family.label.toLowerCase()} sound in the library. Press play to hear a pattern with it; pick a style or a new pattern above the list. The part keeps
-            its notes where the new sound can play them.
+            {otherKind
+              ? `Another kind of instrument: ${track} is replaced by a new ${family.label.toLowerCase()} track in the same sections, with a part written for it (Ctrl+Z brings ${track} back).`
+              : `Every ${family.label.toLowerCase()} sound in the library, with the notes it plays. Press play to hear a pattern with it. The part keeps its notes where the new sound can play them.`}
           </DialogDescription>
+          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Kind of instrument">
+            {kinds.map((f) => (
+              <button
+                key={f.family}
+                type="button"
+                onClick={() => {
+                  setAsking(undefined);
+                  setKind(f.family);
+                }}
+                className={`h-7 rounded-full border px-3 text-[12px] ${f.family === kind ? 'border-white bg-white text-black' : 'border-white/25 text-white hover:border-white'}`}
+              >
+                {f.label}
+                {f.family === own ? ' (now)' : ''}
+              </button>
+            ))}
+          </div>
         </div>
         <SoundBrowser
-          source={{ useAs }}
+          key={kind}
+          source={{ useAs: kind }}
           songStyle={songStyle}
           title={`${family.label} sounds`}
           actionLabel=""
           highlight={info.soundId ?? undefined}
           autoFocus
           action={(s) => {
-            if (s.id === info.soundId) return <span className="text-[12px] text-white/50">Current</span>;
-            const warning = rangeWarning(part, s.range);
+            if (s.id === info.soundId) return <span className="text-[12px] text-white/50">{rangeLabel(info.range)} · Current</span>;
+            const warning = otherKind ? undefined : rangeWarning(notes, info.range, s.range);
             return (
               <span className="flex items-center gap-2">
+                <span className="text-[11px] whitespace-nowrap text-white/50" title="The notes this sound plays (others are moved by octaves into them)">
+                  {rangeLabel(s.range)}
+                </span>
                 {warning ? (
                   <span className="text-[13px] text-amber-300" title={warning} aria-label={warning}>
                     ⚠
@@ -67,9 +96,9 @@ export function ChangeSoundDialog({
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => (warning ? setAsking({ id: s.id, name: s.name, warning }) : onPick(s.id))}
+                  onClick={() => (otherKind ? onPickKind(kind, s.id, s.name) : warning ? setAsking({ id: s.id, name: s.name, warning }) : onPick(s.id))}
                   className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
-                  title={warning ? `${s.name}: ${warning}` : `Put ${s.name} on ${track}`}
+                  title={otherKind ? `Replace ${track} with a ${family.label.toLowerCase()} track playing ${s.name}` : warning ? `${s.name}: ${warning}` : `Put ${s.name} on ${track}`}
                 >
                   Use
                 </button>

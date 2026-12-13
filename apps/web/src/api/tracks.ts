@@ -16,7 +16,7 @@ export interface TrackSound {
 export interface TrackOptions {
   /** Per track in the song: its family, current sound, and whether the
    *  generator can rewrite it (vocals, transitions and loops it can't). */
-  readonly tracks: Record<string, { readonly family: InstrumentFamily | null; readonly soundId: string | null; readonly editable: boolean }>;
+  readonly tracks: Record<string, { readonly family: InstrumentFamily | null; readonly soundId: string | null; readonly editable: boolean; /** Its sound's playable range (MIDI), when the recording is silent outside it. */ readonly range?: { readonly low: number; readonly high: number } }>;
   /** The sounds this song's genre offers, per family. Drums list none: the
    *  kit is built per genre, so only its pattern can change. */
   readonly families: readonly { readonly family: InstrumentFamily; readonly label: string; readonly sounds: readonly TrackSound[] }[];

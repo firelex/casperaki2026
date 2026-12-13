@@ -232,6 +232,21 @@ describe('track editing routes', () => {
     expect(bass.sounds.map((s) => s.id)).toContain(o.tracks.Bass!.soundId);
   });
 
+  it("gives each track its sound's playable range, when the library has one (owner 2026-12-13)", async () => {
+    const s0 = song();
+    const bassId = (((await (await post(`${h.url}/api/tracks/options`, { song: s0 })).json()) as Options).tracks.Bass!.soundId)!;
+    const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), soundRange: (id) => (id === bassId ? { low: 36, high: 54 } : undefined) });
+    const server = app.listen(0);
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      const o = (await (await post(`${url}/api/tracks/options`, { song: s0 })).json()) as { tracks: Record<string, { range?: unknown }> };
+      expect(o.tracks.Bass!.range).toEqual({ low: 36, high: 54 });
+      expect(o.tracks.Drums!.range).toBeUndefined();
+    } finally {
+      server.close();
+    }
+  });
+
   it('changes a sound, makes a new pattern and adds a track', async () => {
     const s0 = song();
     const o = (await (await post(`${h.url}/api/tracks/options`, { song: s0 })).json()) as Options;

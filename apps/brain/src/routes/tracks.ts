@@ -64,6 +64,7 @@
 //
 // See packages/arrangement/src/edits/track-edits.ts and drums/kit.ts.
 
+import type { PlayableRange } from '../sounds/playableRanges.js';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 
@@ -232,6 +233,9 @@ export interface TracksRouterDeps {
   readonly sectionsBeingSung: (ownerId: string, songId: string) => readonly string[] | null;
   /** The range (MIDI) a singer sings ad-libs in (a TaskError for an unknown singer or no singing set up). */
   readonly adlibRange: (ownerId: string, singerId: string) => AdlibRange;
+  /** The notes a sound can play (MIDI; undefined: every note), from the sound library; absent when no library is set
+   *  up (nothing can be heard then either), and the tracks are listed without ranges. */
+  readonly soundRange?: (soundId: string) => PlayableRange | undefined;
 }
 
 /** Refuses (409) an edit that changes a section being sung (`sung`): its tempo, chords or vocal lanes, as the sing's
@@ -244,7 +248,7 @@ function keepSung(before: Song, after: Song, sung: readonly string[]): void {
   if (changed.length > 0) throw new TrackEditError(409, 'already_singing', `Sing is singing ${changed.join(', ')}: this change would alter ${changed.length === 1 ? 'it' : 'them'}. Change it once Sing is in, or change another part.`);
 }
 
-export function createTracksRouter({ sectionsBeingSung, adlibRange }: TracksRouterDeps): Router {
+export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }: TracksRouterDeps): Router {
   const router = Router();
 
   router.post('/api/tracks/options', (req, res) => {
@@ -252,7 +256,18 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange }: TracksRout
     if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message });
     const song = songOf(body.data.song, res);
     if (!song) return;
-    return run(res, () => trackOptions(song));
+    return run(res, () => {
+      const o = trackOptions(song);
+      if (soundRange === undefined) return o;
+      // each track's sound's playable range: Change sound compares a new sound's against it (owner 2026-12-13)
+      const tracks = Object.fromEntries(
+        Object.entries(o.tracks).map(([name, t]) => {
+          const range = t.family !== null && t.family !== 'drums' && t.soundId !== null ? soundRange(t.soundId) : undefined;
+          return [name, range ? { ...t, range } : t];
+        }),
+      );
+      return { ...o, tracks };
+    });
   });
 
   router.post('/api/tracks/edit', (req, res) => {
