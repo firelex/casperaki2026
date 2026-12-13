@@ -81,15 +81,40 @@ def phrase_groups(notes) -> list[list[dict]]:
     return [[notes[i] for k in g for i in runs[k]] for g in _timing_groups(heads)]
 
 
+# A pickup into the next LINE_BARS block (owner 2026-12-13: "I'd" before "Bring my teddy" was sung as a line of its own)
+# is sung with the line it leads into, as the lyric lines take it: the notes starting in the block's last PICKUP_BEATS,
+# each at most PICKUP_NOTE long and running into the next note with less than PICKUP_GAP of rest, when the next block's
+# first note starts within PICKUP_LEAD of the block line. song-schema sung-ends.ts has the same constants.
+PICKUP_BEATS, PICKUP_NOTE, PICKUP_GAP, PICKUP_LEAD = 2.0, 1.0, 0.5, 1.0
+
+
 def _timing_groups(notes) -> list[list[int]]:
-    """The notes (sorted by "start", each with "start" and "duration" or "end" in beats), as indexes, split at each
-    LINE_BARS-bar block and at a rest of SPLIT_REST_BEATS or more."""
-    groups = []
-    for i, n in enumerate(notes):
-        start = float(n["start"])
-        prev = notes[i - 1] if i else None
-        if (prev is None or int(start // 4) // LINE_BARS != int(float(prev["start"]) // 4) // LINE_BARS
-                or start - min(_end(prev), start) >= SPLIT_REST_BEATS):
+    """The notes (sorted by "start", each with "start" and "duration" or "end" in beats), as indexes: a group per
+    LINE_BARS-bar block, a pickup into the next block going with it (PICKUP_*; never the whole of its block), split
+    again at a rest of SPLIT_REST_BEATS or more. The rule of song-schema's timingGroups (sung-ends.ts)."""
+    eps = 1e-9
+    span = LINE_BARS * 4
+    starts = [float(n["start"]) for n in notes]
+    ends = [_end(n) for n in notes]
+    block = [int(int(s / 4 + eps) // LINE_BARS) for s in starts]
+    for i in range(len(notes) - 2, -1, -1):
+        if block[i + 1] <= block[i] or starts[i + 1] - block[i + 1] * span > PICKUP_LEAD + eps:
+            continue
+        block_end = (block[i] + 1) * span
+        first = i + 1
+        k = i
+        while k >= 0 and block[k] == block[i] and starts[k] >= block_end - PICKUP_BEATS - eps:
+            if ends[k] - starts[k] > PICKUP_NOTE + eps or starts[k + 1] - ends[k] >= PICKUP_GAP - eps:
+                break
+            first = k
+            k -= 1
+        if first > i or first == 0 or block[first - 1] != block[i]:
+            continue
+        for k in range(first, i + 1):
+            block[k] = block[i + 1]
+    groups: list[list[int]] = []
+    for i in range(len(notes)):
+        if i == 0 or block[i] != block[i - 1] or starts[i] - min(ends[i - 1], starts[i]) >= SPLIT_REST_BEATS:
             groups.append([])
         groups[-1].append(i)
     return groups

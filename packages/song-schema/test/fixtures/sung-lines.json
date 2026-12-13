@@ -420,5 +420,229 @@
         1
       ]
     ]
+  },
+  {
+    "name": "a pickup into the next block is sung with the line it leads into (I'd | Bring my teddy, owner 2026-12-13)",
+    "notes": [
+      {
+        "start": 10.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 11,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "name": "two short pickup notes running on go together into the next block",
+    "notes": [
+      {
+        "start": 12,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 14.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "name": "a pickup that is the whole of its block stays a line of its own",
+    "notes": [
+      {
+        "start": 15.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "a long note into the block line is not a pickup",
+    "notes": [
+      {
+        "start": 13,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 14,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "name": "no pickup when the next block starts late, or after a rest",
+    "notes": [
+      {
+        "start": 12,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17.5,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 28,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 31,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 32.5,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ]
+    ]
   }
 ]

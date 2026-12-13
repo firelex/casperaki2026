@@ -69,14 +69,16 @@ describe('staleLines', () => {
     expect(r.stale.map((s) => s.startBeat)).toEqual([first.start + 0.5]);
   });
 
-  it("moving the next line's first note earlier greys the line before (less room)", () => {
-    // a line starting after a rest of at least 1.5 beats: 0.25 earlier keeps it a line of its own
+  it("moving the next line's first note earlier, into the room the line before was sung in, greys that line too", () => {
+    // a line starting after a rest of at least 1.5 beats, moved to 1.25 beats after the line before: still a line of
+    // its own (a rest of a beat or more), but inside the coda and breath the line before was sung with (roomStillFits)
     const k = lines.findIndex((l, i) => i > 0 && l.notes[0]!.start - lines[i - 1]!.endBeat >= 1.5);
     expect(k).toBeGreaterThan(0);
     const first = lines[k]!.notes[0]!;
-    const song = edited(written, (evs) => evs.map((x) => (x.start === first.start ? { start: x.start - 0.25, e: { ...x.e, duration: x.e.duration + 0.25 } } : x)));
+    const to = lines[k - 1]!.endBeat + 1.25;
+    const song = edited(written, (evs) => evs.map((x) => (x.start === first.start ? { start: to, e: { ...x.e, duration: x.e.duration + first.start - to } } : x)));
     const r = staleLines(song, take);
-    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[k - 1]!.startBeat, first.start - 0.25]);
+    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[k - 1]!.startBeat, to]);
   });
 
   it("a recorded line with less room than now, or no limit, stays fresh; one recorded with no limit greys when a limit comes", () => {
@@ -87,7 +89,9 @@ describe('staleLines', () => {
       expect(staleLines(written, room(lines[last]!.endBeat)).stale).toEqual([]);
     } else {
       expect(staleLines(written, room(cur - 1)).stale).toEqual([]);
-      expect(staleLines(written, room(cur + 1)).stale).toEqual([{ startBeat: lines[last]!.startBeat, endBeat: lines[last]!.endBeat }]);
+      // more room recorded than now: out of date only when the singer used the room it no longer has (roomStillFits)
+      const used = lines[last]!.endBeat + 1 + 0.5 + (0.3 * written.bpm) / 60;
+      expect(staleLines(written, room(cur + 1)).stale).toEqual(cur < used ? [{ startBeat: lines[last]!.startBeat, endBeat: lines[last]!.endBeat }] : []);
       expect(staleLines(written, room(null)).stale).toEqual([{ startBeat: lines[last]!.startBeat, endBeat: lines[last]!.endBeat }]);
     }
   });

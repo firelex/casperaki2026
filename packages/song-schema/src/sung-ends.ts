@@ -15,7 +15,48 @@ export const CODA_BEATS = 1;
 /** ...keeping soulx.py BREATH_BEATS before the next phrase (or the next section's first sung note). */
 export const BREATH_BEATS = 0.5;
 
+/** soulx.py PICKUP_*: a pickup into the next LINE_BARS block (owner 2026-12-13: "I'd" before "Bring my teddy" was
+ *  sung as a line of its own) is sung with the line it leads into, as the lyric lines take it (lyric-lines.ts): the
+ *  notes starting in the block's last PICKUP_BEATS, each at most PICKUP_NOTE long and running into the next note with
+ *  less than PICKUP_GAP of rest, when the next block's first note starts within PICKUP_LEAD of the block line. */
+export const PICKUP_BEATS = 2;
+export const PICKUP_NOTE = 1;
+export const PICKUP_GAP = 0.5;
+export const PICKUP_LEAD = 1;
+
 const BEATS_PER_BAR = 4;
+const EPS = 1e-9;
+
+/**
+ * The notes (each a start and an end in beats, sorted by start) as the phrases SoulX sings, as index groups: a phrase per
+ * LINE_BARS-bar block, a pickup into the next block going with it (PICKUP_*; never the whole of its block), split again
+ * at a rest of SPLIT_REST_BEATS or more. soulx.py _timing_groups, the one rule of the sung lines (sungLines) and the
+ * sung ends; the table test/fixtures/sung-lines.json pins both.
+ */
+export function timingGroups(notes: readonly { readonly start: number; readonly end: number }[]): number[][] {
+  const span = LINE_BARS * BEATS_PER_BAR;
+  const blockOf = notes.map((n) => Math.floor(Math.floor(n.start / BEATS_PER_BAR + EPS) / LINE_BARS));
+  for (let i = notes.length - 2; i >= 0; i--) {
+    const next = notes[i + 1]!;
+    if (blockOf[i + 1]! <= blockOf[i]! || next.start - blockOf[i + 1]! * span > PICKUP_LEAD + EPS) continue;
+    const blockEnd = (blockOf[i]! + 1) * span;
+    let first = i + 1;
+    for (let k = i; k >= 0 && blockOf[k] === blockOf[i] && notes[k]!.start >= blockEnd - PICKUP_BEATS - EPS; k--) {
+      const after = notes[k + 1]!;
+      if (notes[k]!.end - notes[k]!.start > PICKUP_NOTE + EPS || after.start - notes[k]!.end >= PICKUP_GAP - EPS) break;
+      first = k;
+    }
+    if (first > i || first === 0 || blockOf[first - 1] !== blockOf[i]) continue;
+    for (let k = first; k <= i; k++) blockOf[k] = blockOf[i + 1]!;
+  }
+  const groups: number[][] = [];
+  notes.forEach((n, i) => {
+    const prev = notes[i - 1];
+    if (prev === undefined || blockOf[i] !== blockOf[i - 1] || n.start - Math.min(prev.end, n.start) >= SPLIT_REST_BEATS) groups.push([]);
+    groups.at(-1)!.push(i);
+  });
+  return groups;
+}
 
 /** A note as the sung end needs it: written start and length (beats from the section start) and its syllable ("Wal-"
  *  goes on into the next note, "-" holds the syllable before it). */
@@ -47,14 +88,8 @@ export function sungEnds(notes: readonly WrittenNote[], sectionBeats: number, re
   });
   if (notes.length === 0) return [];
   const ns = notes.map((n) => ({ start: n.start, end: n.start + n.duration, word: n.word ?? '' }));
-  const lineOf = (start: number) => Math.floor(Math.floor(start / BEATS_PER_BAR) / LINE_BARS);
   // phrase_groups (it measures the rest from the written end)
-  const groups: (typeof ns)[] = [];
-  ns.forEach((x, i) => {
-    const prev = ns[i - 1];
-    if (prev === undefined || lineOf(x.start) !== lineOf(prev.start) || x.start - Math.min(prev.end, x.start) >= SPLIT_REST_BEATS) groups.push([]);
-    groups.at(-1)!.push(x);
-  });
+  const groups = timingGroups(ns).map((g) => g.map((i) => ns[i]!));
   // inside a word, a note is sung up to the next one
   for (const g of groups) {
     for (let k = 0; k + 1 < g.length; k++) {

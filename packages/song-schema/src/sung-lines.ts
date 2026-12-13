@@ -10,7 +10,7 @@
 
 import { lyricLines } from './lyric-lines.js';
 import { SMALL_WORDS } from './small-words.js';
-import { LINE_BARS, SPLIT_REST_BEATS } from './sung-ends.js';
+import { timingGroups } from './sung-ends.js';
 import { normalizeBarBeatKey } from './canonical/normalize.js';
 import type { Song } from './schemas/index.js';
 
@@ -57,7 +57,7 @@ export function sameNoteRuns(notes: readonly LineNote[]): number[][] {
 
 /**
  * The notes (sorted by start) split into the lines the singer sings one at a time, as note indexes: a line per
- * LINE_BARS-bar block of the section, split again at a rest of SPLIT_REST_BEATS or more, a note sung as one with the
+ * LINE_BARS-bar block of the section (a pickup into the next block going with it), split again at a rest of SPLIT_REST_BEATS or more, a note sung as one with the
  * note before it (sameNoteRuns) never starting one: a run goes by its first note's start and its last end. An exact
  * port of apps/models/services/vocals/pipeline/soulx.py phrase_groups; both run the table of
  * test/fixtures/sung-lines.json.
@@ -65,19 +65,7 @@ export function sameNoteRuns(notes: readonly LineNote[]): number[][] {
 export function sungLines(notes: readonly LineNote[]): number[][] {
   const runs = sameNoteRuns(notes);
   const heads = runs.map((r) => ({ start: notes[r[0]!]!.start, end: Math.max(...r.map((i) => notes[i]!.start + notes[i]!.duration)) }));
-  const groups: number[][] = [];
-  heads.forEach((n, k) => {
-    const prev = heads[k - 1];
-    if (
-      prev === undefined ||
-      Math.floor(Math.floor(n.start / 4) / LINE_BARS) !== Math.floor(Math.floor(prev.start / 4) / LINE_BARS) ||
-      n.start - Math.min(prev.end, n.start) >= SPLIT_REST_BEATS
-    ) {
-      groups.push([]);
-    }
-    groups.at(-1)!.push(...runs[k]!);
-  });
-  return groups;
+  return timingGroups(heads).map((g) => g.flatMap((k) => runs[k]!));
 }
 
 /** A note of the Vocal lane as the singer gets it: beats from the section start, the lane's pitch, its word and phonemes. */
