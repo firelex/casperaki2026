@@ -98,6 +98,9 @@ export type TrackEdit =
   | { readonly kind: 'trimUserAudio'; readonly track: string; readonly startSec: number; readonly offsetSec: number; readonly lengthSec: number }
   | { readonly kind: 'setUserAudioFades'; readonly track: string; readonly fadeInSec: number; readonly fadeOutSec: number }
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
+  /** A sung section turned into vocal chops (after makeSectionChops stored them); undone by deleteUserAudio of its
+   *  chops track. */
+  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number }
   /** A cleaned-up track's new audio (a finished Clean up task). */
   | { readonly kind: 'setUserAudioTake'; readonly track: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }
   | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }
@@ -161,6 +164,19 @@ export async function uploadTrackAudio(audio: Blob, group: UserAudioGroup, fetch
     throw new BrainError(res.status, err, err?.message ?? err?.error ?? `Uploading the track failed (${res.status})`);
   }
   return body as UploadedTrackAudio;
+}
+
+/** A sung section's vocal chops, made and stored by the brain from its own take (POST /api/uploads/section-chops). */
+export interface SectionChops {
+  readonly sha256: string;
+  readonly durationSeconds: number;
+  readonly lufs: number;
+  readonly startSec: number;
+}
+
+/** Has the brain make a sung section's vocal chops; then add them with addSectionChops. */
+export function makeSectionChops(song: Song, section: string): Promise<SectionChops> {
+  return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section });
 }
 
 export const tracksApi = {

@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -99,10 +99,13 @@ export function buildVocalClipsInsts(
   // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): where each section's lead take with lines, and
   // its backings, are silent over the lead's out-of-date lines.
   const gapsOf = new Map(song.songStructure.map((seg) => [seg.name, lineGaps(song, seg.name)]));
+  // Sections turned into vocal chops (owner 2026-12-13): their singing is silent while the chops play.
+  const chopped = choppedSections(song);
   return lanes.map((lane, i) => {
     const clips: AudioClip[] = [];
     for (const seg of song.songStructure) {
       if (lane.segments && !lane.segments.has(seg.name)) continue;
+      if (chopped.has(seg.name) && lane.kind !== ACE_LAYER_KIND) continue;
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
       // The version that plays: as sung when the song's Tightening switch is off

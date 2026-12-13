@@ -6,6 +6,13 @@
 //        The web then adds the track to the song (edit op addUserAudio).
 //   400 for an unknown group, a file ffmpeg cannot read or one longer than 10 minutes; 413 above the size limit;
 //   503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
+//
+//   POST /api/uploads/section-chops   body: { song, section }
+//     -> { sha256, durationSeconds, lufs, startSec }: the section's vocal chops (Turn into vocal chops, owner 2026-12-13),
+//        cut from its own sung take (sing/dropChops.ts makeSectionChops) and stored like an upload. The web then adds
+//        them to the song (edit op addSectionChops), which silences the section's singing.
+//   400 for an invalid song, an unknown section, or a section that cannot be chopped (not sung, nothing held: the
+//   message says which); 503 as above.
 
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -15,11 +22,12 @@ import { join } from 'node:path';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { USER_AUDIO_GROUPS } from '@casperaki/song-schema';
+import { parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
 import { ACE_LAYER_LUFS } from '../ace/aceLayerTask.js';
 import { storeLevelledTake } from '../audio/levelledTake.js';
-import { LEAD_TAKE_LUFS } from '../sing/singTask.js';
+import { makeSectionChops } from '../sing/dropChops.js';
+import { decodeMonoWav, encodePatch, LEAD_TAKE_LUFS } from '../sing/singTask.js';
 
 export const MAX_TRACK_UPLOAD_BYTES = 100 * 1024 * 1024;
 export const MAX_TRACK_SECONDS = 600;
@@ -33,6 +41,7 @@ export interface UploadsRouterDeps {
 }
 
 const Query = z.object({ group: z.enum(USER_AUDIO_GROUPS) }).strict();
+const ChopsBody = z.object({ song: z.unknown(), section: z.string().min(1) }).strict();
 
 class UploadError extends Error {
   constructor(
@@ -78,6 +87,34 @@ export function createUploadsRouter(deps: UploadsRouterDeps): Router {
     } catch (err) {
       if (err instanceof UploadError) return res.status(err.status).json({ error: 'bad_audio', message: err.message });
       return res.status(500).json({ error: 'upload_failed', message: err instanceof Error ? err.message : String(err) });
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  router.post('/api/uploads/section-chops', async (req, res) => {
+    const body = ChopsBody.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message ?? 'invalid body' });
+    if (!deps.takesDir) return res.status(503).json({ error: 'no_takes_dir', message: 'Vocal chops need the brain to have a takes directory (BRAIN_VOCAL_TAKES_DIR).' });
+    let song: Song;
+    try {
+      song = parseSong(body.data.song);
+    } catch (err) {
+      return res.status(400).json({ error: 'invalid_song', message: err instanceof Error ? err.message : String(err) });
+    }
+    if (!song.songStructure.some((s) => s.name === body.data.section)) return res.status(400).json({ error: 'unknown_section', message: `The song has no section ${body.data.section}.` });
+    const work = mkdtempSync(join(tmpdir(), 'casperaki-chops-'));
+    try {
+      const bin = deps.ffmpegBin;
+      const made = await makeSectionChops(
+        { ffmpegBin: bin, takesDir: deps.takesDir, filesDir: work, encode: (src, dest) => encodePatch(bin, src, dest), decodeMono: (src, dest) => decodeMonoWav(bin, src, dest) },
+        song,
+        body.data.section,
+      );
+      if (typeof made === 'string') return res.status(400).json({ error: 'cannot_chop', message: `${body.data.section} cannot be turned into vocal chops: ${made}.` });
+      return res.json(made);
+    } catch (err) {
+      return res.status(500).json({ error: 'chops_failed', message: err instanceof Error ? err.message : String(err) });
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

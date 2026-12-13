@@ -89,7 +89,7 @@ export function TrackCanvas({
       const x = clip.startBar * px + 1;
       const w = Math.max(2, clip.bars * px - 2);
       // A take sung over something that has since changed is greyed (not sung).
-      const clipColor = clip.stale || clip.muted ? SILENT_CLIP_COLOR : color;
+      const clipColor = clip.stale || clip.muted || clip.chopped ? SILENT_CLIP_COLOR : color;
       // Words only (the Rap track before anything is rapped): a faint body and a dashed outline.
       g.globalAlpha = (clip.wordsOnly ? 0.07 : 0.2) * alpha;
       g.fillStyle = clipColor;
@@ -135,6 +135,22 @@ export function TrackCanvas({
         g.clip();
         g.fillText(model.sections[clip.section]!.name, x + 5, top + CLIP_HEADER_H / 2 + 0.5);
         g.restore();
+      }
+      // Turned into vocal chops: a flag in the clip's top right corner (owner 2026-12-13).
+      if (clip.chopped && w > 60) {
+        g.globalAlpha = alpha;
+        g.font = '700 9px Archivo, system-ui, sans-serif';
+        g.textBaseline = 'middle';
+        const label = 'CHOPPED';
+        const tw = g.measureText(label).width;
+        const bx = x + w - tw - 12;
+        const by = top + 2;
+        const bh = (headerH || 14) - 4;
+        g.fillStyle = '#ffb347';
+        roundRect(g, bx, by, tw + 8, bh, 2);
+        g.fill();
+        g.fillStyle = '#202124';
+        g.fillText(label, bx + 4, by + bh / 2 + 0.5);
       }
     }
 

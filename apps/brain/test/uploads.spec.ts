@@ -11,6 +11,8 @@ import express from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { integratedLoudness } from '../src/audio/loudness.js';
+import { orchestrate } from '@casperaki/arrangement';
+
 import { createUploadsRouter } from '../src/routes/uploads.js';
 
 const FFMPEG = process.env.FFMPEG_BIN ?? 'ffmpeg';
@@ -20,6 +22,7 @@ interface Harness { url: string; dir: string; stop: () => Promise<void> }
 async function boot(o: { takesDir?: string | undefined; maxBytes?: number } = {}): Promise<Harness> {
   const dir = mkdtempSync(join(tmpdir(), 'uploads-spec-'));
   const app = express();
+  app.use(express.json({ limit: '16mb' }));
   app.use(createUploadsRouter({ takesDir: 'takesDir' in o ? o.takesDir : join(dir, 'takes'), ffmpegBin: FFMPEG, ...(o.maxBytes ? { maxBytes: o.maxBytes } : {}) }));
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -102,3 +105,23 @@ describe('POST /api/uploads/track', () => {
     }
   });
 });
+
+// Owner 2026-12-13: Turn into vocal chops.
+describe('POST /api/uploads/section-chops', () => {
+  let h: Harness;
+  beforeEach(async () => { h = await boot(); });
+  afterEach(async () => { await h.stop(); });
+  const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'chops-route' });
+  const chop = (section: string) =>
+    fetch(`${h.url}/api/uploads/section-chops`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ song, section }) });
+
+  it('refuses an unknown section, and a section that is not sung, saying why', async () => {
+    const unknown = await chop('nowhere');
+    expect(unknown.status).toBe(400);
+    expect(((await unknown.json()) as { error: string }).error).toBe('unknown_section');
+    const unsung = await chop(song.songStructure[1]!.name);
+    expect(unsung.status).toBe(400);
+    expect(((await unsung.json()) as { message: string }).message).toMatch(/is not sung.*sing it first/u);
+  });
+});
+

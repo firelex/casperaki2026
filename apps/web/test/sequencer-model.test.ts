@@ -103,6 +103,28 @@ describe('muted clips (docs/superpowers/specs/2026-11-28-rap-like-singing-design
   });
 });
 
+describe('chopped sections (owner 2026-12-13: Turn into vocal chops)', () => {
+  it("the lead's clip in a section whose vocal chops play is marked chopped; muted chops leave it as it is", () => {
+    const { song } = makeFixtureSong();
+    const [first, second] = song.songStructure.map((s) => s.name) as [string, string];
+    const take = (segment: string, n: string) => ({
+      id: `soulx-vocal:${segment}:${n}`, kind: 'soulx-vocal', modelId: 'soulx', modelVersion: '1',
+      output: { uri: `vocal-take:${n.repeat(64)}.ogg`, sha256: n.repeat(64), durationSeconds: 8 },
+      attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
+    });
+    const chops = (muted: boolean) => ({
+      id: `user-audio:Chops ${first}:cccccccc`, kind: 'user-audio', modelId: 'user', modelVersion: 'upload',
+      output: { uri: `vocal-take:${'c'.repeat(64)}.ogg`, sha256: 'c'.repeat(64), durationSeconds: 8, lufs: -20 },
+      attachedTo: { scope: 'track', instrument: `Chops ${first}`, group: 'vocals', startSec: 0, bpm: song.bpm, chopsOf: first },
+      ...(muted ? { muted: true } : {}),
+    });
+    const lead = (muted: boolean) =>
+      buildSequencerModel({ ...song, aiArtifacts: [take(first, 'a'), take(second, 'b'), chops(muted)] } as typeof song).tracks.find((t) => t.name === 'Vocal')!;
+    expect(lead(false).clips.filter((c) => c.chopped).map((c) => c.section)).toEqual([0]);
+    expect(lead(true).clips.some((c) => c.chopped)).toBe(false);
+  });
+});
+
 describe('the Rap track shows its words (owner 2026-11-28: "we should have a text track so I can open this and see")', () => {
   it('rap words alone make a words-only Rap track, one clip per section with words, the lines on it', () => {
     const { song } = makeFixtureSong();

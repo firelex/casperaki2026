@@ -253,6 +253,12 @@ export function renderDropChops(song: Song, take: Float32Array, chorus: string, 
   if (!drop) return 'the genre has no drop';
   const drops = song.songStructure.filter((s) => typeOf(s.name) === drop);
   if (drops.length === 0) return 'the song has no drop';
+  return renderChops(song, take, chorus, drops, rng);
+}
+
+/** Chops of the sung section `chorus` (its take, mono 44.1 kHz) over the sections `drops` (in song order): one clip
+ *  from the first one's start to the last one's end, silent between them; or why there are none. */
+export function renderChops(song: Song, take: Float32Array, chorus: string, drops: readonly Song['songStructure'][number][], rng: Rng): { wav: Buffer; startSec: number; frames: number } | string {
   const syl = syllables(song, chorus);
   if (syl.length === 0) return `${chorus} has no held syllable to chop`;
   const spb = 60 / song.bpm;
@@ -322,6 +328,27 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
   const rendered = renderDropChops(song, readWav(readFileSync(wavIn)), chorus, createRng(`${String(generatorParams(song).seed)}:chops`));
   rmSync(wavIn);
   if (typeof rendered === 'string') return rendered;
+  return storeChops(ctx, rendered);
+}
+
+/** A sung section's own vocal chops (Turn into vocal chops, owner 2026-12-13), stored as <sha256>.ogg in the takes
+ *  directory, to play over the section in place of its singing; or why there are none (the section is not sung, or has
+ *  no held syllable). The riff is drawn from the song's seed and the section, so making them again gives the same. */
+export async function makeSectionChops(ctx: DropChopsContext, song: Song, section: string): Promise<DropChops | string> {
+  const target = song.songStructure.find((s) => s.name === section);
+  if (target === undefined) throw new Error(`makeSectionChops: the song has no section ${section}`);
+  const take = leadTakes(song).get(section);
+  if (take === undefined) return `${section} is not sung (or its singing is out of date or muted): sing it first`;
+  const wavIn = join(ctx.filesDir, 'chops-source.wav');
+  await ctx.decodeMono(join(ctx.takesDir, `${take.output.sha256}.ogg`), wavIn);
+  const rendered = renderChops(song, readWav(readFileSync(wavIn)), section, [target], createRng(`${String(generatorParams(song).seed)}:chops:${section}`));
+  rmSync(wavIn);
+  if (typeof rendered === 'string') return rendered;
+  return storeChops(ctx, rendered);
+}
+
+/** Rendered chops encoded and stored as <sha256>.ogg in the takes directory. */
+async function storeChops(ctx: DropChopsContext, rendered: { wav: Buffer; startSec: number; frames: number }): Promise<DropChops> {
   const wav = join(ctx.filesDir, 'chops.wav');
   writeFileSync(wav, rendered.wav);
   const ogg = join(ctx.filesDir, 'chops.ogg');

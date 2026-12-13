@@ -143,6 +143,18 @@ describe('uploaded tracks lowered to audioClips lanes', () => {
     expect(clipsInsts(lower(withUpload(upload({ muted: true })), '/t'))).toEqual([]);
   });
 
+  // Owner 2026-12-13: a sung section turned into vocal chops: its singing is silent while the chops play.
+  it('vocal chops of a section silence its sung takes (lead and backings); muted chops bring them back', () => {
+    const seg = SONG.songStructure[1]!.name;
+    const other = SONG.songStructure[2]!.name;
+    const chops = (over: Record<string, unknown> = {}) =>
+      upload({ id: `user-audio:Chops ${seg}:${SHA.slice(0, 8)}`, attachedTo: { scope: 'track' as const, instrument: `Chops ${seg}`, group: 'vocals' as const, startSec: 0, bpm: SONG.bpm, chopsOf: seg }, ...over });
+    const sung = [take(seg), take(seg, 'Backing Vocals'), take(other)];
+    const lanes = (song: Song) => Object.fromEntries(clipsInsts(lower(song, '/t')).map((j) => [j.name, (j.clips as { segment?: string }[]).map((c) => c.segment ?? 'track')]));
+    expect(lanes(withUpload(...sung, chops()))).toEqual({ Vocal: [other], 'Backing Vocals': [], [`Chops ${seg}`]: ['track'] });
+    expect(lanes(withUpload(...sung, chops({ muted: true })))).toEqual({ Vocal: [seg, other], 'Backing Vocals': [seg] });
+  });
+
   it('user audio with no takes dir throws', () => {
     expect(() => lower(withUpload(upload()))).toThrow(/CASPERAKI_VOCAL_TAKES_DIR/u);
   });

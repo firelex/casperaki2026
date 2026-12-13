@@ -8,7 +8,7 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { VOCAL_FX_KIND } from '@casperaki/song-schema/vocal-fx';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
-import { isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { choppedSections, isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
 import { LEAD_VOCAL_NAME } from '../types/song';
 import { audioOnlyTracks } from './audioOnlyTracks';
@@ -51,6 +51,8 @@ export interface SeqClip {
   readonly stale?: boolean;
   /** Every take of the clip is muted (by the user, or under a rap): drawn greyed, silent. */
   readonly muted?: boolean;
+  /** Its singing is replaced by vocal chops (Turn into vocal chops): drawn greyed, flagged "Chopped", silent. */
+  readonly chopped?: boolean;
   /** Words to show on the clip (the Rap track: the section's rap words). */
   readonly text?: readonly string[];
   /** Words only, nothing rapped there yet: drawn faint. */
@@ -373,6 +375,13 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     takesOf.set(key, [...(takesOf.get(key) ?? []), a.muted === true]);
   }
   const muted = new Set([...takesOf].filter(([, m]) => m.every(Boolean)).map(([k]) => k));
+  // Sections turned into vocal chops (owner 2026-12-13): their sung takes are silent while the chops play.
+  const choppedNow = choppedSections(song);
+  const chopped = new Set(
+    song.aiArtifacts
+      .filter((a) => (a.kind === 'soulx-vocal' || a.kind === 'yue2-vocal') && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && choppedNow.has(a.attachedTo.segment))
+      .map((a) => (a.attachedTo.scope === 'segment' ? takeKey(a.attachedTo.instrument!, a.attachedTo.segment) : '')),
+  );
 
   const tracks: SeqTrack[] = [...clipsByTrack.entries()]
     .map(([name, rawClips]) => {
@@ -382,7 +391,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
         const key = takeKey(name, sections[c.section]!.name);
         // a generated track's clip muted by Mute clip (owner 2026-12-13: arrangement[section].mutes[track])
         const clipMuted = (song.arrangement[sections[c.section]!.name]?.mutes as Record<string, unknown> | undefined)?.[name] === true;
-        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) || clipMuted ? { muted: true } : {}) };
+        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) || clipMuted ? { muted: true } : {}), ...(chopped.has(key) ? { chopped: true } : {}) };
       });
       const pitches = clips.flatMap((c) => c.notes.map((n) => n.pitch).filter((p): p is number => p !== null));
       return {

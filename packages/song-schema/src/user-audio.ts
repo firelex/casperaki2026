@@ -88,6 +88,21 @@ export function isUserAudioFresh(song: Pick<Song, 'bpm'>, a: AIArtifact): boolea
   return a.attachedTo.bpm === song.bpm;
 }
 
+/** The sections whose singing is replaced by vocal chops (an uploaded track with chopsOf that plays: unmuted, at the
+ *  song's tempo): their sung takes are silent. Muting the chops brings the singing back. */
+export function choppedSections(song: Pick<Song, 'aiArtifacts' | 'bpm'>): Set<string> {
+  const out = new Set<string>();
+  for (const a of userAudioTracks(song)) {
+    if (a.attachedTo.chopsOf !== undefined && a.muted !== true && isUserAudioFresh(song, a)) out.add(a.attachedTo.chopsOf);
+  }
+  return out;
+}
+
+/** The track a section's vocal chops play on (Turn into vocal chops). */
+export function sectionChopsTrack(section: string): string {
+  return `Chops ${section}`;
+}
+
 /** Endings the engine strips to group a drum kit's lanes (Mixer.h baseName), and the mixer's wet-lane ending. */
 const MERGING_ENDINGS = ['-kicks', '-snares', '-toms', '-rest', ' wet'] as const;
 

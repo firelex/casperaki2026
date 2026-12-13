@@ -487,7 +487,7 @@ export function encodeTake(ffmpegBin: string, src: string, dest: string, gainDb:
 /** A vocal FX patch's WAV (apps/models/services/vocals/pipeline/fx.py) encoded as a take is stored: Ogg Vorbis q6,
  *  44.1 kHz stereo, with no delay and no gain (the patch was made from the stored take, which carries both). */
 /** A take decoded to a mono 44.1 kHz 16-bit WAV (the drop chops' source; dropChops.ts). */
-function decodeMonoWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
+export function decodeMonoWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
   const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '-f', 'wav', dest];
   return new Promise((resolve, reject) => {
     execFile(ffmpegBin, args, (err, _out, stderr) => {

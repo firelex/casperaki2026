@@ -83,7 +83,7 @@ import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
 import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
-import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
+import { makeSectionChops, tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
@@ -96,7 +96,7 @@ import { playTakeWithSong, startTrackRecording } from './recordTrack';
 import { leadNotesOf, type LeadRecorder } from './sequencer/useLeadEntry';
 import type { SetSectionChords } from './sequencer/chordProposal';
 import type { Note } from './sequencer/noteEntry';
-import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { isEmptySong, sectionChopsTrack, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
 type Dialog =
@@ -1182,6 +1182,28 @@ export function TimelineView() {
           : apply([name]),
     };
   };
+  /** Turn into vocal chops / Sing it again on the lead's sung section (owner 2026-12-13): the brain cuts the section's
+   *  own chops from its take, which then replace its singing on a track of their own; Sing it again deletes that track. */
+  const sectionChops = (track: SeqTrack, section: number): SectionChopsItem | undefined => {
+    if (!viewSong || track.name !== LEAD_VOCAL_NAME) return undefined;
+    const name = model?.sections[section]?.name;
+    const clip = track.clips.find((c) => c.section === section);
+    if (!name || !clip || clipTakes(viewSong, track.name, name).length === 0) return undefined;
+    if (clip.chopped) {
+      return { label: 'Sing it again', hint: 'remove its vocal chops', onSelect: () => edits.runShown({ kind: 'deleteUserAudio', track: sectionChopsTrack(name) }, `Bringing back the singing of ${name}`, activeSong?.id) };
+    }
+    const why = clip.stale ? 'sing it again first: it changed' : clip.muted ? 'unmute it first' : undefined;
+    return {
+      label: 'Turn into vocal chops',
+      hint: why ?? 'replaces its singing',
+      disabled: why !== undefined,
+      onSelect: () =>
+        void edits.runSongEdit(`Turning ${name} into vocal chops`, async (song) => {
+          const chops = await makeSectionChops(song, name);
+          return (await tracksApi.edit(song, { kind: 'addSectionChops', section: name, ...chops })).song;
+        }),
+    };
+  };
   const selectionMenu: SelectionActions = { ...selectionBase, aceLayer: aceLayerItem };
   // Write lyrics asks which kinds of section first (owner 2026-11-28: it had rewritten every section's words).
   // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12: to be selective in rewriting).
@@ -1465,6 +1487,7 @@ export function TimelineView() {
               adlibs={adlibItem}
               rap={rapItems}
               clipMute={(s) => clipMute(t, s)}
+              sectionChops={(s) => sectionChops(t, s)}
               onOverview={t.isDrums ? undefined : () => setDialog({ kind: 'overview', track: t.name })}
               onAdd={(s) =>
                 setDialog({ kind: 'add', sections: s === undefined ? model.sections.map((x) => x.name) : [model.sections[s]!.name] })
@@ -2241,6 +2264,7 @@ function TrackMenu({
   adlibs,
   rap,
   clipMute,
+  sectionChops,
   onOverview,
   children,
 }: {
@@ -2288,6 +2312,8 @@ function TrackMenu({
   rap: RapItems;
   /** Per section: Mute clip / Unmute clip, when the track has takes there. */
   clipMute: (section: number) => ClipMute | undefined;
+  /** Per section of the lead: Turn into vocal chops, or Sing it again when it is chopped. */
+  sectionChops: (section: number) => SectionChopsItem | undefined;
   /** Whole-track piano roll / score (pitched tracks). */
   onOverview: (() => void) | undefined;
   children: ReactNode;
@@ -2389,6 +2415,14 @@ function TrackMenu({
                 </ContextMenuItem>
               ) : null;
             })()}
+            {(() => {
+              const c = sectionChops(section);
+              return c ? (
+                <ContextMenuItem className={ITEM} disabled={busy || c.disabled === true} onSelect={c.onSelect}>
+                  {c.label} <MenuHint text={c.hint} />
+                </ContextMenuItem>
+              ) : null;
+            })()}
             <ContextMenuSeparator className="my-1 h-px bg-line" />
             {onNewMelody ? (
               <>
@@ -2478,6 +2512,7 @@ interface SelectionActions {
 type RapItems = { readonly write: AceLayerItem & { label: string; hint: string }; readonly rap: AceLayerItem & { label: string; hint: string } };
 /** A clip's Mute clip / Unmute clip item. */
 type ClipMute = { readonly muted: boolean; onToggle(): void };
+type SectionChopsItem = { readonly label: string; readonly hint: string; readonly disabled?: boolean; onSelect(): void };
 /** The scope dialog's question (owner 2026-12-13). */
 type ScopeAsk = {
   readonly title: string;

@@ -7,6 +7,7 @@ import {
   LufsSchema,
   parseSong,
   RAP_TRACK,
+  sectionChopsTrack,
   Sha256Schema,
   USER_AUDIO_KIND,
   userAudioNameProblem,
@@ -31,6 +32,8 @@ export interface UserAudioUpload {
   readonly after?: string;
   /** The track list as shown (needed with `after`). */
   readonly order?: readonly string[];
+  /** Vocal chops replacing this section's singing (choppedSections). */
+  readonly chopsOf?: string;
 }
 
 export interface TranscribedNote {
@@ -78,9 +81,22 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
     modelId: 'user',
     modelVersion: 'upload',
     output: { uri: `vocal-take:${sha256}.ogg`, sha256, durationSeconds: t.durationSeconds, lufs: LufsSchema.parse(t.lufs) },
-    attachedTo: { scope: 'track', instrument: name, group: t.group, startSec: t.startSec, bpm: song.bpm },
+    attachedTo: { scope: 'track', instrument: name, group: t.group, startSec: t.startSec, bpm: song.bpm, ...(t.chopsOf !== undefined ? { chopsOf: t.chopsOf } : {}) },
   };
   return coverUserAudio(parseSong({ ...song, aiArtifacts: [...song.aiArtifacts, artifact], ...(trackOrder ? { trackOrder } : {}) }));
+}
+
+/**
+ * The song with a sung section turned into vocal chops (owner 2026-12-13): the chops (made by the brain from the
+ * section's own take, POST /api/uploads/section-chops) on a track of their own (sectionChopsTrack), right after the
+ * lead, marked as replacing the section's singing (chopsOf), which is then silent. Undone by deleting that track (Sing
+ * it again), or Undo. Refused: an unknown section, one already chopped.
+ */
+export function addSectionChops(song: Song, c: { readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number }): Song {
+  if (!song.songStructure.some((s) => s.name === c.section)) throw new Error(`addSectionChops: the song has no section ${c.section}`);
+  const track = sectionChopsTrack(c.section);
+  if (userAudioTracks(song).some((a) => a.attachedTo.chopsOf === c.section || a.attachedTo.instrument === track)) throw new Error(`${c.section} is already turned into vocal chops`);
+  return addUserAudioTrack(song, { track, group: 'vocals', startSec: c.startSec, sha256: c.sha256, durationSeconds: c.durationSeconds, lufs: c.lufs, chopsOf: c.section });
 }
 
 /** The song with an uploaded track starting at `startSec` (seconds from the song's start; may be negative). */

@@ -1,7 +1,8 @@
-import { userAudioTracks } from '@casperaki/song-schema';
+import { choppedSections, userAudioTracks } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import {
+  addSectionChops,
   addUserAudioTrack,
   applyAceLayer,
   editTrack,
@@ -129,3 +130,25 @@ describe('uploaded tracks: song edits', () => {
     expect(at.fadeInSec! + at.fadeOutSec!).toBeLessThanOrEqual(4);
   });
 });
+
+// Owner 2026-12-13: right-click a sung section, Turn into vocal chops; Sing it again deletes the chops track.
+describe('a section turned into vocal chops', () => {
+  const seg = SONG.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+  const chops = { section: seg, sha256: SHA, durationSeconds: 16, lufs: -20, startSec: 30 };
+
+  it('puts the chops on their own vocals track, marked as replacing the section, which is then chopped', () => {
+    const song = addSectionChops(SONG, chops);
+    const [a] = userAudioTracks(song);
+    expect(a!.attachedTo).toMatchObject({ instrument: `Chops ${seg}`, group: 'vocals', startSec: 30, chopsOf: seg });
+    expect([...choppedSections(song)]).toEqual([seg]);
+  });
+
+  it('undone by deleting the track (a muted chops artifact silences nothing); refused twice or for an unknown section', () => {
+    const song = addSectionChops(SONG, chops);
+    expect(choppedSections(deleteUserAudioTrack(song, `Chops ${seg}`)).size).toBe(0);
+    expect(choppedSections({ ...song, aiArtifacts: song.aiArtifacts.map((a) => ({ ...a, muted: true })) }).size).toBe(0);
+    expect(() => addSectionChops(song, chops)).toThrow(/already turned into vocal chops/u);
+    expect(() => addSectionChops(SONG, { ...chops, section: 'nowhere' })).toThrow(/no section nowhere/u);
+  });
+});
+
