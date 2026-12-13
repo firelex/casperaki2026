@@ -120,13 +120,14 @@ def _timing_groups(notes) -> list[list[int]]:
     return groups
 
 
-def _sung_until(written_end: float, section_beats: float, rest_after) -> float:
+def _sung_until(written_end: float, section_beats: float, rest_after, clear: float = 0.0) -> float:
     """Where a section's last phrase may be sung until: its coda runs on past the bar line into the next section too
-    (owner, 2026-11-27: "space", an eighth on the bridge's last beat, was cut off there), keeping BREATH_BEATS before
-    the next section's first sung note, `rest_after` beats after the section end (None: nothing is sung after)."""
+    (owner, 2026-11-27: "space", an eighth on the bridge's last beat, was cut off there), keeping BREATH_BEATS (and
+    `clear` beats more: a line ending in "s", SIB_TAIL_S) before the next section's first sung note, `rest_after` beats
+    after the section end (None: nothing is sung after)."""
     written_end = min(written_end, section_beats)  # a note is written no further than the bar line
     nxt = section_beats + (rest_after if rest_after is not None else CODA_BEATS + BREATH_BEATS)
-    return written_end + max(0.0, min(CODA_BEATS, nxt - BREATH_BEATS - written_end))
+    return written_end + max(0.0, min(CODA_BEATS, nxt - BREATH_BEATS - clear - written_end))
 
 
 def tail_beats(notes, section_beats, rest_after) -> float:
@@ -219,7 +220,9 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
             if room > 0:
                 last["end"] += min(CODA_BEATS, room)
         else:
-            last["end"] = _sung_until(last["end"], float(section_beats), rest_after)
+            # the next section's first note keeps the same clear room after a final "s" (owner 2026-12-13: "face", the
+            # last word of verse2 with the chorus on the next downbeat, lost its "s")
+            last["end"] = _sung_until(last["end"], float(section_beats), rest_after, sib_tail if ends_in_s and rest_after is not None else 0.0)
             limit = max(limit, last["end"])
         end = last["end"]
         if ends_in_s:

@@ -67,6 +67,20 @@ def test_a_phrase_final_s_or_z_is_sung_as_its_own_short_s():
     assert p["duration"][3] == pytest.approx(soulx.SIBILANT_S)
 
 
+def test_a_section_ending_in_s_keeps_the_s_clear_of_the_next_sections_first_note():
+    """Owner 2026-12-13: "face", the last word of verse2 on beat 62-63 with the chorus's first note on the next
+    downbeat, lost its "s": the section's last line keeps SIB_TAIL_S clear before the next section's first note too, as
+    before the next line inside a section. A last word without an "s" still sings up to BREATH_BEATS before it."""
+    def end(word, phonemes):
+        notes = [n(60, 2, 60), n(62, 1, 62, word, phonemes)]
+        p = soulx.phrases(notes, BPM, 64, rest_after=0)[-1]
+        return p["start"] + sum(p["duration"])
+    room = soulx.BREATH_BEATS * 0.5
+    # no coda left: "face" ends where it is written (beat 63), never earlier
+    assert end("face", ("f", "ey1", "s")) == pytest.approx(63 * 0.5)
+    assert end("day", ("d", "ey1")) == pytest.approx(64 * 0.5 - room)
+
+
 def test_inside_a_word_every_note_is_sung_up_to_the_next():
     """Marigold Static's chorus rhythm: "Ma-" (1 beat), half a beat of rest, "ri-" (half), "gold" (1): no gap inside
     the word (a syllable that does not end its word is written with a "-")."""
