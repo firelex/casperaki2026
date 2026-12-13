@@ -32,6 +32,13 @@ describe('the vocal chops window', () => {
     expect(chopEchoes(chops, { offsetSec: 0, lengthSec: 8 }, 800, undefined)).toEqual([]);
   });
 
+  it('draws the playhead where the section plays (owner 2026-12-13: "a playhead showing where we are")', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: [], playheadSec: 2.5, onSelect: () => {} }),
+    );
+    expect(html).toMatch(/data-playhead[^>]*left:250px/);
+  });
+
   it('a click selects one chop; Shift or Ctrl adds or takes one away', () => {
     expect(selectChop(['a'], 'b', false)).toEqual(['b']);
     expect(selectChop(['a'], 'b', true)).toEqual(['a', 'b']);
@@ -56,6 +63,8 @@ describe('the vocal chops window', () => {
     // four bars, one line a beat
     expect(html.match(/data-beat=/g)).toHaveLength(16);
     expect(html.match(/data-echo=/g)).toHaveLength(2);
+    // no playhead while the section is not playing
+    expect(html).not.toContain('data-playhead');
     // a chop running into the next word is marked
     expect(html.match(/data-overlap="true"/g)).toHaveLength(1);
   });

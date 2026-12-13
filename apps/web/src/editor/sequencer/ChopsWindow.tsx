@@ -2,10 +2,11 @@
 // modal like for vocals but with the chops visualization"). A section's chops drawn large on a beat grid, each with
 // its word; click one, or Shift/Ctrl-click several, then Mute, Unmute or Delete them: the section's chops are cut
 // again without them (one undo). Design: docs/superpowers/specs/2026-12-13-chop-by-chop-design.md.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import type { ChopAction } from './chopEdits';
+import { followScrollLeft } from './ClipDetail';
 
 export interface WindowChop {
   readonly key: string;
@@ -76,6 +77,7 @@ export function ChopsTimeline({
   width,
   selected,
   echoSec,
+  playheadSec,
   onSelect,
 }: {
   chops: readonly WindowChop[];
@@ -85,6 +87,8 @@ export function ChopsTimeline({
   selected: readonly string[];
   /** The echo's spacing (seconds), when the chops have one. */
   echoSec?: number | undefined;
+  /** Where the song plays, in seconds from the clip window's start, while it plays inside it. */
+  playheadSec?: number | undefined;
   onSelect(key: string, adding: boolean): void;
 }) {
   const pxPerSec = width / window.lengthSec;
@@ -102,6 +106,9 @@ export function ChopsTimeline({
           {b % BEATS_PER_BAR === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / BEATS_PER_BAR + 1}</span> : null}
         </span>
       ))}
+      {playheadSec !== undefined ? (
+        <span data-playhead className="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 bg-[#ff0000]" style={{ left: playheadSec * pxPerSec }} />
+      ) : null}
       {chopEchoes(chops, window, width, echoSec).map((e) => (
         <span
           key={`${e.key}:echo${e.repeat}`}
@@ -148,7 +155,11 @@ export function ChopsWindow({
   secondsPerBar,
   echoSec,
   playing,
+  playheadSec,
+  follow,
+  onFollow,
   onPlay,
+  onPause,
   onChange,
   onEditAll,
   onClose,
@@ -156,10 +167,16 @@ export function ChopsWindow({
   section: string;
   /** The echo's spacing (seconds), when the chops have one. */
   echoSec: number | undefined;
-  /** Whether the song plays (the button stops it then). */
+  /** Whether this window's Play plays (the section, looped). */
   playing: boolean;
-  /** Play the section, looped, as the piano roll does (owner 2026-12-13); or stop. */
+  /** Where it plays, in seconds from the clip window's start, while it plays inside it. */
+  playheadSec: number | undefined;
+  /** Follow playhead, shared with the track view and the piano roll. */
+  follow: boolean;
+  onFollow(on: boolean): void;
+  /** Loop the section, never outside it, as the piano roll does (owner 2026-12-13); resume: from where it paused. */
   onPlay(): void;
+  onPause(): void;
   /** Undefined: chops made before they were listed (Edit vocal chops… → Apply lists them). */
   chops: readonly WindowChop[] | undefined;
   window: ClipWindow;
@@ -173,6 +190,25 @@ export function ChopsWindow({
   const [busy, setBusy] = useState(false);
   const actions = chops ? chopsActions(chops, selected) : [];
   const width = Math.max(960, Math.round((window.lengthSec / secondsPerBar) * 240));
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // Follow playhead, as the piano roll: the view turns when the playhead nears its edge
+  useEffect(() => {
+    if (!follow || !scrollEl || playheadSec === undefined) return;
+    const left = followScrollLeft((playheadSec * width) / window.lengthSec, scrollEl.scrollLeft, scrollEl.clientWidth, 0);
+    if (left !== undefined) scrollEl.scrollLeft = left;
+  }, [follow, scrollEl, playheadSec, width, window.lengthSec]);
+  // Space plays and pauses, as in the piano roll
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (playing) onPause();
+      else onPlay();
+    };
+    globalThis.addEventListener('keydown', onKey, true);
+    return () => globalThis.removeEventListener('keydown', onKey, true);
+  }, [playing, onPlay, onPause]);
   const run = (action: ChopAction) => {
     setBusy(true);
     onChange(selected, action).finally(() => {
@@ -199,17 +235,27 @@ export function ChopsWindow({
             (Ctrl+Z undoes it).
           </DialogDescription>
         </div>
-        <div className="overflow-x-auto px-5 py-4">
+        <div ref={setScrollEl} className="overflow-x-auto px-5 py-4">
           {chops ? (
-            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
+            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} playheadSec={playheadSec} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
           ) : (
             <p className="text-[13px] text-white/70">These chops were made before single chops could be changed. Click Edit vocal chops…, then Apply, to list them here.</p>
           )}
         </div>
         <div className="flex items-center gap-2 border-t border-line/60 px-5 py-3">
-          <button type="button" className={`${BUTTON} min-w-[110px]`} onClick={onPlay} title={playing ? 'Stop' : `Play ${section} again and again`}>
-            {playing ? '■ Stop' : `▶ Play ${section}`}
+          <button
+            type="button"
+            onClick={playing ? onPause : onPlay}
+            className={`inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold ${playing ? 'bg-sky-400/25 text-sky-200' : 'bg-white text-black hover:bg-white/85'}`}
+            title={`Loop ${section}, with the rest of the song (Space)`}
+          >
+            <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+            {playing ? 'Pause' : 'Play pattern'}
           </button>
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/70" title="Keep the playhead in view while it plays (F)">
+            <input type="checkbox" checked={follow} onChange={(e) => onFollow(e.target.checked)} className="accent-[#ff0000]" />
+            Follow
+          </label>
           {(['mute', 'unmute', 'overlap', 'clean', 'delete'] as const).map((a) => (
             <button key={a} type="button" className={`${BUTTON} ${a === 'delete' ? 'text-red-300' : ''}`} disabled={busy || !actions.includes(a)} onClick={() => run(a)}>
               {label[a]}

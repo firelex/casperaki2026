@@ -707,11 +707,19 @@ export function TimelineView() {
   );
   // Run whenever the detail view stops being shown, whatever closed it (its close button, Change sound… putting another
   // dialog in its place), and when the page unmounts with it open: the song's player is module-wide and would play on.
+  /** The vocal chops window open on this chops track (double-click a Chops clip). */
+  const [chopsWindow, setChopsWindow] = useState<string | undefined>(undefined);
   const detailShown = isDetailDialog(dialog);
   useEffect(() => {
     if (!detailShown) return;
     return endPreview;
   }, [detailShown, endPreview]);
+  // The chops window plays the song the same way: closing it gives the timeline its loop back.
+  const chopsShown = chopsWindow !== undefined;
+  useEffect(() => {
+    if (!chopsShown) return;
+    return endPreview;
+  }, [chopsShown, endPreview]);
 
   const loopSection = useCallback(
     (sec: SeqSection) => {
@@ -1143,7 +1151,6 @@ export function TimelineView() {
     });
   };
   /** The vocal chops window (double-click a chops clip; owner 2026-12-13), by its track. */
-  const [chopsWindow, setChopsWindow] = useState<string | undefined>(undefined);
   /** Chops muted, unmuted or deleted (owner 2026-12-13): the section's chops cut again without them. */
   const changeChops = (section: string, keys: readonly string[], action: ChopAction): Promise<void> => {
     const stored = viewSong ? sectionChopsOf(viewSong, section) : undefined;
@@ -1915,6 +1922,11 @@ export function TimelineView() {
             const u = t?.userAudio;
             if (!u || u.chopsOf === undefined) return null;
             const section = u.chopsOf;
+            const sec = model.sections.find((x) => x.name === section);
+            if (!sec) throw new Error(`The song has no section ${section}`);
+            // the song's player, lent as to the piano roll with Solo off: the section looped, never outside it
+            const chopsPlaying = songLent && live.status === 'playing';
+            const inClip = songLent && isThisSong ? currentSeconds - u.startSec : undefined;
             return (
               <ChopsWindow
                 section={section}
@@ -1925,16 +1937,20 @@ export function TimelineView() {
                   const delay = viewSong ? sectionChopsOf(viewSong, section)?.options?.delay : undefined;
                   return delay ? (CHOP_ECHO_BEATS[delay] * secondsPerBar) / BEATS_PER_BAR : undefined;
                 })()}
-                playing={playing}
+                playing={chopsPlaying}
+                playheadSec={inClip !== undefined && inClip >= 0 && inClip <= u.lengthSec ? inClip : undefined}
+                follow={follow}
+                onFollow={setFollow}
                 onPlay={() => {
-                  if (playing) {
-                    playPause();
-                    return;
-                  }
-                  const sec = model.sections.find((x) => x.name === section);
-                  if (!sec) throw new Error(`The song has no section ${section}`);
-                  loopSection(sec);
+                  const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * BEATS_PER_BAR, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar });
+                  // paused inside the section: on from there, as Space in the piano roll
+                  const resume = songLent && isThisSong && songBeatInSection(currentSeconds, sec.startBar, sec.bars, secondsPerBar) !== undefined;
+                  startDetailPlay(plan, resume, {
+                    pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
+                    song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
+                  });
                 }}
+                onPause={() => void livePlayer.pause()}
                 onChange={(keys, action) => changeChops(section, keys, action)}
                 onEditAll={() => {
                   setChopsWindow(undefined);
