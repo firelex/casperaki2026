@@ -310,3 +310,9 @@ def test_a_kept_part_plays_the_old_recording_between_its_cuts_and_the_new_one_el
     with pytest.raises(ValueError, match="outside the line"):
         splice_part(new, 0, old, 100, None, (5000, 6000), sr)
     assert SPLICE_FADE_S * sr < 200
+
+
+def test_a_pickup_before_the_section_starts_the_first_phrase_early():
+    # owner 2026-12-13: "If" sung a beat before the chorus, in the chorus's first line
+    ph = soulx.phrases([n(-1, 1, 60, "If"), n(0, 2, 62, "I")], BPM, 16)
+    assert len(ph) == 1 and ph[0]["start"] == pytest.approx(-0.5) and ph[0]["pitch"] == [60, 62]

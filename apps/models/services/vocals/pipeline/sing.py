@@ -23,7 +23,8 @@ Every key is required.
 
 Writes sing.json = {"takes": [{"segment", "track", "kind": "soulx-vocal", "file" (a name in this job's folder, listed
 by the levels step), "durationSeconds", "variants": {"dry", "loose", "looseDry"} (file names: the take without the
-vocal chain, as sung, and as sung without the chain; loose ones only when tightening), and on lead takes "lines":
+vocal chain, as sung, and as sung without the chain; loose ones only when tightening), "leadInBeats" (only on a section
+with a pickup: the take starts this many beats before the section, a bar), and on lead takes "lines":
 [{"index", "file" (<segment>_line<k>.wav, SoulX's rate, mono), "start_sample", "sample_rate"}] (every line of the section
 as placed in it before tightening, formant shift and chain; kept lines copied as given)}]}.
 Line takes: docs/superpowers/specs/2026-12-11-line-takes-design.md. A section is built from its line recordings, then
@@ -55,6 +56,22 @@ KIND = "soulx-vocal"
 REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice", "formant_semitones")
 # A formant shift raises or lowers a voice by at most this many semitones (the cartoon singer: +3).
 MAX_FORMANT_SEMITONES = 12
+# A pickup (song-schema pickup.ts, owner 2026-12-13) is sung up to a bar before its section: a section with one is sung
+# with a lead-in of a bar, its take starting that much before the section ("lead_in_beats" in sing.json).
+PICKUP_BEATS = 4.0
+
+
+def lead_in_beats(notes) -> float:
+    """The lead-in a section's take is sung with: a bar when a note starts before the section, else none."""
+    first = min(float(n["start"]) for n in notes)
+    if first < -PICKUP_BEATS - 1e-9:
+        raise ValueError(f"a note at beat {first:g} starts more than a bar before its section")
+    return PICKUP_BEATS if first < -1e-9 else 0.0
+
+
+def on_take(notes, lead: float) -> list[dict]:
+    """The notes in beats from the take's start (the section start less its lead-in): for what works on the audio."""
+    return [dict(n, start=float(n["start"]) + lead) for n in notes]
 SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes", "line_of_note")
 KEPT_LINE_KEYS = ("index", "file", "start_sample")
 KEPT_PART_KEYS = ("index", "file", "start_sample", "cut_before", "cut_after")
@@ -215,14 +232,17 @@ def check_params(params: dict) -> dict:
         if bars < 1:
             raise ValueError(f"{what}: section_bars {bars} must be at least 1")
         rest_after = s["rest_after_beats"]
-        if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < 0):
-            raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, 0 or more, or null")
+        # Below 0 when the next section starts with a pickup (it is sung before this section ends).
+        if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < -PICKUP_BEATS):
+            raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, -{PICKUP_BEATS:g} or more, or null")
         _check_notes(s["notes"], SUNG_NOTE_KEYS, what)
+        lead = lead_in_beats(s["notes"])
         line_count, only, kept, parts = _check_lines(s, bpm, bars, rest_after, what)
         # The section's last phrase may be sung past the bar line, into the rest before the next sung note
         # (pipeline.soulx): its takes are kept that much longer.
         tail = tail_beats(s["notes"], bars * 4, rest_after)
         item = {"segment": seg, "track": LEAD_TRACK, "what": f"the lead of {seg}", "bars": bars, "notes": s["notes"],
+                "lead_beats": lead, "take_notes": on_take(s["notes"], lead),
                 "rest_after": rest_after, "tail_beats": tail, "tag": seg,
                 "lines": line_count, "only": only, "kept": kept, "parts": parts, "take": f"take_{seg}_{_slug(LEAD_TRACK)}.wav"}
         leads.append(item)
@@ -240,8 +260,12 @@ def check_params(params: dict) -> dict:
             raise ValueError(f"{what}: the section is not among the sung sections (a backing is made from its lead)")
         _check_notes(b["notes"], PITCH_NOTE_KEYS, what)
         tag = f"{seg}_{_slug(track)}"
+        lead = by_segment[seg]["lead_beats"]
+        if min(float(n["start"]) for n in b["notes"]) < -lead - 1e-9:
+            raise ValueError(f"{what}: a backing note starts before its lead's take")
         backings.append({"segment": seg, "track": track, "what": f"{track} in {seg}", "bars": by_segment[seg]["bars"],
-                         "notes": b["notes"], "lead": by_segment[seg], "tag": tag, "take": f"take_{tag}.wav"})
+                         "notes": b["notes"], "lead_beats": lead, "take_notes": on_take(b["notes"], lead),
+                         "lead": by_segment[seg], "tag": tag, "take": f"take_{tag}.wav"})
     if len({(b["track"], b["segment"]) for b in backings}) != len(backings):
         raise ValueError("sing: a backing line appears twice")
     voice = params["voice"]
@@ -345,7 +369,7 @@ def run(params: dict, out_dir, job):
     by_tag_tail = {i["tag"]: i["tail_beats"] if i["track"] == LEAD_TRACK else i["lead"]["tail_beats"] for i in p["leads"] + p["backings"]}
     for item in p["leads"] + p["backings"]:
         # Kept to the last phrase's end and its stop (render_phrase.END_RAMP_S).
-        seconds = item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4 + rp.END_RAMP_S
+        seconds = item["bars"] * bar_s + (item["lead_beats"] + by_tag_tail[item["tag"]]) * bar_s / 4 + rp.END_RAMP_S
         written = {}
         for v in versions:
             x = chained[item["tag"], v]
@@ -372,6 +396,8 @@ def run(params: dict, out_dir, job):
         main = written.pop(versions[0])
         take = {"segment": item["segment"], "track": item["track"], "kind": KIND, "file": main,
                 "durationSeconds": round(len(sf.read(out / main, always_2d=True)[0]) / OUT_SR, 3), "variants": written}
+        if item["lead_beats"] > 0:
+            take["leadInBeats"] = item["lead_beats"]
         if item["track"] == LEAD_TRACK:
             take["lines"] = lines[item["tag"]]
         takes.append(take)
@@ -456,7 +482,7 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             job.check_cancelled()
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
             raw, sung_lines = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"],
-                                          only=item["only"], kept=_kept_lines(item, singer.sr),
+                                          lead_in=item["lead_beats"], only=item["only"], kept=_kept_lines(item, singer.sr),
                                           parts=_kept_parts(item, singer.sr))
             lines[item["tag"]] = _line_files(item, sung_lines, singer.sr, out)
             line_names = [x["file"] for x in lines[item["tag"]]]
@@ -482,8 +508,8 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             # Tightened onto the score (pipeline.tighten); the backing vocals are re-pitched from this take, so they
             # come out tight too.
             # The notes the pitch alone does not find are looked for where the phoneme recogniser hears their vowels.
-            heard = singer.syllables.vowel_starts(raw, singer.sr, item["notes"], p["bpm"])
-            audio, anc = tighten.tighten(raw, singer.sr, item["notes"], p["bpm"], heard)
+            heard = singer.syllables.vowel_starts(raw, singer.sr, item["take_notes"], p["bpm"])
+            audio, anc = tighten.tighten(raw, singer.sr, item["take_notes"], p["bpm"], heard)
             name = f"{item['tag']}_soulx.wav"
             sf.write(out / name, audio, singer.sr)
             sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}
@@ -516,7 +542,7 @@ def _harmonies(p, out, device, job, sung) -> dict:
                 audio, sr = sung[lead["tag"]][v]
                 if sr != conv.sr:
                     raise RuntimeError(f"{item['what']}: the lead take is {sr} Hz, SoulX-SVC works at {conv.sr} Hz")
-                y = conv.repitch(audio, out / f"{lead['tag']}{lead_file[v]}", p["bpm"], lead["notes"], item["notes"], out,
+                y = conv.repitch(audio, out / f"{lead['tag']}{lead_file[v]}", p["bpm"], lead["take_notes"], item["take_notes"], out,
                                  item["what"])
                 name = f"{item['tag']}{VERSION_SUFFIX[v]}_svc.wav"
                 sf.write(out / name, y, conv.sr)

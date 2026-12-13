@@ -347,7 +347,7 @@ class Singer:
         self.syllables = syllable_check.SyllableChecker(device)
         self.reports: list[word_check.Report] = []
 
-    def sing(self, notes, bpm, bars: int, section: str, rest_after=None, only: set[int] | None = None,
+    def sing(self, notes, bpm, bars: int, section: str, rest_after=None, lead_in: float = 0.0, only: set[int] | None = None,
              kept: dict[int, tuple[np.ndarray, int]] | None = None,
              parts: dict[int, list] | None = None) -> tuple[np.ndarray, list[dict]]:
         """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
@@ -362,7 +362,9 @@ class Singer:
         parts of sung lines, {line: [(audio, start_sample, cut_before, cut_after)]} (cuts: (from_beat, to_beat) or
         None): the line is sung whole, then its recording is kept between the cuts (splice_part)."""
         bpm = float(bpm)
-        out = np.zeros(int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
+        # lead_in: beats of take before the section (a pickup, sing.lead_in_beats): every sample counts from the take's start.
+        pre = int(round(float(lead_in) * 60.0 / bpm * self.sr))
+        out = np.zeros(pre + int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
         at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)
         if only is None:
             if kept is not None:
@@ -477,9 +479,11 @@ class Singer:
             if sung != bpm:
                 a = rp.stretch_to(a, self.sr, int(round(len(a) * sung / bpm)))
             # Placed at its start once stretched back: its notes on the song's beat.
-            i0 = int(p["start"] * sung / bpm * self.sr)
+            i0 = pre + int(p["start"] * sung / bpm * self.sr)
+            if i0 < 0:
+                raise ValueError(f"{section}: a phrase starts before the take (a pickup more than its lead-in early)")
             for old, old_i0, before, after in (parts or {}).get(k, []):
-                at = lambda cut: None if cut is None else (int(cut[0] * 60.0 / bpm * self.sr), int(cut[1] * 60.0 / bpm * self.sr))
+                at = lambda cut: None if cut is None else (pre + int(cut[0] * 60.0 / bpm * self.sr), pre + int(cut[1] * 60.0 / bpm * self.sr))
                 a, i0 = splice_part(a, i0, old, old_i0, at(before), at(after), self.sr)
             if i0 >= len(out):
                 raise ValueError(f"{section}: a phrase starts after the section ends")

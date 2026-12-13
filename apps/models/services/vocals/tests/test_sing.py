@@ -60,8 +60,8 @@ def test_a_missing_param_is_an_error(key):
      "has no phonemes"),
     ({"sections": [{"segment": "verse1", "section_bars": 2, "notes": [sung_note(0, 1, 60)], "line_of_note": [0]}]}, "missing 'rest_after_beats'"),
     ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [sung_note(0, 1, 60)]}]}, "missing 'line_of_note'"),
-    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": -1, "notes": [sung_note(0, 1, 60)], "line_of_note": [0]}]},
-     "rest_after_beats -1 must be"),
+    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": -5, "notes": [sung_note(0, 1, 60)], "line_of_note": [0]}]},
+     "rest_after_beats -5 must be"),
 ])
 def test_bad_params_are_errors(change, message):
     with pytest.raises(ValueError, match=message):
@@ -118,7 +118,7 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None):
+        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None):
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
             assert only is None and kept is None  # a full sing
             # the word check sang one verse line twice (pipeline.word_check)
@@ -190,11 +190,14 @@ def test_the_singer_s_voice_is_required_and_must_exist(voice, message):
 SUNG = []  # what the stubbed singer was asked: (section, only, kept)
 
 
+LEAD_INS = []
+
+
 def lines_sung(notes, bars, section, only, kept, sr=24000):
     """A stubbed Singer.sing: each line of the section a tone of its own (0.5 s at its index's second), kept lines
     placed as given."""
     SUNG.append((section, only, kept))
-    out = np.zeros(int((bars * 2 + 2) * sr), np.float32)
+    out = np.zeros(int(round((bars * 2 + 2) * sr)), np.float32)
     count = len(soulx.phrase_groups(sorted(notes, key=lambda n: n["start"])))
     lines = []
     for k in range(count):
@@ -219,8 +222,9 @@ def stubbed_run(tmp_path, monkeypatch, **over):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None):
-            return lines_sung(notes, bars, section, only, kept)
+        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None):
+            LEAD_INS.append((section, lead_in))
+            return lines_sung(notes, bars + lead_in / 4, section, only, kept)
 
         def close(self):
             pass
@@ -419,3 +423,26 @@ def test_kept_parts_name_a_sung_line_a_file_and_at_least_one_cut(tmp_path):
         sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept, kept_parts=[{**part, "cut_after": [7, 6]}]))
     with pytest.raises(ValueError, match="without sing_lines"):
         sing.check_params(with_section("verse1", kept_parts=[part]))
+
+
+def test_a_section_with_a_pickup_is_sung_with_a_bar_of_lead_in(tmp_path, monkeypatch):
+    """A pickup (owner 2026-12-13): a note before the section; the take starts a bar early and says so."""
+    LEAD_INS.clear()
+    with_pickup = params()["sections"]
+    with_pickup[1] = {**with_pickup[1], "notes": [sung_note(-1, 1, 67), sung_note(0, 4, 69)], "line_of_note": [0, 0]}
+    out, _, given = stubbed_run(tmp_path, monkeypatch, sections=with_pickup,
+                                backings=[{"track": "Backing vocals 1", "segment": "chorus1", "notes": [{"start": -1, "duration": 1, "midi": 64}, {"start": 0, "duration": 4, "midi": 65}]}])
+    assert dict(LEAD_INS) == {"verse1": 0.0, "chorus1": 4.0}
+    takes = {(t["segment"], t["track"]): t for t in out["takes"]}
+    assert "leadInBeats" not in takes["verse1", "Vocal"]
+    assert takes["chorus1", "Vocal"]["leadInBeats"] == 4.0 and takes["chorus1", "Backing vocals 1"]["leadInBeats"] == 4.0
+    x, _ = sf.read(tmp_path / takes["chorus1", "Vocal"]["file"], always_2d=True)
+    # a bar (2 s) of lead-in before the section's 4 s
+    assert x.shape[0] == int((2.0 + 4.0 + rp.END_RAMP_S + levels.FADE_S) * 44100)
+
+
+def test_a_pickup_more_than_a_bar_early_is_an_error():
+    s = params()["sections"]
+    s[1] = {**s[1], "notes": [sung_note(-4.5, 0.5, 67), sung_note(0, 4, 69)], "line_of_note": [0, 0]}
+    with pytest.raises(ValueError, match="more than a bar before"):
+        sing.check_params(params(sections=s))
