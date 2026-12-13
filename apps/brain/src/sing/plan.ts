@@ -12,11 +12,12 @@ import {
   backingShift as songBackingShift,
   BackingShiftError,
   currentLines,
+  currentParts,
   isTakeFresh,
+  partStates,
   laneSungNotes,
   laneTimedNotes,
   leadSungNotes,
-  staleLines,
   sungSection,
   takeRestAfter,
   takeSections,
@@ -72,10 +73,26 @@ export interface SingPlan {
 export interface SectionLines {
   readonly sing: number[];
   readonly kept: { index: number; line: TakeLine }[];
+  /** The parts of sung lines kept as recorded (a lyric line not chosen in a line that is sung): the line, the part's
+   *  range, the recorded line holding it and the part's room as recorded; the cuts are the rests around it (beats from
+   *  the section start; null at the line's start or end). The singer sings the whole line, its recording is kept
+   *  between the cuts (owner 2026-12-13). */
+  readonly parts: KeptPart[];
   readonly gainDb: number;
 }
 
-/** A lines re-sing (the Sing task's `lines` option): a section and the indexes of its current sung lines to sing. */
+export interface KeptPart {
+  readonly index: number;
+  readonly startBeat: number;
+  readonly endBeat: number;
+  readonly from: TakeLine;
+  readonly fitTo: number | null;
+  readonly cutBefore: readonly [number, number] | null;
+  readonly cutAfter: readonly [number, number] | null;
+}
+
+/** A lines re-sing (the Sing task's `lines` option): a section and the indexes of its current parts (currentParts: the
+ *  lyric lines of its sung lines, split where a rest lets a re-sing cut) to sing. */
 export interface LinesChoice {
   readonly section: string;
   readonly indexes: readonly number[];
@@ -127,7 +144,7 @@ export function planLines(song: Song, lines: readonly LinesChoice[], singerId: s
     if (take.singerId === undefined) throw new Error(`the lead take of ${label} has lines but no singerId`);
     if (take.singerId !== singerId) throw new LinesRefusal('other_singer', OTHER_SINGER);
     if (!isTakeFresh(song, take)) throw new LinesRefusal('section_changed', SECTION_CHANGED);
-    const count = asSingError(() => currentLines(song, choice.section)).length;
+    const count = asSingError(() => currentParts(song, choice.section)).length;
     if (choice.indexes.length === 0) throw new Error(`planLines: no line chosen in ${label}`);
     for (const k of choice.indexes) if (!Number.isInteger(k) || k < 0 || k >= count) throw new LinesRefusal('no_line', NO_LINE);
     // the sections sharing the take (the same recording) whose sung notes are the same as this one's, their own take
@@ -163,20 +180,42 @@ export function planLines(song: Song, lines: readonly LinesChoice[], singerId: s
     const take = leadTakeOf(song, p.segment)!;
     if (take.gainDb === undefined) throw new Error(`the lead take of ${p.segment} has lines but no gainDb`);
     const current = currentLines(song, p.segment);
-    const { fresh } = staleLines(song, take);
+    const states = partStates(song, take);
+    const chosen = new Set(group.indexes);
+    const sing = [...new Set(group.indexes.map((k) => states[k]!.line))].sort((a, b) => a - b);
     const kept: SectionLines['kept'] = [];
+    const parts: KeptPart[] = [];
+    const leftOut = (index: number) =>
+      new LinesRefusal('changed_line_left_out', `Line ${index + 1} of ${p.segment} changed since it was sung, so it cannot be kept: re-sing it too`);
     current.forEach((cur, index) => {
-      if (group.indexes.includes(index)) return;
-      const line = fresh.find((l) => Math.abs(l.startBeat - cur.startBeat) < EPS && Math.abs(l.endBeat - cur.endBeat) < EPS);
-      if (line === undefined) {
-        throw new LinesRefusal('changed_line_left_out', `Line ${index + 1} of ${p.segment} changed since it was sung, so it cannot be kept: re-sing it too`);
+      const own = states.flatMap((st, k) => (st.line === index ? [{ ...st, k }] : []));
+      if (!sing.includes(index)) {
+        const line = own[0]!.from;
+        if (line === undefined || own.some((x) => x.from !== line) || Math.abs(line.startBeat - cur.startBeat) > EPS || Math.abs(line.endBeat - cur.endBeat) > EPS) throw leftOut(index);
+        kept.push({ index, line });
+        return;
       }
-      kept.push({ index, line });
+      own.forEach((x, j) => {
+        if (chosen.has(x.k)) return;
+        if (x.from === undefined) throw leftOut(index);
+        const prev = own[j - 1];
+        const next = own[j + 1];
+        const recorded = x.from.parts?.find((q) => Math.abs(q.startBeat - x.startBeat) < EPS && Math.abs(q.endBeat - x.endBeat) < EPS);
+        parts.push({
+          index,
+          startBeat: x.startBeat,
+          endBeat: x.endBeat,
+          from: x.from,
+          fitTo: recorded !== undefined ? recorded.fitTo : x.fitTo,
+          cutBefore: prev === undefined ? null : [prev.endBeat, x.startBeat],
+          cutAfter: next === undefined ? null : [x.endBeat, next.startBeat],
+        });
+      });
     });
     for (const segment of group.sections) {
-      for (const k of group.indexes) resung.push({ segment, startBeat: current[k]!.startBeat, endBeat: current[k]!.endBeat });
+      for (const k of group.indexes) resung.push({ segment, startBeat: states[k]!.startBeat, endBeat: states[k]!.endBeat });
     }
-    return { ...p, lines: { sing: group.indexes, kept, gainDb: take.gainDb } };
+    return { ...p, lines: { sing, kept, parts, gainDb: take.gainDb } };
   });
   return { ...base, sections, resung };
 }

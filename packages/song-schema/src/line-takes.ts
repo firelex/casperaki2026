@@ -3,6 +3,7 @@ import type { AIArtifact } from './schemas/ai-artifact.js';
 import { stableStringify } from './canonical/stringify.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
 import { laneSungNotes, laneTimedNotes, leadSungNotes, LEAD_LANE, sungLines, SungNotesError, type SungNote } from './sung-lines.js';
+import { lyricLines, type VocalBarsLike } from './lyric-lines.js';
 
 // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): which lines of a sung take are out of date.
 // Pure and browser-safe (no node: imports): the hash is passed in (node:crypto in vocal-takes.ts, WebCrypto in the web).
@@ -21,7 +22,21 @@ export interface TakeLine {
   sha256: string;
   startSample: number;
   sampleRate: number;
+  parts?: TakeLinePart[];
 }
+
+/** One part of a recorded line (TakeLine.parts): a lyric line of it, as linePartsOf splits it. */
+export interface TakeLinePart {
+  startBeat: number;
+  endBeat: number;
+  fingerprint: string;
+  fitTo: number | null;
+}
+
+/** The least rest (beats) between two lyric lines of one sung line for a re-sing to cut there: keep one part's
+ *  recording and put the newly sung other part in (owner 2026-12-13: re-singing "If I was boss" re-sang the line
+ *  before it, sung with it as one). Lyric lines running on with less rest are one part. */
+export const MIN_CUT_REST = 0.25;
 
 /** What a line was sung as: its notes (beats from the section start). What it was fitted against is recorded apart
  *  (TakeLine.fitTo), since more room after a line leaves it as sung. */
@@ -218,6 +233,71 @@ export function currentLines(song: Song, segment: string): { startBeat: number; 
   });
 }
 
+/** The lyric lines' first beats in a section (lyricLines over its Vocal lane): where a sung line may be cut in parts. */
+export function lyricLineStartsOf(song: Song, segment: string): number[] {
+  const bars = song.arrangement[segment]?.overrides?.[LEAD_LANE]?.bars as VocalBarsLike | undefined;
+  if (bars === undefined) throw new Error(`lyricLineStartsOf: ${segment} has no ${LEAD_LANE} lane`);
+  return lyricLines(bars).map((l) => l[0]!.start);
+}
+
+/** A sung line's parts (positions into `notes`, the line's notes in time order): split before a note that starts a
+ *  lyric line (`lyricStarts`) with a rest of MIN_CUT_REST beats or more before it. One part when there is no such cut. */
+export function linePartsOf(notes: readonly { start: number; duration: number }[], lyricStarts: readonly number[]): number[][] {
+  const parts: number[][] = [];
+  notes.forEach((n, i) => {
+    const prev = notes[i - 1];
+    const cut = prev !== undefined && lyricStarts.some((s) => Math.abs(s - n.start) < EPS) && n.start - (prev.start + prev.duration) >= MIN_CUT_REST - EPS;
+    if (i === 0 || cut) parts.push([]);
+    parts[parts.length - 1]!.push(i);
+  });
+  return parts;
+}
+
+/** A section's current parts (every line's linePartsOf, in order): its line, range, notes and room (the next part's
+ *  first note; for a line's last part the line's own fitTo). */
+export function currentParts(song: Song, segment: string): { line: number; startBeat: number; endBeat: number; notes: SungNote[]; fitTo: number | null }[] {
+  const starts = lyricLineStartsOf(song, segment);
+  return currentLines(song, segment).flatMap((l, k) => {
+    const parts = linePartsOf(l.notes, starts);
+    return parts.map((p, j) => {
+      const own = p.map((i) => l.notes[i]!);
+      const last = own.at(-1)!;
+      const next = parts[j + 1];
+      return { line: k, startBeat: own[0]!.start, endBeat: last.start + last.duration, notes: own, fitTo: next !== undefined ? l.notes[next[0]!]!.start : l.fitTo };
+    });
+  });
+}
+
+/** The parts of a take's current lines (currentParts), each with the recording it can be kept from (`from`: a fresh
+ *  line, or a recorded line holding a part with the same range and notes whose room still fits) or none. A line out of
+ *  date with every part keepable is out of date as a whole (its parts come from recordings that were not sung together):
+ *  none of its parts is kept. */
+export function partStatesWith(
+  song: Song,
+  take: AIArtifact,
+  hash: (text: string) => string,
+): { line: number; startBeat: number; endBeat: number; fitTo: number | null; from: TakeLine | undefined }[] {
+  const at = take.attachedTo;
+  if (at.scope !== 'segment') throw new Error(`partStates: artifact "${take.id}" is not attached to a segment`);
+  const recorded = take.lines;
+  if (recorded === undefined) throw new Error(`partStates: artifact "${take.id}" has no recorded lines`);
+  const { fresh } = staleLinesWith(song, take, hash);
+  const lines = currentLines(song, at.segment);
+  const same = (a: { startBeat: number; endBeat: number }, b: { startBeat: number; endBeat: number }) => Math.abs(a.startBeat - b.startBeat) < EPS && Math.abs(a.endBeat - b.endBeat) < EPS;
+  const states = currentParts(song, at.segment).map((p) => {
+    const whole = fresh.find((l) => same(l, lines[p.line]!));
+    if (whole !== undefined) return { line: p.line, startBeat: p.startBeat, endBeat: p.endBeat, fitTo: p.fitTo, from: whole };
+    const fp = hash(lineCanonical(p.notes));
+    const from = recorded.find((l) => l.parts?.some((q) => same(q, p) && q.fingerprint === fp && roomStillFits(q.fitTo, p.fitTo, p.endBeat, song.bpm)));
+    return { line: p.line, startBeat: p.startBeat, endBeat: p.endBeat, fitTo: p.fitTo, from };
+  });
+  return states.map((s) => {
+    if (fresh.some((l) => same(l, lines[s.line]!))) return s;
+    const all = states.filter((x) => x.line === s.line);
+    return all.every((x) => x.from !== undefined) ? { ...s, from: undefined } : s;
+  });
+}
+
 /** The lines of a take that are out of date against the song (current lines matched to the recorded ones by their
  *  first-note start and end beat, never by number; stale when unmatched, the fingerprint of its notes differs, or it
  *  has less room after it than it was fitted to: roomStillFits), and the recorded lines still matching. */
@@ -241,7 +321,7 @@ export function staleLinesWith(song: Song, take: AIArtifact, hash: (text: string
 async function lineDigests(song: Song, take: AIArtifact, hash: (text: string) => Promise<string>): Promise<(text: string) => string> {
   const at = take.attachedTo;
   if (at.scope !== 'segment') throw new Error(`staleLines: artifact "${take.id}" is not attached to a segment`);
-  const texts = currentLines(song, at.segment).map((l) => lineCanonical(l.notes));
+  const texts = [...currentLines(song, at.segment).map((l) => lineCanonical(l.notes)), ...currentParts(song, at.segment).map((p) => lineCanonical(p.notes))];
   const digests = new Map(await Promise.all(texts.map(async (t) => [t, await hash(t)] as const)));
   return (text) => {
     const d = digests.get(text);
@@ -251,6 +331,11 @@ async function lineDigests(song: Song, take: AIArtifact, hash: (text: string) =>
 }
 
 /** staleLinesWith with a hash that returns a Promise (WebCrypto in the browser): the same rule, the same answer. */
+/** partStatesWith with a hash that returns a Promise (WebCrypto in the browser). */
+export async function partStatesAsync(song: Song, take: AIArtifact, hash: (text: string) => Promise<string>): Promise<ReturnType<typeof partStatesWith>> {
+  return partStatesWith(song, take, await lineDigests(song, take, hash));
+}
+
 export async function staleLinesAsync(song: Song, take: AIArtifact, hash: (text: string) => Promise<string>): Promise<{ stale: { startBeat: number; endBeat: number }[]; fresh: TakeLine[] }> {
   return staleLinesWith(song, take, await lineDigests(song, take, hash));
 }

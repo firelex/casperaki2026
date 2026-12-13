@@ -65,6 +65,13 @@ export const TakeLineSchema = z
     sha256: Sha256Schema,
     startSample: z.number().int().min(0),
     sampleRate: z.number().int().positive(),
+    /** The line's parts (src/line-takes.ts linePartsOf): its lyric lines, split where a rest of MIN_CUT_REST beats or
+     *  more lies between them, each with its fingerprint and room, so a re-sing can keep a part unchanged and sing the
+     *  rest of the line (absent on lines sung before 2026-12-13). */
+    parts: z
+      .array(z.object({ startBeat: z.number().finite(), endBeat: z.number().finite(), fingerprint: Sha256Schema, fitTo: z.number().finite().nullable() }).strict())
+      .min(1)
+      .optional(),
   })
   .strict();
 

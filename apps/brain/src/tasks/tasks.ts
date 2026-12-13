@@ -25,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, currentLines, parseSong, staleLines, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -143,19 +143,20 @@ const isWaiting = (t: TaskRow): boolean => t.kind === 'sing' && t.state === 'run
 /**
  * The lines a waiting re-sing sings once it starts on `now` (the song then), asked for on `asked` (the song when it was
  * asked for): the lines asked for (matched by their beats) unless they were out of date then and are not any more
- * (the sing before it sang them), and every line out of date now. Indexes into the sections' current lines.
+ * (the sing before it sang them), and every line out of date now. Indexes into the sections' current parts (currentParts).
  */
 export function linesNow(asked: Song, now: Song, choice: NonNullable<SingOptions['lines']>): { section: string; indexes: number[] }[] {
   const out: { section: string; indexes: number[] }[] = [];
   const same = (a: { startBeat: number; endBeat: number }, b: { startBeat: number; endBeat: number }) => Math.abs(a.startBeat - b.startBeat) < 1e-6 && Math.abs(a.endBeat - b.endBeat) < 1e-6;
+  // the parts (currentParts) out of date: those no recording can be kept for (partStates)
   const staleOf = (song: Song, section: string) => {
     const take = song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === section && a.attachedTo.instrument === 'Vocal');
-    return take === undefined || take.lines === undefined ? [] : staleLines(song, take).stale;
+    return take === undefined || take.lines === undefined ? [] : partStates(song, take).filter((p) => p.from === undefined);
   };
   for (const c of choice) {
-    const before = currentLines(asked, c.section);
+    const before = currentParts(asked, c.section);
     const staleBefore = staleOf(asked, c.section);
-    const lines = currentLines(now, c.section);
+    const lines = currentParts(now, c.section);
     const staleNow = staleOf(now, c.section);
     const indexes = lines.flatMap((l, i) => {
       if (staleNow.some((x) => same(x, l))) return [i];

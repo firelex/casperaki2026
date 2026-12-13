@@ -1,7 +1,7 @@
 import type { Song } from '@casperaki/song-schema';
 import { ACE_LAYER_KIND } from '@casperaki/song-schema/ace-layer';
 import { SUNG_TAKE_KINDS } from '@casperaki/song-schema/vocal-take-input';
-import { currentLines, isTakeFreshAsync, staleLinesAsync } from '@casperaki/song-schema/line-takes';
+import { isTakeFreshAsync, partStatesAsync } from '@casperaki/song-schema/line-takes';
 import { leadSungNotes, SungNotesError } from '@casperaki/song-schema/sung-lines';
 
 import type { BackgroundTask } from '../api/tasks';
@@ -136,8 +136,11 @@ export async function staleLinesOf(song: Song, segment: string): Promise<Section
     }
     return { lineTakes: true, lines: [], stale: [], whole: SECTION_CHANGED, singerId };
   }
-  const { stale } = await staleLinesAsync(song, take, sha256Hex);
-  return { lineTakes: true, lines: currentLines(song, segment).map((l) => ({ startBeat: l.startBeat, endBeat: l.endBeat })), stale, singerId };
+  // the lines offered and greyed are the parts of the sung lines (song-schema currentParts: their lyric lines, where a
+  // rest lets a re-sing keep one and sing the other; owner 2026-12-13), out of date when no recording can be kept
+  const parts = await partStatesAsync(song, take, sha256Hex);
+  const range = (p: { startBeat: number; endBeat: number }) => ({ startBeat: p.startBeat, endBeat: p.endBeat });
+  return { lineTakes: true, lines: parts.map(range), stale: parts.filter((p) => p.from === undefined).map(range), singerId };
 }
 
 /** What a lines re-sing of `section` asks the brain for: the take's own singer (the brain refuses another:
@@ -172,7 +175,7 @@ export const AFTER_SING = ' (after the sing running now)';
 
 export interface ResingItem {
   readonly label: string;
-  /** The lines sent (indexes into the section's current lines). */
+  /** The lines sent (indexes into the section's current parts: its sung lines' lyric lines). */
   readonly indexes: readonly number[];
   readonly disabled?: string;
 }

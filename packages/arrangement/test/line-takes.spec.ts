@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { currentLines, isTakeFresh, leadSungNotes, lineCanonical, lineFingerprint, sectionCanonicalForLines, sectionFingerprintForLines, restAfterOf, staleLines, takeSections, vocalTakeFingerprint, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { currentLines, currentParts, isTakeFresh, lyricLineStartsOf, partStates, leadSungNotes, lineCanonical, lineFingerprint, sectionCanonicalForLines, sectionFingerprintForLines, restAfterOf, staleLines, takeSections, vocalTakeFingerprint, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { applyLyricsFirst, applySungVocals, orchestrate, type SungTake } from '../src/index.js';
 
@@ -302,5 +302,47 @@ describe('applySungVocals with line takes (the brain stores each sung line on it
     expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [singerOnly] }, { partial: true, keepWritten: true })).toThrow(/singerId but no lines/u);
     const backing = { ...take(c1), track: 'Backing vocals 1' };
     expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [backing] }, { partial: true, keepWritten: true })).toThrow(/lines/u);
+  });
+});
+
+describe('partStates: a re-sing keeps a lyric line of a sung line and sings the other (owner 2026-12-13)', () => {
+  // the line before the second lyric line held on to half a beat before it: the two lyric lines are sung as one line
+  const lyric2 = { startBeat: lyricLineStartsOf(written, SEG).find((b) => b > 4 && b < 16)! };
+  const before = currentLines(written, SEG).filter((l) => l.endBeat < lyric2.startBeat).at(-1)!.notes.at(-1)!;
+  const base = edited(written, (evs) => evs.map((x) => (x.start === before.start ? { ...x, e: { ...x.e, duration: lyric2.startBeat - 0.5 - x.start } } : x)));
+  const parts = currentParts(base, SEG);
+  const line = parts.find((p, i) => parts[i + 1]?.line === p.line)!.line;
+  const [first, second] = parts.filter((p) => p.line === line);
+  /** The take as sung now, its lines with their parts recorded (or without: sung before parts were recorded). */
+  const withParts = (song: Song, recorded: boolean): AIArtifact => {
+    const take = takeOf(song);
+    if (!recorded) return take;
+    const own = currentParts(song, SEG);
+    take.lines!.forEach((l) => {
+      l.parts = own.filter((p) => p.line === l.index).map((p) => ({ startBeat: p.startBeat, endBeat: p.endBeat, fingerprint: sha(lineCanonical(p.notes)), fitTo: p.fitTo }));
+    });
+    return take;
+  };
+  const changeIn = (part: { notes: { start: number }[] }) => edited(base, (evs) => evs.map((x) => (x.start === part.notes[0]!.start ? { ...x, e: { ...x.e, note: x.e.note + 2 } } : x)));
+
+  it('a line of two lyric lines with a rest between them has two parts, cut in the rest', () => {
+    expect(first).toBeDefined();
+    expect(second!.startBeat - first!.endBeat).toBeGreaterThanOrEqual(0.25);
+    expect(partStates(base, withParts(base, true)).every((p) => p.from !== undefined)).toBe(true);
+  });
+
+  it('a change in one part leaves the other keepable when the take recorded its parts', () => {
+    const take = withParts(base, true);
+    const states = partStates(changeIn(second!), take);
+    const own = states.filter((p) => p.line === line);
+    expect(own.map((p) => p.from !== undefined)).toEqual([true, false]);
+    expect(own[0]!.from!.index).toBe(line);
+    // the line as a whole is out of date
+    expect(staleLines(changeIn(second!), take).stale.map((l) => l.startBeat)).toEqual([first!.startBeat]);
+  });
+
+  it('a take sung before parts were recorded: the whole line is out of date', () => {
+    const own = partStates(changeIn(first!), withParts(base, false)).filter((p) => p.line === line);
+    expect(own.map((p) => p.from)).toEqual([undefined, undefined]);
   });
 });

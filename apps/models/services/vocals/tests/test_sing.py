@@ -118,7 +118,7 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None):
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
             assert only is None and kept is None  # a full sing
             # the word check sang one verse line twice (pipeline.word_check)
@@ -219,7 +219,7 @@ def stubbed_run(tmp_path, monkeypatch, **over):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None):
             return lines_sung(notes, bars, section, only, kept)
 
         def close(self):
@@ -346,7 +346,7 @@ def test_kept_lines_must_cover_every_line_not_sung(tmp_path):
                                                                                {"index": 1, "file": f, "start_sample": 0}]))
     with pytest.raises(ValueError, match="section verse1: missing 'kept_lines'"):
         sing.check_params(with_section("verse1", sing_lines=[1]))
-    with pytest.raises(ValueError, match="section verse1: kept_lines without sing_lines"):
+    with pytest.raises(ValueError, match="section verse1: kept_lines or kept_parts without sing_lines"):
         sing.check_params(with_section("verse1", kept_lines=[]))
     with pytest.raises(ValueError, match="section verse1: sing_lines .*line 2"):
         sing.check_params(with_section("verse1", sing_lines=[2], kept_lines=[{"index": 0, "file": f, "start_sample": 0},
@@ -400,3 +400,22 @@ def test_a_kept_line_at_another_sample_rate_is_an_error(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="section verse1: kept line 0 .* is 44100 Hz mono WAV, the singer sings at 24000 Hz mono WAV"):
         stubbed_run(work, monkeypatch, **{"sections": with_section(
             "verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": 0}])["sections"]})
+
+
+def test_kept_parts_name_a_sung_line_a_file_and_at_least_one_cut(tmp_path):
+    # owner 2026-12-13: re-singing one lyric line of a sung line keeps the other lyric line's recording
+    f = str(tmp_path / "line0.wav")
+    open(f, "wb").close()
+    kept = [{"index": 0, "file": f, "start_sample": 0}]
+    part = {"index": 1, "file": f, "start_sample": 5, "cut_before": None, "cut_after": [6, 6.5]}
+    p = sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept, kept_parts=[part]))
+    assert p["leads"][0]["parts"] == {1: [(f, 5, None, (6.0, 6.5))]}
+    assert sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept))["leads"][0]["parts"] == {}
+    with pytest.raises(ValueError, match="not one of the lines sung"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept, kept_parts=[{**part, "index": 0}]))
+    with pytest.raises(ValueError, match="has no cut"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept, kept_parts=[{**part, "cut_after": None}]))
+    with pytest.raises(ValueError, match="from before to"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=kept, kept_parts=[{**part, "cut_after": [7, 6]}]))
+    with pytest.raises(ValueError, match="without sing_lines"):
+        sing.check_params(with_section("verse1", kept_parts=[part]))

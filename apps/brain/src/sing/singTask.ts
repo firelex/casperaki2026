@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applySungVocals, SungMelodySchema, type SungMelody, type SungTake } from '@casperaki/arrangement';
-import { canonicalStringifySong, lineFingerprint, sungLines, SUNG_TAKE_KINDS, TakeLineSchema, tightenedVocals, vocalTakeFingerprint, type Song, type TakeLine } from '@casperaki/song-schema';
+import { canonicalStringifySong, lineFingerprint, linePartsOf, lyricLineStartsOf, sungLines, SUNG_TAKE_KINDS, TakeLineSchema, tightenedVocals, vocalTakeFingerprint, type Song, type TakeLine, type TakeLinePart } from '@casperaki/song-schema';
 import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
@@ -385,7 +385,12 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
       notes: s.notes,
       line_of_note: lineOfNote(s.segment, s.notes),
       ...(s.lines !== undefined
-        ? { sing_lines: s.lines.sing, kept_lines: s.lines.kept.map((k) => ({ index: k.index, file: keptFile(k.line), start_sample: k.line.startSample })) }
+        ? {
+            sing_lines: s.lines.sing,
+            kept_lines: s.lines.kept.map((k) => ({ index: k.index, file: keptFile(k.line), start_sample: k.line.startSample })),
+            // a part of a sung line kept as recorded: the recording between the cuts (the rests around it, beats)
+            kept_parts: s.lines.parts.map((k) => ({ index: k.index, file: keptFile(k.from), start_sample: k.from.startSample, cut_before: k.cutBefore, cut_after: k.cutAfter })),
+          }
         : {}),
     })),
     backings: plan.backings.map((b) => ({ track: b.track, segment: b.segment, notes: b.notes })),
@@ -409,7 +414,7 @@ export function lineOfNote(segment: string, notes: readonly SungNote[]): number[
  *  (lineFingerprint over the line's notes) and what each is fitted against (`fitTo`: the next line's first note, or for
  *  the last line the next sung note after the section, `restAfter`). A kept line of a lines re-sing keeps what it was
  *  fitted against when it was sung (its recording is that one). */
-export function sungLinesOf(section: SingPlan['sections'][number]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null }[] {
+export function sungLinesOf(section: SingPlan['sections'][number], lyricStarts: readonly number[]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null; parts: TakeLinePart[] }[] {
   const { notes } = section;
   const after = section.restAfter === null ? null : section.sectionBars * 4 + section.restAfter;
   return sungLines(notes).map((group, g, all) => {
@@ -418,7 +423,18 @@ export function sungLinesOf(section: SingPlan['sections'][number]): { startBeat:
     const last = own.at(-1)!;
     const kept = section.lines?.kept.find((k) => k.index === g);
     const fitTo = kept !== undefined ? kept.line.fitTo : next !== undefined ? notes[next[0]!]!.start : after;
-    return { startBeat: own[0]!.start, endBeat: last.start + last.duration, fingerprint: lineFingerprint(own), fitTo };
+    // its parts (linePartsOf), each with its room: the next part's first note, the last one the line's; a part kept as
+    // recorded keeps the room it was sung with
+    const split = linePartsOf(own, lyricStarts);
+    const parts = split.map((p, j) => {
+      const notesOf = p.map((i) => own[i]!);
+      const end = notesOf.at(-1)!;
+      const range = { startBeat: notesOf[0]!.start, endBeat: end.start + end.duration };
+      const keptPart = section.lines?.parts.find((k) => k.index === g && Math.abs(k.startBeat - range.startBeat) < 1e-6 && Math.abs(k.endBeat - range.endBeat) < 1e-6);
+      const room = keptPart !== undefined ? keptPart.fitTo : split[j + 1] !== undefined ? own[split[j + 1]![0]!]!.start : fitTo;
+      return { ...range, fingerprint: lineFingerprint(notesOf), fitTo: room };
+    });
+    return { startBeat: own[0]!.start, endBeat: last.start + last.duration, fingerprint: lineFingerprint(own), fitTo, parts };
   });
 }
 
@@ -543,7 +559,7 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
     const section = plan.sections.find((s) => s.segment === t.segment);
     if (section === undefined) throw new Error(`the vocal service's sing.json has a lead take for ${t.segment}, which was not sung`);
     if (t.lines === undefined) throw new Error(`the vocal service's lead take of ${t.segment} has no lines`);
-    const sungAs = sungLinesOf(section);
+    const sungAs = sungLinesOf(section, lyricLineStartsOf(ctx.input, section.segment));
     const indexes = t.lines.map((l) => l.index);
     if (indexes.join(',') !== sungAs.map((_, k) => k).join(',')) {
       throw new Error(`the vocal service's lead take of ${t.segment} has lines ${indexes.join(', ')}, but ${t.segment} is sung in ${sungAs.length} lines (0 to ${sungAs.length - 1})`);

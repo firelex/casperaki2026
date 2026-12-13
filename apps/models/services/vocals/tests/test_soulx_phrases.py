@@ -1,5 +1,6 @@
 """SoulX-Singer's score input built from a section's sung notes (pipeline.soulx.phrases): a phrase per 4-bar lyric
 line, split at a rest of a beat or more, a short breath rest before each phrase, phonemes as SoulX writes them."""
+import numpy as np
 import pytest
 
 from conftest import ClearScorer, ClearSyllables
@@ -274,3 +275,24 @@ def test_lines_to_sing_and_kept_lines_must_cover_the_section_once(only, kept, me
     kept = None if kept is None else {k: (np.zeros(10, np.float32), 0) for k in kept}
     with pytest.raises(ValueError, match=f"verse1: .*{message}"):
         singer.sing([n(0, 1, 60), n(8, 1, 64)], BPM, 4, "verse1", None, only=only, kept=kept)
+
+
+def test_a_kept_part_plays_the_old_recording_between_its_cuts_and_the_new_one_elsewhere():
+    from pipeline.soulx import splice_part, SPLICE_FADE_S
+    sr = 1000
+    new = np.full(3000, 1.0, dtype=np.float32)
+    new[1400:1600] = 0.0  # the rest between the two lyric lines, silent in both
+    old = np.full(2800, 2.0, dtype=np.float32)
+    old[1300:1500] = 0.0  # the old recording starts 100 samples later: its rest at the same section samples
+    # keep the old first part: from the line start to a cut in the rest (section samples 1400-1600)
+    out, i0 = splice_part(new, 0, old, 100, None, (1400, 1600), sr)
+    assert i0 == 0 and len(out) == 3000
+    assert np.allclose(out[100:1350], 2.0)  # the old part
+    assert np.allclose(out[1650:], 1.0)  # the new rest of the line
+    assert np.allclose(out[:100], 0.0)  # before the old recording starts: nothing of the new (the kept part runs from the start)
+    # keep the old second part instead
+    out, _ = splice_part(new, 0, old, 100, (1400, 1600), None, sr)
+    assert np.allclose(out[:1350], 1.0) and np.allclose(out[1650:2900], 2.0)
+    with pytest.raises(ValueError, match="outside the line"):
+        splice_part(new, 0, old, 100, None, (5000, 6000), sr)
+    assert SPLICE_FADE_S * sr < 200

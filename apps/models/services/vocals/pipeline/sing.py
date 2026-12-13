@@ -57,6 +57,7 @@ REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice", "fo
 MAX_FORMANT_SEMITONES = 12
 SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes", "line_of_note")
 KEPT_LINE_KEYS = ("index", "file", "start_sample")
+KEPT_PART_KEYS = ("index", "file", "start_sample", "cut_before", "cut_after")
 BACKING_KEYS = ("track", "segment", "notes")
 SUNG_NOTE_KEYS = ("start", "duration", "midi", "word", "phonemes")
 PITCH_NOTE_KEYS = ("start", "duration", "midi")
@@ -87,9 +88,40 @@ def _is_int(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool)
 
 
-def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple[int, set | None, dict | None]:
+def _check_cut(cut, what: str):
+    """A cut zone [from_beat, to_beat] (the rest a kept part is cut in) or None (the line's own start or end)."""
+    if cut is None:
+        return None
+    if (not isinstance(cut, list) or len(cut) != 2 or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in cut)
+            or not cut[0] < cut[1]):
+        raise ValueError(f"{what}: a cut must be [from_beat, to_beat] with from before to, or null, got {cut!r}")
+    return (float(cut[0]), float(cut[1]))
+
+
+def _check_parts(s: dict, only: set, count: int, what: str) -> dict:
+    """A lines re-sing's kept parts (optional "kept_parts"): {line: [(file, start_sample, cut_before, cut_after)]}, each
+    on a sung line and cut somewhere (a part with no cut is the whole line: a kept line)."""
+    parts: dict[int, list] = {}
+    for x in s.get("kept_parts", []):
+        for key in KEPT_PART_KEYS:
+            _required(x, key, f"{what}: a kept part")
+        k, path, start = x["index"], x["file"], x["start_sample"]
+        if not _is_int(k) or not 0 <= k < count or k not in only:
+            raise ValueError(f"{what}: kept part of line {k!r}, which is not one of the lines sung")
+        if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
+            raise ValueError(f"{what}: kept part of line {k}: file {path!r} is not an existing absolute file path")
+        if not _is_int(start) or start < 0:
+            raise ValueError(f"{what}: kept part of line {k}: start_sample {start!r} must be a whole number of samples, 0 or more")
+        before, after = _check_cut(x["cut_before"], what), _check_cut(x["cut_after"], what)
+        if before is None and after is None:
+            raise ValueError(f"{what}: kept part of line {k} has no cut: keep the whole line instead")
+        parts.setdefault(k, []).append((path, start, before, after))
+    return parts
+
+
+def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple[int, set | None, dict | None, dict]:
     """A section's lines: (how many, the lines to sing (None: all), the kept lines {index: (file, start_sample)} (None
-    when all are sung)). line_of_note must be this service's grouping (soulx.phrase_groups), and every phrase SoulX
+    when all are sung), the kept parts of sung lines (_check_parts)). line_of_note must be this service's grouping (soulx.phrase_groups), and every phrase SoulX
     sings must be one line."""
     notes, line_of_note = s["notes"], s["line_of_note"]
     if not isinstance(line_of_note, list) or len(line_of_note) != len(notes):
@@ -113,9 +145,9 @@ def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple
                              f"a word held on at the same pitch over a line boundary cannot be split into lines")
     count = len(groups)
     if "sing_lines" not in s:
-        if "kept_lines" in s:
-            raise ValueError(f"{what}: kept_lines without sing_lines")
-        return count, None, None
+        if "kept_lines" in s or "kept_parts" in s:
+            raise ValueError(f"{what}: kept_lines or kept_parts without sing_lines")
+        return count, None, None, {}
     sing_lines = s["sing_lines"]
     if not isinstance(sing_lines, list) or not sing_lines or not all(_is_int(k) for k in sing_lines):
         raise ValueError(f"{what}: sing_lines must be a non-empty list of line indexes, got {sing_lines!r}")
@@ -147,7 +179,7 @@ def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple
             raise ValueError(f"{what}: line {k} is both sung and kept")
         if k not in only and k not in kept:
             raise ValueError(f"{what}: line {k} is neither sung nor kept")
-    return count, only, kept
+    return count, only, kept, _check_parts(s, only, count, what)
 
 
 def check_params(params: dict) -> dict:
@@ -186,13 +218,13 @@ def check_params(params: dict) -> dict:
         if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < 0):
             raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, 0 or more, or null")
         _check_notes(s["notes"], SUNG_NOTE_KEYS, what)
-        line_count, only, kept = _check_lines(s, bpm, bars, rest_after, what)
+        line_count, only, kept, parts = _check_lines(s, bpm, bars, rest_after, what)
         # The section's last phrase may be sung past the bar line, into the rest before the next sung note
         # (pipeline.soulx): its takes are kept that much longer.
         tail = tail_beats(s["notes"], bars * 4, rest_after)
         item = {"segment": seg, "track": LEAD_TRACK, "what": f"the lead of {seg}", "bars": bars, "notes": s["notes"],
                 "rest_after": rest_after, "tail_beats": tail, "tag": seg,
-                "lines": line_count, "only": only, "kept": kept, "take": f"take_{seg}_{_slug(LEAD_TRACK)}.wav"}
+                "lines": line_count, "only": only, "kept": kept, "parts": parts, "take": f"take_{seg}_{_slug(LEAD_TRACK)}.wav"}
         leads.append(item)
         by_segment[seg] = item
 
@@ -378,6 +410,21 @@ def _kept_lines(item, sr: int) -> dict | None:
     return kept
 
 
+def _kept_parts(item, sr: int) -> dict:
+    """A section's kept parts with their recordings read: {line: [(audio, start_sample, cut_before, cut_after)]}."""
+    out = {}
+    for k, xs in item["parts"].items():
+        out[k] = []
+        for path, start, before, after in xs:
+            info = sf.info(path)
+            if info.format != "WAV" or info.samplerate != sr or info.channels != 1:
+                raise ValueError(f"section {item['segment']}: a kept part of line {k} ({path}) is {info.samplerate} Hz "
+                                 f"{info.channels} channel(s) {info.format}, the singer sings at {sr} Hz mono WAV")
+            audio, _ = sf.read(path, dtype="float32")
+            out[k].append((audio, start, before, after))
+    return out
+
+
 def _line_files(item, lines, sr: int, out: Path) -> list[dict]:
     """Every line of a section written as its own file (<segment>_line<k>.wav; a kept line copied as given)."""
     listed = []
@@ -409,7 +456,8 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             job.check_cancelled()
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
             raw, sung_lines = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"],
-                                          only=item["only"], kept=_kept_lines(item, singer.sr))
+                                          only=item["only"], kept=_kept_lines(item, singer.sr),
+                                          parts=_kept_parts(item, singer.sr))
             lines[item["tag"]] = _line_files(item, sung_lines, singer.sr, out)
             line_names = [x["file"] for x in lines[item["tag"]]]
             checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)

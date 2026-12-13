@@ -259,6 +259,55 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
 
 
 
+SPLICE_FADE_S = 0.02  # the crossfade at a cut between a kept part and the newly sung rest of its line
+SPLICE_WINDOW_S = 0.01  # the loudness window a cut's quietest point is found with
+
+
+def _quietest(level: np.ndarray, lo: int, hi: int, fade: int) -> int:
+    """The quietest sample of `level` (smoothed) in [lo, hi], kept half a fade inside so the crossfade stays in it."""
+    a, b = lo + fade // 2, hi - fade // 2
+    if b <= a:
+        return (lo + hi) // 2
+    return a + int(np.argmin(level[a:b + 1]))
+
+
+def splice_part(new: np.ndarray, new_i0: int, old: np.ndarray, old_i0: int, cut_before, cut_after, sr: int) -> tuple[np.ndarray, int]:
+    """A sung line with one part kept as recorded (owner 2026-12-13): `new` (placed at section sample new_i0) everywhere
+    but between the cuts, where `old` (placed at old_i0) plays. A cut is a (from, to) zone of section samples, the rest
+    around the part, or None (the line's own start or end); each falls on the quietest point of the two recordings in its
+    zone, with a SPLICE_FADE_S crossfade. Returns the line's audio and where it starts."""
+    lo = min(new_i0, old_i0)
+    hi = max(new_i0 + len(new), old_i0 + len(old))
+    n = np.zeros(hi - lo, dtype=np.float32)
+    o = np.zeros(hi - lo, dtype=np.float32)
+    n[new_i0 - lo:new_i0 - lo + len(new)] = new
+    o[old_i0 - lo:old_i0 - lo + len(old)] = old
+    win = max(1, int(SPLICE_WINDOW_S * sr))
+    level = np.convolve(np.abs(n) + np.abs(o), np.ones(win, dtype=np.float32) / win, mode="same")
+    fade = max(2, int(SPLICE_FADE_S * sr))
+    w = np.zeros(hi - lo, dtype=np.float32)  # the kept recording's weight
+
+    def cut_at(zone) -> int:
+        z0, z1 = max(0, zone[0] - lo), min(hi - lo - 1, zone[1] - lo)
+        if z1 <= z0:
+            raise ValueError(f"splice_part: the cut zone {zone} lies outside the line (samples {lo} to {hi})")
+        return _quietest(level, z0, z1, fade)
+
+    a = 0 if cut_before is None else cut_at(cut_before)
+    b = hi - lo if cut_after is None else cut_at(cut_after)
+    if b <= a:
+        raise ValueError(f"splice_part: the kept part's cuts are out of order ({cut_before} then {cut_after})")
+    w[a:b] = 1.0
+    ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+    if cut_before is not None:
+        s0 = max(0, a - fade // 2)
+        w[s0:s0 + fade] = ramp[: len(w[s0:s0 + fade])]
+    if cut_after is not None:
+        s1 = max(0, b - fade // 2)
+        w[s1:s1 + fade] = ramp[::-1][: len(w[s1:s1 + fade])]
+    return n * (1.0 - w) + o * w, lo
+
+
 class Singer:
     def __init__(self, device: torch.device, voice_audio, voice_meta):
         """voice_audio / voice_meta: the singer's voice reference and its description (SoulX's prompt format)."""
@@ -295,7 +344,8 @@ class Singer:
         self.reports: list[word_check.Report] = []
 
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None, only: set[int] | None = None,
-             kept: dict[int, tuple[np.ndarray, int]] | None = None) -> tuple[np.ndarray, list[dict]]:
+             kept: dict[int, tuple[np.ndarray, int]] | None = None,
+             parts: dict[int, list] | None = None) -> tuple[np.ndarray, list[dict]]:
         """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
         TAIL_S long, and its lines: [{"index", "start_sample", "audio"}], a line's recording as placed in the section
         (after the stretch, before anything done to the whole section). A line is a phrase (phrase_groups), its index
@@ -304,7 +354,9 @@ class Singer:
         Every phrase ends in a release (rp.release), its last note compressed first when the next phrase is close
         (rp.fit_last_note).
         only: the lines to sing (None: every line); kept: every other line's recording and start sample, added to the
-        section as it is, sample for sample (docs/superpowers/specs/2026-12-11-line-takes-design.md)."""
+        section as it is, sample for sample (docs/superpowers/specs/2026-12-11-line-takes-design.md). parts: kept
+        parts of sung lines, {line: [(audio, start_sample, cut_before, cut_after)]} (cuts: (from_beat, to_beat) or
+        None): the line is sung whole, then its recording is kept between the cuts (splice_part)."""
         bpm = float(bpm)
         out = np.zeros(int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
         at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)
@@ -422,6 +474,9 @@ class Singer:
                 a = rp.stretch_to(a, self.sr, int(round(len(a) * sung / bpm)))
             # Placed at its start once stretched back: its notes on the song's beat.
             i0 = int(p["start"] * sung / bpm * self.sr)
+            for old, old_i0, before, after in (parts or {}).get(k, []):
+                at = lambda cut: None if cut is None else (int(cut[0] * 60.0 / bpm * self.sr), int(cut[1] * 60.0 / bpm * self.sr))
+                a, i0 = splice_part(a, i0, old, old_i0, at(before), at(after), self.sr)
             if i0 >= len(out):
                 raise ValueError(f"{section}: a phrase starts after the section ends")
             out[i0:i0 + len(a)] += a[: len(out) - i0]

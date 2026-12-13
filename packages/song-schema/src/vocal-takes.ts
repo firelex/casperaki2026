@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
-import { isTakeFreshWith, lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
+import { isTakeFreshWith, lineCanonical, sectionCanonicalForLines, staleLinesWith, partStatesWith } from './line-takes.js';
 import type { SungNote } from './sung-lines.js';
 import { isOldStutter, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
 import { ONSET_LEAD_SEC, ONSET_SLACK_SEC, STUTTER_GAP_BEATS, SWELL_BEATS, TAKE_DELAY_MS } from './vocal-fx-moments.js';
@@ -36,6 +36,11 @@ export function lineFingerprint(notes: readonly SungNote[]): string {
 /** The lines of a take with recorded lines that are out of date, and the recorded lines still matching. */
 export function staleLines(song: Song, take: AIArtifact) {
   return staleLinesWith(song, take, sha256);
+}
+
+/** The parts of a take's current lines and the recordings they can be kept from (partStatesWith). */
+export function partStates(song: Song, take: AIArtifact) {
+  return partStatesWith(song, take, sha256);
 }
 
 /** The rest the singer takes before a line's first note (vocals service pipeline/soulx.py LEAD_REST_SEC): a line's
