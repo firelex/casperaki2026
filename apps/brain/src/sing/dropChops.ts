@@ -151,6 +151,19 @@ export function chopSyllables(song: Song, segment: string, style: ChopSyllables)
   return chopPreset(song, held, style).map((i) => held[i]!);
 }
 
+/** A chop takes this much of the take before its syllable's written start (its first consonant, sung before the
+ *  beat) and after its written end (its last consonant): owner 2026-12-13, "was" and "boss" of "If I was boss" came out
+ *  short and hardly audible ("extend the chops a bit to pick up the consonants"). The chop is placed CHOP_PRE_SEC
+ *  early, so its vowel stays on the beat. */
+export const CHOP_PRE_SEC = 0.06;
+export const CHOP_POST_SEC = 0.12;
+
+/** A held syllable with its consonants: CHOP_PRE_SEC earlier and CHOP_POST_SEC longer. */
+export function withConsonants(s: Syllable): Syllable {
+  const pre = Math.min(CHOP_PRE_SEC, s.fromSec);
+  return { ...s, fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + CHOP_POST_SEC };
+}
+
 /** A 16-bit PCM WAV's samples as floats (first channel). */
 function readWav(buf: Buffer): Float32Array {
   if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') throw new Error('dropChops: the take is not a WAV file');
@@ -373,7 +386,7 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const held = heldSyllables(song, chorus);
   const missing = opts.pick.find((i) => i >= held.length);
   if (missing !== undefined) throw new Error(`renderChops: ${chorus} has ${held.length} held syllables, no syllable ${missing}`);
-  const syl: Syllable[] = opts.pick.map((i) => held[i]!);
+  const syl: Syllable[] = opts.pick.map((i) => withConsonants(held[i]!));
   const spb = 60 / song.bpm;
   const step = spb / 4;
   const startSec = sectionStartSec(song, drops[0]!.name);
@@ -396,7 +409,7 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
         const next = onsets[i + 1] ?? 2 * STEPS_PER_BAR;
         const target = notes[melody[i]!]!;
         const s = syl[i % syl.length]!;
-        addChop(dry, take, s, 2 ** ((target - s.midi) / 12), at + o * step, (next - o) * step);
+        addChop(dry, take, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
         if (i === blipBefore) {
           const b = syl[(i + 1) % syl.length]!;
           addChop(dry, take, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);
