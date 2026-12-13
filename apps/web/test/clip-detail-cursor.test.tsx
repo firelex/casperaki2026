@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, drawnNote, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, drawnNote, hyphenEnds, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -431,5 +431,14 @@ describe('drawing a note on empty space, as in Reaper (owner 2026-12-13)', () =>
       expect(got.drawn).toEqual([]);
       expect(got.click).toHaveLength(1);
     });
+  });
+});
+
+describe('a "-" typed at the end of a word box ends the syllable and moves on (owner 2026-12-13)', () => {
+  it('"Of" + "-" at the end, "-" over the whole (selected) word, not inside the text', () => {
+    expect(hyphenEnds('Of', 2, 2)).toBe('Of-');
+    expect(hyphenEnds('Top', 0, 3)).toBe('-');
+    expect(hyphenEnds('', 0, 0)).toBe('-');
+    expect(hyphenEnds('Office', 2, 2)).toBeUndefined();
   });
 });

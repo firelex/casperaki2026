@@ -1049,7 +1049,7 @@ export function ClipDetail({
             : notesFromSong && asSung && melodyView === 'sung'
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
-              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${onAddLeadNote ? ' Drag on empty space to draw a note (double-click: a note one grid step long); it has no word of its own (it holds the syllable before it) until you type one. Right-drag selects.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
+              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab (or a "-" ending the syllable, as in "Of-") goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${onAddLeadNote ? ' Drag on empty space to draw a note (double-click: a note one grid step long); it has no word of its own (it holds the syllable before it) until you type one. Right-drag selects.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
@@ -2111,6 +2111,15 @@ export function scrollLineTo(box: { top: number; bottom: number; height: number 
   return note.top - box.top - box.height / 3;
 }
 
+/** The word box's text when "-" typed at `selStart`..`selEnd` ends it (the caret at the end: "Of-", or "-" alone for a
+ *  held note), so the box moves on to the next note; undefined for a "-" typed inside the text. */
+export function hyphenEnds(value: string, selStart: number | null, selEnd: number | null): string | undefined {
+  const from = selStart ?? value.length;
+  const to = selEnd ?? from;
+  if (to < value.length) return undefined;
+  return `${value.slice(0, from)}-`;
+}
+
 /** Re-sing on a right-click menu: its items (singing.ts resingMenu), or why there are none. */
 export type ResingMenuProps = { items: ResingItem[] | { none: string }; onResing(item: ResingItem): void };
 
@@ -2183,9 +2192,15 @@ function LyricInput({ lyric, label, className, style }: { lyric: LyricEdit; labe
       onFocus={(e) => e.target.select()}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
+        const hyphened = e.key === '-' && !e.altKey && !e.ctrlKey && !e.metaKey ? hyphenEnds(e.currentTarget.value, e.currentTarget.selectionStart, e.currentTarget.selectionEnd) : undefined;
         if (e.key === 'Tab') {
           e.preventDefault();
           lyric.step(e.shiftKey ? -1 : 1);
+        } else if (hyphened !== undefined) {
+          // "Of-" or a held "-": the syllable is done, on to the next note as with Tab (owner 2026-12-13)
+          e.preventDefault();
+          lyric.type(at, hyphened);
+          lyric.step(1);
         } else if (e.key === 'Enter') {
           e.preventDefault();
           lyric.save();
