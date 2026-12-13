@@ -78,6 +78,10 @@
     "./vocal-switches": {
       "types": "./dist/vocal-switches.d.ts",
       "import": "./dist/vocal-switches.js"
+    },
+    "./adlibs": {
+      "types": "./dist/adlibs.d.ts",
+      "import": "./dist/adlibs.js"
     }
   },
   "files": [

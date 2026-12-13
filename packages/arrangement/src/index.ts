@@ -447,3 +447,4 @@ export { addLeadNote, moveLeadNotes, setLeadPitch, setLeadTiming } from './edits
 export { setSectionChords } from './edits/section-chords.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
 export { AUDIT_TERMS, setTermsOffForAudit, type AuditTerm } from './vocals/catchy/rule-audit.js';
+export { removeAdlibs, writeAdlibs } from './edits/adlibs.js';

@@ -17,6 +17,7 @@ export { isTighteningOn, takeOutputAsHeard, vocalSwitchesAvailable, dryVocals } 
 export * from './ace-layer.js';
 export * from './vocal-fx.js';
 export * from './user-audio.js';
+export * from './adlibs.js';
 export * from './genres.js';
 export * from './section-types.js';
 export * from './vocal-lanes.js';
