@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
-import { createRng, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
+import { createRng, parseChord, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
 import { ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
@@ -236,6 +236,16 @@ export function riffNotes(key: string, around: number): number[] {
   return notes;
 }
 
+/** `midi` moved to the nearest note of `chord` (a chord symbol); a tie goes down. */
+export function nearestChordNote(midi: number, chord: string): number {
+  const c = parseChord(chord);
+  const pcs = c.intervals.map((i) => (c.root + i) % 12);
+  for (let d = 0; d <= 6; d++) {
+    for (const m of [midi - d, midi + d]) if (pcs.includes(((m % 12) + 12) % 12)) return m;
+  }
+  throw new Error(`nearestChordNote: the chord ${chord} has no note within a tritone of ${midi}`);
+}
+
 /** A riff's pitches (indexes into its four notes), one per onset: mostly steps between neighbours, held notes and
  *  repeats now and then; it starts on the second or third note and ends on the second. */
 function riffMelody(rng: Rng, onsets: number): number[] {
@@ -299,7 +309,7 @@ function ambience(dry: Float32Array, side: 0 | 1): Float32Array {
 export { ChopOptionsSchema, type ChopOptions };
 
 /** The drop chops' way (as before the dialog): the pair, the song's riff, stutter, some blips, no filter. */
-const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false } as const;
+const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, octave: 0, notes: 'scale' } as const;
 
 /** A 12 dB/octave low-pass (RBJ biquad, Q 0.707) over `x`, in place. */
 export function lowpass(x: Float32Array, hz: number): void {
@@ -397,6 +407,9 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const onsets = rng.pick(RIFFS);
   const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length));
   const first = riffMelody(rng, onsets.length);
+  // chops made before these were kept: as sung, on scale notes
+  const octave = opts.octave ?? 0;
+  const notes_ = opts.notes ?? 'scale';
   const second = [...first.slice(0, -2), ...riffMelody(rng, 3).slice(1)];
   for (const d of drops) {
     const dropStart = sectionStartSec(song, d.name) - startSec;
@@ -407,7 +420,12 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
       const blipBefore = blipped ? rng.int(1, onsets.length - 1) : -1;
       onsets.forEach((o, i) => {
         const next = onsets[i + 1] ?? 2 * STEPS_PER_BAR;
-        const target = notes[melody[i]!]!;
+        const scaleNote = notes[melody[i]!]!;
+        // the chord under the onset (a chord per beat), with the riff on chord notes
+        const barOf = bar + Math.floor(o / STEPS_PER_BAR);
+        const chord = d.bars[barOf]?.chords[Math.floor((o % STEPS_PER_BAR) / 4)];
+        if (notes_ === 'chord' && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
+        const target = (notes_ === 'chord' ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
         const s = syl[i % syl.length]!;
         addChop(dry, take, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
         if (i === blipBefore) {

@@ -6,12 +6,19 @@ import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
     expect(riffNotes('Am', 62)).toEqual([60, 62, 64, 65]); // C4 D4 E4 F4, the reference's riff
     expect(riffNotes('A', 61)).toEqual([59, 61, 62, 64]); // B3 C#4 D4 E4
+  });
+
+  it('on chord notes, a riff note moves to the nearest note of the chord under it, a tie going down', () => {
+    expect(nearestChordNote(62, 'C')).toBe(60); // D4 between C4 and E4
+    expect(nearestChordNote(65, 'C')).toBe(64); // F4 to E4
+    expect(nearestChordNote(69, 'Am')).toBe(69); // A4 is in it
+    expect(nearestChordNote(66, 'A7')).toBe(67); // F#4 to G4, the seventh
   });
 
   it('the gate cuts the first 16th of every beat by about 18 dB and leaves the rest', () => {
@@ -111,6 +118,24 @@ describe('a section turned into vocal chops', () => {
     expect(peakNear(r, 0.5)).toBeGreaterThan(0);
     expect(peakNear(r, 0.5)).toBeLessThan(peakNear(l, 0.25));
     expect(render({ delay: '3/16' }).wav.equals(render().wav)).toBe(false);
+  });
+
+  it('an octave lower sings the riff at half the pitch (owner 2026-12-13); chord notes sing other pitches than scale notes', () => {
+    // the dry chops' pitch, from how often the signal crosses zero (the stand-in take is one tone)
+    const crossings = (over: Partial<ChopOptions>) => {
+      const x = samples(render({ stutter: false, blips: 'none', ...over }).wav);
+      let n = 0;
+      for (let i = 1; i < x.length; i++) if (x[i - 1]! < 0 !== x[i]! < 0 && Math.abs(x[i]!) + Math.abs(x[i - 1]!) > 1e-3) n++;
+      return n;
+    };
+    const sung = crossings({ octave: 0 });
+    // (the ambience's tails add crossings of their own: a rough measure)
+    expect(crossings({ octave: -1 }) / sung).toBeGreaterThan(0.45);
+    expect(crossings({ octave: -1 }) / sung).toBeLessThan(0.65);
+    expect(crossings({ octave: 1 }) / sung).toBeGreaterThan(1.5); // played twice as fast, a short syllable runs out sooner
+    expect(crossings({ octave: 1 }) / sung).toBeLessThan(2.2);
+    expect(crossings({}) ).toBe(sung);
+    expect(samples(render({ notes: 'chord' }).wav)).not.toEqual(samples(render({ notes: 'scale' }).wav));
   });
 
   it('the low-pass filter takes the highs away and keeps the lows', () => {

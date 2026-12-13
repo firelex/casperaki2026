@@ -27,6 +27,15 @@ const DELAYS: readonly { id: ChopOptions['delay']; label: string }[] = [
   { id: '3/16', label: 'Dotted 1/8' },
   { id: '1/4', label: '1/4' },
 ];
+const OCTAVES: readonly { id: -1 | 0 | 1; label: string }[] = [
+  { id: -1, label: 'An octave lower' },
+  { id: 0, label: 'As sung' },
+  { id: 1, label: 'An octave higher' },
+];
+const NOTES: readonly { id: 'scale' | 'chord'; label: string }[] = [
+  { id: 'scale', label: 'Scale notes' },
+  { id: 'chord', label: 'Chord notes' },
+];
 const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
   { id: null, label: 'Off' },
   { id: 4000, label: '4 kHz' },
@@ -35,9 +44,9 @@ const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
 ];
 
 /** The sound choices remembered in this browser for the next chops (the words are the section's own). */
-type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz' | 'delay'>;
+type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz' | 'delay'> & { octave: -1 | 0 | 1; notes: 'scale' | 'chord' };
 const REMEMBER_KEY = 'casperaki:chops-sound';
-const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null, delay: null };
+const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null, delay: null, octave: 0, notes: 'scale' };
 
 function remembered(): Remembered {
   const raw = localStorage.getItem(REMEMBER_KEY);
@@ -48,6 +57,8 @@ function remembered(): Remembered {
     blips: BLIPS.some((b) => b.id === r.blips) ? r.blips! : DEFAULT_SOUND.blips,
     lowpassHz: LOWPASS.some((l) => l.id === r.lowpassHz) ? r.lowpassHz! : DEFAULT_SOUND.lowpassHz,
     delay: DELAYS.some((d) => d.id === r.delay) ? r.delay! : DEFAULT_SOUND.delay,
+    octave: OCTAVES.some((o) => o.id === r.octave) ? r.octave! : DEFAULT_SOUND.octave,
+    notes: NOTES.some((n) => n.id === r.notes) ? r.notes! : DEFAULT_SOUND.notes,
   };
 }
 
@@ -125,7 +136,7 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
   // they picked are no longer sung there.
   const kept = made !== undefined && made.pick.every((i) => i < held.syllables.length) ? made : undefined;
   const [pick, setPick] = useState<readonly number[]>(kept?.pick ?? held.presets.line);
-  const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay } : remembered()));
+  const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay, octave: kept.octave ?? 0, notes: kept.notes ?? 'scale' } : remembered()));
   const [variation, setVariation] = useState(kept?.variation ?? 0);
   const [place, setPlace] = useState<ChopsPlace>(kept?.gapsOnly ? 'gaps' : startPlace);
   const toggle = (i: number) => setPick((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)));
@@ -175,6 +186,25 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
             </div>
           ))}
         </div>
+        <Choices label="Pitch" items={OCTAVES} value={sound.octave} onPick={(octave) => setSound({ ...sound, octave })} />
+        <Choices label="Notes" items={NOTES} value={sound.notes} onPick={(notes) => setSound({ ...sound, notes })} />
+        <div className="flex items-center gap-3">
+          <span className="w-[92px] shrink-0 text-[13px] text-white/60">Riff</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={variation + 1}
+            aria-label="Riff number: the same number always makes the same riff"
+            title="The same number always makes the same riff"
+            onChange={(e) => {
+              const n = Number.parseInt(e.target.value, 10);
+              if (Number.isInteger(n) && n >= 1) setVariation(n - 1);
+            }}
+            className="h-8 w-20 rounded-[6px] border border-white/25 bg-transparent px-2 text-[13px] text-white"
+          />
+          <span className="text-[12px] text-white/45">the same number always makes the same riff</span>
+        </div>
         <Choices label="Stutter" items={[{ id: true, label: 'On' }, { id: false, label: 'Off' }]} value={sound.stutter} onPick={(stutter) => setSound({ ...sound, stutter })} />
         <Choices label="Blips" items={BLIPS} value={sound.blips} onPick={(blips) => setSound({ ...sound, blips })} />
         <Choices label="Low-pass" items={LOWPASS} value={sound.lowpassHz} onPick={(lowpassHz) => setSound({ ...sound, lowpassHz })} />
@@ -182,7 +212,7 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
         <Choices label="Plays" items={PLACES} value={place} onPick={setPlace} />
       </div>
       <div className="flex items-center justify-between gap-2 px-5 py-4">
-        <span className="text-[12px] text-white/45">{pick.length === 0 ? 'Pick at least one word.' : `${pick.length} word${pick.length === 1 ? '' : 's'} taking turns${variation > 0 ? ` · riff ${variation + 1}` : ''}`}</span>
+        <span className="text-[12px] text-white/45">{pick.length === 0 ? 'Pick at least one word.' : `${pick.length} word${pick.length === 1 ? '' : 's'} taking turns · riff ${variation + 1}`}</span>
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="h-10 rounded-full px-4 text-[14px] text-white/70 hover:text-white">
             Cancel
