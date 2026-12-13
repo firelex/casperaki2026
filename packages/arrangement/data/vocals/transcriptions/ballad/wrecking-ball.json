@@ -653,6 +653,351 @@
       "notes": "The pre-chorus (top of page 2) is written in octaves on the vocal staff (for example D5 over D4); the upper line, which the piano's right hand also plays, is used here. The next bar (\"I came in like a\", N.C.) is the pickup into the chorus."
     },
     {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "came",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "like",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "wreck",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "ball,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "nev",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "hit"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "so"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "hard",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "love."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "All"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "want",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "break",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "walls,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ev",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "did"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "was"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.667,
+              "syllable": "wreck",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.667,
+              "length": 0.666,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.333,
+              "length": 0.667,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "me.",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Yeah,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "you,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First chorus. Bar 0 is the N.C. pickup bar at the end of the pre-chorus. Bars 1–8 run from the last system on page 2 through the second system on page 3. Close staff positions and the closing triplet are marked unsure where the viewer left doubt."
+    },
+    {
       "type": "Bridge",
       "appearance": 1,
       "short": false,

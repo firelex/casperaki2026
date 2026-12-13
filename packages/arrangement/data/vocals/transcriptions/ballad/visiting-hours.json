@@ -934,6 +934,395 @@
         }
       ],
       "notes": "First printed occurrence."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "Hmm",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "hmm",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Db5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Hmm",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "hmm",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.75,
+              "length": 2.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 1.0
+            },
+            {
+              "chord": "Eb",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "Hmm",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Db5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "Wordless bridge in the second ending, beginning at printed measure 23 and continuing on page 4. The first eight bars are included. The score view is small and the pitches, subdivisions and ties of the melismas are provisional. The first note in each new hummed phrase carries the score’s humming cue."
     }
   ],
   "notes": "First printed lyric line. Cue rests and alternate-verse lyrics are excluded."

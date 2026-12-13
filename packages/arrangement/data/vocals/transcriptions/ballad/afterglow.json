@@ -316,6 +316,302 @@
       "notes": "First printed occurrence."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "We"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "were"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "love"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Esus2",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "drunk"
+            },
+            {
+              "pitch": "G#5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "wait"
+            },
+            {
+              "pitch": "G#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "mir"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G#5",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "cle",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "tryin’",
+              "unsure": true
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "D#5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "find",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "our"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "selves"
+            },
+            {
+              "pitch": "D#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "win"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "snow,"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "so"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "lone"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#sus",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G#5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "love"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Esus2",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "world"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "had",
+              "unsure": true
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "dis",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ap",
+              "unsure": true
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "peared",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "B5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "F#sus",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First printed pass, measures 17–24, with the vocal pickup from measure 16 in bar 0. Uses the piano chord names. The last bar contains the next section’s pickup, which is logged in the chorus. Small noteheads and ties in bars 2 and 6 are marked unsure."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,
