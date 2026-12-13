@@ -10,7 +10,7 @@
 // the parent rng directly. This way adding/removing a generator doesn't
 // shift any other generator's output.
 
-import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM, STRESS_PUSHES_PARAM } from './vocals/recut.js';
+import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM, SECTION_PICKUPS_PARAM, STRESS_PUSHES_PARAM } from './vocals/recut.js';
 import { JOINED_LEAPS_PARAM } from './vocals/catchy/profile-rules.js';
 import { FOLLOW_MELODY_PARAM } from './arrangement-polish/follow-melody.js';
 import { BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from './arrangement-polish/brass-writer/index.js';
@@ -98,7 +98,7 @@ export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
 export function freshParamsOfGenre(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre, real songs' forms where the genre has them
   // (structure/genre-forms.ts).
-  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: REAL_FORMS_MARK, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true, [STRESS_PUSHES_PARAM]: true, [JOINED_LEAPS_PARAM]: true } };
+  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: REAL_FORMS_MARK, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true, [STRESS_PUSHES_PARAM]: true, [JOINED_LEAPS_PARAM]: true, [SECTION_PICKUPS_PARAM]: true } };
   // The genres with brass get it from the brass writer (arrangement-polish/brass-writer; owner 2026-12-09). Schlager's
   // earlier brass answers (brass-answers.ts) stay for the songs made with them.
   if (BRASS_WRITER_GENRES.has(params.genre)) Object.assign(withForms.params, { [BRASS_WRITER_PARAM]: true });

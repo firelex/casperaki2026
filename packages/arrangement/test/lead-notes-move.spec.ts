@@ -57,8 +57,14 @@ describe('moveLeadNotes', () => {
     expect(() => moveLeadNotes(written, { section: choruses[0]!, starts: gap, rows: 1, shift: 0.25 })).toThrow(TrackEditError);
   });
 
-  it('refused: a group moved past the section start', () => {
+  it('refused: a group moved more than two beats before the section start (a fresh song\'s pickup: recut.ts sectionPickups)', () => {
     const first = before.slice(0, 2).map((n) => n.start);
-    expect(() => moveLeadNotes(written, { section: choruses[0]!, starts: first, rows: 0, shift: -before[0]!.start - 1 })).toThrow(/outside/);
+    expect(() => moveLeadNotes(written, { section: choruses[0]!, starts: first, rows: 0, shift: -before[0]!.start - 2.5 })).toThrow(/outside/);
+  });
+  it('a group moved a beat before the section start becomes its pickup, its words with it', () => {
+    const first = before.slice(0, 2).map((n) => n.start);
+    const out = moveLeadNotes(written, { section: choruses[0]!, starts: first, rows: 0, shift: -before[0]!.start - 1 });
+    const bar0 = out.arrangement[choruses[0]!]!.overrides['Vocal']!.bars![0]!.notes ?? {};
+    expect((bar0['-1.0']![0] as { fullWord?: string }).fullWord).toBeDefined();
   });
 });

@@ -44,7 +44,9 @@ export function withChosenAgain(
   const section = generated.songStructure.find((s) => segmentType(s.name) === type);
   if (!section) throw new Error(`catchy: the song has no ${type} section`);
   const chorus = type === 'chorus' ? undefined : chorusRegister(params, generated);
-  const chosen = chooseMelody({ ...request, ctx: generatorContext(params), type, chordAt: chordsOf(section.bars), ...(chorus ? { chorus } : {}) });
+  // a type that opens the song takes no pickup (pickups: recut.ts sectionPickups)
+  const opensSong = segmentType(generated.songStructure[0]!.name) === type;
+  const chosen = chooseMelody({ ...request, ctx: generatorContext(params), type, chordAt: chordsOf(section.bars), ...(chorus ? { chorus } : {}), ...(opensSong ? { opensSong } : {}) });
   const recuts: Record<string, RecutRhythm> = {};
   const melodies = Object.fromEntries(Object.entries(chosenMelodiesOf(params.params)).filter(([part]) => segmentType(part) !== type));
   for (const [part, { recut, ...melody }] of Object.entries(chosen)) {

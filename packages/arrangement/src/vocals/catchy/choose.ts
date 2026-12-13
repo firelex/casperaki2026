@@ -15,7 +15,7 @@ import { keyOffsetFromC } from '../fit.js';
 import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmBankFor, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI, MIN_NOTE } from '../range.js';
 import { lyricLines } from '../lyric-lines.js';
-import { recutBars, recutFit, recutRhythm, ROOMY_WORDS_PARAM, SIXTEENTHS_PARAM, STRESS_PUSHES_PARAM, type RecutRhythm } from '../recut.js';
+import { recutBars, recutFit, recutRhythm, ROOMY_WORDS_PARAM, SIXTEENTHS_PARAM, SECTION_PICKUP_BEATS, SECTION_PICKUPS_PARAM, STRESS_PUSHES_PARAM, type RecutRhythm } from '../recut.js';
 import { copiedSong } from './copy-check.js';
 import { drawPhrasing, endingCost, melodyCost, register, rhythmCost } from './cost.js';
 import { loadPhrasing, rhythmHabits, type RhythmHabits } from './phrasing-habits.js';
@@ -35,7 +35,8 @@ import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, d
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
-const NoteSchema = z.object({ start: z.number().nonnegative(), duration: z.number().positive(), midi: z.number().int() }).strict();
+// a section's pickup starts before it (recut.ts SECTION_PICKUP_BEATS)
+const NoteSchema = z.object({ start: z.number().min(-SECTION_PICKUP_BEATS), duration: z.number().positive(), midi: z.number().int() }).strict();
 const ShapeSchema = z
   .object({ id: z.string().min(1), bars: z.number().int().positive(), lines: z.array(z.array(z.object({ midi: z.number().int(), duration: z.number().positive() }).strict()).readonly()).readonly() })
   .strict();
@@ -268,7 +269,7 @@ function sixteenthsOf(ctx: GeneratorContext): boolean {
   return v;
 }
 
-function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[], form?: LineForm, weights?: RuleWeights): Laid {
+function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[], form?: LineForm, weights?: RuleWeights, opensSong = false): Laid {
   const profile = profileOf(ctx);
   const out: Record<string, LaidRhythm> = {};
   const habits = phrasingRhythm(ctx, type);
@@ -279,6 +280,7 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
     sixteenths: sixteenthsOf(ctx),
     ...(ctx.params.params?.[ROOMY_WORDS_PARAM] === true ? { roomyWords: true } : {}),
     ...(ctx.params.params?.[STRESS_PUSHES_PARAM] === true ? { stressPushes: true } : {}),
+    ...(ctx.params.params?.[SECTION_PICKUPS_PARAM] === true && !opensSong ? { sectionPickups: true } : {}),
     // A genre with a melody profile: pickups, held words and the song's own bar rhythms (rhythm rule, its weight).
     ...(profile ? { schlager: { ...drawProfileRecut(profile, bars / 2, ctx.rng.fork(`schlager/recut/${type}/${p.id}`), weights && weights.rhythm > 0 ? songCells(profile, ctx.params.seed) : new Set<string>()), ...(form ? { echoFrom: form.map((f) => f?.from) } : {}), pickupWeight: weights?.rhythm ?? 1 } } : {}),
   };
@@ -341,6 +343,8 @@ export interface ChooseRequest {
   readonly not?: ChosenMelodies;
   /** The rng fork. */
   readonly stream: string;
+  /** The type opens the song: its sections take no pickup (there is nothing before the song). */
+  readonly opensSong?: boolean;
 }
 export type Chosen = Readonly<Record<string, ChosenMelody & { readonly recut?: RecutRhythm }>>;
 
@@ -397,7 +401,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
     const candidates = r.keep?.source ? [r.keep.source, ...(r.keep.otherRhythms ? rhythmsFor(ctx, type, bars, rng.fork('rhythms')) : [])] : whole ?? rhythmsFor(ctx, type, bars, rng.fork('rhythms'));
     for (const p of candidates) {
       try {
-        rhythms.push(layRhythm(ctx, type, p, bars, r.parts, form, weights));
+        rhythms.push(layRhythm(ctx, type, p, bars, r.parts, form, weights, r.opensSong === true));
       } catch (err) {
         // These words do not go on this rhythm; the others are tried, and none left stops below.
         if (!isRecutError(err)) throw err;
@@ -514,8 +518,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   return rng.fork('draw').pick(few).melodies;
 }
 
-/** The chords under a section, by beat; a pattern longer than the section hears them again. */
-export const chordsOf = (bars: readonly { readonly chords: readonly string[] }[]) => (beat: number): string => {
+/** The chords under a section, by beat; a pattern longer than the section hears them again. A pickup (a beat before
+ *  the section) is heard over its first chord, as the engine places it. */
+export const chordsOf = (bars: readonly { readonly chords: readonly string[] }[]) => (at: number): string => {
+  const beat = Math.max(0, at);
   const chords = bars[Math.floor(beat / 4) % bars.length]!.chords;
   const chord = chords[Math.min(chords.length - 1, Math.floor(beat % 4))];
   if (!chord) throw new Error(`catchy: no chord at beat ${beat}`);

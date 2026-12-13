@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { heardStress, type Stress } from './stress.js';
 import { bareLine } from './free-lyrics.js';
 import { lyricLines } from './lyric-lines.js';
-import { SMALL_WORDS } from '@casperaki/song-schema';
+import { barAndBeat, SMALL_WORDS } from '@casperaki/song-schema';
 export { SMALL_WORDS };
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
@@ -34,7 +34,8 @@ export const RecutSchema = z
     pattern: z.string().min(1),
     source: PrecedentSchema,
     bars: z.number().int().positive(),
-    notes: z.array(z.object({ start: z.number().nonnegative(), duration: z.number().positive() }).strict()).min(1),
+    // a section's pickup starts before it (SECTION_PICKUP_BEATS; a literal here, the constant is declared below)
+    notes: z.array(z.object({ start: z.number().min(-2), duration: z.number().positive() }).strict()).min(1),
   })
   .strict();
 export type RecutRhythm = z.infer<typeof RecutSchema>;
@@ -94,7 +95,15 @@ export interface RecutPhrasing {
    *  where the bank sings one, a short vowel may last a beat, a stressed word's end may be held 1.5 beats inside a
    *  sub-phrase where drawn, and the bank's common bar rhythms are nearly free. */
   readonly schlager?: ProfileRecut;
+  /** A real song's pickup kept (owner 2026-12-13, "Keep them"): the first line may start up to SECTION_PICKUP_BEATS
+   *  before the section, on the rhythm's own pickup and on weak syllables only (the song's SECTION_PICKUPS_PARAM). */
+  readonly sectionPickups?: boolean;
 }
+/** The song's mark for RecutPhrasing.sectionPickups (fresh songs from 2026-12-13). */
+export const SECTION_PICKUPS_PARAM = 'sectionPickups';
+/** How far before its section a line may start: two beats hold most of the real songs' pickups (and the search's
+ *  states hold a note two beats before a line). */
+export const SECTION_PICKUP_BEATS = 2;
 /** The song's mark for RecutPhrasing.roomyWords. */
 export const ROOMY_WORDS_PARAM = 'roomyWords';
 /** The song's mark for RecutPhrasing.stressPushes (fresh songs from 2026-12-11; older songs keep their layout). */
@@ -204,15 +213,17 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
 }
 
 /** The pattern's notes over the section, in grid steps: its own length tiled, cut at the section's end. */
-function laidOut(rhythm: Precedent, bars: number): Note[] {
+function laidOut(rhythm: Precedent, bars: number, pickups = false): Note[] {
   const from = rhythm.properties.start * BEATS_PER_BAR;
   const length = (rhythm.properties.end - rhythm.properties.start) * BEATS_PER_BAR;
   if (!(length > 0)) throw new Error(`recut: the rhythm "${rhythm.id}" has no length`);
-  const own = Object.entries(rhythm.melody)
+  const all = Object.entries(rhythm.melody)
     .map(([k, v]) => ({ beat: Number.parseFloat(k) - from, duration: v[0]!.duration }))
-    .filter((n) => n.beat >= 0 && n.beat < length)
     .sort((a, b) => a.beat - b.beat);
+  const own = all.filter((n) => n.beat >= 0 && n.beat < length);
   const out: Note[] = [];
+  // With pickups, the rhythm's own pickup (up to SECTION_PICKUP_BEATS before it), once, before its first bar.
+  if (pickups) for (const n of all) if (n.beat < 0 && n.beat >= -SECTION_PICKUP_BEATS) out.push({ s: Math.round(n.beat * Q), d: Math.max(1, Math.min(Math.round(n.duration * Q), -Math.round(n.beat * Q))) });
   for (let at = 0; at < bars * BEATS_PER_BAR; at += length) {
     for (const n of own) {
       const beat = at + n.beat;
@@ -343,7 +354,7 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false): Note[] {
+function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false, sectionPickup = 0): Note[] {
   const sixteenths = phrasing?.sixteenths === true;
   const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
@@ -430,19 +441,22 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
     let from: number;
     let to: number;
     if (first) {
-      from = prev ? lineStart - PICKUP_STEPS : lineStart;
+      // A section's first line may start on its rhythm's pickup (`sectionPickup` steps before the section).
+      from = prev ? lineStart - PICKUP_STEPS : lineStart - sectionPickup;
       to = lineStart + MAX_REST;
     } else {
       from = st.last!.s + st.last!.d;
       to = Math.min(lineEnd - 1, from + MAX_REST);
     }
-    const start = Math.max(from, prev ? prev.s + prev.d : 0);
+    const start = Math.max(from, prev ? prev.s + prev.d : Math.min(0, from));
     // On the eighth grid; with sixteenths also straight after a note that ends between eighths.
     const starts: number[] = [];
     for (let s = Math.ceil(start / EIGHTH) * EIGHTH; s <= to; s += EIGHTH) starts.push(s);
     if (sixteenths && start % EIGHTH !== 0 && start <= to) starts.unshift(start);
     for (const s of starts) {
       const pickup = s < lineStart;
+      // A section's pickup carries weak syllables only.
+      if (pickup && !prev && (y.stress === '+' || y.lean === '+')) continue;
       // A word is sung straight through: after a syllable that does not end its word, the next starts as it ends.
       if (!first && !syl[st.j - 1]!.endsWord && s !== st.last!.s + st.last!.d) continue;
       if (!first && st.last!.s < lineStart) {
@@ -608,7 +622,10 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   if (lines.length * LINE_BARS !== opts.bars) {
     throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
   }
-  const source = laidOut(rhythm, opts.bars);
+  const pickups = opts.phrasing?.sectionPickups === true;
+  const source = laidOut(rhythm, opts.bars, pickups);
+  // How far the first line may start before the section: as far as the rhythm's own pickup goes.
+  const sectionPickup = pickups ? Math.max(0, ...source.filter((n) => n.s < 0).map((n) => -n.s)) : 0;
   const notes: Note[] = [];
   // Each line as the search laid it (before singOn), for the lines that echo it.
   const asLaid: Note[][] = [];
@@ -637,8 +654,8 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
       : opts.phrasing?.schlager
       ? // Schlager feel: a pickup in the rhythm (up to a beat before the line) is the line's own, not the last line's end.
-        source.filter((n) => n.s >= lineStart - (i > 0 ? PICKUP_STEPS : 0) && n.s < (i + 1 < lines.length ? Math.min(lineLimits[i]!, (i + 1) * LINE_STEPS - PICKUP_STEPS) : lineLimits[i]!))
-      : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
+        source.filter((n) => n.s >= lineStart - (i > 0 ? PICKUP_STEPS : sectionPickup) && n.s < (i + 1 < lines.length ? Math.min(lineLimits[i]!, (i + 1) * LINE_STEPS - PICKUP_STEPS) : lineLimits[i]!))
+      : source.filter((n) => n.s >= lineStart - (i > 0 ? 0 : sectionPickup) && n.s < lineLimits[i]!);
     // Schlager feel: a line sung to an earlier line's rhythm that had no pickup (a section's first line) takes the
     // rhythm's own pickup.
     const echoing = same < i || formFrom !== undefined || (opts.echo === true && i % 4 >= 2);
@@ -651,7 +668,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     // back as it was: the pickup a repeat may take put "un-TIL" on other notes than "STAY un-til" had), unless they
     // would run into the line before.
     const asBefore = opts.phrasing?.stressPushes === true && same < i && (prev === undefined || copied[0]!.s >= prev.s + prev.d);
-    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing);
+    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing, i === 0 ? sectionPickup : 0);
     const schlager = opts.phrasing?.schlager !== undefined;
     const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
     asLaid.push(roomy);
@@ -676,7 +693,8 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
 export function recutBars(r: RecutRhythm): { notes: Record<string, { type: 'vocalNote'; duration: number }[]> }[] {
   return Array.from({ length: r.bars }, (_, bar) => ({
     notes: Object.fromEntries(
-      r.notes.filter((n) => Math.floor(n.start / BEATS_PER_BAR + 1e-9) === bar).map((n) => [String(n.start - bar * BEATS_PER_BAR), [{ type: 'vocalNote' as const, duration: n.duration }]]),
+      // a pickup (a note before the section) in bar 0 at its negative beat
+      r.notes.filter((n) => barAndBeat(n.start).bar === bar).map((n) => [String(barAndBeat(n.start).beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),
     ),
   }));
 }

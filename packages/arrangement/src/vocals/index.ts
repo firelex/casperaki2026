@@ -216,13 +216,25 @@ const EVERY_NOTE: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i
 
 function chosenSegment(segment: Segment, melody: ChosenMelody, chosenOver: (beat: number) => string): VocalSegment {
   const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
-  const laid = expandMergedToSegment(
-    { properties: { start: 0, end: melody.bars }, melody: Object.fromEntries(melody.notes.map((n) => [key(n.start), [{ midi: n.midi, duration: n.duration }]])) },
+  // A pickup (notes before the pattern: recut.ts sectionPickups) goes before each time the pattern starts: in bar 0 at
+  // its negative beat, and at the end of the bar before a repeat, where the note it runs into is cut short.
+  const pickup = melody.notes.filter((n) => n.start < 0);
+  const body = expandMergedToSegment(
+    { properties: { start: 0, end: melody.bars }, melody: Object.fromEntries(melody.notes.filter((n) => n.start >= 0).map((n) => [key(n.start), [{ midi: n.midi, duration: n.duration }]])) },
     segment.bars.length,
-  ).sort((a, b) => a.barIndex - b.barIndex || a.beat - b.beat);
+  );
+  const repeats = Array.from({ length: Math.floor(segment.bars.length / melody.bars) }, (_, i) => i * melody.bars);
+  const pickups = repeats.flatMap((at) => pickup.map((n) => (at === 0 ? { barIndex: 0, beat: n.start } : { barIndex: at - 1, beat: 4 + n.start })).map((b, k) => ({ ...b, midi: pickup[k]!.midi, duration: pickup[k]!.duration })));
+  const sorted = [...body, ...pickups].sort((a, b) => a.barIndex * 4 + a.beat - (b.barIndex * 4 + b.beat));
+  const laid = sorted.map((n, i) => {
+    const next = sorted[i + 1];
+    const room = next ? next.barIndex * 4 + next.beat - (n.barIndex * 4 + n.beat) : Infinity;
+    return n.duration > room ? { ...n, duration: room } : n;
+  });
   const chordAt = (i: number) => {
     const chords = segment.bars[laid[i]!.barIndex]!.chords;
-    const chord = chords[Math.min(chords.length - 1, Math.floor(laid[i]!.beat))];
+    // a pickup in bar 0 is heard over its first chord
+    const chord = chords[Math.min(chords.length - 1, Math.floor(Math.max(0, laid[i]!.beat)))];
     if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
     return chord;
   };

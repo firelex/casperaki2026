@@ -20,17 +20,19 @@ export type Measure = (typeof PITCH_MEASURES)[number] | (typeof RHYTHM_MEASURES)
 
 export const LINE_BEATS = 8;
 const EPS = 1e-6;
+/** How far before its section a section's pickup may start (song-schema's pickup.ts). */
+const PICKUP_MAX_BEATS = 4;
 /** A pickup starts in the beat before its line and runs on with less than half a beat of rest (as lyric-lines.ts). */
 const PICKUP_BEATS = 1;
 const PICKUP_REST = 0.5;
 
 const share = (count: number, of: number) => (of === 0 ? 0 : count / of);
 
-/** The notes of each line, in order. */
+/** The notes of each line, in order (a section's pickup, before its first bar, with its first line). */
 export function notesByLine(notes: readonly MelodyNote[], bars: number): MelodyNote[][] {
   const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * 4) / LINE_BEATS) }, () => []);
   for (const n of [...notes].sort((a, b) => a.start - b.start)) {
-    const line = lines[Math.floor((n.start + EPS) / LINE_BEATS)];
+    const line = lines[n.start < 0 && n.start >= -PICKUP_MAX_BEATS ? 0 : Math.floor((n.start + EPS) / LINE_BEATS)];
     if (!line) throw new Error(`catchy: a note at beat ${n.start} lies outside the ${bars}-bar melody`);
     line.push(n);
   }

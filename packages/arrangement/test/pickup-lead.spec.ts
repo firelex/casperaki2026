@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Song } from '@casperaki/song-schema';
 
-import { addLeadNote, moveLeadNotes, orchestrate, setLeadTiming, TrackEditError } from '../src/index.js';
+import { addLeadNote, freshGenerateParams, moveLeadNotes, orchestrate, setLeadTiming, TrackEditError } from '../src/index.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const plain = orchestrate(PARAMS);
@@ -33,5 +33,19 @@ describe('pickups on a sung section', () => {
   });
   it('not more than a bar early', () => {
     expect(() => addLeadNote(song, { section: second, start: -4.5, duration: 0.5, midi: 59 })).toThrow(TrackEditError);
+  });
+});
+
+describe('pickups on a chosen melody (a fresh song: recut.ts sectionPickups)', () => {
+  const chosenOf = (s: Song) => (s.generator!.params.params as { chosenMelodies: Record<string, { notes: { start: number }[] }> }).chosenMelodies;
+  const fresh = orchestrate(freshGenerateParams(PARAMS));
+  const chorus = fresh.songStructure.find((s, i) => i > 0 && /^chorus/u.test(s.name))!.name;
+  it('its first note moved before the section goes there in the type\'s melody, up to two beats; none is drawn there', () => {
+    const first = chosenOf(fresh)['chorus']!.notes[0]!.start;
+    const out = setLeadTiming(fresh, { section: chorus, start: first, to: -1, duration: 0.5 });
+    expect(chosenOf(out)['chorus']!.notes[0]!.start).toBe(-1);
+    expect(Object.keys(bar0(out, chorus))).toContain('-1.0');
+    expect(() => setLeadTiming(fresh, { section: chorus, start: first, to: -3, duration: 0.5 })).toThrow(TrackEditError);
+    expect(() => addLeadNote(fresh, { section: chorus, start: -1, duration: 0.5, midi: 60 })).toThrow(/outside/u);
   });
 });

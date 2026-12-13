@@ -7,6 +7,7 @@ import { PICKUP_MAX_BEATS } from '@casperaki/song-schema/pickup';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
+import { SECTION_PICKUP_BEATS } from '../vocals/recut.js';
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf } from '../vocals/sung-melody.js';
 import { lyricLines } from '../vocals/lyric-lines.js';
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, writtenLyricsOf } from '../vocals/written-lyrics.js';
@@ -21,6 +22,11 @@ const EPS = 1e-6;
  *  (nothing comes before it). */
 function pickupRoom(working: Song, section: string): number {
   return working.songStructure[0]?.name === section ? 0 : PICKUP_MAX_BEATS;
+}
+/** How far before its sections a chosen melody's part may start (its pickup: recut.ts SECTION_PICKUP_BEATS), none where
+ *  the part's type opens the song. */
+function chosenPickupRoom(working: Song, type: string): number {
+  return working.songStructure[0] !== undefined && segmentType(working.songStructure[0].name) === type ? 0 : SECTION_PICKUP_BEATS;
 }
 /** The least a neighbour shortened by a lengthened or moved note keeps (beats: a 32nd note). */
 const MIN_NEIGHBOUR = 0.125;
@@ -132,7 +138,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
   const pattern = melody.bars * BEATS_PER_BAR;
   // within the pattern the section repeats: the same shift, from the note's place in it
   const at = start % pattern;
-  const notes = retimed(melody.notes, at, to - start, pattern);
+  const notes = retimed(melody.notes, at, to - start, pattern, chosenPickupRoom(working, type));
   inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
   const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
@@ -210,7 +216,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
   const pattern = melody.bars * BEATS_PER_BAR;
   // within the pattern the section repeats: the notes' places in it
   const idx = indices(melody.notes, starts.map((s) => s % pattern));
-  const partNotes = rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern);
+  const partNotes = rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern, chosenPickupRoom(working, type));
   const next = { ...chosen, [part]: { ...melody, notes: partNotes } };
   const changed = new Set([part]);
   if (rows !== 0) {
@@ -286,6 +292,8 @@ function addLeadNoteNotes(working: Song, edit: { readonly section: string; reado
   const melody = chosen[part]!;
   const pattern = melody.bars * BEATS_PER_BAR;
   // within the pattern the section repeats: the note's place in it
+  // (a note drawn before the section is refused on a chosen melody: its written lyrics would gain a syllable's note
+  // their lines cannot take; its notes may be moved there)
   const { notes, index } = added(melody.notes, start % pattern, pattern);
   inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
