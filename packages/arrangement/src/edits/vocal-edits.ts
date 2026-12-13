@@ -816,7 +816,7 @@ export function editLyricSyllables(working: Song, section: string, syllables: re
   // A word typed on a note drawn by hand (held: it carried the syllable before it) makes it a note of its own words.
   const slots = lines.flat();
   const worded = slots.flatMap((s, i) => (s.held && syllables[i]!.trim() !== HELD ? [s.start] : []));
-  return setLyricLines(worded.length > 0 ? unheld(working, section, worded) : working, section, text);
+  return setLyricLines(working, section, text, worded);
 }
 
 /** The song with the held marks (HELD_NOTES_PARAM) at these starts gone from `section` and every section that shares
@@ -899,7 +899,7 @@ function writtenUnderPlayed(params: GenerateParams): Song {
  * every chorus). When every line still fits its notes the notes stay (applyWrittenLyrics); otherwise the melody is
  * kept and its rhythm recut to the words (applyLyricsFirst, keepMelody). Unknown words or an empty line throw.
  */
-export function setLyricLines(working: Song, section: string, text: readonly string[]): Song {
+export function setLyricLines(working: Song, section: string, text: readonly string[], unhold: readonly number[] = []): Song {
   const bars = working.arrangement[section]?.overrides?.['Vocal']?.bars;
   if (!bars) throw new TrackEditError(400, 'no_lead', `${section} has no lead vocal to set the words of`);
   const empty = text.findIndex((t) => !t.trim());
@@ -914,11 +914,14 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   // that is not played, or, with every one played, the written melody under them (the song made without its played
   // melody). So the recorded words, and the type's recut rhythm with them, always fit the written melody, which a later
   // New melody or New rhythm (dropping the played melody) lays them on.
-  const params = generatorParams(working);
+  // Notes drawn by hand that now have words of their own (`unhold`: their starts) are judged as notes of the words; if the
+  // words do not fit as they are, the recut below starts from the song as it is (held marks and all) and drops them.
+  const words = unhold.length > 0 ? unheld(working, section, unhold) : working;
+  const params = generatorParams(words);
   const played = playedMelodyOf(params.params);
   const judged = sameWords.find((n) => !(n in played));
   const judgedLines = lyricLines(
-    (judged !== undefined ? working : writtenUnderPlayed(params)).arrangement[judged ?? section]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0],
+    (judged !== undefined ? words : writtenUnderPlayed(params)).arrangement[judged ?? section]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0],
   );
   // A line fits its notes when it is sung one syllable a note; a changed line, also with no stress against its notes
   // (owner 2026-12-12: "snack" changed to "play" in "We'll move snack time up" stayed on a weak note: changed words
@@ -928,9 +931,13 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   const fits =
     text.length === judgedLines.length &&
     text.every(
-      (t, i) => !t.includes('/') && sungLineSyllables(t, judgedLines[i]!, true) !== undefined && (same(t, i) || (lineStressClashes(t, judgedLines[i]!)?.length === 0 && lineWordSplits(t, judgedLines[i]!)?.length === 0)),
+      (t, i) =>
+        !t.includes('/') &&
+        sungLineSyllables(t, judgedLines[i]!, true) !== undefined &&
+        // a line with a note drawn by hand that now gets its word keeps its notes: the placement is the user's
+        (same(t, i) || judgedLines[i]!.some((s) => unhold.some((u) => Math.abs(u - s.start) < 1e-6)) || (lineStressClashes(t, judgedLines[i]!)?.length === 0 && lineWordSplits(t, judgedLines[i]!)?.length === 0)),
     );
-  if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
+  if (fits) return applyWrittenLyrics(words, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
   if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });
   // every section of a verse-like type needs its own words for the recut: the others keep theirs
   const others = sungSections(working).filter((s) => s.type === type && s.name !== section);

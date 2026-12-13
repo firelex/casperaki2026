@@ -56,6 +56,8 @@ describe('addLeadNote', () => {
     const syllables = notes.map((n) => (Math.abs(n.start - gapAt) < 1e-6 ? 'yeah' : n.word!));
     const typed = editLyricSyllables(song, choruses[0]!, syllables);
     for (const c of choruses) expect(lead(typed, c).find((n) => Math.abs(n.start - gapAt) < 1e-6)?.word?.toLowerCase()).toBe('yeah');
+    // the notes stay as they are (the user placed the note), whatever the stress
+    for (const c of choruses) expect(lead(typed, c).map((n) => [n.start, n.duration, n.midi])).toEqual(lead(song, c).map((n) => [n.start, n.duration, n.midi]));
     const held = (typed.generator!.params as { params: Record<string, unknown> }).params['heldNotes'] as Record<string, number[]> | undefined;
     for (const c of choruses) expect(held?.[c] ?? []).not.toContain(gapAt);
   });
