@@ -1,0 +1,39 @@
+// Muting or deleting single vocal chops (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md; owner 2026-12-13:
+// "a separate chop track where I can remove or mute individual chops").
+import { describe, expect, it } from 'vitest';
+import type { ChopOptions } from '@casperaki/song-schema';
+
+import { carryChopEdits, chopEdit } from '../src/editor/sequencer/chopEdits';
+
+const base: ChopOptions = { pick: [0, 1], variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false };
+
+describe('a single chop changed', () => {
+  it('mute, unmute and delete change the options the chops are cut again with', () => {
+    const muted = chopEdit(base, 'chorus1:0:3', 'mute');
+    expect(muted.muted).toEqual(['chorus1:0:3']);
+    expect(chopEdit(muted, 'chorus1:0:3', 'unmute').muted).toEqual([]);
+    const gone = chopEdit(muted, 'chorus1:0:3', 'delete');
+    expect(gone.removed).toEqual(['chorus1:0:3']);
+    expect(gone.muted).toEqual([]);
+    expect(chopEdit(muted, 'chorus1:0:3', 'mute').muted).toEqual(['chorus1:0:3']);
+  });
+});
+
+describe('Edit vocal chops… keeps the single chops changed', () => {
+  const edited: ChopOptions = { ...base, muted: ['chorus1:0:3'], removed: ['chorus1:2:1'] };
+  it('while the riff stays the same (the syllables, stutter, filter or echo may change)', () => {
+    const next = carryChopEdits(edited, { ...base, stutter: false, lowpassHz: 2000, pick: [1] });
+    expect(next.muted).toEqual(['chorus1:0:3']);
+    expect(next.removed).toEqual(['chorus1:2:1']);
+  });
+  it('not when the riff changes: another riff, rhythm, notes or pitch places other chops', () => {
+    for (const change of [{ variation: 1 }, { rhythm: 'beats' as const }, { notes: 'chord' as const }, { fifth: 1 as const }]) {
+      const next = carryChopEdits(edited, { ...base, ...change });
+      expect(next.muted, JSON.stringify(change)).toBeUndefined();
+      expect(next.removed, JSON.stringify(change)).toBeUndefined();
+    }
+  });
+  it('chops made without options: nothing to carry', () => {
+    expect(carryChopEdits(undefined, base)).toEqual(base);
+  });
+});

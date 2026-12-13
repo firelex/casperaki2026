@@ -81,6 +81,10 @@ export interface SeqTrack {
     readonly fadeInSec: number;
     readonly fadeOutSec: number;
     readonly stale: boolean;
+    /** A section's vocal chops track: the section, and its single chops (where each starts in the file and how long it
+     *  is, seconds; its word; muted or not), absent on chops made before they were listed. */
+    readonly chopsOf?: string;
+    readonly chops?: readonly { readonly key: string; readonly atSec: number; readonly lengthSec: number; readonly word: string; readonly muted: boolean }[];
   };
   /** No audio at all yet (the Rap track after Write rap lyrics, before Rap): no mixer strip. */
   readonly wordsOnly?: boolean;
@@ -349,7 +353,10 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     clipsByTrack.set(at.instrument, [
       { section: holding >= 0 ? holding : 0, startBar, bars: w.lengthSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },
     ]);
-    userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec, stale });
+    // a vocal chops track: its single chops (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md), muted ones marked
+    const muted = new Set(at.chopsOptions?.muted ?? []);
+    const chops = at.chopList?.map((c) => ({ ...c, muted: muted.has(c.key) }));
+    userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec, stale, ...(at.chopsOf !== undefined ? { chopsOf: at.chopsOf } : {}), ...(chops !== undefined ? { chops } : {}) });
     audioOnly.add(at.instrument);
   }
 

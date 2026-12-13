@@ -8,7 +8,7 @@ import { makeFixtureSong } from './fixture';
 
 const SHA = 'a'.repeat(64);
 
-function withUpload(song: Song, o: { track?: string; group?: string; startSec?: number; durationSeconds?: number; bpm?: number; transcription?: unknown; trim?: Record<string, number> } = {}): Song {
+function withUpload(song: Song, o: { track?: string; group?: string; startSec?: number; durationSeconds?: number; bpm?: number; transcription?: unknown; trim?: Record<string, unknown> } = {}): Song {
   const track = o.track ?? 'Guitar take';
   return {
     ...song,
@@ -40,6 +40,17 @@ describe('uploaded tracks in the track model', () => {
     expect(t.clips[0]!.bars).toBeCloseTo(3, 9);
     const holding = m.sections.findIndex((s) => s.startBar <= 2.5 && 2.5 < s.startBar + s.bars);
     expect(t.clips[0]!.section).toBe(holding);
+  });
+
+  it("a vocal chops track lists its single chops, the muted ones marked, to draw and edit one by one", () => {
+    const { song } = makeFixtureSong();
+    const section = song.songStructure[1]!.name;
+    const chopList = [{ key: `${section}:0:0`, atSec: 0.1, lengthSec: 0.3, word: 'home' }, { key: `${section}:0:1`, atSec: 0.6, lengthSec: 0.3, word: 'night' }];
+    const chopsOptions = { pick: [0], variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, muted: [`${section}:0:1`] };
+    const m = buildSequencerModel(withUpload(song, { track: `Chops ${section}`, group: 'vocals', trim: { chopsOf: section, chopList, chopsOptions } }));
+    const u = m.tracks.find((x) => x.name === `Chops ${section}`)!.userAudio!;
+    expect(u.chopsOf).toBe(section);
+    expect(u.chops).toEqual([{ ...chopList[0], muted: false }, { ...chopList[1], muted: true }]);
   });
 
   it('a clip before the song starts belongs to the first section', () => {
