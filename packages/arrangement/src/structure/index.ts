@@ -31,7 +31,7 @@ import type { Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
 import { loadStructurePools, type StructurePrecedent } from './data.js';
-import { drawGenreForm, fittingRecipeForms, genreFormsOf, RECIPE_WINDOWS, REAL_FORMS_MARK, STRUCTURE_PARAM } from './genre-forms.js';
+import { drawGenreForm, eightBarSung, fittingRecipeForms, genreFormsOf, RECIPE_WINDOWS, REAL_FORMS_MARK, STRUCTURE_PARAM } from './genre-forms.js';
 
 export { REAL_FORMS_MARK, STRUCTURE_PARAM };
 
@@ -76,7 +76,10 @@ export function generateSongStructure(ctx: GeneratorContext): SongStructure {
   if (forms) {
     const spec = genreFormsOf(ctx.params.genre, mark);
     if (!spec) throw new Error(`generateSongStructure: no genre forms for "${ctx.params.genre}"`);
-    return drawGenreForm(ctx.rng.fork('structure/genre-forms'), spec, ctx.params.bpm).map(([name, bars]) => buildSegment(name, bars));
+    const drawn = drawGenreForm(ctx.rng.fork('structure/genre-forms'), spec, ctx.params.bpm);
+    // real forms: 12-bar sung sections become 8 or 16 (a melody pattern's length; genre-forms.ts eightBarSung)
+    const form = mark === REAL_FORMS_MARK ? eightBarSung(drawn, spec, ctx.params.bpm, ctx.rng.fork('structure/real-forms-eights')) : drawn;
+    return form.map(([name, bars]) => buildSegment(name, bars));
   }
   const genre = parseGenre(ctx.params.genre);
   const rng = ctx.rng.fork('structure');

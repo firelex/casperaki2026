@@ -2,11 +2,10 @@
 // songs of a genre with real forms drawing one of them (structure/genre-forms.ts).
 import { describe, expect, it } from 'vitest';
 
-import { lyricLines } from '@casperaki/song-schema';
+import { createRng } from '@casperaki/music-theory';
 
 import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate } from '../src/index.js';
-import { expandMergedToSegment } from '../src/vocals/precedents.js';
-import { GENRE_FORMS, REAL_FORM_FOLDERS, REAL_FORMS_MARK, realGenreForms, STRUCTURE_PARAM } from '../src/structure/genre-forms.js';
+import { eightBarSung, GENRE_FORMS, REAL_FORM_FOLDERS, REAL_FORMS_MARK, realGenreForms, STRUCTURE_PARAM } from '../src/structure/genre-forms.js';
 import { checkForm, loadRealForms, mapRealForm, type TranscribedSection } from '../src/structure/real-forms.js';
 
 const S = (type: string, bars: number, extra: Partial<TranscribedSection> = {}): TranscribedSection => ({ type, bars, ...extra });
@@ -96,7 +95,13 @@ describe('drawing real forms', () => {
       for (const seed of ['r1', 'r2', 'r3']) {
         const fresh = orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed }));
         expect(fresh.generator?.params?.params?.[STRUCTURE_PARAM]).toBe(REAL_FORMS_MARK);
-        expect(real.has(body(fresh)), `${genre} ${seed}: ${body(fresh)}`).toBe(true);
+        // a 12-bar sung section of the real form is sung as 8 or 16 bars (eightBarSung)
+        const drawn = JSON.parse(body(fresh)) as [string, number][];
+        const matches = [...real].some((r) => {
+          const f = JSON.parse(r) as [string, number][];
+          return f.length === drawn.length && f.every(([t, b], k) => drawn[k]![0] === t && (drawn[k]![1] === b || (b === 12 && t !== 'break' && [8, 16].includes(drawn[k]![1]))));
+        });
+        expect(matches, `${genre} ${seed}: ${body(fresh)}`).toBe(true);
         const old = orchestrate({ genre, key: 'C', bpm, seed, params: { [STRUCTURE_PARAM]: true } });
         expect(hand.has(body(old)), `${genre} ${seed} old: ${body(old)}`).toBe(true);
       }
@@ -108,49 +113,36 @@ describe('drawing real forms', () => {
   });
 });
 
-describe('a section longer than its melody (12 bars over an 8-bar melody)', () => {
-  // An 8-bar melody whose third line (bars 4-5) starts with a pickup in bar 3 (beats 3 and 3.5), its last line held.
-  const notes: [number, number][] = [];
-  for (let bar = 0; bar < 8; bar++) {
-    if (bar % 2 === 0) for (const b of [0, 0.5, 1, 1.5]) notes.push([bar * 4 + b, 0.5]);
-    else notes.push([bar * 4, bar === 7 ? 4 : bar === 3 ? 2 : 3]);
-  }
-  notes.push([15, 0.5], [15.5, 0.5]);
-  const merged = { properties: { start: 0, end: 8 }, melody: Object.fromEntries(notes.map(([at, d]) => [String(at), [{ midi: 60, duration: d }]])) } as unknown as Parameters<typeof expandMergedToSegment>[0];
-  const barsOf = (laid: ReturnType<typeof expandMergedToSegment>, n: number) => {
-    const bars = Array.from({ length: n }, () => ({ notes: {} as Record<string, { type: string; duration: number }[]> }));
-    for (const e of laid) bars[e.barIndex]!.notes[String(e.beat)] = [{ type: 'vocalNote', duration: e.duration }];
-    return bars;
-  };
-
-  it('copies whole lyric lines: a copied line brings its pickup, and the note it runs into is cut short', () => {
-    const laid = expandMergedToSegment(merged, 12);
-    const at = (bar: number) => laid.filter((e) => e.barIndex === bar).map((e) => [e.beat, e.duration]).sort((a, b) => a[0]! - b[0]!);
-    expect(at(7)).toEqual([[0, 3], [3, 0.5], [3.5, 0.5]]);
-    expect(at(11)).toEqual([[0, 4]]);
-    const pattern = lyricLines(barsOf(expandMergedToSegment(merged, 8), 8)).map((l) => l.length);
-    const section = lyricLines(barsOf(laid, 12)).map((l) => l.length);
-    // lines 4 and 5 sing pattern lines 2 and 3, note for note
-    expect(section).toEqual([...pattern, pattern[2], pattern[3]]);
+describe('12-bar sung sections of real forms become 8 or 16 (a melody pattern)', () => {
+  const spec = { minSec: 100, maxSec: 130, intros: [0], outros: [0], forms: [] };
+  it('picks the length nearest the window, one per type, and leaves 4-bar and unsung sections', () => {
+    const form: [string, number][] = [['intro', 4], ['verse1', 12], ['chorus1', 12], ['break1', 12], ['verse2', 12], ['chorus2', 12], ['bridge1', 4]];
+    // at 120 bpm a bar is 2 s: 8-bar verses and choruses give 4 + 32 + 12 + 4 = 52 bars = 104 s (in the window);
+    // 16-bar ones 84 bars = 168 s; mixed ones 136 s (6 s over)
+    const out = eightBarSung(form, spec, 120, createRng('t'));
+    expect(out).toEqual([['intro', 4], ['verse1', 8], ['chorus1', 8], ['break1', 12], ['verse2', 8], ['chorus2', 8], ['bridge1', 4]]);
   });
-
-  it('a lead-in that would start on a note of the line before moves later, a sixteenth after the note before it', () => {
-    // the last bar ends on a note at beat 3: the copied pickup (beats 3 and 3.5) cannot start there
-    const moved = { ...merged, melody: { ...merged.melody, '28': [{ midi: 60, duration: 2.5 }], '31': [{ midi: 62, duration: 1 }] } } as typeof merged;
-    const laid = expandMergedToSegment(moved, 12);
-    const bar7 = laid.filter((e) => e.barIndex === 7).map((e) => [e.beat, e.duration]).sort((a, b) => a[0]! - b[0]!);
-    expect(bar7).toEqual([[0, 2.5], [3, 0.25], [3.25, 0.25], [3.5, 0.5]]);
-    // no room at all: an error naming the beats
-    const full = { ...merged, melody: { ...merged.melody, '28': [{ midi: 60, duration: 3 }], '31.5': [{ midi: 62, duration: 0.5 }], '31.75': [{ midi: 62, duration: 0.25 }] } } as typeof merged;
-    expect(() => expandMergedToSegment(full, 12)).toThrow(/lead-in of the line copied to bar 8 does not fit/);
+  it('draws among equally near choices with the rng', () => {
+    const form: [string, number][] = [['verse1', 12], ['chorus1', 8]];
+    const wide = { ...spec, minSec: 0, maxSec: 1000 };
+    const seen = new Set(Array.from({ length: 20 }, (_, i) => eightBarSung(form, wide, 120, createRng(`s${i}`))[0]![1]));
+    expect(seen).toEqual(new Set([8, 16]));
   });
+});
 
-  it('a fresh Bright Pop song with 12-bar choruses takes its words (seed profile-table-3)', () => {
-    const base = orchestrate(freshGenerateParams({ genre: 'brightPop', key: 'F', bpm: 131, seed: 'profile-table-3' }));
-    expect(base.songStructure.find((s) => s.name === 'chorus1')!.bars.length).toBe(12);
-    const chorus = ['Dance with me under the summer moon', 'Hold me close and sing me a tune', 'Every night I am dreaming of you', 'Dance with me, my heart is in bloom'];
-    const verse = ['Saw you standing by the sea', 'Golden light on you and me', 'Every wave was calling out', 'Telling me where I should be', 'Now the stars are shining bright', 'Hold my hand and hold me tight', 'Never let this feeling go', 'We will dance into the night'];
+describe('lyrics on fresh songs with real forms', () => {
+  const chorus = ['Dance with me under the summer moon', 'Hold me close and sing me a tune', 'Every night I am dreaming of you', 'Dance with me, my heart is in bloom'];
+  const verse = ['Saw you standing by the sea', 'Golden light on you and me', 'Every wave was calling out', 'Telling me where I should be', 'Now the stars are shining bright', 'Hold my hand and hold me tight', 'Never let this feeling go', 'We will dance into the night'];
+  const withWords = (genre: string, key: string, bpm: number, seed: string) => {
+    const base = orchestrate(freshGenerateParams({ genre, key, bpm, seed }));
+    for (const s of base.songStructure) if (!/^(intro|outro|break)/.test(s.name)) expect([4, 8, 16], `${seed} ${s.name}`).toContain(s.bars.length);
     const words = Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? chorus[k % 4] : verse[k % 8])!)]));
-    expect(() => applyLyricsFirst(base, words)).not.toThrow();
+    return applyLyricsFirst(base, words);
+  };
+  it('a Bright Pop song whose real form has 12-bar choruses takes its words (seed profile-table-3)', () => {
+    expect(() => withWords('brightPop', 'F', 131, 'profile-table-3')).not.toThrow();
+  });
+  it('a Latin song whose real form has 12-bar sections generates and takes its words (seed s12-12)', () => {
+    expect(() => withWords('latin', 'C', 98, 's12-12')).not.toThrow();
   });
 });

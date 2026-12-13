@@ -192,6 +192,30 @@ export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number): [string,
   return numbered(rng.pick(pool));
 }
 
+/** The sung section types whose melody repeats a pattern of 4, 8 or 16 bars (vocals/catchy/choose.ts patternBars). */
+const SUNG = new Set(['verse', 'preChorus', 'chorus', 'bridge']);
+
+/** A drawn real form (numbered, intro and outro included) with every 12-bar sung section type made 8 or 16 bars: a
+ *  melody pattern is 4, 8 or 16 bars, and a 12-bar section over an 8-bar pattern copies bars whose lyric lines do not
+ *  match the words (owner's decision via the coordinator, 2026-12-13: real 12-bar sections become 8 or 16). Each such type
+ *  keeps one length; of the 8/16 choices the one whose song length is nearest the window wins (0 inside it), and
+ *  equally near ones are drawn with `rng`. 4-bar sections stay (a 4-bar pattern). */
+export function eightBarSung(form: readonly (readonly [string, number])[], spec: GenreForms, bpm: number, rng: Rng): [string, number][] {
+  const typeOf = (name: string) => name.replace(/[0-9]+$/u, '');
+  const twelves = [...new Set(form.filter(([name, bars]) => SUNG.has(typeOf(name)) && bars === 12).map(([name]) => typeOf(name)))];
+  if (twelves.length === 0) return form.map(([n, b]) => [n, b]);
+  let choices: Map<string, number>[] = [new Map()];
+  for (const type of twelves) choices = choices.flatMap((c) => [8, 16].map((bars) => new Map([...c, [type, bars]])));
+  const apply = (c: Map<string, number>): [string, number][] => form.map(([name, bars]) => [name, SUNG.has(typeOf(name)) && bars === 12 ? c.get(typeOf(name))! : bars]);
+  const miss = (f: [string, number][]) => {
+    const sec = secondsOf(f.reduce((n, [, b]) => n + b, 0), bpm);
+    return Math.max(0, spec.minSec - sec, sec - spec.maxSec);
+  };
+  const forms = choices.map(apply);
+  const best = Math.min(...forms.map(miss));
+  return rng.pick(forms.filter((f) => miss(f) === best));
+}
+
 /** Section names numbered per type in order (intro and outro unnumbered, as the legacy names). */
 export function numbered(form: readonly (readonly [string, number])[]): [string, number][] {
   const count = new Map<string, number>();
