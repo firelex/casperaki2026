@@ -29,8 +29,10 @@ import type { ServiceStep, VocalsClient } from './vocalsClient.js';
 /** The message a Sing task fails with when a sung section changed before its result went in. */
 export const SONG_CHANGED = 'The song changed while it was being sung: sing again';
 
-/** Backing vocals under their section's lead (dB, loudness of the singing parts): the owner's demo. */
-export const BACKING_DB = -9;
+// Backing vocals under their section's lead (dB, loudness of the singing parts): the owner's demo. In song-schema, so
+// playback can set other parts (vocal chops under the singing) to the backings' level too.
+import { BACKING_DB, LEAD_TAKE_LUFS } from '@casperaki/song-schema/vocal-take-input';
+export { BACKING_DB, LEAD_TAKE_LUFS };
 
 /** Every take Sing makes is SoulX-Singer's. */
 const TAKE_KIND = 'soulx-vocal' as const;
@@ -464,8 +466,8 @@ export function wavSeconds(buf: Buffer, name: string): number {
  * sends (reverb, delay) are fed before the vocals bus's compressor, so a hotter take is pulled down by the compressor
  * while its reverb is not; takes 6 dB hotter than the demo sounded too wet and no louder. One gain for every take of
  * the song (backings too), so the takes keep their levels to each other.
+ * LEAD_TAKE_LUFS itself is in @casperaki/song-schema/vocal-take-input (imported above), so playback can use it too.
  */
-export const LEAD_TAKE_LUFS = -16.8;
 
 /** Every take starts this much later than SoulX placed it: in the mix the vocal measured about 6 ms ahead of the
  *  backing (onset cross-correlation, Tangerine Sidewalk and the approved demo, 2026-11-25), the backing's drum and

@@ -6,6 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
+import { BACKING_DB, LEAD_TAKE_LUFS } from '@casperaki/song-schema/vocal-take-input';
 import { ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
@@ -290,8 +291,13 @@ function vocalFxClips(song: Song, segment: string, takeSha: string, takeDur: num
   return out;
 }
 
-/** The level (dB) of vocal chops playing under the singing (Add vocal chops), against chops that replace it. */
-export const CHOPS_UNDER_SINGING_DB = -10;
+/** The gain (dB) bringing an uploaded track to the backing vocals' level: their takes are stored BACKING_DB under the
+ *  lead's LEAD_TAKE_LUFS; the track's own loudness was measured when it was made. */
+function backingLevelGainDb(a: AIArtifact): number {
+  const lufs = a.output.lufs;
+  if (lufs === undefined) throw new Error(`engine-adapter: "${a.attachedTo.scope === 'track' ? a.attachedTo.instrument : a.id}" has no measured loudness to set it to the backing vocals' level`);
+  return LEAD_TAKE_LUFS + BACKING_DB - lufs;
+}
 
 /** One audioClips instrument per uploaded track (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md)
  *  that still plays (not muted, the song's tempo unchanged): its one clip from an absolute startSec (seconds from the
@@ -323,9 +329,9 @@ export function buildUserAudioInsts(
             ...(w.offsetSec > 0 ? { offsetSec: w.offsetSec } : {}),
             ...(w.fadeInSec > 0 ? { fadeInSec: w.fadeInSec } : {}),
             ...(w.fadeOutSec > 0 ? { fadeOutSec: w.fadeOutSec } : {}),
-            // vocal chops under the singing play 10 dB down (owner 2026-12-13: 5 dB, then "another 5 db lower"); chops
-            // only in its gaps never sound with it
-            ...(at.chopsWithSinging === true && at.chopsOptions?.gapsOnly !== true ? { gainDb: CHOPS_UNDER_SINGING_DB } : {}),
+            // vocal chops under the singing play at the backing vocals' level (owner 2026-12-13: fixed cuts of 5 and 10 dB
+            // were "still too loud", "route them through the backing vocals"); chops only in its gaps never sound with it
+            ...(at.chopsWithSinging === true && at.chopsOptions?.gapsOnly !== true ? { gainDb: backingLevelGainDb(a) } : {}),
             key: `take-${m[1]}.ogg`,
             sourcePath: `${o.vocalTakesDir.replace(/\/$/u, '')}/${m[1]}.ogg`,
             durationSec: w.lengthSec,
