@@ -33,6 +33,19 @@ import { inSelection, notesForMenu, planMessage, type AddEffectMenu, type PlaceP
 export const DRUM_ROW_BASE = 26;
 export const KEY_ROW_BASE = 12;
 const LABEL_W = 184;
+/** The upbeat bar before a section (owner 2026-12-13): the last bar of what comes before, shown greyed. */
+const LEAD_IN_BEATS = 4;
+
+/** The track's notes in the bar before beat `startBeat` (absolute beats), from that bar's start; undefined at the
+ *  song's start (no bar before). */
+export function leadInNotes(clips: readonly { readonly notes: readonly SeqNote[] }[], startBeat: number): SeqNote[] | undefined {
+  if (startBeat < LEAD_IN_BEATS - 1e-6) return undefined;
+  const from = startBeat - LEAD_IN_BEATS;
+  return clips
+    .flatMap((c) => c.notes)
+    .filter((n) => n.pitch !== null && n.start >= from - 1e-6 && n.start < startBeat - 1e-6)
+    .map((n) => ({ ...n, start: n.start - from, length: Math.min(n.length, startBeat - n.start) }));
+}
 const MIN_PX_PER_BEAT = 6;
 const MAX_PX_PER_BEAT = 480;
 const MIN_V_ZOOM = 0.5;
@@ -282,6 +295,8 @@ export function ClipDetail({
 }) {
   const startBeat = clip.startBar * BEATS_PER_BAR;
   const notes = useMemo(() => clip.notes.map((n) => ({ ...n, start: n.start - startBeat })), [clip, startBeat]);
+  // the upbeat: the bar before the section, greyed (pitched tracks)
+  const leadIn = useMemo(() => (track.isDrums ? undefined : leadInNotes(track.clips, startBeat)), [track, startBeat]);
   /** Drums: the one bar the preview loops (the first bar of each drum), for Learn. */
   const drumPattern = useMemo(() => (track.isDrums ? drumBarPattern(notes, clip.bars) : new Map<number, Set<number>>()), [track.isDrums, notes, clip.bars]);
   const offSixteenth = notes.some((n) => Math.abs(n.start * 4 - Math.round(n.start * 4)) > 1e-6);
@@ -403,7 +418,7 @@ export function ClipDetail({
   // Every pitched track shows the section's chords over its piano roll and score (owner 2026-12-11); only the lead
   // gets proposals (Detect chords).
   const chordLane = !track.isDrums ? (
-    <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} proposal={chordProposal.bars} />
+    <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} leadW={leadIn ? LEAD_IN_BEATS * pxPerBeat : 0} proposal={chordProposal.bars} />
   ) : undefined;
   /** Whether Play plays this track alone (the pattern song on the detail player) or with the song (the song's player). */
   const scoreChords = useMemo(() => sectionChordMarks(section.chordsByBar), [section.chordsByBar]);
@@ -470,7 +485,7 @@ export function ClipDetail({
   const fitTo = (el: HTMLElement) => {
     // Leave room for a vertical scrollbar, which may appear once the notes are in.
     const room = el.clientWidth - LABEL_W - 28;
-    setPxPerBeat(Math.min(MAX_PX_PER_BEAT, Math.max(MIN_PX_PER_BEAT, room / patternBeats)));
+    setPxPerBeat(Math.min(MAX_PX_PER_BEAT, Math.max(MIN_PX_PER_BEAT, room / (patternBeats + (leadIn ? LEAD_IN_BEATS : 0)))));
   };
   const fit = () => {
     if (!scrollRef.current) throw new Error('The pattern view is not mounted.');
@@ -502,7 +517,8 @@ export function ClipDetail({
       if (top !== undefined) scrollEl.scrollTop += top;
       return;
     }
-    const left = followScrollLeft(LABEL_W + playBeat * pxPerBeat, scrollEl.scrollLeft, scrollEl.clientWidth, LABEL_W);
+    const lead = leadIn && !showScore ? LEAD_IN_BEATS * pxPerBeat : 0;
+    const left = followScrollLeft(LABEL_W + lead + playBeat * pxPerBeat, scrollEl.scrollLeft, scrollEl.clientWidth, LABEL_W);
     if (left !== undefined) scrollEl.scrollLeft = left;
   }, [follow, scrollEl, playBeat, pxPerBeat, track.isDrums, showLearn, showScore]);
   // Trackpad pinch (owner 2026-12-12: "obey zoom mousepad gestures"): the width of a beat, the beat under the pointer
@@ -517,7 +533,7 @@ export function ClipDetail({
         setVZoom(Math.min(MAX_V_ZOOM, Math.max(MIN_V_ZOOM, zoomNow.current.v * factor)));
         return;
       }
-      const x = clientX - scrollEl.getBoundingClientRect().left - LABEL_W;
+      const x = clientX - scrollEl.getBoundingClientRect().left - LABEL_W - (leadIn ? LEAD_IN_BEATS * zoomNow.current.px : 0);
       keepBeat.current = { beat: (scrollEl.scrollLeft + x) / zoomNow.current.px, x };
       setPxPerBeat(pinchZoomed(zoomNow.current.px, factor));
     };
@@ -1017,7 +1033,7 @@ export function ClipDetail({
                           ? 'Sung as written: the phrasing changes nothing here.'
                           : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
                     </p>
-                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing, resingOn } : {})} {...selectionProps} />
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing, resingOn } : {})} {...(leadIn ? { leadIn } : {})} {...selectionProps} />
                   </>
                 );
               })()
@@ -1054,6 +1070,7 @@ export function ClipDetail({
               {...(chordLane ? { above: chordLane } : {})}
               {...(greyLines ? { greyRanges: greyLines } : {})}
               {...(rollResing ? { resing: rollResing, resingOn } : {})}
+              {...(leadIn ? { leadIn } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -1490,8 +1507,9 @@ function Selectable({
   looping,
   onCursor,
   resing,
+  leadW = 0,
   children,
-}: SelectionProps & { beats: number; pxPerBeat: number; grid: Grid; resing?: ResingMenuProps | undefined; children: ReactNode }) {
+}: SelectionProps & { beats: number; pxPerBeat: number; grid: Grid; resing?: ResingMenuProps | undefined; leadW?: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const snap = gridSnap(grid, beats);
   return (
@@ -1500,6 +1518,7 @@ function Selectable({
         <div className="sticky left-0 z-10 shrink-0 bg-[#2c2d32] pl-3 text-[10px] leading-[20px] text-white/35" style={{ width: LABEL_W }}>
           Drag to select
         </div>
+        {leadW > 0 ? <div className="shrink-0 border-r border-white/20 bg-black/30 pl-1 text-[10px] leading-[20px] text-white/35" style={{ width: leadW }}>before</div> : null}
         <ResingMenu resing={resing}>
         <div
           className="relative cursor-crosshair"
@@ -1517,9 +1536,9 @@ function Selectable({
           range={sel}
           pxPerUnit={pxPerBeat}
           total={beats}
-          offsetPx={LABEL_W}
+          offsetPx={LABEL_W + leadW}
           looping={looping}
-          originX={() => ref.current!.getBoundingClientRect().left + LABEL_W}
+          originX={() => ref.current!.getBoundingClientRect().left + LABEL_W + leadW}
           snap={snap}
           onChange={(r) => {
             onSel(r);
@@ -1783,6 +1802,7 @@ export function PianoRoll({
   greyRanges,
   resing,
   resingOn,
+  leadIn,
   ...selection
 }: SelectionProps & {
   /** The lead vocal: a note drawn on empty space, as in Reaper (owner 2026-12-13): a left drag draws it, a double-click
@@ -1795,6 +1815,8 @@ export function PianoRoll({
   resing?: ResingMenuProps;
   /** Re-sing for notes right-clicked (their starts): their lines, not the cursor's. */
   resingOn?: (starts: readonly number[]) => ResingMenuProps | undefined;
+  /** The upbeat: the notes of the bar before the section (beats from that bar's start), drawn greyed before it. */
+  leadIn?: readonly SeqNote[];
   /** The lead vocal: a note dragged up or down, its index and new pitch (owner 2026-12-11: only its pitch changes). */
   onPitch?: (i: number, midi: number) => void;
   /** The lead vocal: a note moved in time (dragged sideways) or made longer or shorter (its right edge dragged): its
@@ -1824,7 +1846,8 @@ export function PianoRoll({
   head: number | undefined;
 }) {
   // A lead with no notes yet (MIDI step entry starts there) shows the singing range around middle C.
-  const ps = notes.length + (ghosts?.length ?? 0) > 0 ? [...notes, ...(ghosts ?? [])].map((n) => n.pitch!) : [60, 72];
+  const ps = notes.length + (ghosts?.length ?? 0) + (leadIn?.length ?? 0) > 0 ? [...notes, ...(ghosts ?? []), ...(leadIn ?? [])].map((n) => n.pitch!) : [60, 72];
+  const leadW = leadIn ? LEAD_IN_BEATS * pxPerBeat : 0;
   // At least an octave and a half of keys, centred on the part.
   const spread = Math.max(...ps) - Math.min(...ps);
   const extra = Math.max(2, Math.ceil((18 - spread) / 2));
@@ -1875,7 +1898,7 @@ export function PianoRoll({
    *  2026-12-13: the keys are far from the note dragged). */
   const targetPitch = dragTargetPitch(notes, drag, drawn);
   return (
-    <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} {...selection}>
+    <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} leadW={leadW} {...selection}>
       {above}
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
@@ -1890,6 +1913,7 @@ export function PianoRoll({
             </div>
           ))}
         </div>
+        {leadIn ? <LeadInBar notes={leadIn} high={high} rows={rows} rowH={KEY_ROW_H} pxPerBeat={pxPerBeat} isBlack={isBlack} /> : null}
         {/* Notes that ring past the section's end are cut at its edge. */}
         <FxMenu fx={fx} resing={fxNotes !== undefined && resingOn ? (resingOn(fxNotes) ?? resing) : resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
@@ -2278,6 +2302,29 @@ export function hyphenEnds(value: string, selStart: number | null, selEnd: numbe
 export type ResingMenuProps = { items: ResingItem[] | { none: string }; onResing(item: ResingItem): void };
 
 /** Whether a note starting at `start` lies in one of the lines (from its first note's start to its last note's end). */
+/** The upbeat bar before the section's notes: the bar before it, its notes greyed and not editable (where they belong
+ *  is the section before). */
+function LeadInBar({ notes, high, rows, rowH, pxPerBeat, isBlack }: { notes: readonly SeqNote[]; high: number; rows: number; rowH: number; pxPerBeat: number; isBlack(p: number): boolean }) {
+  const KEY_ROW_H = rowH;
+  return (
+    <div className="pointer-events-none relative shrink-0 overflow-hidden border-r border-white/25 bg-black/25" style={{ width: LEAD_IN_BEATS * pxPerBeat, height: rows * KEY_ROW_H }} data-testid="lead-in" aria-label="The bar before this section">
+      {Array.from({ length: rows }, (_, i) => high - i).map((p, i) => (
+        <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
+      ))}
+      {notes.map((n, i) => (
+        <span
+          key={i}
+          data-lead-in-note=""
+          className="absolute overflow-hidden whitespace-nowrap rounded-[2px] bg-white/25 px-0.5 text-[10px] leading-none text-white/60"
+          style={{ left: n.start * pxPerBeat, width: Math.max(4, n.length * pxPerBeat - 2), top: (high - n.pitch!) * KEY_ROW_H + 0.5, height: KEY_ROW_H - 1 }}
+        >
+          {n.label && n.kind !== 'chord' ? n.label : ''}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The range Re-sing takes for notes right-clicked (their starts): the whole of every line they are in (a note between
  *  lines: just its place). */
 export function resingRangeOf(starts: readonly number[], lines: readonly LineRange[]): { start: number; end: number } {

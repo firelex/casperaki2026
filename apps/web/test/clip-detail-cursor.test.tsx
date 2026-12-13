@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, drawnNote, hyphenEnds, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, drawnNote, leadInNotes, hyphenEnds, followScrollLeft, pitchAtY, pressDraw, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -440,5 +440,25 @@ describe('a "-" typed at the end of a word box ends the syllable and moves on (o
     expect(hyphenEnds('Top', 0, 3)).toBe('-');
     expect(hyphenEnds('', 0, 0)).toBe('-');
     expect(hyphenEnds('Office', 2, 2)).toBeUndefined();
+  });
+});
+
+describe('the upbeat bar before a section (owner 2026-12-13)', () => {
+  const clips = [
+    { notes: [{ pitch: 60, start: 26, length: 1, kind: 'note' as const, label: "We'd" }, { pitch: 62, start: 29, length: 5, kind: 'note' as const, label: 'Fun' }] },
+    { notes: [{ pitch: 64, start: 32, length: 1, kind: 'note' as const, label: 'If' }] },
+  ];
+  it("the bar before the section's notes, from that bar's start, cut at the section", () => {
+    expect(leadInNotes(clips, 32)).toEqual([{ pitch: 62, start: 1, length: 3, kind: 'note', label: 'Fun' }]);
+  });
+  it('none at the song start', () => {
+    expect(leadInNotes(clips, 0)).toBeUndefined();
+  });
+  it('the piano roll draws them greyed before the section', () => {
+    const html = renderToStaticMarkup(
+      createElement(PianoRoll, { notes: [{ pitch: 64, start: 0, length: 1, kind: 'note' as const }], leadIn: leadInNotes(clips, 32), beats: 8, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
+    );
+    expect(html).toContain('data-testid="lead-in"');
+    expect([...html.matchAll(/data-lead-in-note/gu)]).toHaveLength(1);
   });
 });

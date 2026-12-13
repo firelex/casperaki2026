@@ -129,6 +129,7 @@ export function SectionChordLane({
   bars,
   pxPerBar,
   labelW,
+  leadW = 0,
   proposal,
 }: {
   chordsByBar: readonly (readonly string[])[];
@@ -136,6 +137,8 @@ export function SectionChordLane({
   pxPerBar: number;
   /** Width of the key labels on the left, so the bars line up with the notes. */
   labelW: number;
+  /** Width of the upbeat bar shown before the section (0: none). */
+  leadW?: number;
   proposal: readonly (readonly string[])[] | undefined;
 }) {
   const shown = proposal ?? chordsByBar;
@@ -148,6 +151,7 @@ export function SectionChordLane({
       >
         {proposal ? 'Proposed chords' : 'Chords'}
       </div>
+      {leadW > 0 ? <div className="shrink-0 border-r border-white/20 bg-black/30" style={{ width: leadW }} /> : null}
       <div className={`relative shrink-0 overflow-hidden ${proposal ? 'bg-amber-300/10' : 'bg-[#202125]'}`} style={{ width: bars * pxPerBar }}>
         {cells.map((c) => {
           const w = (c.end - c.start) * pxPerBar;
