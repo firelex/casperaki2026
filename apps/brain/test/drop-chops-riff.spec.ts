@@ -6,7 +6,7 @@ import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -38,7 +38,7 @@ describe('a section turned into vocal chops', () => {
   // a stand-in take: a tone over the whole song
   const take = new Float32Array(44100 * 240).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / 44100));
   const held = heldSyllables(song, chorus.name);
-  const opts = (over: Partial<ChopOptions> = {}): ChopOptions => ({ pick: chopPreset(song, held, 'line'), variation: 0, stutter: true, blips: 'some', lowpassHz: null, gapsOnly: false, ...over });
+  const opts = (over: Partial<ChopOptions> = {}): ChopOptions => ({ pick: chopPreset(song, held, 'line'), variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, ...over });
   const render = (over: Partial<ChopOptions> = {}) => {
     const r = renderChops(song, take, chorus.name, [chorus], createRng('t'), opts(over));
     if (typeof r === 'string') throw new Error(r);
@@ -98,6 +98,19 @@ describe('a section turned into vocal chops', () => {
     const spb = 60 / song.bpm;
     const mid = Math.round(((line.notes[0]!.start + line.sungEnds.at(-1)!) / 2) * spb * 44100);
     expect(gaps.slice(mid - 2000, mid + 2000).every((v) => v === 0)).toBe(true);
+  });
+
+  it('the delay repeats the chops on the beat, left then right, each quieter', () => {
+    const spb = 0.5;
+    const click = new Float32Array(44100 * 3);
+    click[0] = 1;
+    const [l, r] = pingPong(click, spb, '1/8');
+    const peakNear = (x: Float32Array, sec: number) => Math.max(...x.slice(Math.round(sec * 44100) - 50, Math.round(sec * 44100) + 50).map(Math.abs));
+    expect(peakNear(l, 0.25)).toBeGreaterThan(0.05);
+    expect(peakNear(r, 0.25)).toBe(0);
+    expect(peakNear(r, 0.5)).toBeGreaterThan(0);
+    expect(peakNear(r, 0.5)).toBeLessThan(peakNear(l, 0.25));
+    expect(render({ delay: '3/16' }).wav.equals(render().wav)).toBe(false);
   });
 
   it('the low-pass filter takes the highs away and keeps the lows', () => {

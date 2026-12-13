@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
 import { createRng, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
-import { generationRecipe, isTakeFresh, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudness } from '../audio/loudness.js';
@@ -283,27 +283,10 @@ function ambience(dry: Float32Array, side: 0 | 1): Float32Array {
   return out;
 }
 
-/** How a section's chops are made (the Vocal chops dialog, owner 2026-12-13: "more creative control"). */
-export const ChopOptionsSchema = z
-  .object({
-    /** The held syllables sung (indexes into heldSyllables, in the order they take turns). */
-    pick: z.array(z.number().int().min(0)).min(1).max(16),
-    /** Which riff: 0 the song's own, each other number another. */
-    variation: z.number().int().min(0),
-    /** The beat gate (the stutter) on. */
-    stutter: z.boolean(),
-    /** Octave-up blips before a held note: in no riff, some (BLIP_SHARE), or every one. */
-    blips: z.enum(['none', 'some', 'every']),
-    /** A low-pass filter (Hz) over the chops, or none. */
-    lowpassHz: z.union([z.literal(4000), z.literal(2000), z.literal(1000)]).nullable(),
-    /** Only where the lead does not sing (its lines): the chops fill the gaps. */
-    gapsOnly: z.boolean(),
-  })
-  .strict();
-export type ChopOptions = z.infer<typeof ChopOptionsSchema>;
+export { ChopOptionsSchema, type ChopOptions };
 
 /** The drop chops' way (as before the dialog): the pair, the song's riff, stutter, some blips, no filter. */
-const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, gapsOnly: false } as const;
+const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false } as const;
 
 /** A 12 dB/octave low-pass (RBJ biquad, Q 0.707) over `x`, in place. */
 export function lowpass(x: Float32Array, hz: number): void {
@@ -328,6 +311,29 @@ export function lowpass(x: Float32Array, hz: number): void {
     y1 = y;
     x[i] = y;
   }
+}
+
+/** The echo (delay option): each repeat this much quieter (linear), this many of them, under the chops by WET; their
+ *  highs taken off above ECHO_LOWPASS_HZ so they sit behind the chops. */
+const ECHO_FEEDBACK = 0.45;
+const ECHO_REPEATS = 6;
+const ECHO_WET_DB = -6;
+const ECHO_LOWPASS_HZ = 3000;
+const ECHO_BEATS = { '1/8': 0.5, '3/16': 0.75, '1/4': 1 } as const;
+
+/** A tempo-synced echo of `dry`, bouncing left and right (the first repeat on the left): the two sides' echoes. */
+export function pingPong(dry: Float32Array, spb: number, every: keyof typeof ECHO_BEATS): [Float32Array, Float32Array] {
+  const src = dry.slice();
+  lowpass(src, ECHO_LOWPASS_HZ);
+  const sides: [Float32Array, Float32Array] = [new Float32Array(dry.length), new Float32Array(dry.length)];
+  const step = Math.round(ECHO_BEATS[every] * spb * RATE);
+  let g = 10 ** (ECHO_WET_DB / 20);
+  for (let k = 1; k <= ECHO_REPEATS; k++) {
+    const side = sides[(k - 1) % 2]!;
+    for (let i = k * step; i < dry.length; i++) side[i]! += src[i - k * step]! * g;
+    g *= ECHO_FEEDBACK;
+  }
+  return sides;
 }
 
 /** The fade in and out of the chops around the lead's lines (gapsOnly), seconds. */
@@ -400,13 +406,19 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   }
   if (opts.stutter) gate(dry, spb, startSec);
   if (opts.lowpassHz !== null) lowpass(dry, opts.lowpassHz);
-  if (opts.gapsOnly) for (const d of drops) silenceUnderLines(dry, song, d.name, startSec);
+  const echoes = opts.delay === null ? undefined : pingPong(dry, spb, opts.delay);
+  if (opts.gapsOnly) {
+    for (const d of drops) {
+      silenceUnderLines(dry, song, d.name, startSec);
+      for (const e of echoes ?? []) silenceUnderLines(e, song, d.name, startSec);
+    }
+  }
   const wetGain = 10 ** (WET_DB / 20);
   const sides = [ambience(dry, 0), ambience(dry, 1)];
   const stereo = new Float32Array(dry.length * 2);
   for (let i = 0; i < dry.length; i++) {
-    stereo[2 * i] = dry[i]! + sides[0]![i]! * wetGain;
-    stereo[2 * i + 1] = dry[i]! + sides[1]![i]! * wetGain;
+    stereo[2 * i] = dry[i]! + sides[0]![i]! * wetGain + (echoes ? echoes[0][i]! : 0);
+    stereo[2 * i + 1] = dry[i]! + sides[1]![i]! * wetGain + (echoes ? echoes[1][i]! : 0);
   }
   let peak = 0;
   for (const v of stereo) peak = Math.max(peak, Math.abs(v));

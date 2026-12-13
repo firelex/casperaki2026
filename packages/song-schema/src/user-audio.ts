@@ -4,7 +4,7 @@
 // keeps its transcribed notes on the artifact. The clip is fresh while the song's tempo is the one it was added at
 // (no time-stretching yet). No node imports: browsers import this file.
 
-import type { AIArtifact } from './schemas/ai-artifact.js';
+import type { AIArtifact, ChopOptions } from './schemas/ai-artifact.js';
 import type { Song } from './schemas/song.js';
 import { trackOfLane } from './vocal-lanes.js';
 
@@ -99,9 +99,9 @@ export function choppedSections(song: Pick<Song, 'aiArtifacts' | 'bpm'>): Set<st
 }
 
 /** A section's vocal chops track (chopsOf), if it has one: whether they replace its singing or play under it. */
-export function sectionChopsOf(song: Pick<Song, 'aiArtifacts'>, section: string): { track: string; withSinging: boolean } | undefined {
+export function sectionChopsOf(song: Pick<Song, 'aiArtifacts'>, section: string): { track: string; withSinging: boolean; options: ChopOptions | undefined } | undefined {
   const a = userAudioTracks(song).find((x) => x.attachedTo.chopsOf === section);
-  return a === undefined ? undefined : { track: a.attachedTo.instrument, withSinging: a.attachedTo.chopsWithSinging === true };
+  return a === undefined ? undefined : { track: a.attachedTo.instrument, withSinging: a.attachedTo.chopsWithSinging === true, options: a.attachedTo.chopsOptions };
 }
 
 /** The track a section's vocal chops play on (Turn into vocal chops). */

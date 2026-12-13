@@ -21,6 +21,12 @@ const BLIPS: readonly { id: ChopOptions['blips']; label: string }[] = [
   { id: 'some', label: 'Some' },
   { id: 'every', label: 'Every riff' },
 ];
+const DELAYS: readonly { id: ChopOptions['delay']; label: string }[] = [
+  { id: null, label: 'Off' },
+  { id: '1/8', label: '1/8' },
+  { id: '3/16', label: 'Dotted 1/8' },
+  { id: '1/4', label: '1/4' },
+];
 const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
   { id: null, label: 'Off' },
   { id: 4000, label: '4 kHz' },
@@ -29,9 +35,9 @@ const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
 ];
 
 /** The sound choices remembered in this browser for the next chops (the words are the section's own). */
-type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz'>;
+type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz' | 'delay'>;
 const REMEMBER_KEY = 'casperaki:chops-sound';
-const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null };
+const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null, delay: null };
 
 function remembered(): Remembered {
   const raw = localStorage.getItem(REMEMBER_KEY);
@@ -41,6 +47,7 @@ function remembered(): Remembered {
     stutter: typeof r.stutter === 'boolean' ? r.stutter : DEFAULT_SOUND.stutter,
     blips: BLIPS.some((b) => b.id === r.blips) ? r.blips! : DEFAULT_SOUND.blips,
     lowpassHz: LOWPASS.some((l) => l.id === r.lowpassHz) ? r.lowpassHz! : DEFAULT_SOUND.lowpassHz,
+    delay: DELAYS.some((d) => d.id === r.delay) ? r.delay! : DEFAULT_SOUND.delay,
   };
 }
 
@@ -77,6 +84,7 @@ export function ChopsDialog({
   section,
   place: startPlace,
   changing,
+  made,
   onMake,
   onClose,
 }: {
@@ -85,6 +93,8 @@ export function ChopsDialog({
   place: ChopsPlace;
   /** The section has chops already: making replaces them. */
   changing: boolean;
+  /** How the chops being edited were made (absent: new chops, or chops made before this was kept). */
+  made?: ChopOptions;
   onMake(options: ChopOptions, place: ChopsPlace): void;
   onClose(): void;
 }) {
@@ -93,7 +103,7 @@ export function ChopsDialog({
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
         <div className="border-b border-line/60 px-5 py-4 pr-12">
-          <DialogTitle className="text-[17px] font-semibold text-white">{changing ? `Change the vocal chops of ${section}` : `Vocal chops for ${section}`}</DialogTitle>
+          <DialogTitle className="text-[17px] font-semibold text-white">{changing ? `Edit the vocal chops of ${section}` : `Vocal chops for ${section}`}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">Cut from its own singing. Pick the words they sing and how they sound.</DialogDescription>
         </div>
         {syllables.isError ? (
@@ -103,37 +113,27 @@ export function ChopsDialog({
         ) : !syllables.data ? (
           <p className="px-5 py-4 text-[13px] text-white/55">Reading the sung words…</p>
         ) : (
-          <ChopsForm section={section} held={syllables.data} startPlace={startPlace} changing={changing} onMake={onMake} onClose={onClose} />
+          <ChopsForm held={syllables.data} made={made} startPlace={startPlace} changing={changing} onMake={onMake} onClose={onClose} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-/** A section's last words and riff (kept in this browser): changing its chops starts from them. */
-const sectionKey = (section: string) => `casperaki:chops:${section}`;
-function lastOf(section: string, held: SectionSyllables): { pick: readonly number[]; variation: number } | undefined {
-  const raw = localStorage.getItem(sectionKey(section));
-  if (raw === null) return undefined;
-  const r = JSON.parse(raw) as { pick?: unknown; variation?: unknown };
-  const pick = Array.isArray(r.pick) && r.pick.every((i) => Number.isInteger(i) && i >= 0 && i < held.syllables.length) ? (r.pick as number[]) : undefined;
-  if (pick === undefined || pick.length === 0 || typeof r.variation !== 'number') return undefined;
-  return { pick, variation: r.variation };
-}
-
-function ChopsForm({ section, held, startPlace, changing, onMake, onClose }: { section: string; held: SectionSyllables; startPlace: ChopsPlace; changing: boolean; onMake(options: ChopOptions, place: ChopsPlace): void; onClose(): void }) {
-  const last = changing ? lastOf(section, held) : undefined;
-  const [pick, setPick] = useState<readonly number[]>(last?.pick ?? held.presets.line);
-  const [sound, setSound] = useState<Remembered>(remembered);
-  const [variation, setVariation] = useState(last?.variation ?? 0);
-  const [place, setPlace] = useState<ChopsPlace>(startPlace);
+function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held: SectionSyllables; made: ChopOptions | undefined; startPlace: ChopsPlace; changing: boolean; onMake(options: ChopOptions, place: ChopsPlace): void; onClose(): void }) {
+  // Editing chops starts from how they were made (owner 2026-12-13: "I don't want to start over"), unless the words
+  // they picked are no longer sung there.
+  const kept = made !== undefined && made.pick.every((i) => i < held.syllables.length) ? made : undefined;
+  const [pick, setPick] = useState<readonly number[]>(kept?.pick ?? held.presets.line);
+  const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay } : remembered()));
+  const [variation, setVariation] = useState(kept?.variation ?? 0);
+  const [place, setPlace] = useState<ChopsPlace>(kept?.gapsOnly ? 'gaps' : startPlace);
   const toggle = (i: number) => setPick((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)));
   const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
   const lines = [...new Set(held.syllables.map((s) => s.line))];
   const make = (v: number) => {
     localStorage.setItem(REMEMBER_KEY, JSON.stringify(sound));
-    localStorage.setItem(sectionKey(section), JSON.stringify({ pick, variation: v }));
-    onMake({ pick, variation: v, ...sound, gapsOnly: place === 'gaps' }, place);
+    onMake({ pick: [...pick], variation: v, ...sound, gapsOnly: place === 'gaps' }, place);
   };
   return (
     <>
@@ -178,6 +178,7 @@ function ChopsForm({ section, held, startPlace, changing, onMake, onClose }: { s
         <Choices label="Stutter" items={[{ id: true, label: 'On' }, { id: false, label: 'Off' }]} value={sound.stutter} onPick={(stutter) => setSound({ ...sound, stutter })} />
         <Choices label="Blips" items={BLIPS} value={sound.blips} onPick={(blips) => setSound({ ...sound, blips })} />
         <Choices label="Low-pass" items={LOWPASS} value={sound.lowpassHz} onPick={(lowpassHz) => setSound({ ...sound, lowpassHz })} />
+        <Choices label="Delay" items={DELAYS} value={sound.delay} onPick={(delay) => setSound({ ...sound, delay })} />
         <Choices label="Plays" items={PLACES} value={place} onPick={setPlace} />
       </div>
       <div className="flex items-center justify-between gap-2 px-5 py-4">
@@ -199,7 +200,7 @@ function ChopsForm({ section, held, startPlace, changing, onMake, onClose }: { s
             Another riff
           </button>
           <button type="button" disabled={pick.length === 0} onClick={() => make(variation)} className="h-10 rounded-full bg-white/15 px-5 text-[14px] font-semibold text-white hover:bg-white/25 disabled:opacity-40">
-            {changing ? 'Remake chops' : 'Make chops'}
+            {changing ? 'Apply' : 'Make chops'}
           </button>
         </div>
       </div>

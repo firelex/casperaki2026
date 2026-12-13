@@ -84,7 +84,7 @@ import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
 import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
-import { makeSectionChops, tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
+import { makeSectionChops, tracksApi, uploadTrackAudio, type ChopOptions, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
@@ -244,7 +244,7 @@ export function TimelineView() {
   /** Where a per-section edit goes (owner 2026-12-13): the scope dialog while it asks. */
   const [scopeAsk, setScopeAsk] = useState<ScopeAsk | undefined>(undefined);
   /** The Vocal chops dialog: which syllables, then make them (owner 2026-12-13). */
-  const [chopsAsk, setChopsAsk] = useState<{ section: string; place: ChopsPlace; changing?: string } | undefined>(undefined);
+  const [chopsAsk, setChopsAsk] = useState<{ section: string; place: ChopsPlace; changing?: string; made?: ChopOptions } | undefined>(undefined);
   const [menuAt, setMenuAt] = useState<{ track: string; section: number | undefined; empty?: number; inSelection: boolean } | undefined>(undefined);
   /** Drum pattern… or New fill… asking what and where (owner 2026-12-13). */
   const [drumAsk, setDrumAsk] = useState<{ kind: 'pattern' | 'fill'; section: string } | undefined>(undefined);
@@ -487,6 +487,18 @@ export function TimelineView() {
     },
     [preview],
   );
+  /** The open part as the engine plays it on notes: a vocal part on its piano, without its takes (owner 2026-12-13:
+   *  with Solo playing the takes, the keys found no piano). What the keys sound on and the engine's notes come from. */
+  const notesKey = preview ? (preview.sung ? `${preview.key}:piano` : preview.key) : undefined;
+  const fetchNotesPayload = useCallback(
+    async (signal: AbortSignal) => {
+      if (!preview) throw new Error('No section is open.');
+      if (!preview.sung) return fetchPreview(signal);
+      const piano = await tracksApi.vocalAsPiano({ ...preview.song, aiArtifacts: [] }, preview.track, signal);
+      return playbackApi.forSong(piano.song, signal);
+    },
+    [preview, fetchPreview],
+  );
   // The detail window has its own player (patternPlayer): its loop, playhead
   // and transport have nothing to do with the song's.
   const pattern = useLiveState(patternPlayer);
@@ -527,7 +539,7 @@ export function TimelineView() {
     if (!preview || !detailOpen || model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums) return;
     let cancelled = false;
     patternPlayer
-      .payloadOf(preview.key, fetchPreview)
+      .payloadOf(notesKey!, fetchNotesPayload)
       .then(resolveEngineNotes)
       .then(
         (notes) => {
@@ -542,7 +554,7 @@ export function TimelineView() {
     return () => {
       cancelled = true;
     };
-  }, [preview, detailOpen, model, fetchPreview]);
+  }, [preview, detailOpen, model, notesKey, fetchNotesPayload]);
 
   // The lead's detail view: the piano the MIDI keyboard's keys sound on, the one its preview plays on (pianoZones from
   // the preview's payload), loaded once the preview is known.
@@ -552,14 +564,14 @@ export function TimelineView() {
     if (!preview || !leadDetailOpen) return;
     const ac = new AbortController();
     patternPlayer
-      .payloadOf(preview.key, fetchPreview)
+      .payloadOf(notesKey!, fetchNotesPayload)
       .then((payload) => LEAD_KEYS.load(payload, ac.signal))
       .then(
         () => !ac.signal.aborted && setLeadKeys({ voice: LEAD_KEYS, unlock: () => LEAD_KEYS.unlock() }),
         (err: unknown) => !ac.signal.aborted && setLeadKeys({ error: err instanceof Error ? err.message : String(err) }),
       );
     return () => ac.abort();
-  }, [preview, leadDetailOpen, fetchPreview]);
+  }, [preview, leadDetailOpen, notesKey, fetchNotesPayload]);
 
   // The whole-track view: the engine's notes for the track alone, across the song.
   const overviewTrack = dialog?.kind === 'overview' ? dialog.track : undefined;
@@ -1208,7 +1220,7 @@ export function TimelineView() {
         onSelect: () => edits.runShown({ kind: 'setChopsWithSinging', section: name, withSinging }, withSinging ? `Singing ${name} over its chops` : `${name}: chops only`, activeSong?.id),
       });
       return [
-        { label: 'Change vocal chops…', hint: 'words, riff, sound', onSelect: () => setChopsAsk({ section: name, place: has.withSinging ? 'under' : 'replace', changing: has.track }) },
+        { label: 'Edit vocal chops…', hint: 'words, riff, sound', onSelect: () => setChopsAsk({ section: name, place: has.withSinging ? 'under' : 'replace', changing: has.track, ...(has.options ? { made: has.options } : {}) }) },
         mode(false),
         mode(true),
         { label: 'Remove vocal chops', hint: '', onSelect: () => edits.runShown({ kind: 'deleteUserAudio', track: has.track }, `Removing the vocal chops of ${name}`, activeSong?.id) },
@@ -1777,6 +1789,7 @@ export function TimelineView() {
           section={chopsAsk.section}
           place={chopsAsk.place}
           changing={chopsAsk.changing !== undefined}
+          {...(chopsAsk.made ? { made: chopsAsk.made } : {})}
           onClose={() => setChopsAsk(undefined)}
           onMake={(options, place) => {
             const { section: name, changing } = chopsAsk;
@@ -1787,7 +1800,7 @@ export function TimelineView() {
               const chops = await makeSectionChops(song, name, options);
               // changing: the old chops go in the same edit (one undo)
               const base = changing !== undefined ? (await tracksApi.edit(song, { kind: 'deleteUserAudio', track: changing })).song : song;
-              return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}) })).song;
+              return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}), options })).song;
             });
           }}
         />

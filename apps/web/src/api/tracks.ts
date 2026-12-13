@@ -1,3 +1,4 @@
+import type { ChopOptions } from '@casperaki/song-schema';
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
 import type { DrumPatternChoice } from '../editor/drumPatterns';
 import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
@@ -100,7 +101,7 @@ export type TrackEdit =
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
   /** A sung section turned into vocal chops (after makeSectionChops stored them); undone by deleteUserAudio of its
    *  chops track. */
-  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean }
+  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean; readonly options?: ChopOptions }
   /** A section's vocal chops replacing its singing (false: Chops only) or under it (true: Chops and singing). */
   | { readonly kind: 'setChopsWithSinging'; readonly section: string; readonly withSinging: boolean }
   /** A cleaned-up track's new audio (a finished Clean up task). */
@@ -176,21 +177,8 @@ export interface SectionChops {
   readonly startSec: number;
 }
 
-/** How a section's vocal chops are made (the brain's ChopOptions, sing/dropChops.ts). */
-export interface ChopOptions {
-  /** The held syllables sung (indexes into SectionSyllables.syllables), in the order they take turns. */
-  readonly pick: readonly number[];
-  /** Which riff: 0 the song's own, each other number another. */
-  readonly variation: number;
-  /** The beat gate (stutter) on. */
-  readonly stutter: boolean;
-  /** Octave-up blips before a held note: in no riff, some, or every one. */
-  readonly blips: 'none' | 'some' | 'every';
-  /** A low-pass filter (Hz), or none. */
-  readonly lowpassHz: 4000 | 2000 | 1000 | null;
-  /** Only where the lead does not sing: the chops fill the gaps. */
-  readonly gapsOnly: boolean;
-}
+/** How a section's vocal chops are made (song-schema's ChopOptions). */
+export type { ChopOptions };
 
 /** A sung section's held syllables (the ones chops can sing), in sung order, and the two ready-made picks. */
 export interface SectionSyllables {

@@ -1,4 +1,4 @@
-import { choppedSections, sectionChopsOf, userAudioTracks } from '@casperaki/song-schema';
+import { choppedSections, parseSong, sectionChopsOf, userAudioTracks } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -152,10 +152,17 @@ describe('a section turned into vocal chops', () => {
     expect(() => addSectionChops(SONG, { ...chops, section: 'nowhere' })).toThrow(/no section nowhere/u);
   });
 
+  it('keeps how the chops were made, for Edit vocal chops (owner 2026-12-13: "I don\'t want to start over")', () => {
+    const options = { pick: [0, 2], variation: 3, stutter: false, blips: 'every', lowpassHz: 2000, delay: '3/16', gapsOnly: true } as const;
+    const song = addSectionChops(SONG, { ...chops, withSinging: true, options: { ...options, pick: [...options.pick] } });
+    expect(sectionChopsOf(song, seg)?.options).toEqual(options);
+    expect(parseSong(song)).toBeDefined();
+  });
+
   it('chops under the singing (Add vocal chops) silence nothing; the switch moves them between the two', () => {
     const under = addSectionChops(SONG, { ...chops, withSinging: true });
     expect(choppedSections(under).size).toBe(0);
-    expect(sectionChopsOf(under, seg)).toEqual({ track: `Chops ${seg}`, withSinging: true });
+    expect(sectionChopsOf(under, seg)).toEqual({ track: `Chops ${seg}`, withSinging: true, options: undefined });
     const only = setChopsWithSinging(under, seg, false);
     expect([...choppedSections(only)]).toEqual([seg]);
     expect(userAudioTracks(only)[0]!.attachedTo.chopsWithSinging).toBeUndefined();
