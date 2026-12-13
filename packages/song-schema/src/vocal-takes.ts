@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
-import { isTakeFreshWith, lineCanonical, sectionCanonicalForLines, staleLinesWith, partStatesWith } from './line-takes.js';
+import { isTakeFreshWith, lineCanonical, sectionCanonicalForLines, staleLinesWith, partStatesWith, withLinePartsWith } from './line-takes.js';
 import type { SungNote } from './sung-lines.js';
 import { isOldStutter, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
 import { ONSET_LEAD_SEC, ONSET_SLACK_SEC, STUTTER_GAP_BEATS, SWELL_BEATS, TAKE_DELAY_MS } from './vocal-fx-moments.js';
@@ -43,6 +43,11 @@ export function partStates(song: Song, take: AIArtifact) {
   return partStatesWith(song, take, sha256);
 }
 
+/** The song with parts given to the matching recorded lines of its sung takes that have none (withLinePartsWith). */
+export function withLineParts(song: Song): Song {
+  return withLinePartsWith(song, sha256);
+}
+
 /** The rest the singer takes before a line's first note (vocals service pipeline/soulx.py LEAD_REST_SEC): a line's
  *  recording starts this long before its first note. */
 export const LEAD_REST_SEC = 0.25;
@@ -62,10 +67,30 @@ export function staleLineSilences(song: Song, take: AIArtifact): { startSec: num
   if (!isTakeFresh(song, take)) throw new Error(`staleLineSilences: artifact "${take.id}" is out of date as a whole: it plays nothing`);
   const { stale, fresh } = staleLines(song, take);
   const freshIdx = new Set(fresh.map((l) => l.index));
-  const starts = [...stale.map((l) => l.startBeat), ...take.lines.filter((l) => !freshIdx.has(l.index)).map((l) => l.startBeat)];
+  const same = (a: { startBeat: number; endBeat: number }, b: { startBeat: number; endBeat: number }) => Math.abs(a.startBeat - b.startBeat) < 1e-6 && Math.abs(a.endBeat - b.endBeat) < 1e-6;
+  // What keeps playing: the fresh lines, and the parts of out-of-date lines still as recorded (partStates; owner
+  // 2026-12-13: an edit to one lyric line of a sung line leaves the other playing). A kept part plays as recorded, to
+  // the room it was sung with.
+  const keptParts = stale.length === 0 ? [] : partStates(song, take).flatMap((p) => {
+    if (p.from === undefined || freshIdx.has(p.from.index)) return [];
+    const q = p.from.parts?.find((x) => same(x, p));
+    if (q === undefined) throw new Error(`staleLineSilences: artifact "${take.id}" keeps the part at beat ${p.startBeat} from line ${p.from.index}, which has no such part`);
+    return [{ index: p.from.index, startBeat: q.startBeat, endBeat: q.endBeat, fitTo: q.fitTo }];
+  });
+  const kept = [...fresh.map((l) => ({ index: l.index, startBeat: l.startBeat, endBeat: l.endBeat, fitTo: l.fitTo })), ...keptParts].sort((a, b) => a.startBeat - b.startBeat);
+  // Where the out-of-date singing starts: each stale line's parts not kept, and each recorded line no longer matching
+  // (its parts not kept, when it has parts).
+  const notKept = (r: { startBeat: number; endBeat: number }) => !keptParts.some((k) => same(k, r));
+  const starts = [
+    ...stale.flatMap((l) => {
+      const inLine = keptParts.filter((k) => k.startBeat >= l.startBeat - 1e-6 && k.endBeat <= l.endBeat + 1e-6);
+      if (inLine.length === 0) return [l.startBeat];
+      return partStates(song, take).filter((p) => p.from === undefined && p.startBeat >= l.startBeat - 1e-6 && p.endBeat <= l.endBeat + 1e-6).map((p) => p.startBeat);
+    }),
+    ...take.lines.filter((l) => !freshIdx.has(l.index)).flatMap((l) => (l.parts === undefined ? [l.startBeat] : l.parts.filter(notKept).map((q) => q.startBeat))),
+  ];
   if (starts.length === 0) return [];
   const beat = 60 / song.bpm;
-  const kept = [...fresh].sort((a, b) => a.startBeat - b.startBeat);
   for (const s of starts) {
     const inside = kept.find((f) => s >= f.startBeat && s < f.endBeat);
     if (inside !== undefined) throw new Error(`staleLineSilences: artifact "${take.id}" has an out-of-date line starting at beat ${s}, inside fresh line ${inside.index}`);
@@ -87,7 +112,9 @@ export function staleLineSilences(song: Song, take: AIArtifact): { startSec: num
     if (next !== undefined) {
       // The next line's recording starts LEAD_REST_SEC before its first note, or where the line recorded before it ends
       // when that is closer (vocals service pipeline/soulx.py: lead = min(LEAD_REST_SEC, first - prev_end)).
-      const before = take.lines.filter((l) => l.startBeat < next.startBeat).reduce<TakeLine | undefined>((a, l) => (a === undefined || l.startBeat > a.startBeat ? l : a), undefined);
+      // (a kept part: where the part recorded before it in its line ends)
+      const units = take.lines.flatMap((l) => l.parts ?? [l]);
+      const before = units.filter((l) => l.startBeat < next.startBeat - 1e-6).reduce<{ startBeat: number; endBeat: number } | undefined>((a, l) => (a === undefined || l.startBeat > a.startBeat ? l : a), undefined);
       endSec = Math.min(next.startBeat * beat, Math.max(next.startBeat * beat - LEAD_REST_SEC, before === undefined ? -Infinity : before.endBeat * beat));
       if (endSec <= startSec) {
         throw new Error(`staleLineSilences: artifact "${take.id}" has an out-of-date line that starts no earlier than fresh line ${next.index}`);

@@ -98,7 +98,7 @@ import {
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
-import { contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
+import { contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
@@ -241,8 +241,11 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
       const issue = body.error.issues[0];
       return res.status(400).json({ error: 'invalid_body', message: issue ? `${issue.path.join('.')}: ${issue.message}` : 'invalid body' });
     }
-    const song = songOf(body.data.song, res);
-    if (!song) return;
+    const parsed = songOf(body.data.song, res);
+    if (!parsed) return;
+    // Lines sung before takes kept their lyric lines apart get them while they still match, so this edit puts only the
+    // lyric line it touches out of date (withLineParts).
+    const song = withLineParts(parsed);
     const op = body.data.op;
     const songId = body.data.songId;
     // While Sing runs, an edit may change every section but those being sung (owner 2026-12-12).

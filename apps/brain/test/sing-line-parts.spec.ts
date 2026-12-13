@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { currentLines, currentParts, lineCanonical, lyricLineStartsOf, sectionCanonicalForLines, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { currentLines, currentParts, LEAD_REST_SEC, lineCanonical, lyricLineStartsOf, partStates, sectionCanonicalForLines, staleLineSilences, withLineParts, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { applyLyricsFirst, orchestrate } from '@casperaki/arrangement';
 
 import { planLines, LinesRefusal } from '../src/sing/plan.js';
@@ -91,5 +91,44 @@ describe('re-singing a lyric line of a sung line', () => {
     expect(() => planLines(old, [{ section: SEG, indexes: [k] }], 's1')).toThrow(LinesRefusal);
     const plan = planLines(old, [{ section: SEG, indexes: [k - 1, k] }], 's1');
     expect(plan.sections.find((s) => s.segment === SEG)!.lines!.parts).toEqual([]);
+  });
+});
+
+// Owner 2026-12-13: on a take sung before parts were recorded, shortening a note of "I said please relax" put "He walked
+// in frowning", sung with it as one line, out of date too.
+describe('a take sung before parts were recorded', () => {
+  const parts = currentParts(base, SEG);
+  const k = parts.findIndex((p) => p.startBeat === lyric2);
+  const first = parts[k - 1]!;
+  const takeOfSong = (song: Song) => song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === SEG)!;
+
+  it('gets its parts while its lines still match, as a take sung now records them', () => {
+    const song = withLineParts(withTake(base, takeOf(base, false)));
+    expect(takeOfSong(song).lines).toEqual(takeOf(base).lines);
+  });
+
+  it('leaves a line that no longer matches, and a song with nothing to add, as they are', () => {
+    const old = withTake(raise(base, lyric2), takeOf(base, false));
+    const line = parts[k]!.line;
+    expect(takeOfSong(withLineParts(old)).lines![line]!.parts).toBeUndefined();
+    const done = withTake(base, takeOf(base));
+    expect(withLineParts(done)).toBe(done);
+  });
+
+  it('after it, an edit to one lyric line keeps the other: it is not out of date and keeps playing', () => {
+    const song = raise(withLineParts(withTake(base, takeOf(base, false))), lyric2);
+    const take = takeOfSong(song);
+    const states = partStates(song, take);
+    expect(states.find((p) => p.startBeat === first.startBeat)!.from).toBeDefined();
+    expect(states.find((p) => p.startBeat === lyric2)!.from).toBeUndefined();
+    // silent from where the kept part's room ends (the next lyric line's first note), not from the line's start
+    const beat = 60 / song.bpm;
+    const silent = staleLineSilences(song, take);
+    expect(silent).toHaveLength(1);
+    expect(silent[0]!.startSec).toBeCloseTo(lyric2 * beat);
+    // without parts the whole line is silent, from its first note (or the rest before it)
+    const old = withTake(raise(base, lyric2), takeOf(base, false));
+    expect(staleLineSilences(old, takeOfSong(old))[0]!.startSec).toBeGreaterThanOrEqual(first.startBeat * beat - LEAD_REST_SEC - 1e-9);
+    expect(staleLineSilences(old, takeOfSong(old))[0]!.startSec).toBeLessThanOrEqual(first.startBeat * beat + 1e-9);
   });
 });

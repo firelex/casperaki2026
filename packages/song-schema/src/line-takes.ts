@@ -298,6 +298,39 @@ export function partStatesWith(
   });
 }
 
+/** The song with every sung take's recorded lines that still match the song (staleLinesWith's fresh) and were recorded
+ *  before lines kept their parts given their parts (linePartsOf over the current notes, each with its fingerprint and
+ *  room: the next part's first note, the last part the line's recorded room), so an edit to one lyric line of a sung
+ *  line leaves the other's recording in place (owner 2026-12-13: shortening a note of "I said please relax" put "He
+ *  walked in frowning" out of date too). Lines that already have parts, or no longer match, stay as they are. */
+export function withLinePartsWith(song: Song, hash: (text: string) => string): Song {
+  let changed = false;
+  const aiArtifacts = song.aiArtifacts.map((take) => {
+    const at = take.attachedTo;
+    if (take.lines === undefined || at.scope !== 'segment' || !take.lines.some((l) => l.parts === undefined) || !isTakeFreshWith(song, take, hash)) return take;
+    const { fresh } = staleLinesWith(song, take, hash);
+    const current = currentLines(song, at.segment);
+    const starts = lyricLineStartsOf(song, at.segment);
+    const lines = take.lines.map((l) => {
+      if (l.parts !== undefined || !fresh.includes(l)) return l;
+      const cur = current.find((c) => Math.abs(c.startBeat - l.startBeat) < EPS && Math.abs(c.endBeat - l.endBeat) < EPS);
+      if (cur === undefined) throw new Error(`withLineParts: artifact "${take.id}" line ${l.index} matches the song but no current line has its range`);
+      const split = linePartsOf(cur.notes, starts);
+      const parts = split.map((p, j) => {
+        const own = p.map((i) => cur.notes[i]!);
+        const end = own.at(-1)!;
+        const next = split[j + 1];
+        return { startBeat: own[0]!.start, endBeat: end.start + end.duration, fingerprint: hash(lineCanonical(own)), fitTo: next !== undefined ? cur.notes[next[0]!]!.start : l.fitTo };
+      });
+      changed = true;
+      // a fingerprint is a sha256 hex, as the schema brands it
+      return { ...l, parts: parts as NonNullable<typeof l.parts> };
+    });
+    return { ...take, lines };
+  });
+  return changed ? { ...song, aiArtifacts } : song;
+}
+
 /** The lines of a take that are out of date against the song (current lines matched to the recorded ones by their
  *  first-note start and end beat, never by number; stale when unmatched, the fingerprint of its notes differs, or it
  *  has less room after it than it was fitted to: roomStillFits), and the recorded lines still matching. */
