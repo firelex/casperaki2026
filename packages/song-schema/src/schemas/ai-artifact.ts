@@ -47,9 +47,18 @@ export const ChopOptionsSchema = z
     /** The riff's rhythm (owner 2026-12-13, "a simpler rhythm"): 'riff' syncopated, entering on the and of the beats
      *  with 16th pickups; 'beats' a note on every beat; 'halves' on beats 1 and 3. Absent in chops made before it: riff. */
     rhythm: z.enum(['riff', 'beats', 'halves']).optional(),
+    /** Single chops switched off (owner 2026-12-13: "remove or mute individual chops"), by their key (renderChops:
+     *  `<section>:<bar>:<onset>`, a blip `…:blip`): muted ones stay listed on the track, removed ones are gone. */
+    muted: z.array(z.string().min(1)).max(4096).optional(),
+    removed: z.array(z.string().min(1)).max(4096).optional(),
   })
   .strict();
 export type ChopOptions = z.infer<typeof ChopOptionsSchema>;
+
+/** One chop on a vocal chops clip: its key (as in ChopOptions.muted), where it starts in the clip and how long it is
+ *  (seconds), its word. */
+export const ChopOnClipSchema = z.object({ key: z.string().min(1), atSec: z.number().min(0), lengthSec: z.number().positive(), word: z.string() }).strict();
+export type ChopOnClip = z.infer<typeof ChopOnClipSchema>;
 
 export const AIArtifactAttachmentSchema = z.union([
   z.object({ scope: z.literal('song') }),
@@ -80,6 +89,10 @@ export const AIArtifactAttachmentSchema = z.union([
       chopsWithSinging: z.literal(true).optional(),
       /** With chopsOf: how they were made (absent: chops made before the options were kept). */
       chopsOptions: ChopOptionsSchema.optional(),
+      /** With chopsOf: each chop on the clip (removed ones left out), for the track to draw and edit one by one: its key
+       *  (as in chopsOptions.muted), where it starts in the clip and how long it is (seconds), its word. Absent: chops
+       *  made before single chops could be edited. */
+      chopList: z.array(ChopOnClipSchema).optional(),
     })
     .strict(),
 ]);

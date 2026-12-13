@@ -1,4 +1,4 @@
-import type { AdlibsSettings, ChopOptions } from '@casperaki/song-schema';
+import type { AdlibsSettings, ChopOnClip, ChopOptions } from '@casperaki/song-schema';
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
 import type { DrumPatternChoice } from '../editor/drumPatterns';
 import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
@@ -101,7 +101,7 @@ export type TrackEdit =
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
   /** A sung section turned into vocal chops (after makeSectionChops stored them); undone by deleteUserAudio of its
    *  chops track. */
-  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean; readonly options?: ChopOptions }
+  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean; readonly options?: ChopOptions; readonly chopList?: readonly ChopOnClip[] }
   /** A section's vocal chops replacing its singing (false: Chops only) or under it (true: Chops and singing). */
   | { readonly kind: 'setChopsWithSinging'; readonly section: string; readonly withSinging: boolean }
   /** A cleaned-up track's new audio (a finished Clean up task). */
@@ -180,6 +180,8 @@ export interface SectionChops {
   readonly durationSeconds: number;
   readonly lufs: number;
   readonly startSec: number;
+  /** Each chop on the clip, for the track to draw and edit one by one. */
+  readonly chops: readonly ChopOnClip[];
 }
 
 /** How a section's vocal chops are made (song-schema's ChopOptions). */

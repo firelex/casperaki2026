@@ -159,6 +159,14 @@ describe('a section turned into vocal chops', () => {
     expect(parseSong(song)).toBeDefined();
   });
 
+  it('keeps the list of single chops, for the track to draw and edit one by one (owner 2026-12-13)', () => {
+    const list = [{ key: `${seg}:0:0`, atSec: 0, lengthSec: 0.3, word: 'home' }, { key: `${seg}:0:1`, atSec: 0.5, lengthSec: 0.3, word: 'night' }];
+    const song = addSectionChops(SONG, { ...chops, chopList: list });
+    expect(userAudioTracks(song)[0]!.attachedTo.chopList).toEqual(list);
+    expect(sectionChopsOf(song, seg)?.chops).toEqual(list);
+    expect(parseSong(song)).toBeDefined();
+  });
+
   it('chops under the singing (Add vocal chops) silence nothing; the switch moves them between the two', () => {
     const under = addSectionChops(SONG, { ...chops, withSinging: true });
     expect(choppedSections(under).size).toBe(0);

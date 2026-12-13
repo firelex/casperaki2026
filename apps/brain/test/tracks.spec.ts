@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, vocalFxOf, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, laneSungNotes, userAudioTracks, vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { sectionChords } from '../src/hum/sectionChords.js';
@@ -39,6 +39,15 @@ describe('track editing routes', () => {
   let h: Harness;
   beforeEach(async () => { h = await boot(); });
   afterEach(async () => { await h.stop(); });
+
+  it('the addSectionChops op keeps the list of single chops the brain made them with', async () => {
+    const base = song();
+    const section = base.songStructure[1]!.name;
+    const chopList = [{ key: `${section}:0:0`, atSec: 0, lengthSec: 0.3, word: 'home' }];
+    const r = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'addSectionChops', section, sha256: 'a'.repeat(64), durationSeconds: 8, lufs: -14, startSec: 10, chopList } });
+    expect(r.status).toBe(200);
+    expect(userAudioTracks(((await r.json()) as { song: Song }).song)[0]!.attachedTo.chopList).toEqual(chopList);
+  });
 
   it('the setAdlibs op writes the lane and answers the empty choruses; removeAdlibs removes it', async () => {
     const base = applyLyricsFirst(orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' }), {

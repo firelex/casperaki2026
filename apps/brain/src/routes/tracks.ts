@@ -106,7 +106,7 @@ import {
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
@@ -179,7 +179,7 @@ const VocalEditSchema = z.union([
     })
     .strict(),
   // A sung section turned into vocal chops (after POST /api/uploads/section-chops made them); undone by deleteUserAudio.
-  z.object({ kind: z.literal('addSectionChops'), section: z.string().min(1), sha256: z.string().min(1), durationSeconds: z.number().positive(), lufs: z.number().finite(), startSec: z.number().min(0), withSinging: z.boolean().optional(), options: ChopOptionsSchema.optional() }).strict(),
+  z.object({ kind: z.literal('addSectionChops'), section: z.string().min(1), sha256: z.string().min(1), durationSeconds: z.number().positive(), lufs: z.number().finite(), startSec: z.number().min(0), withSinging: z.boolean().optional(), options: ChopOptionsSchema.optional(), chopList: z.array(ChopOnClipSchema).optional() }).strict(),
   // Its chops replacing its singing (Chops only) or under it (Chops and singing).
   z.object({ kind: z.literal('setChopsWithSinging'), section: z.string().min(1), withSinging: z.boolean() }).strict(),
   z.object({ kind: z.literal('moveUserAudio'), track: z.string().min(1), startSec: z.number().finite() }).strict(),

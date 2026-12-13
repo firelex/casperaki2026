@@ -65,6 +65,47 @@ describe('a section turned into vocal chops', () => {
     expect(r.wav.length).toBeGreaterThan(44 + r.frames * 4 - 1);
   });
 
+  // owner 2026-12-13: "where I can remove or mute individual chops" (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md)
+  describe('single chops', () => {
+    const plain = { stutter: false, blips: 'none' as const };
+    const energy = (wav: Buffer, from: number, to: number) => {
+      const x = samples(wav);
+      let e = 0;
+      for (let i = Math.max(0, Math.round(from * 44100)); i < Math.min(x.length, Math.round(to * 44100)); i++) e += x[i]! * x[i]!;
+      return e;
+    };
+
+    it('lists every chop it placed: a key, where it plays in the clip and how long, its word', () => {
+      const r = render(plain);
+      expect(r.chops.length).toBeGreaterThan(8);
+      expect(new Set(r.chops.map((c) => c.key)).size).toBe(r.chops.length);
+      for (const c of r.chops) {
+        expect(c.atSec).toBeGreaterThanOrEqual(0);
+        expect(c.atSec + c.lengthSec).toBeLessThanOrEqual(r.frames / 44100 + 1e-6);
+        expect(c.word.length).toBeGreaterThan(0);
+      }
+      expect(r.chops.map((c) => c.atSec)).toEqual([...r.chops.map((c) => c.atSec)].sort((a, b) => a - b));
+      expect(render(plain).chops).toEqual(r.chops);
+    });
+
+    it('a removed chop is silent and gone from the list; a muted one is silent and still listed; the others keep their level', () => {
+      const full = render(plain);
+      const c = full.chops[4]!;
+      const removed = render({ ...plain, removed: [c.key] });
+      const muted = render({ ...plain, muted: [c.key] });
+      expect(removed.chops.map((x) => x.key)).not.toContain(c.key);
+      expect(muted.chops.map((x) => x.key)).toContain(c.key);
+      // its middle (away from its neighbours' edges) goes quiet
+      const mid = [c.atSec + 0.25 * c.lengthSec, c.atSec + 0.75 * c.lengthSec] as const;
+      expect(energy(removed.wav, ...mid)).toBeLessThan(0.05 * energy(full.wav, ...mid));
+      expect(energy(muted.wav, ...mid)).toBeLessThan(0.05 * energy(full.wav, ...mid));
+      // a chop well before it plays exactly as before: taking one out does not make the rest louder
+      const early = full.chops[1]!;
+      const span = [early.atSec + 0.25 * early.lengthSec, early.atSec + 0.75 * early.lengthSec] as const;
+      expect(energy(removed.wav, ...span)).toBeCloseTo(energy(full.wav, ...span), 6);
+    });
+  });
+
   it("'line': one line's held syllables in the order sung, the line with the title's words; 'pair': two held words", () => {
     const line = chopSyllables(song, chorus.name, 'line');
     expect(line.length).toBeGreaterThan(1);

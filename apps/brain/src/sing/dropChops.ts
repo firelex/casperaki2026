@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
 import { createRng, parseChord, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
-import { ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudness } from '../audio/loudness.js';
@@ -24,7 +24,9 @@ import { integratedLoudness } from '../audio/loudness.js';
 export const VOCAL_CHOPS_TRACK = 'Vocal chops';
 
 export const DropChopsSchema = z
-  .object({ sha256: Sha256Schema, durationSeconds: z.number().positive(), lufs: LufsSchema, startSec: z.number().min(0) })
+  // chops: the single chops on the clip (renderChops), for the track to draw and edit one by one; absent in Sing
+  // results stored before 2026-12-13
+  .object({ sha256: Sha256Schema, durationSeconds: z.number().positive(), lufs: LufsSchema, startSec: z.number().min(0), chops: z.array(ChopOnClipSchema).optional() })
   .strict();
 export type DropChops = z.infer<typeof DropChopsSchema>;
 
@@ -381,7 +383,7 @@ export function silenceUnderLines(x: Float32Array, song: Song, segment: string, 
 }
 
 /** The chops of a song's drops (a stereo WAV from the first drop's start), or why there are none. */
-export function renderDropChops(song: Song, take: Float32Array, chorus: string, rng: Rng): { wav: Buffer; startSec: number; frames: number } | string {
+export function renderDropChops(song: Song, take: Float32Array, chorus: string, rng: Rng): { wav: Buffer; startSec: number; frames: number; chops: PlacedChop[] } | string {
   const drop = dropOf(song);
   if (!drop) return 'the genre has no drop';
   const drops = song.songStructure.filter((s) => typeOf(s.name) === drop);
@@ -394,7 +396,16 @@ export function renderDropChops(song: Song, take: Float32Array, chorus: string, 
 
 /** Chops of the sung section `chorus` (its take, mono 44.1 kHz) over the sections `drops` (in song order): one clip
  *  from the first one's start to the last one's end, silent between them; or why there are none. */
-export function renderChops(song: Song, take: Float32Array, chorus: string, drops: readonly Song['songStructure'][number][], rng: Rng, opts: ChopOptions): { wav: Buffer; startSec: number; frames: number } | string {
+/** One chop placed on the clip (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md): its key, where it starts in
+ *  the clip and how long it is (seconds), its word. */
+export interface PlacedChop {
+  readonly key: string;
+  readonly atSec: number;
+  readonly lengthSec: number;
+  readonly word: string;
+}
+
+export function renderChops(song: Song, take: Float32Array, chorus: string, drops: readonly Song['songStructure'][number][], rng: Rng, opts: ChopOptions): { wav: Buffer; startSec: number; frames: number; chops: PlacedChop[] } | string {
   const held = heldSyllables(song, chorus);
   const missing = opts.pick.find((i) => i >= held.length);
   if (missing !== undefined) throw new Error(`renderChops: ${chorus} has ${held.length} held syllables, no syllable ${missing}`);
@@ -404,7 +415,18 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const startSec = sectionStartSec(song, drops[0]!.name);
   const last = drops.at(-1)!;
   const endSec = sectionStartSec(song, last.name) + last.bars.length * BEATS_PER_BAR * spb;
-  const dry = new Float32Array(Math.ceil((endSec - startSec) * RATE));
+  // the whole riff (its level sets the clip's) and the chops kept (not muted or removed: owner 2026-12-13, "remove or
+  // mute individual chops"); the riff's draws are the same either way, so every chop keeps its key
+  const all = new Float32Array(Math.ceil((endSec - startSec) * RATE));
+  const dry = new Float32Array(all.length);
+  const off = new Set([...(opts.muted ?? []), ...(opts.removed ?? [])]);
+  const removed = new Set(opts.removed ?? []);
+  const chops: PlacedChop[] = [];
+  const place = (key: string, s: Syllable, ratio: number, atSec: number, lengthSec: number) => {
+    addChop(all, take, s, ratio, atSec, lengthSec);
+    if (!off.has(key)) addChop(dry, take, s, ratio, atSec, lengthSec);
+    if (!removed.has(key)) chops.push({ key, atSec, lengthSec: Math.min(lengthSec, all.length / RATE - atSec), word: s.word });
+  };
   // One riff a song (onsets and pitches), its second round with a new ending: a 4-bar phrase.
   // the song's syncopated riff is drawn whatever the rhythm, so the riff's notes stay the same draws
   const drawn = rng.pick(RIFFS);
@@ -435,35 +457,42 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
         if (onChord && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
         const target = (onChord ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
         const s = syl[i % syl.length]!;
-        addChop(dry, take, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
+        const key = `${d.name}:${bar}:${i}`;
         if (i === blipBefore) {
           const b = syl[(i + 1) % syl.length]!;
-          addChop(dry, take, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);
+          place(`${key}:blip`, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);
         }
+        place(key, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
       });
     }
   }
-  if (opts.stutter) gate(dry, spb, startSec);
-  if (opts.lowpassHz !== null) lowpass(dry, opts.lowpassHz);
-  const echoes = opts.delay === null ? undefined : pingPong(dry, spb, opts.delay);
-  if (opts.gapsOnly) {
-    for (const d of drops) {
-      silenceUnderLines(dry, song, d.name, startSec);
-      for (const e of echoes ?? []) silenceUnderLines(e, song, d.name, startSec);
+  // the same processing on both; the kept chops scaled as the whole riff is, so taking one out leaves the rest as loud
+  const finish = (x: Float32Array): Float32Array => {
+    if (opts.stutter) gate(x, spb, startSec);
+    if (opts.lowpassHz !== null) lowpass(x, opts.lowpassHz);
+    const echoes = opts.delay === null ? undefined : pingPong(x, spb, opts.delay);
+    if (opts.gapsOnly) {
+      for (const d of drops) {
+        silenceUnderLines(x, song, d.name, startSec);
+        for (const e of echoes ?? []) silenceUnderLines(e, song, d.name, startSec);
+      }
     }
-  }
-  const wetGain = 10 ** (WET_DB / 20);
-  const sides = [ambience(dry, 0), ambience(dry, 1)];
-  const stereo = new Float32Array(dry.length * 2);
-  for (let i = 0; i < dry.length; i++) {
-    stereo[2 * i] = dry[i]! + sides[0]![i]! * wetGain + (echoes ? echoes[0][i]! : 0);
-    stereo[2 * i + 1] = dry[i]! + sides[1]![i]! * wetGain + (echoes ? echoes[1][i]! : 0);
-  }
+    const wetGain = 10 ** (WET_DB / 20);
+    const sides = [ambience(x, 0), ambience(x, 1)];
+    const out = new Float32Array(x.length * 2);
+    for (let i = 0; i < x.length; i++) {
+      out[2 * i] = x[i]! + sides[0]![i]! * wetGain + (echoes ? echoes[0][i]! : 0);
+      out[2 * i + 1] = x[i]! + sides[1]![i]! * wetGain + (echoes ? echoes[1][i]! : 0);
+    }
+    return out;
+  };
+  const whole = finish(all);
   let peak = 0;
-  for (const v of stereo) peak = Math.max(peak, Math.abs(v));
+  for (const v of whole) peak = Math.max(peak, Math.abs(v));
   if (peak === 0) return 'the chops came out silent';
+  const stereo = off.size === 0 ? whole : finish(dry);
   for (let i = 0; i < stereo.length; i++) stereo[i]! *= PEAK / peak;
-  return { wav: writeWav(stereo, 2), startSec, frames: dry.length };
+  return { wav: writeWav(stereo, 2), startSec, frames: dry.length, chops: chops.sort((x, y) => x.atSec - y.atSec) };
 }
 
 export interface DropChopsContext {
@@ -510,7 +539,7 @@ export async function makeSectionChops(ctx: DropChopsContext, song: Song, sectio
 }
 
 /** Rendered chops encoded and stored as <sha256>.ogg in the takes directory. */
-async function storeChops(ctx: DropChopsContext, rendered: { wav: Buffer; startSec: number; frames: number }): Promise<DropChops> {
+async function storeChops(ctx: DropChopsContext, rendered: { wav: Buffer; startSec: number; frames: number; chops: PlacedChop[] }): Promise<DropChops> {
   const wav = join(ctx.filesDir, 'chops.wav');
   writeFileSync(wav, rendered.wav);
   const ogg = join(ctx.filesDir, 'chops.ogg');
@@ -519,7 +548,7 @@ async function storeChops(ctx: DropChopsContext, rendered: { wav: Buffer; startS
   const lufs = await integratedLoudness(ctx.ffmpegBin, ogg);
   renameSync(ogg, join(ctx.takesDir, `${sha256}.ogg`));
   rmSync(wav);
-  return DropChopsSchema.parse({ sha256, durationSeconds: rendered.frames / RATE, lufs, startSec: rendered.startSec });
+  return DropChopsSchema.parse({ sha256, durationSeconds: rendered.frames / RATE, lufs, startSec: rendered.startSec, chops: rendered.chops });
 }
 
 /** The song's lead synth parts (instrument group leadSynths: "Synths", "Synths 2"). */

@@ -14,6 +14,7 @@ import {
   userAudioTracks,
   userAudioWindow,
   type AIArtifact,
+  type ChopOnClip,
   type ChopOptions,
   type Song,
   type UserAudioGroup,
@@ -36,6 +37,8 @@ export interface UserAudioUpload {
   /** Vocal chops replacing this section's singing (choppedSections), or under it (chopsWithSinging). */
   readonly chopsOf?: string;
   readonly chopsOptions?: ChopOptions;
+  /** With chopsOf: the single chops on the clip (renderChops), for the track to draw and edit one by one. */
+  readonly chopList?: readonly ChopOnClip[];
   readonly chopsWithSinging?: boolean;
 }
 
@@ -84,7 +87,7 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
     modelId: 'user',
     modelVersion: 'upload',
     output: { uri: `vocal-take:${sha256}.ogg`, sha256, durationSeconds: t.durationSeconds, lufs: LufsSchema.parse(t.lufs) },
-    attachedTo: { scope: 'track', instrument: name, group: t.group, startSec: t.startSec, bpm: song.bpm, ...(t.chopsOf !== undefined ? { chopsOf: t.chopsOf } : {}), ...(t.chopsWithSinging === true ? { chopsWithSinging: true as const } : {}), ...(t.chopsOptions !== undefined ? { chopsOptions: t.chopsOptions } : {}) },
+    attachedTo: { scope: 'track', instrument: name, group: t.group, startSec: t.startSec, bpm: song.bpm, ...(t.chopsOf !== undefined ? { chopsOf: t.chopsOf } : {}), ...(t.chopsWithSinging === true ? { chopsWithSinging: true as const } : {}), ...(t.chopsOptions !== undefined ? { chopsOptions: t.chopsOptions } : {}), ...(t.chopList !== undefined ? { chopList: t.chopList.map((c) => ({ ...c })) } : {}) },
   };
   return coverUserAudio(parseSong({ ...song, aiArtifacts: [...song.aiArtifacts, artifact], ...(trackOrder ? { trackOrder } : {}) }));
 }
@@ -96,11 +99,11 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
  * lead, marked as replacing the section's singing (chopsOf), which is then silent. Undone by deleting that track (Sing
  * it again), or Undo. Refused: an unknown section, one already chopped.
  */
-export function addSectionChops(song: Song, c: { readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean; readonly options?: ChopOptions }): Song {
+export function addSectionChops(song: Song, c: { readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean; readonly options?: ChopOptions; readonly chopList?: readonly ChopOnClip[] }): Song {
   if (!song.songStructure.some((s) => s.name === c.section)) throw new Error(`addSectionChops: the song has no section ${c.section}`);
   const track = sectionChopsTrack(c.section);
   if (userAudioTracks(song).some((a) => a.attachedTo.chopsOf === c.section || a.attachedTo.instrument === track)) throw new Error(`${c.section} is already turned into vocal chops`);
-  return addUserAudioTrack(song, { track, group: 'vocals', startSec: c.startSec, sha256: c.sha256, durationSeconds: c.durationSeconds, lufs: c.lufs, chopsOf: c.section, ...(c.withSinging === true ? { chopsWithSinging: true } : {}), ...(c.options !== undefined ? { chopsOptions: c.options } : {}) });
+  return addUserAudioTrack(song, { track, group: 'vocals', startSec: c.startSec, sha256: c.sha256, durationSeconds: c.durationSeconds, lufs: c.lufs, chopsOf: c.section, ...(c.withSinging === true ? { chopsWithSinging: true } : {}), ...(c.options !== undefined ? { chopsOptions: c.options } : {}), ...(c.chopList !== undefined ? { chopList: c.chopList } : {}) });
 }
 
 /** The song with a section's vocal chops replacing its singing (`withSinging` false: Chops only) or playing under it

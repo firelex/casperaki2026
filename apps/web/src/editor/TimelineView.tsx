@@ -1863,10 +1863,10 @@ export function TimelineView() {
             const withSinging = place !== 'replace';
             const label = changing !== undefined ? `Remaking the vocal chops of ${name}` : withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`;
             void edits.runSongEdit(label, async (song) => {
-              const chops = await makeSectionChops(song, name, options);
+              const { chops: chopList, ...chops } = await makeSectionChops(song, name, options);
               // changing: the old chops go in the same edit (one undo)
               const base = changing !== undefined ? (await tracksApi.edit(song, { kind: 'deleteUserAudio', track: changing })).song : song;
-              return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}), options })).song;
+              return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, chopList, ...(withSinging ? { withSinging } : {}), options })).song;
             });
           }}
         />
