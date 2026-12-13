@@ -23,6 +23,7 @@ import { fixedMoment, linesOf } from '../src/vocalFx/moments.js';
 import { effectsAfterResing, VocalFxOptionsSchema } from '../src/vocalFx/vocalFxTask.js';
 import type { ChatMessage } from '../src/llm/chatModel.js';
 import { fakeLyricModel, withStream } from './fakeLyricModel.js';
+import { madeSongs } from './madeSongs.js';
 import { startFakeVocalsService, type FakeVocalsService } from './fakeVocalsService.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
@@ -74,7 +75,10 @@ const apply = async (h: Harness, taskId: string) => {
 };
 
 /** A Bright Pop song with a melody and written lyrics, sung whole, its takes in and its automatic effects in too. */
-async function sungSong(h: Harness): Promise<{ id: string; song: Song }> {
+const once = madeSongs('sing-lines');
+const sungSong = (h: Harness) => once('sing-a2', h.store, join(dir, 'takes'), () => singFresh(h));
+
+async function singFresh(h: Harness): Promise<{ id: string; song: Song }> {
   const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-a2', title: 'Test Song' });
   const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
   const lyrics = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.body.id, song: edited.body.song })).body.task as TaskJson;

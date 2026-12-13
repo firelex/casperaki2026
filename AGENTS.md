@@ -40,3 +40,8 @@ divergent local copy.
 - Build the workspace packages and reused teamsuzie packages before running an
   app — the apps consume compiled `dist/` output, not source.
 - Add tests for behavioral changes.
+- Run the tests that cover your change, not whole suites. The brain has two sets
+  (`apps/brain/vitest.config.ts` lists the slow files): `pnpm -C apps/brain test:fast`
+  (a few minutes) for most changes; `pnpm -C apps/brain test:slow` (whole Sing, vocal FX,
+  casting and transcribe jobs) only when the change touches singing, vocal effects,
+  casting or transcription, or before a large merge. `pnpm -C apps/brain test` runs both.

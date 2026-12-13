@@ -3,11 +3,11 @@
 // with the sung takes, and the patches it renders are stored as takes; the result goes in only while the takes it was
 // made from are still the song's; the preview route plays a patch with and without its effect.
 
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { OLD_VOCAL_FX_PREVIEW, type AIArtifact, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type Song } from '@casperaki/song-schema';
 
@@ -16,7 +16,8 @@ import { loadConfig } from '../src/config.js';
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { TAKE_DELAY_MS } from '../src/sing/singTask.js';
 import type { ServiceResult, VocalsClient } from '../src/sing/vocalsClient.js';
-import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '../src/store.js';
+import { openSongsStore, type SongsStore, type StoredSong, type TaskJobs, type TaskStep } from '../src/store.js';
+import { DEV_OWNER_ID } from '../src/routes/songs.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
@@ -97,7 +98,33 @@ async function songWithCopies(h: Harness): Promise<{ id: string; song: Song }> {
   throw new Error('none of 12 seeds gives a song whose effects are copied into other sections');
 }
 
+/** Sung songs made once per seed for this file (making one, through the fake vocals service, takes about 25 s): later
+ *  tests copy the stored song into their own store, as a project of the dev owner, with no tasks. */
+const sungMade = new Map<string, StoredSong & { title: string; takes: string }>();
+/** Where the made songs' takes are kept between tests (each test's takes directory is new). */
+const madeDir = mkdtempSync(join(tmpdir(), 'vocal-fx-task-made-'));
+afterAll(() => rmSync(madeDir, { recursive: true, force: true }));
+
 async function sungSong(h: Harness, seed = 'vocal-fx-i'): Promise<{ id: string; song: Song }> {
+  const had = sungMade.get(seed);
+  if (had !== undefined) {
+    const { title, takes, ...stored } = had;
+    cpSync(takes, join(dir, 'takes'), { recursive: true });
+    h.store.put(stored);
+    h.store.upsertProject({ ownerId: DEV_OWNER_ID, songId: stored.id, title, createdAt: stored.createdAt, updatedAt: stored.createdAt });
+    return { id: stored.id, song: stored.song };
+  }
+  const made = await singFresh(h, seed);
+  const stored = h.store.get(made.id);
+  const project = h.store.getProject(DEV_OWNER_ID, made.id);
+  if (stored === undefined || project === undefined) throw new Error(`the sung song ${made.id} is not stored as a project of the dev owner`);
+  const takes = join(madeDir, seed);
+  cpSync(join(dir, 'takes'), takes, { recursive: true });
+  sungMade.set(seed, { ...stored, title: project.title, takes });
+  return made;
+}
+
+async function singFresh(h: Harness, seed: string): Promise<{ id: string; song: Song }> {
   const { id, song } = await songWithLyrics(h, seed);
   const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
   expect(r.status).toBe(201);
