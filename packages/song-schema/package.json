@@ -51,6 +51,10 @@
       "types": "./dist/user-audio.d.ts",
       "import": "./dist/user-audio.js"
     },
+    "./note-levels": {
+      "types": "./dist/note-levels.d.ts",
+      "import": "./dist/note-levels.js"
+    },
     "./sung-melody": {
       "types": "./dist/sung-melody.d.ts",
       "import": "./dist/sung-melody.js"

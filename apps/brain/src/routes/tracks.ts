@@ -44,6 +44,8 @@
 //                                          none) (owner 2026-12-13)
 //       | { kind: 'copyLeadMelody', section }  the section's melody line (pitches) given to the other sections of its
 //                                          kind, each keeping its rhythm and words (owner 2026-12-12)
+//       | { kind: 'setNoteLevel', section, starts, gainDb | null, everywhere }  lead notes played quieter (null: at
+//                                          their level again), here or in every section of its kind (owner 2026-12-13)
 //       | { kind: 'setLeadPitch', section, start, midi }  one lead note moved up or down, nothing else changed (owner
 //                                          2026-12-11; start: beats from the section start)
 //       | { kind: 'refitLyrics', section, sections }  the lyrics put onto the played notes of `sections` (Refit lyrics,
@@ -101,6 +103,7 @@ import {
   moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
+  setNoteLevel,
   addLeadNote,
   setSectionChords,
   songDrumSounds,
@@ -151,6 +154,8 @@ const VocalEditSchema = z.union([
       notes: z.array(z.object({ start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict()),
     })
     .strict(),
+  // Lead notes played quieter (owner 2026-12-13): only their level changes; null = their level again.
+  z.object({ kind: z.literal('setNoteLevel'), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), gainDb: z.number().finite().nullable(), everywhere: z.boolean() }).strict(),
   // A lead note moved up or down (owner 2026-12-11): only its pitch changes.
   z.object({ kind: z.literal('setLeadPitch'), section: z.string().min(1), start: z.number().finite(), midi: z.number().int() }).strict(),
   // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
@@ -303,6 +308,7 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'setRapLyrics') return run(res, () => ({ song: applyRapLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'editLyrics') return run(res, () => ({ song: editLyricSyllables(song, op.section, op.syllables), track: 'Vocal' }));
     if (op.kind === 'setLyrics') return run(res, () => ({ song: setLyricLines(song, op.section, op.lines), track: 'Vocal' }));
+    if (op.kind === 'setNoteLevel') return run(res, () => ({ song: setNoteLevel(song, { section: op.section, starts: op.starts, gainDb: op.gainDb, everywhere: op.everywhere }), track: 'Vocal' }));
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'addLeadNote') return run(res, () => ({ song: addLeadNote(song, { section: op.section, start: op.start, duration: op.duration, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));

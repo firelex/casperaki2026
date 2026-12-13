@@ -368,6 +368,7 @@ export {
   type TransitionSoundLane,
 } from './transitions/sound.js';
 export { setTransition, TRANSITION_TYPES, type SetTransitionRequest, type TransitionPlacement as UserTransitionPlacement } from './edits/transitions.js';
+export { carryNoteLevels, setNoteLevel } from './edits/note-levels.js';
 export {
   DRUM_ROLE_FAMILIES,
   DRUM_ROLE_LABELS,

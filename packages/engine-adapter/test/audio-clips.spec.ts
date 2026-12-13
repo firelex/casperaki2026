@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ADLIBS_TRACK, dryVocals, SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, dryVocals, lyricSlots, SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song, type VocalBarsLike } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { applyVocalFx, SECTION_TYPES } from '@casperaki/arrangement';
@@ -509,5 +509,48 @@ describe('a telephone or underwater line silences the section\'s backing vocals 
     close(inside[0]!, { startSec: S, durationSec: 2, fadeOutSec: X, ...src(seg, 'Backing vocals 1') });
     const before = laneClips(song([fx(seg, 'telephone', 2, 3)], [lead(seg), short(1.5)]), 'Backing vocals 1 wet');
     expect(before).toEqual([{ ...clip(seg, 'Backing vocals 1'), durationSec: 1.5 }]);
+  });
+});
+
+describe('a sung note made quieter (owner 2026-12-13: right-click a note, lower its volume)', () => {
+  const X = 0.01;
+  const seg = SONG.songStructure[1]!.name;
+  const note = lyricSlots(SONG.arrangement[seg]!.overrides.Vocal!.bars! as VocalBarsLike)[2]!;
+  const beat = 60 / SONG.bpm;
+  const a = note.start * beat;
+  const b = (note.start + note.duration) * beat;
+  const S = sectionStartSec(SONG, seg);
+  const withLevel = (takes: object[]): Song => {
+    const s = base();
+    const g = s.generator!.params as Record<string, unknown> & { params?: Record<string, unknown> };
+    return SongSchema.parse({ ...s, aiArtifacts: takes, generator: { ...s.generator, params: { ...g, params: { ...(g.params ?? {}), noteLevels: { [seg]: [{ start: note.start, gainDb: -6 }] } } } } });
+  };
+  const lanes = (s: Song) => clipsInsts(lower(s, '/t'));
+  const lead = take(seg, 'Vocal', 'soulx-vocal');
+  const back = take(seg, 'Backing vocals 1', 'soulx-vocal');
+
+  it('the lead and its backings play the note quieter, crossfaded in and out; the rest of the take as it was', () => {
+    for (const name of ['Vocal wet', 'Backing vocals 1 wet']) {
+      const clips = lanes(withLevel([lead, back])).find((j) => j.name === name)!.clips as Record<string, any>[];
+      expect(clips, name).toHaveLength(3);
+      const [before, quiet, after] = clips as [Record<string, any>, Record<string, any>, Record<string, any>];
+      expect(before.startSec).toBeCloseTo(S, 9);
+      expect(before.durationSec).toBeCloseTo(a + X / 2, 9);
+      expect(before.fadeOutSec).toBe(X);
+      expect(before.gainDb).toBeUndefined();
+      expect(quiet.gainDb).toBe(-6);
+      expect(quiet.startSec).toBeCloseTo(S + a - X / 2, 9);
+      expect(quiet.offsetSec).toBeCloseTo(a - X / 2, 9);
+      expect(quiet.durationSec).toBeCloseTo(b - a + X, 9);
+      expect([quiet.fadeInSec, quiet.fadeOutSec]).toEqual([X, X]);
+      expect(after.startSec).toBeCloseTo(S + b - X / 2, 9);
+      expect(after.durationSec).toBeCloseTo(9.6 - b + X / 2, 9);
+      expect(after.fadeInSec).toBe(X);
+    }
+  });
+
+  it('no marks: the takes play whole', () => {
+    const s = { ...base(), aiArtifacts: [lead] } as Song;
+    expect(lanes(s).find((j) => j.name === 'Vocal wet')!.clips).toEqual([clip(seg)]);
   });
 });

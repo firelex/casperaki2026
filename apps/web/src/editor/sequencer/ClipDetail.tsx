@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
 import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
@@ -158,6 +158,7 @@ export function ClipDetail({
   onSetLeadPitch,
   onSetLeadTiming,
   onAddLeadNote,
+  noteLevels,
   onMoveLeadNotes,
   onSetLeadMelody,
   lead,
@@ -224,6 +225,8 @@ export function ClipDetail({
   onSetLeadTiming?: ((start: number, to: number, duration: number) => Promise<void>) | undefined;
   /** The lead: a note drawn on empty space (owner 2026-12-13): its start, length (beats) and pitch. */
   onAddLeadNote?: ((start: number, duration: number, midi: number) => Promise<void>) | undefined;
+  /** The lead vocal: the notes made quieter (owner 2026-12-13: right-click a note, Volume) and setting them. */
+  noteLevels?: NoteLevelsProps | undefined;
   /** The lead vocal: several notes (their starts, beats from the section start) moved together, `rows` semitones up or
    *  `shift` beats later (owner 2026-12-12). */
   onMoveLeadNotes?: ((starts: readonly number[], rows: number, shift: number) => Promise<void>) | undefined;
@@ -1033,6 +1036,19 @@ export function ClipDetail({
               {...(moveGroup ? { onMoveNotes: moveGroup } : {})}
               {...(addNote ? { onAdd: addNote } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
+              {...(noteLevels && !entering && !busy
+                ? {
+                    levels: {
+                      ...noteLevels,
+                      onSet: (starts: number[], gainDb: number | null, everywhere: boolean) => {
+                        setPitchError(undefined);
+                        noteLevels.onSet(starts, gainDb, everywhere).catch((err: unknown) => setPitchError(`Changing the volume failed: ${err instanceof Error ? err.message : String(err)}`));
+                      },
+                    },
+                  }
+                : noteLevels
+                  ? { levels: { ...noteLevels, onSet: undefined } }
+                  : {})}
               {...(chordLane ? { above: chordLane } : {})}
               {...(greyLines ? { greyRanges: greyLines } : {})}
               {...(rollResing ? { resing: rollResing } : {})}
@@ -1759,6 +1775,7 @@ export function PianoRoll({
   above,
   onPitch,
   onTiming,
+  levels,
   onMoveNotes,
   onAdd,
   greyRanges,
@@ -1789,6 +1806,8 @@ export function PianoRoll({
   keyH: number;
   /** The lead vocal: right-click a note (or a selection) → Add vocal effect. */
   fx?: PianoRollFx;
+  /** The lead vocal: the notes made quieter, drawn fainter with their level; right-click → Volume (onSet absent: busy). */
+  levels?: PianoRollLevels;
   /** The lead vocal: click a word to change it, Tab to the next note, Enter saves, Esc closes the word. */
   lyric?: LyricEdit;
   busy?: boolean;
@@ -1867,7 +1886,7 @@ export function PianoRoll({
           ))}
         </div>
         {/* Notes that ring past the section's end are cut at its edge. */}
-        <FxMenu fx={fx} resing={resing} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
+        <FxMenu fx={fx} resing={resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
           className="relative overflow-hidden"
           style={{ width: gridW, height }}
@@ -1948,7 +1967,7 @@ export function PianoRoll({
               }
               rightPress.current = undefined;
             }
-            if (!fx) return;
+            if (!fx && !levels) return;
             const i = el === null ? undefined : Number(el.getAttribute('data-note'));
             setFxNotes(i === undefined ? undefined : notesForMenu(notes, i, selection.sel).map((k) => notes[k]!.start));
           }}
@@ -2065,11 +2084,13 @@ export function PianoRoll({
                 height: KEY_ROW_H - 1,
                 background: grey ? SILENT_CLIP_COLOR : color,
                 ...(movable || retimable || selected.length > 1 ? { cursor: inDrag(i) ? (drag!.grip !== 'move' ? 'ew-resize' : 'grabbing') : 'grab' } : {}),
-                opacity: n.velocity !== undefined ? 0.45 + 0.55 * (n.velocity / 127) : n.kind === 'chord' ? 0.75 : 1,
+                opacity: levelOf(levels, n.start) !== undefined ? 0.55 : n.velocity !== undefined ? 0.45 + 0.55 * (n.velocity / 127) : n.kind === 'chord' ? 0.75 : 1,
               }}
-              title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}${grey ? ' · changed since it was sung' : ''}`}
+              {...(levelOf(levels, n.start) !== undefined ? { 'data-level': levelOf(levels, n.start) } : {})}
+              title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}${levelOf(levels, n.start) !== undefined ? `, ${levelOf(levels, n.start)} dB quieter` : ''}${grey ? ' · changed since it was sung' : ''}`}
             >
               {n.label && n.kind !== 'chord' ? (draft[i] ?? n.label) : ''}
+              {levelOf(levels, n.start) !== undefined ? <span className="pointer-events-none absolute -top-[13px] left-0 text-[9px] leading-none text-white/70">{levelOf(levels, n.start)} dB</span> : null}
             </span>
             );
           })}
@@ -2099,14 +2120,86 @@ export function PianoRoll({
 
 type PianoRollFx = { menu(starts: number[]): AddEffectMenu; onPlace(plan: PlacePlan): void };
 
+/** The lead's notes made quieter (owner 2026-12-13): their levels by start (beats from the section start, dB below 0),
+ *  "every Chorus" when the section has others of its kind, and setting them (null: the note's level again). */
+export type NoteLevelsProps = {
+  levels: ReadonlyMap<number, number>;
+  every: string | undefined;
+  onSet(starts: number[], gainDb: number | null, everywhere: boolean): Promise<void>;
+};
+type PianoRollLevels = { levels: ReadonlyMap<number, number>; every: string | undefined; onSet: ((starts: number[], gainDb: number | null, everywhere: boolean) => void) | undefined };
+/** The levels a note can be given (dB). */
+export const NOTE_LEVEL_STEPS = [-3, -6, -9, -12] as const;
+
+export function levelOf(levels: PianoRollLevels | undefined, start: number): number | undefined {
+  if (!levels) return undefined;
+  for (const [t, db] of levels.levels) if (Math.abs(t - start) < 1e-6) return db;
+  return undefined;
+}
+
+/** The Volume submenus: here, and in every section of its kind. The level all the notes share is ticked. */
+function LevelItems({ levels, starts, words }: { levels: PianoRollLevels; starts: number[]; words: string }) {
+  const now = starts.map((t) => levelOf(levels, t));
+  const shared = now.every((v) => v === now[0]) ? now[0] : 'mixed';
+  const onSet = levels.onSet;
+  const items = (everywhere: boolean) => (
+    <>
+      {[undefined, ...NOTE_LEVEL_STEPS].map((db) => (
+        <ContextMenuItem key={db ?? 0} className={FX_ITEM} disabled={onSet === undefined} onSelect={() => onSet?.(starts, db ?? null, everywhere)}>
+          <span>
+            {!everywhere && shared === db ? '✓ ' : ''}
+            {db === undefined ? 'Normal' : `${db} dB`}
+          </span>
+        </ContextMenuItem>
+      ))}
+    </>
+  );
+  return (
+    <>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger className={FX_ITEM}>Volume of {words}</ContextMenuSubTrigger>
+        <ContextMenuSubContent className={FX_MENU}>{items(false)}</ContextMenuSubContent>
+      </ContextMenuSub>
+      {levels.every ? (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger className={FX_ITEM}>Volume here and in {levels.every}</ContextMenuSubTrigger>
+          <ContextMenuSubContent className={FX_MENU}>{items(true)}</ContextMenuSubContent>
+        </ContextMenuSub>
+      ) : null}
+    </>
+  );
+}
+
 const FX_MENU = 'z-50 min-w-[260px] max-w-[420px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl';
 const FX_ITEM = 'flex cursor-pointer flex-col items-start rounded-[6px] px-3 py-1.5 text-[13px] outline-none data-[highlighted]:bg-white/10 data-[disabled]:cursor-default';
 
 /** The piano roll's right-click menu on the lead's notes: "Add vocal effect on “Notice”", every suggested effect
  *  (greyed with why where it does not fit), then the same effects "here and in every Chorus". Without `fx`, just the
  *  children. */
-function FxMenu({ fx, resing, menuFor, onClose, children }: { fx: PianoRollFx | undefined; resing: ResingMenuProps | undefined; menuFor: number[] | undefined; onClose(): void; children: ReactNode }) {
-  if (!fx && !resing) return <>{children}</>;
+function FxMenu({
+  fx,
+  resing,
+  levels,
+  notes,
+  menuFor,
+  onClose,
+  children,
+}: {
+  fx: PianoRollFx | undefined;
+  resing: ResingMenuProps | undefined;
+  levels: PianoRollLevels | undefined;
+  notes: readonly SeqNote[];
+  menuFor: number[] | undefined;
+  onClose(): void;
+  children: ReactNode;
+}) {
+  if (!fx && !resing && !levels) return <>{children}</>;
+  const levelWords =
+    menuFor === undefined || menuFor.length === 0
+      ? undefined
+      : menuFor.length === 1
+        ? `“${notes.find((n) => Math.abs(n.start - menuFor[0]!) < 1e-6)?.label?.replace(/-$/u, '') ?? 'the note'}”`
+        : `${menuFor.length} notes`;
   const menu = fx === undefined || menuFor === undefined ? undefined : fx.menu(menuFor);
   // With the effects, Re-sing shows only when it has an item (an empty menu of its own would only be noise).
   const resingShown = resing !== undefined && (!fx || !Array.isArray(resing.items) || resing.items.length > 0);
@@ -2115,7 +2208,9 @@ function FxMenu({ fx, resing, menuFor, onClose, children }: { fx: PianoRollFx | 
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className={FX_MENU} onContextMenu={(e) => e.preventDefault()}>
         {resingShown ? <ResingItems resing={resing!} /> : null}
-        {resingShown && fx ? <ContextMenuSeparator className="my-1 h-px bg-line" /> : null}
+        {resingShown && (fx || (levels && levelWords)) ? <ContextMenuSeparator className="my-1 h-px bg-line" /> : null}
+        {levels && levelWords && menuFor ? <LevelItems levels={levels} starts={menuFor} words={levelWords} /> : null}
+        {levels && levelWords && fx ? <ContextMenuSeparator className="my-1 h-px bg-line" /> : null}
         {!fx ? null : menu === undefined ? (
           <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Right-click a note to add a vocal effect.</ContextMenuLabel>
         ) : 'none' in menu ? (

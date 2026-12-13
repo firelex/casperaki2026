@@ -7,7 +7,7 @@
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
 import { BACKING_DB, LEAD_TAKE_LUFS } from '@casperaki/song-schema/vocal-take-input';
-import { ADLIBS_TRACK, ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionNoteLevelSpans, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -18,6 +18,8 @@ interface AudioClipBase {
   /** Absolute path of the audio file. */
   readonly sourcePath: string;
   readonly durationSec: number;
+  /** The clip's own level (dB; absent: as recorded): a note made quieter (levelClips). */
+  readonly gainDb?: number;
 }
 /** A clip that plays from the start of its section. */
 export interface SegmentAudioClip extends AudioClipBase {
@@ -132,7 +134,11 @@ export function buildVocalClipsInsts(
       const played = patches.length > 0 ? vocalFxClips(song, seg.name, m[1]!, heard.durationSeconds, patches, dir) : silent.length > 0 ? cutClips(song, seg.name, [whole], silent) : [whole];
       const linesApply = (lane.track === 'Vocal' && a.lines !== undefined) || (lane.kind !== ACE_LAYER_KIND && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track));
       const gaps = linesApply ? gapsOf.get(seg.name)! : [];
-      clips.push(...(gaps.length > 0 ? cutClips(song, seg.name, played, gaps) : played));
+      const sounding = gaps.length > 0 ? cutClips(song, seg.name, played, gaps) : played;
+      // Notes made quieter (owner 2026-12-13): over the lead's marked notes, the lead and its backings (not the ad-libs
+      // or AI layers, which sing their own lines).
+      const levels = lane.kind === 'soulx-vocal' && (lane.track === 'Vocal' || (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track)) ? sectionNoteLevelSpans(song, seg.name) : [];
+      clips.push(...(levels.length > 0 ? levelClips(song, seg.name, sounding, levels) : sounding));
     }
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
@@ -244,6 +250,47 @@ function cutClips(song: Song, segment: string, clips: readonly AudioClip[], span
     else if (cur !== undefined) out.push(piece(cur, src));
   }
   return out;
+}
+
+/**
+ * The clips with each span (seconds from the section start) played `gainDb` quieter: each clip it touches split into
+ * the part before (fading out over the X around the span's start), the span itself at the lower level (fading in and
+ * out over those X: the same audio, so the crossfade keeps its loudness) and the part after. A clip's own level adds.
+ */
+function levelClips(song: Song, segment: string, clips: readonly AudioClip[], spans: readonly { startSec: number; endSec: number; gainDb: number }[]): AudioClip[] {
+  const S = sectionStartSec(song, segment);
+  const X = FX_XFADE_SEC;
+  let out: AudioClip[] = [...clips];
+  for (const sp of [...spans].sort((p, q) => p.startSec - q.startSec)) {
+    const a = S + sp.startSec;
+    const b = S + sp.endSec;
+    const next: AudioClip[] = [];
+    for (const c of out) {
+      const startSec = 'segment' in c ? S : c.startSec;
+      const offsetSec = 'segment' in c ? 0 : (c.offsetSec ?? 0);
+      const end = startSec + c.durationSec;
+      if (b <= startSec || a >= end) {
+        next.push(c);
+        continue;
+      }
+      const own = c.gainDb ?? 0;
+      const src = { key: c.key, sourcePath: c.sourcePath };
+      const fadeIn = 'segment' in c ? undefined : c.fadeInSec;
+      const fadeOut = 'segment' in c ? undefined : c.fadeOutSec;
+      const at = (t: number) => offsetSec + (t - startSec);
+      const from = Math.max(startSec, a - X / 2);
+      const to = Math.min(end, b + X / 2);
+      if (from > startSec) next.push(withGain(piece({ startSec, offsetSec, durationSec: a + X / 2 - startSec, fadeInSec: fadeIn, fadeOutSec: X }, src), own));
+      next.push(withGain(piece({ startSec: from, offsetSec: at(from), durationSec: to - from, fadeInSec: from > startSec ? X : fadeIn, fadeOutSec: to < end ? X : fadeOut }, src), own + sp.gainDb));
+      if (to < end) next.push(withGain(piece({ startSec: b - X / 2, offsetSec: at(b - X / 2), durationSec: end - (b - X / 2), fadeInSec: X, fadeOutSec: fadeOut }, src), own));
+    }
+    out = next;
+  }
+  return out;
+}
+
+function withGain(c: TimedAudioClip, gainDb: number): TimedAudioClip {
+  return gainDb === 0 ? c : { ...c, gainDb };
 }
 
 function piece(p: { startSec: number; offsetSec: number; durationSec: number; fadeInSec: number | undefined; fadeOutSec: number | undefined }, src: { key: string; sourcePath: string }): TimedAudioClip {

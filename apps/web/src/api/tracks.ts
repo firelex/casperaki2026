@@ -78,6 +78,8 @@ export type TrackEdit =
   | { readonly kind: 'moveLeadNotes'; readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }
   | { readonly kind: 'addLeadNote'; readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }
   | { readonly kind: 'setLeadTiming'; readonly section: string; readonly start: number; readonly to: number; readonly duration: number }
+  /** Lead notes played quieter (null: their level again), here or in every section of its kind (owner 2026-12-13). */
+  | { readonly kind: 'setNoteLevel'; readonly section: string; readonly starts: readonly number[]; readonly gainDb: number | null; readonly everywhere: boolean }
   /** Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections` in order; the answer's
    *  `dropped` counts the syllables left over, `spare` the notes that got none. `section` is the one shown, and must be among `sections`. */
   | { readonly kind: 'refitLyrics'; readonly section: string; readonly sections: readonly string[] }

@@ -7,6 +7,7 @@ import type { AdlibsSettings, Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
+import { noteLevelsOfSong } from '@casperaki/song-schema/note-levels';
 import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import { ADLIBS_TRACK, adlibsOf } from '@casperaki/song-schema/adlibs';
@@ -88,7 +89,7 @@ import { AddTrackDialog, ChangeSoundDialog, DrumKitDialog, DrumSoundDialog } fro
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
-import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
+import { addEffectMenu, everyLabel, playingTakes } from './sequencer/vocalFxPlace';
 import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
@@ -2256,6 +2257,21 @@ export function TimelineView() {
                   const section = model.sections[detail.section]!.name;
                   await edits.run({ kind: 'setLeadTiming', section, start, to, duration }, `Changing a note of ${section}`, activeSong?.id);
                 }
+              : undefined
+          }
+          noteLevels={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? (() => {
+                  const section = model.sections[detail.section]!.name;
+                  return {
+                    levels: new Map((noteLevelsOfSong(viewSong)[section] ?? []).map((m) => [m.start, m.gainDb])),
+                    every: everyLabel(viewSong, section),
+                    onSet: async (starts: number[], gainDb: number | null, everywhere: boolean) => {
+                      const what = gainDb === null ? 'back to its level' : `${gainDb} dB quieter`;
+                      await edits.run({ kind: 'setNoteLevel', section, starts, gainDb, everywhere }, `${starts.length === 1 ? 'A note' : `${starts.length} notes`} of ${section}${everywhere ? ' and its kind' : ''} ${what}`, activeSong?.id);
+                    },
+                  };
+                })()
               : undefined
           }
           onAddLeadNote={

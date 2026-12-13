@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, userAudioTracks, vocalFxOf, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { sectionChords } from '../src/hum/sectionChords.js';
@@ -358,6 +358,19 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(leadOf(((await res.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [n.start, n.midi + (i === 1 ? 1 : 0)]));
     const none = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadPitch', section: 'chorus1', start: 0.123, midi: 60 } });
     expect(none.status).toBe(400);
+  });
+
+  it('setNoteLevel makes a lead note quieter and nothing else (owner 2026-12-13)', async () => {
+    const played = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const song = ((await played.json()) as { song: Song }).song;
+    const res = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setNoteLevel', section: 'chorus1', starts: [NOTES[1]!.start], gainDb: -6, everywhere: false } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { song: Song; track: string };
+    expect(body.track).toBe('Vocal');
+    expect(noteLevelsOfSong(body.song)).toEqual({ chorus1: [{ start: NOTES[1]!.start, gainDb: -6 }] });
+    expect(body.song.arrangement).toEqual(song.arrangement);
+    const loud = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setNoteLevel', section: 'chorus1', starts: [NOTES[1]!.start], gainDb: 6, everywhere: false } });
+    expect(loud.status).toBe(400);
   });
 
   it('setLeadTiming moves a lead note in time and changes its length (owner 2026-12-12)', async () => {

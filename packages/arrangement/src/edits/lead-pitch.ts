@@ -11,6 +11,7 @@ import { lyricLines } from '../vocals/lyric-lines.js';
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, writtenLyricsOf } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
+import { carryNoteLevels } from './note-levels.js';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -83,7 +84,7 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
  * least MIN_NEIGHBOUR beats. Refused (400): an unknown section, no lead note starting there, a length not above 0, a note
  * that would leave its section (or its pattern) or leave a neighbour shorter than that.
  */
-export function setLeadTiming(working: Song, edit: { readonly section: string; readonly start: number; readonly to: number; readonly duration: number }): Song {
+function setLeadTimingNotes(working: Song, edit: { readonly section: string; readonly start: number; readonly to: number; readonly duration: number }): Song {
   const { section, start, to, duration } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (!Number.isFinite(to) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${to}, length ${duration}).`);
@@ -142,7 +143,7 @@ export function setLeadTiming(working: Song, edit: { readonly section: string; r
  * no notes, a start with no note, a pitch outside 0 to 127, both or neither of rows and shift, a run with gaps, a group
  * that would leave its section (or pattern) or leave a neighbour too short.
  */
-export function moveLeadNotes(working: Song, edit: { readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }): Song {
+function moveLeadNotesNotes(working: Song, edit: { readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }): Song {
   const { section, starts, rows, shift } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (starts.length === 0) throw new TrackEditError(400, 'no_note', 'No notes to move.');
@@ -238,7 +239,7 @@ export function moveLeadNotes(working: Song, edit: { readonly section: string; r
  * not above 0, a note outside the section (or its pattern), a note already starting there, a note cut shorter than
  * MIN_NEIGHBOUR, no room before the next note.
  */
-export function addLeadNote(working: Song, edit: { readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }): Song {
+function addLeadNoteNotes(working: Song, edit: { readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }): Song {
   const { section, start, duration, midi } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (!Number.isInteger(midi) || midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `${midi} is not a MIDI note (0 to 127).`);
@@ -325,4 +326,19 @@ function keepLyricLines(
   }
   inner[LYRIC_LINE_STARTS_PARAM] = kept;
   if (Object.keys(held).length > 0) inner[HELD_NOTES_PARAM] = held;
+}
+
+/** setLeadTiming with the note levels moved with their notes (carryNoteLevels). */
+export function setLeadTiming(working: Song, edit: Parameters<typeof setLeadTimingNotes>[1]): Song {
+  return carryNoteLevels(working, setLeadTimingNotes(working, edit));
+}
+
+/** moveLeadNotes with the note levels moved with their notes (carryNoteLevels). */
+export function moveLeadNotes(working: Song, edit: Parameters<typeof moveLeadNotesNotes>[1]): Song {
+  return carryNoteLevels(working, moveLeadNotesNotes(working, edit));
+}
+
+/** addLeadNote with the note levels moved with their notes (carryNoteLevels). */
+export function addLeadNote(working: Song, edit: Parameters<typeof addLeadNoteNotes>[1]): Song {
+  return carryNoteLevels(working, addLeadNoteNotes(working, edit));
 }
