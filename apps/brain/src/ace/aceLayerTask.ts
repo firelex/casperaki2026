@@ -17,8 +17,11 @@ import {
   ACE_INSTRUMENTS,
   aceTrackName,
   aceTrackOf,
+  isChordOrDrumTrack,
   RAP_TRACK,
   rapLineCount,
+  trackOfLane,
+  TRANSITION_EFFECTS_TRACK,
   vocalTakeFingerprint,
   type Song,
 } from '@casperaki/song-schema';
@@ -55,10 +58,14 @@ export const AceLayerOptionsSchema = z
      *  2026-12-05: "just give ACE the harmonies and the drum track so it doesn't get distracted by the rest"). Rap and
      *  ad-libs choose for themselves. */
     hears: z.enum(['song', 'chordsAndDrums']).optional(),
+    /** Instead of `hears`: the tracks ACE hears, by name (owner 2026-12-13: tick the tracks it hears); every other track
+     *  is left out. TRANSITION_EFFECTS_TRACK names the risers and impacts; the drum fills go with a heard drums track. */
+    hearsTracks: z.array(z.string().min(1)).min(1).optional(),
     seed: z.number().int().min(0),
   })
   .strict()
-  .refine((o) => o.hears === undefined || (o.instrument !== 'rap' && o.instrument !== 'adlibs'), 'rap and ad-libs choose what they hear themselves')
+  .refine((o) => (o.hears === undefined && o.hearsTracks === undefined) || (o.instrument !== 'rap' && o.instrument !== 'adlibs'), 'rap and ad-libs choose what they hear themselves')
+  .refine((o) => o.hears === undefined || o.hearsTracks === undefined, 'what ACE hears is given once: hears or hearsTracks')
   .refine((o) => o.instrument !== 'rap' || o.sections !== undefined, 'rap needs the sections it goes in')
   .refine((o) => o.instrument !== 'rap' || (o.range === undefined && o.sectionKinds === undefined), 'rap is chosen by section, not by a selection or section kinds')
   .refine((o) => (o.rapWords === undefined) || o.instrument === 'rap', 'only rap takes rap words')
@@ -71,9 +78,6 @@ export type AceLayerOptions = z.infer<typeof AceLayerOptionsSchema>;
 
 const BEATS_PER_BAR = 4;
 
-/** The tracks ACE hears when it hears only the chords and drums: the drums, the bass and the chord parts (pads, keys,
- *  guitars, strings). Synths, plucks, brass, loops, vocals, uploads, earlier AI tracks and effects are left out. */
-const CHORDS_AND_DRUMS: ReadonlySet<string> = new Set(['drums', 'bass', 'pad', 'keys', 'guitar', 'popStrings']);
 /** The transitions that are drums (rolls, crashes, percussion fills); the effects (risers, impacts, sweeps) go. */
 const DRUM_TRANSITIONS: ReadonlySet<string> = new Set(['edmSnareDrumRoll', 'cymbalsCrashHit', 'percussionBreaksFills']);
 
@@ -83,8 +87,9 @@ export function chordsAndDrumsOnly(song: Song): Song {
     Object.entries(song.arrangement).map(([name, sec]) => {
       const instruments = Object.fromEntries(
         Object.entries(sec.instruments as Record<string, boolean>).map(([lane, on]) => {
-          const family = laneFamilyOf(lane);
-          return [lane, on && family !== undefined && CHORDS_AND_DRUMS.has(family)];
+          // the drums, the bass and the chord parts (song-schema CHORD_AND_DRUM_TRACKS); synths, plucks, brass, loops,
+          // vocals, uploads, earlier AI tracks and effects are left out
+          return [lane, on && isChordOrDrumTrack(lane)];
         }),
       );
       const transitions = Object.fromEntries(Object.entries(sec.transitions as Record<string, unknown>).filter(([tag]) => DRUM_TRANSITIONS.has(tag)));
@@ -93,6 +98,34 @@ export function chordsAndDrumsOnly(song: Song): Song {
   );
   return { ...song, arrangement, aiArtifacts: [] } as Song;
 }
+/** The song with only `tracks` playing (Add AI track's ticked tracks, by name): every other lane off, the takes and
+ *  uploads of other tracks left out, the drum fills only with a drums track, the risers and impacts only with
+ *  TRANSITION_EFFECTS_TRACK. A track named that the song does not have is an error. */
+export function onlyTracks(song: Song, tracks: readonly string[]): Song {
+  const known = new Set<string>([TRANSITION_EFFECTS_TRACK]);
+  for (const sec of Object.values(song.arrangement)) for (const lane of Object.keys(sec.instruments as Record<string, boolean>)) known.add(trackOfLane(lane));
+  // the track an artifact plays on (none: song-wide, kept as it is)
+  const trackOf = (a: Song['aiArtifacts'][number]): string | undefined => (a.attachedTo.scope === 'song' || a.attachedTo.instrument === undefined ? undefined : trackOfLane(a.attachedTo.instrument));
+  for (const a of song.aiArtifacts) {
+    const t = trackOf(a);
+    if (t !== undefined) known.add(t);
+  }
+  const unknown = tracks.filter((t) => !known.has(t));
+  if (unknown.length > 0) throw new Error(`Add AI track: the song has no track ${unknown.map((t) => `"${t}"`).join(', ')} to hear`);
+  const heard = new Set(tracks);
+  const drums = tracks.some((t) => laneFamilyOf(t) === 'drums');
+  const arrangement = Object.fromEntries(
+    Object.entries(song.arrangement).map(([name, sec]) => {
+      const instruments = Object.fromEntries(Object.entries(sec.instruments as Record<string, boolean>).map(([lane, on]) => [lane, on && heard.has(trackOfLane(lane))]));
+      const transitions = Object.fromEntries(
+        Object.entries(sec.transitions as Record<string, unknown>).filter(([tag]) => (DRUM_TRANSITIONS.has(tag) ? drums : heard.has(TRANSITION_EFFECTS_TRACK))),
+      );
+      return [name, { ...sec, instruments, transitions }];
+    }),
+  );
+  return { ...song, arrangement, aiArtifacts: song.aiArtifacts.filter((a) => { const t = trackOf(a); return t === undefined || heard.has(t); }) } as Song;
+}
+
 /** Rap: ACE takes per round for each section (svc-ace keeps the clearest; spike 2026-11-27). */
 export const RAP_TAKES = 4;
 /** The level a layer is brought to, as the sample library's tonal samples are (~-24 LUFS integrated): the engine's
@@ -314,7 +347,7 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
   const wav = await log.run('render', async () => {
     // Rap is made over the song without its takes (no singing, no earlier rap or layers): its drums, bass and chords,
     // so ACE raps on the beat and in the key, and the rap's words come out clearly (spike 2026-11-28).
-    const path = await ctx.renderWav(rap ? { ...input, aiArtifacts: [] } : options.hears === 'chordsAndDrums' ? chordsAndDrumsOnly(input) : input);
+    const path = await ctx.renderWav(rap ? { ...input, aiArtifacts: [] } : options.hearsTracks !== undefined ? onlyTracks(input, options.hearsTracks) : options.hears === 'chordsAndDrums' ? chordsAndDrumsOnly(input) : input);
     if (ctx.signal.aborted) throw new CancelledError();
     const seconds = wavSeconds(readFileSync(path), 'the render');
     return { value: path, text: `${fmt(seconds)} rendered`, numbers: { seconds } };

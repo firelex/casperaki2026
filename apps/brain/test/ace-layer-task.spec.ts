@@ -187,6 +187,36 @@ describe('the ACE layer task', () => {
     }
   });
 
+  it('hearing ticked tracks: only those play, their takes kept, drum fills with the drums, risers only when ticked (owner 2026-12-13)', async () => {
+    const seg = SONG.songStructure[0]!.name;
+    const sung = applyAceLayer(SONG, { track: 'ACE Guitar', instrument: 'guitar', caption: 'guitar', seed: 1, takes: [{ segment: seg, sha256: 'a'.repeat(64) as never, durationSeconds: 8, fingerprint: vocalTakeFingerprint(SONG, seg, 'ACE Guitar') as never }] });
+    const rendered: Song[] = [];
+    const render = { input: sung, renderWav: async (song: Song) => (rendered.push(song), join(dir, 'render.wav')) };
+    await run({ instrument: 'guitar', hearsTracks: ['Drums', 'ACE Guitar'], seed: 5 }, render);
+    const [heard] = rendered as [Song];
+    expect(heard.aiArtifacts.map((a) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument)).toEqual(['ACE Guitar']);
+    let drums = 0;
+    for (const sec of SONG.songStructure) {
+      const before = SONG.arrangement[sec.name]!;
+      const after = heard.arrangement[sec.name]!;
+      for (const [lane, was] of Object.entries(before.instruments as Record<string, boolean>)) {
+        expect((after.instruments as Record<string, boolean>)[lane], `${sec.name} ${lane}`).toBe(was && lane === 'Drums');
+        if (was && lane === 'Drums') drums++;
+      }
+      for (const tag of Object.keys(after.transitions as Record<string, unknown>)) expect(tag).toMatch(/^(edmSnareDrumRoll|cymbalsCrashHit|percussionBreaksFills)$/);
+    }
+    expect(drums).toBeGreaterThan(0);
+    rendered.length = 0;
+    await run({ instrument: 'guitar', hearsTracks: ['Bass', 'Risers and impacts'], seed: 5 }, render);
+    const risers = rendered[0]!;
+    expect(risers.aiArtifacts).toEqual([]);
+    const tags = SONG.songStructure.flatMap((sec) => Object.keys(risers.arrangement[sec.name]!.transitions as Record<string, unknown>));
+    expect(tags.some((t) => !/^(edmSnareDrumRoll|cymbalsCrashHit|percussionBreaksFills)$/u.test(t))).toBe(true);
+    expect(tags.every((t) => !/^(edmSnareDrumRoll|cymbalsCrashHit|percussionBreaksFills)$/u.test(t))).toBe(true);
+    await expect(run({ instrument: 'guitar', hearsTracks: ['Banjo'], seed: 5 }, render)).rejects.toThrow(/no track "Banjo"/u);
+    expect(AceLayerOptionsSchema.safeParse({ instrument: 'guitar', hears: 'song', hearsTracks: ['Drums'], seed: 1 }).success).toBe(false);
+  });
+
   it('rap and ad-libs choose what they hear themselves', () => {
     expect(AceLayerOptionsSchema.safeParse({ instrument: 'guitar', hears: 'chordsAndDrums', seed: 1 }).success).toBe(true);
     expect(AceLayerOptionsSchema.safeParse({ instrument: 'adlibs', lyrics: 'la', voice: ACE_ADLIB_VOICES[0], hears: 'song', seed: 1 }).success).toBe(false);

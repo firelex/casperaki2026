@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
-import { ACE_INSTRUMENT_LABELS, ACE_INSTRUMENTS, type AceInstrument } from '@casperaki/song-schema/ace-layer';
+import { ACE_INSTRUMENT_LABELS, ACE_INSTRUMENTS, isChordOrDrumTrack, TRANSITION_EFFECTS_TRACK, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import { AllNone } from './AllNone';
-import type { AceHears } from '../../api/tasks';
 
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -36,6 +35,7 @@ const kindLabel = (kind: string) => kind.replace(/([a-z])([A-Z])/gu, '$1-$2').to
 export function AceLayerDialog({
   selection,
   sections,
+  tracks,
   onStart,
   onClose,
 }: {
@@ -43,8 +43,10 @@ export function AceLayerDialog({
   selection: { startBar: number; endBar: number } | undefined;
   /** The song's section names, in order. */
   sections: readonly string[];
-  /** kinds: the section kinds ticked, or undefined when all are (the whole song). */
-  onStart(instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined, hears: AceHears): void;
+  /** The song's tracks, in their order (what the AI may hear). */
+  tracks: readonly string[];
+  /** kinds: the section kinds ticked, or undefined when all are (the whole song); hears: the tracks the AI hears. */
+  onStart(instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined, hears: string[]): void;
   onClose(): void;
 }) {
   const allKinds = sectionKindsOf(sections);
@@ -52,8 +54,11 @@ export function AceLayerDialog({
   const [instrument, setInstrument] = useState<AceInstrument>('guitar');
   const [words, setWords] = useState('');
   const [onSelection, setOnSelection] = useState(selection !== undefined);
-  // Owner 2026-12-05: "just give ACE the harmonies and the drum track so it doesn't get distracted by the rest".
-  const [hears, setHears] = useState<AceHears>('chordsAndDrums');
+  // What the AI hears, track by track (owner 2026-12-13); at first the drums and chords (owner 2026-12-05: "just give ACE
+  // the harmonies and the drum track so it doesn't get distracted by the rest").
+  const hearable = [...tracks, TRANSITION_EFFECTS_TRACK];
+  const chordsAndDrums = hearable.filter(isChordOrDrumTrack);
+  const [hears, setHears] = useState<string[]>(chordsAndDrums);
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
@@ -89,15 +94,31 @@ export function AceLayerDialog({
             />
           </label>
           <fieldset className="flex flex-col gap-2">
-            <span className="text-[13px] text-white/60">The AI hears</span>
-            <label className="flex items-center gap-3">
-              <input type="radio" checked={hears === 'chordsAndDrums'} onChange={() => setHears('chordsAndDrums')} />
-              <span>Only the drums and chords (drums, bass, pads, keys, guitars, strings)</span>
-            </label>
-            <label className="flex items-center gap-3">
-              <input type="radio" checked={hears === 'song'} onChange={() => setHears('song')} />
-              <span>The whole song</span>
-            </label>
+            <span className="flex items-center justify-between text-[13px] text-white/60">
+              The AI hears
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className="rounded-full border border-white/25 px-2.5 py-0.5 text-[12px] text-white/70 hover:border-white/60 hover:text-white"
+                  onClick={() => setHears(chordsAndDrums)}
+                >
+                  Drums and chords
+                </button>
+                <AllNone onAll={() => setHears([...hearable])} onNone={() => setHears([])} />
+              </span>
+            </span>
+            <div className="flex max-h-40 flex-wrap gap-x-5 gap-y-2 overflow-y-auto">
+              {hearable.map((t) => (
+                <label key={t} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={hears.includes(t)}
+                    onChange={(e) => setHears(e.target.checked ? hearable.filter((x) => x === t || hears.includes(x)) : hears.filter((x) => x !== t))}
+                  />
+                  <span>{t}</span>
+                </label>
+              ))}
+            </div>
           </fieldset>
           <fieldset className="flex flex-col gap-2">
             <span className="text-[13px] text-white/60">Covers</span>
@@ -137,7 +158,7 @@ export function AceLayerDialog({
           </button>
           <button
             type="button"
-            disabled={kinds.length === 0}
+            disabled={kinds.length === 0 || hears.length === 0}
             onClick={() => onStart(instrument, words, onSelection ? selection : undefined, kinds.length === allKinds.length ? undefined : kinds, hears)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >

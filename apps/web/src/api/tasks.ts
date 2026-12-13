@@ -25,7 +25,6 @@ import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-la
 import { defaultBrainClient } from './client';
 
 /** What ACE hears to play along to (Add AI track). */
-export type AceHears = 'song' | 'chordsAndDrums';
 
 /** A job on a song as POST /api/tasks takes it, without songId and song: what the editor's buttons and the Studio
  *  assistant start (the brain's JobRequest, apps/brain/src/tasks/tasks.ts). */
@@ -46,7 +45,7 @@ export type JobRequest =
       readonly lyrics?: string;
       readonly voice?: AceAdlibVoice;
       readonly rapWords?: Readonly<Record<string, string>>;
-      readonly hears?: AceHears;
+      readonly hearsTracks?: readonly string[];
     };
 /** A lines re-sing's choice in one section (docs/superpowers/specs/2026-12-11-line-takes-design.md): indexes into the
  *  section's current sung lines (song-schema currentLines). */
@@ -126,9 +125,9 @@ export const tasksApi = {
   startCleanTrack: (songId: string, song: Song, o: { track: string; separate: boolean; dereverb: boolean; chain: boolean }) => startRequest(songId, song, { kind: 'cleanTrack', ...o }),
   /** Add ACE layer: `range` in bars from the song's start (end exclusive); none = the whole song. */
   /** `hears`: what ACE plays along to, the song as it is or only its drums and chords. */
-  startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined, hears: AceHears) =>
+  startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined, hearsTracks: readonly string[]) =>
     startRequest(songId, song, {
-      kind: 'aceLayer', instrument, hears,
+      kind: 'aceLayer', instrument, hearsTracks,
       ...(words.trim() ? { words: words.trim() } : {}), ...(range ? { range } : {}), ...(sectionKinds ? { sectionKinds } : {}),
     }),
   /** Add ad-libs: ACE sings `lyrics` (under every chorus) in `style` on the chosen voice; clips only in `sections`. */

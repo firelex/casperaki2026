@@ -74,6 +74,18 @@ export const ACE_MIX_TYPES: Readonly<Record<AceInstrument, string>> = {
 
 /** Ad-libs (owner, 2026-11-25): sung by ACE on one of its singing tracks, with the user's words under every chorus,
  *  kept only in the song's final chorus(es). */
+/** The tracks an AI track hears by default (Add AI track's "Drums and chords"; owner 2026-12-05: "just give ACE the
+ *  harmonies and the drum track"): the drums, the bass and the chord parts, by their track names without a number
+ *  ("Keys 2" is Keys). */
+export const CHORD_AND_DRUM_TRACKS: readonly string[] = ['Drums', 'Bass', 'Keys', 'Pad', 'Guitar', 'PopStrings'];
+/** Whether a track is one of CHORD_AND_DRUM_TRACKS. */
+export function isChordOrDrumTrack(track: string): boolean {
+  return CHORD_AND_DRUM_TRACKS.includes(track.replace(/\s+\d+$/u, ''));
+}
+/** What Add AI track's track list calls the song's risers, impacts and sweeps (transition effects: no track of their
+ *  own); the drum fills and crashes go with the drums. */
+export const TRANSITION_EFFECTS_TRACK = 'Risers and impacts';
+
 export const ACE_ADLIB_VOICES = ['backing_vocals', 'vocals'] as const;
 export type AceAdlibVoice = (typeof ACE_ADLIB_VOICES)[number];
 export const ACE_ADLIB_DEFAULT_WORDS = '(oh yeah)\n(ooh, ooh)\n(hey!)\n(come on)';

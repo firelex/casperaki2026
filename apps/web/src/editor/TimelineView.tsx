@@ -40,7 +40,7 @@ import { detailPlan, endDetailView, heldRecorder, isDetailDialog, playsAlone, So
 import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
-import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
+import { TASK_LABELS, tasksApi, tasksQueryKey, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
 import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, melodyCopyable, rapLyricsIn, resingRequest, resingingRanges, sectionsSharingTake, type PendingResing, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
@@ -1002,7 +1002,7 @@ export function TimelineView() {
     })();
   }, [toTranscribe, viewSong]);
   const aceTask = tasks?.find((t) => t.kind === 'aceLayer' && t.songId === activeSong?.id && t.state === 'running');
-  const addAceLayer = async (instrument: AceInstrument, words: string, bars: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined, hears: AceHears) => {
+  const addAceLayer = async (instrument: AceInstrument, words: string, bars: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined, hears: string[]) => {
     setLayering(false);
     setTaskError(undefined);
     try {
@@ -1832,6 +1832,7 @@ export function TimelineView() {
         <AceLayerDialog
           selection={range ? { startBar: range.start, endBar: range.end } : undefined}
           sections={model.sections.map((s) => s.name)}
+          tracks={model.tracks.filter((t) => !t.wordsOnly).map((t) => t.name)}
           onClose={() => setLayering(false)}
           onStart={(instrument, words, bars, kinds, hears) => void addAceLayer(instrument, words, bars, kinds, hears)}
         />
