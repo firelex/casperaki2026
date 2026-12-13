@@ -1,6 +1,7 @@
 // Vocal chops in the drop (EDM, Bubblegum; owner 2026-12-02: "vocal chops in the drop" over the drops of both reference
 // songs, "please go ahead", and "the vocal chops track should be visible in the app, too"). After Sing, the syllables
-// of one line of the sung chorus are cut from its take, in order (the words just guessable), each re-pitched to the chord under it (by playing it faster or
+// two held words of the sung chorus are cut from its take (a section's own chops may sing a line's held syllables in
+// order instead: chopSyllables), each re-pitched to the chord under it (by playing it faster or
 // slower, the classic pitched-chop sound) and laid out in a club rhythm over every drop. The result is one clip on a
 // "Vocal chops" track (an uploaded-track artifact: the app shows, mutes, moves and mixes it like one), from the first
 // drop's start to the last drop's end, silent between drops. Sing makes it again whenever it runs (the chorus take
@@ -88,23 +89,45 @@ export function dropOf(song: Song): string | undefined {
 
 const typeOf = (name: string) => /^[A-Za-z]+/u.exec(name)?.[0] ?? name;
 
-/** The syllables the chops sing: one line of the sung section, every sung syllable in order (owner 2026-12-13: in "It
- *  Ain't Me" the chops leave the words a tiny bit understandable, chosen to let the listener guess them), so the riff
- *  says the line, chopped and re-pitched. The line holding most of the song's title words (a song may have no title),
- *  else the section's first line. */
-export function chopSyllables(song: Song, segment: string): Syllable[] {
+/** Which syllables the chops sing (owner 2026-12-13, chosen in the Vocal chops dialog): 'line', the held syllables of
+ *  one line in the order sung, so the words can just be guessed (as in "It Ain't Me"); 'pair', two held words
+ *  alternating (the drop chops' way since 2026-12-03). */
+export type ChopSyllables = 'line' | 'pair';
+export const CHOP_SYLLABLES = ['line', 'pair'] as const;
+
+/** Syllables held at least this long (beats) can be chopped: shorter ones make clipped blips. */
+const MIN_SYLLABLE_BEATS = 0.4;
+/** 'pair': the chops alternate between this many syllables (measured: two takes per pitch, reused within a phrase). */
+const PAIR = 2;
+
+/** The syllables to chop from a sung section (ChopSyllables): held ones, the song title's words first (a song may have
+ *  no title). 'line': every held syllable of the line holding most title words (else of the line with most held
+ *  syllables), in order; 'pair': the two best held words (title words, then the longest), distinct. */
+export function chopSyllables(song: Song, segment: string, style: ChopSyllables): Syllable[] {
   const spb = 60 / song.bpm;
   const titleWords = new Set((song.title ?? '').toLowerCase().split(/[^a-z']+/u).filter(Boolean));
-  const lines = linesOf(song).filter((l) => l.segment === segment);
-  const sungOf = (line: (typeof lines)[number]): Syllable[] =>
-    line.notes.flatMap((n, i) => {
-      const word = (n.word ?? '').replace(/[^A-Za-z']/gu, '');
-      if (!word) return [];
-      return [{ fromSec: n.start * spb + TAKE_DELAY_MS / 1000, lengthSec: (line.sungEnds[i]! - n.start) * spb, midi: n.midi, word }];
-    });
-  const titled = (line: (typeof lines)[number]) => sungOf(line).filter((x) => titleWords.has(x.word.toLowerCase())).length;
-  const best = lines.reduce<(typeof lines)[number] | undefined>((a, l) => (a === undefined || titled(l) > titled(a) ? l : a), undefined);
-  return best === undefined ? [] : sungOf(best);
+  const held = linesOf(song)
+    .filter((l) => l.segment === segment)
+    .map((line) =>
+      line.notes.flatMap((n, i) => {
+        const beats = line.sungEnds[i]! - n.start;
+        const word = (n.word ?? '').replace(/[^A-Za-z']/gu, '');
+        if (beats < MIN_SYLLABLE_BEATS || !word) return [];
+        return [{ fromSec: n.start * spb + TAKE_DELAY_MS / 1000, lengthSec: beats * spb, midi: n.midi, word, beats }];
+      }),
+    );
+  const titled = (xs: readonly { word: string }[]) => xs.filter((x) => titleWords.has(x.word.toLowerCase())).length;
+  const strip = ({ beats: _b, ...x }: Syllable & { beats: number }): Syllable => x;
+  if (style === 'line') {
+    const best = held.reduce<(typeof held)[number] | undefined>((a, l) => (a === undefined || titled(l) > titled(a) || (titled(l) === titled(a) && l.length > a.length) ? l : a), undefined);
+    return best === undefined ? [] : best.map(strip);
+  }
+  const out: Syllable[] = [];
+  for (const x of held.flat().sort((a, b) => (titleWords.has(b.word.toLowerCase()) ? 10 : 0) + b.beats - ((titleWords.has(a.word.toLowerCase()) ? 10 : 0) + a.beats))) {
+    if (out.length >= PAIR) break;
+    if (!out.some((o) => o.word.toLowerCase() === x.word.toLowerCase())) out.push(strip(x));
+  }
+  return out;
 }
 
 /** A 16-bit PCM WAV's samples as floats (first channel). */
@@ -245,14 +268,14 @@ export function renderDropChops(song: Song, take: Float32Array, chorus: string, 
   if (!drop) return 'the genre has no drop';
   const drops = song.songStructure.filter((s) => typeOf(s.name) === drop);
   if (drops.length === 0) return 'the song has no drop';
-  return renderChops(song, take, chorus, drops, rng);
+  return renderChops(song, take, chorus, drops, rng, 'pair');
 }
 
 /** Chops of the sung section `chorus` (its take, mono 44.1 kHz) over the sections `drops` (in song order): one clip
  *  from the first one's start to the last one's end, silent between them; or why there are none. */
-export function renderChops(song: Song, take: Float32Array, chorus: string, drops: readonly Song['songStructure'][number][], rng: Rng): { wav: Buffer; startSec: number; frames: number } | string {
-  const syl = chopSyllables(song, chorus);
-  if (syl.length === 0) return `${chorus} has no sung line to chop`;
+export function renderChops(song: Song, take: Float32Array, chorus: string, drops: readonly Song['songStructure'][number][], rng: Rng, style: ChopSyllables): { wav: Buffer; startSec: number; frames: number } | string {
+  const syl = chopSyllables(song, chorus, style);
+  if (syl.length === 0) return `${chorus} has no held syllable to chop`;
   const spb = 60 / song.bpm;
   const step = spb / 4;
   const startSec = sectionStartSec(song, drops[0]!.name);
@@ -326,14 +349,14 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
 /** A sung section's own vocal chops (Turn into vocal chops, owner 2026-12-13), stored as <sha256>.ogg in the takes
  *  directory, to play over the section in place of its singing; or why there are none (the section is not sung, or has
  *  no held syllable). The riff is drawn from the song's seed and the section, so making them again gives the same. */
-export async function makeSectionChops(ctx: DropChopsContext, song: Song, section: string): Promise<DropChops | string> {
+export async function makeSectionChops(ctx: DropChopsContext, song: Song, section: string, style: ChopSyllables): Promise<DropChops | string> {
   const target = song.songStructure.find((s) => s.name === section);
   if (target === undefined) throw new Error(`makeSectionChops: the song has no section ${section}`);
   const take = leadTakes(song).get(section);
   if (take === undefined) return `${section} is not sung (or its singing is out of date or muted): sing it first`;
   const wavIn = join(ctx.filesDir, 'chops-source.wav');
   await ctx.decodeMono(join(ctx.takesDir, `${take.output.sha256}.ogg`), wavIn);
-  const rendered = renderChops(song, readWav(readFileSync(wavIn)), section, [target], createRng(`${String(generatorParams(song).seed)}:chops:${section}`));
+  const rendered = renderChops(song, readWav(readFileSync(wavIn)), section, [target], createRng(`${String(generatorParams(song).seed)}:chops:${section}`), style);
   rmSync(wavIn);
   if (typeof rendered === 'string') return rendered;
   return storeChops(ctx, rendered);

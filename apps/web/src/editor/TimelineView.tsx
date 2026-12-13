@@ -54,6 +54,7 @@ import { useSession } from '../state/session';
 import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { scopeChoice, type ScopeChoice } from './sectionScope';
+import { ChopsDialog } from './sequencer/ChopsDialog';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
@@ -242,6 +243,8 @@ export function TimelineView() {
   /** Where the last right-click landed: which track, which section. */
   /** Where a per-section edit goes (owner 2026-12-13): the scope dialog while it asks. */
   const [scopeAsk, setScopeAsk] = useState<ScopeAsk | undefined>(undefined);
+  /** The Vocal chops dialog: which syllables, then make them (owner 2026-12-13). */
+  const [chopsAsk, setChopsAsk] = useState<{ section: string; withSinging: boolean } | undefined>(undefined);
   const [menuAt, setMenuAt] = useState<{ track: string; section: number | undefined; empty?: number; inSelection: boolean } | undefined>(undefined);
   /** Drum pattern… or New fill… asking what and where (owner 2026-12-13). */
   const [drumAsk, setDrumAsk] = useState<{ kind: 'pattern' | 'fill'; section: string } | undefined>(undefined);
@@ -1209,11 +1212,7 @@ export function TimelineView() {
       label: withSinging ? 'Add vocal chops' : 'Turn into vocal chops',
       hint: why ?? (withSinging ? 'under its singing' : 'replaces its singing'),
       disabled: why !== undefined,
-      onSelect: () =>
-        void edits.runSongEdit(withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`, async (song) => {
-          const chops = await makeSectionChops(song, name);
-          return (await tracksApi.edit(song, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}) })).song;
-        }),
+      onSelect: () => setChopsAsk({ section: name, withSinging }),
     });
     return [make(false), make(true)];
   };
@@ -1763,6 +1762,21 @@ export function TimelineView() {
             edits.runShown({ kind: 'newSectionFill', sections, size }, `${size === null ? 'Taking out the fill' : 'A new fill'} in ${sections.join(', ')}`, activeSong?.id);
           }}
           onClose={() => setDrumAsk(undefined)}
+        />
+      ) : null}
+      {chopsAsk ? (
+        <ChopsDialog
+          section={chopsAsk.section}
+          withSinging={chopsAsk.withSinging}
+          onClose={() => setChopsAsk(undefined)}
+          onMake={(syllables) => {
+            const { section: name, withSinging } = chopsAsk;
+            setChopsAsk(undefined);
+            void edits.runSongEdit(withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`, async (song) => {
+              const chops = await makeSectionChops(song, name, syllables);
+              return (await tracksApi.edit(song, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}) })).song;
+            });
+          }}
         />
       ) : null}
       {scopeAsk ? (

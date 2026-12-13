@@ -176,9 +176,12 @@ export interface SectionChops {
   readonly startSec: number;
 }
 
+/** Which syllables vocal chops sing: a line's held syllables in order, or two held words taking turns. */
+export type ChopSyllables = 'line' | 'pair';
+
 /** Has the brain make a sung section's vocal chops; then add them with addSectionChops. */
-export function makeSectionChops(song: Song, section: string): Promise<SectionChops> {
-  return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section });
+export function makeSectionChops(song: Song, section: string, syllables: ChopSyllables): Promise<SectionChops> {
+  return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section, syllables });
 }
 
 export const tracksApi = {

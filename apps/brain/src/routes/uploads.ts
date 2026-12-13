@@ -7,7 +7,7 @@
 //   400 for an unknown group, a file ffmpeg cannot read or one longer than 10 minutes; 413 above the size limit;
 //   503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
 //
-//   POST /api/uploads/section-chops   body: { song, section }
+//   POST /api/uploads/section-chops   body: { song, section, syllables: 'line' | 'pair' }
 //     -> { sha256, durationSeconds, lufs, startSec }: the section's vocal chops (Turn into vocal chops, owner 2026-12-13),
 //        cut from its own sung take (sing/dropChops.ts makeSectionChops) and stored like an upload. The web then adds
 //        them to the song (edit op addSectionChops), which silences the section's singing.
@@ -26,7 +26,7 @@ import { parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema'
 
 import { ACE_LAYER_LUFS } from '../ace/aceLayerTask.js';
 import { storeLevelledTake } from '../audio/levelledTake.js';
-import { makeSectionChops } from '../sing/dropChops.js';
+import { CHOP_SYLLABLES, makeSectionChops } from '../sing/dropChops.js';
 import { decodeMonoWav, encodePatch, LEAD_TAKE_LUFS } from '../sing/singTask.js';
 
 export const MAX_TRACK_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -41,7 +41,7 @@ export interface UploadsRouterDeps {
 }
 
 const Query = z.object({ group: z.enum(USER_AUDIO_GROUPS) }).strict();
-const ChopsBody = z.object({ song: z.unknown(), section: z.string().min(1) }).strict();
+const ChopsBody = z.object({ song: z.unknown(), section: z.string().min(1), syllables: z.enum(CHOP_SYLLABLES) }).strict();
 
 class UploadError extends Error {
   constructor(
@@ -110,6 +110,7 @@ export function createUploadsRouter(deps: UploadsRouterDeps): Router {
         { ffmpegBin: bin, takesDir: deps.takesDir, filesDir: work, encode: (src, dest) => encodePatch(bin, src, dest), decodeMono: (src, dest) => decodeMonoWav(bin, src, dest) },
         song,
         body.data.section,
+        body.data.syllables,
       );
       if (typeof made === 'string') return res.status(400).json({ error: 'cannot_chop', message: `${body.data.section} cannot be turned into vocal chops: ${made}.` });
       return res.json(made);

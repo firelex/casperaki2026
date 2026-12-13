@@ -38,26 +38,32 @@ describe('a section turned into vocal chops', () => {
   const take = new Float32Array(44100 * 240).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / 44100));
 
   it('plays over the section alone, from its start to its end, and is not silent', () => {
-    const r = renderChops(song, take, chorus.name, [chorus], createRng('t'));
+    const r = renderChops(song, take, chorus.name, [chorus], createRng('t'), 'line');
     if (typeof r === 'string') throw new Error(r);
     expect(r.startSec).toBeCloseTo(sectionStartSec(song, chorus.name), 6);
     expect(r.frames / 44100).toBeCloseTo((chorus.bars.length * 4 * 60) / song.bpm, 3);
     expect(r.wav.length).toBeGreaterThan(44 + r.frames * 4 - 1);
   });
 
-  it("sings one line's syllables in order, the words just guessable: the line with most title words, else the first", () => {
-    const words = (sy: { word: string }[]) => sy.map((x) => x.word.toLowerCase()).join(' ');
-    // no title: the first line, every syllable in order
-    const first = words(chopSyllables(song, chorus.name));
-    expect(first.startsWith('you')).toBe(true);
-    expect(first.endsWith('feel it')).toBe(true);
-    // titled "Take me home": that line
-    expect(words(chopSyllables({ ...song, title: 'Take Me Home' }, chorus.name)).startsWith('take me home')).toBe(true);
+  it("'line': one line's held syllables in the order sung, the line with the title's words; 'pair': two held words", () => {
+    const line = chopSyllables(song, chorus.name, 'line');
+    expect(line.length).toBeGreaterThan(1);
+    // in order, every one held (half a beat or longer: shorter ones made clipped blips, owner 2026-12-13)
+    expect(line.map((x) => x.fromSec)).toEqual([...line.map((x) => x.fromSec)].sort((a, b) => a - b));
+    expect(Math.min(...line.map((x) => (x.lengthSec * song.bpm) / 60))).toBeGreaterThanOrEqual(0.4);
+    // titled after a held word of another line: that line
+    const other = chopSyllables({ ...song, title: 'zzz' }, chorus.name, 'pair');
+    const pair = chopSyllables(song, chorus.name, 'pair');
+    expect(pair).toHaveLength(2);
+    expect(new Set(pair.map((x) => x.word.toLowerCase())).size).toBe(2);
+    expect(other).toEqual(pair);
+    const lastWord = chopSyllables(song, chorus.name, 'pair')[0]!.word;
+    expect(chopSyllables({ ...song, title: lastWord }, chorus.name, 'line').some((x) => x.word === lastWord)).toBe(true);
   });
 
-  it('says why when the section has no sung line to chop (not sung)', () => {
+  it('says why when the section has no held syllable to chop (not sung)', () => {
     const intro = song.songStructure.find((s) => s.name.startsWith('verse'))!;
-    expect(renderChops(song, take, intro.name, [intro], createRng('t'))).toMatch(/no sung line/u);
+    expect(renderChops(song, take, intro.name, [intro], createRng('t'), 'line')).toMatch(/no held syllable/u);
   });
 });
 
