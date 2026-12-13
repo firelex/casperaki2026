@@ -108,21 +108,38 @@ const PAIR = 2;
 export interface HeldSyllable extends Syllable {
   readonly line: number;
   readonly beats: number;
+  /** Where the sung note before it ends and the one after it starts, in the take (seconds), short notes too; none at
+   *  the section's edges. A chop's consonant margins stop there (withConsonants). */
+  readonly prevEndSec?: number;
+  readonly nextStartSec?: number;
 }
 
 /** Every held syllable (sung at least MIN_SYLLABLE_BEATS) of the sung section `segment`, in sung order. */
 export function heldSyllables(song: Song, segment: string): HeldSyllable[] {
   const spb = 60 / song.bpm;
-  return linesOf(song)
+  const delay = TAKE_DELAY_MS / 1000;
+  // every sung note of the section in order, held or not: the neighbours of the held ones
+  const sung = linesOf(song)
     .filter((l) => l.segment === segment)
-    .flatMap((line, k) =>
-      line.notes.flatMap((n, i) => {
-        const beats = line.sungEnds[i]! - n.start;
-        const word = (n.word ?? '').replace(/[^A-Za-z']/gu, '');
-        if (beats < MIN_SYLLABLE_BEATS || !word) return [];
-        return [{ fromSec: n.start * spb + TAKE_DELAY_MS / 1000, lengthSec: beats * spb, midi: n.midi, word, line: k, beats }];
-      }),
-    );
+    .flatMap((line, k) => line.notes.map((n, i) => ({ n, k, beats: line.sungEnds[i]! - n.start })));
+  return sung.flatMap(({ n, k, beats }, j) => {
+    const word = (n.word ?? '').replace(/[^A-Za-z']/gu, '');
+    if (beats < MIN_SYLLABLE_BEATS || !word) return [];
+    const prev = sung[j - 1];
+    const next = sung[j + 1];
+    return [
+      {
+        fromSec: n.start * spb + delay,
+        lengthSec: beats * spb,
+        midi: n.midi,
+        word,
+        line: k,
+        beats,
+        ...(prev ? { prevEndSec: (prev.n.start + prev.beats) * spb + delay } : {}),
+        ...(next ? { nextStartSec: next.n.start * spb + delay } : {}),
+      },
+    ];
+  });
 }
 
 /** The held syllables (indexes into heldSyllables) a style picks (ChopSyllables), the song title's words first (a song
@@ -162,10 +179,15 @@ export function chopSyllables(song: Song, segment: string, style: ChopSyllables)
 export const CHOP_PRE_SEC = 0.06;
 export const CHOP_POST_SEC = 0.12;
 
-/** A held syllable with its consonants: CHOP_PRE_SEC earlier and CHOP_POST_SEC longer. */
-export function withConsonants(s: Syllable): Syllable {
-  const pre = Math.min(CHOP_PRE_SEC, s.fromSec);
-  return { ...s, fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + CHOP_POST_SEC };
+/** A held syllable with its consonants: up to CHOP_PRE_SEC earlier and CHOP_POST_SEC longer, never into the sung
+ *  word before it (not before its end) or after it (not past where its own early consonant starts, CHOP_PRE_SEC before
+ *  it): owner 2026-12-13, "the" sung straight into "shots" took the start of "shots" along, heard twice ("dirty chops"). */
+export function withConsonants(s: Syllable & { readonly prevEndSec?: number; readonly nextStartSec?: number }): Syllable {
+  const pre = Math.max(0, Math.min(CHOP_PRE_SEC, s.fromSec, s.prevEndSec === undefined ? Infinity : s.fromSec - s.prevEndSec));
+  const end = s.fromSec + s.lengthSec;
+  const post = Math.max(0, Math.min(CHOP_POST_SEC, s.nextStartSec === undefined ? Infinity : s.nextStartSec - CHOP_PRE_SEC - end));
+  const cut = s.nextStartSec === undefined ? 0 : Math.max(0, end - (s.nextStartSec - CHOP_PRE_SEC));
+  return { fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + post - cut, midi: s.midi, word: s.word };
 }
 
 /** A 16-bit PCM WAV's samples as floats (first channel). */

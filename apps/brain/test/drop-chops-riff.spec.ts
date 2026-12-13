@@ -6,7 +6,7 @@ import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { CHOP_POST_SEC, CHOP_PRE_SEC, withConsonants, chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -238,5 +238,37 @@ describe('the chops low-pass below 1 kHz (owner 2026-12-13: "a true low-pass fil
     chopsLowpass(a, 1000);
     lowpass(b, 1000);
     expect(a).toEqual(b);
+  });
+});
+
+describe("a chop's consonants never reach into the next or last sung word (owner 2026-12-13: 'shots' heard twice, high then low: 'dirty chops')", () => {
+  const s = { fromSec: 1, lengthSec: 0.25, midi: 60, word: 'the' };
+  it('with room around it: its consonant margins whole', () => {
+    expect(withConsonants({ ...s, prevEndSec: 0, nextStartSec: 3 })).toMatchObject({ fromSec: 1 - CHOP_PRE_SEC, lengthSec: 0.25 + CHOP_PRE_SEC + CHOP_POST_SEC });
+  });
+  it('the next word sung straight after it: no tail (the next word starts its consonant before its beat)', () => {
+    const c = withConsonants({ ...s, prevEndSec: 0, nextStartSec: 1.25 });
+    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.25 - CHOP_PRE_SEC, 9);
+  });
+  it('a tail cut short where the next word begins, a lead-in where the last one ended', () => {
+    const c = withConsonants({ ...s, prevEndSec: 0.98, nextStartSec: 1.35 });
+    expect(c.fromSec).toBeCloseTo(0.98, 9);
+    expect(c.fromSec + c.lengthSec).toBeCloseTo(1.35 - CHOP_PRE_SEC, 9);
+  });
+  it("each held syllable knows where its neighbours are sung, short ones too", () => {
+    const written = applyLyricsFirst(orchestrate({ genre: 'schlager', key: 'C', bpm: 120, seed: 'lines', params: { catchyMelodies: true } }), {
+      verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+      chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'],
+    });
+    const chorus = written.songStructure.find((x) => x.name.startsWith('chorus'))!;
+    const gen = written.generator as unknown as { params: { params: Record<string, unknown> } };
+    const sung = { ...written, generator: { ...gen, params: { ...gen.params, params: { ...gen.params.params, [SUNG_MELODY_PARAM]: { [chorus.name]: leadSungNotes(written, chorus.name).notes } } } } } as unknown as typeof written;
+    const held = heldSyllables(sung, chorus.name);
+    expect(held.length).toBeGreaterThan(2);
+    for (const h of held) {
+      if (h.nextStartSec !== undefined) expect(h.nextStartSec).toBeGreaterThanOrEqual(h.fromSec + h.lengthSec - 1e-9);
+      if (h.prevEndSec !== undefined) expect(h.prevEndSec).toBeLessThanOrEqual(h.fromSec + 1e-9);
+    }
+    expect(held.filter((h) => h.nextStartSec !== undefined).length).toBeGreaterThan(held.length / 2);
   });
 });
