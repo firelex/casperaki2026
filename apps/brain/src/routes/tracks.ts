@@ -60,7 +60,9 @@
 //
 //   POST /api/tracks/drum-kit { song }     -> { kit: [{ role, label, family,
 //     soundId, name, overridden }] }: the drums the engine plays for the song,
-//     in engine order (role = the engine's drum channel name, e.g. snareDrum1).
+//     in engine order (role = the engine's drum channel name, e.g. snareDrum1);
+//     kits: [{ kit, label, current }]: the whole kits to choose (each style's,
+//     the song's own first), current = the one the song plays.
 //
 // See packages/arrangement/src/edits/track-edits.ts and drums/kit.ts.
 
@@ -83,6 +85,7 @@ import {
   TRANSITION_TYPES,
   DRUM_ROLE_LABELS,
   drumKit,
+  drumKits,
   editTrack,
   publicNameOf,
   refitLyrics,
@@ -380,7 +383,7 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message });
     const song = songOf(body.data.song, res);
     if (!song) return;
-    return run(res, () => ({ kit: drumKitView(song) }));
+    return run(res, () => ({ kit: drumKitView(song), kits: drumKitChoices(song) }));
   });
 
   // Add a section written by the generator: { song, type, index, bars? } -> { song, name }.
@@ -490,6 +493,15 @@ export function drumKitView(song: Song) {
     name: slot.entry ? publicNameOf(slot.entry) : null,
     overridden: slot.overridden,
   }));
+}
+
+/** The whole kits to choose (each style's, the song's own first), and which one the song plays now: its own while no
+ *  drum is replaced, else the kit whose sounds are exactly the song's (none when single drums were replaced). */
+export function drumKitChoices(song: Song) {
+  if (!song.genre) throw new TrackEditError(400, 'no_genre', 'The song has no genre, so its drum kits are unknown.');
+  const chosen = songDrumSounds(song);
+  const same = (a: Readonly<Record<string, string>>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(chosen).sort());
+  return drumKits(song.genre).map((k, i) => ({ kit: k.kit, label: k.label, current: Object.keys(chosen).length === 0 ? i === 0 : same(k.sounds) }));
 }
 
 /** Every section's transitions with the sounds they play (public names only), and the types there are. */

@@ -9,7 +9,7 @@
 // `details.drumSounds` (role → catalog id), and are also recorded as
 // `setDrumSound` track edits so a regenerated Drums track carries them.
 
-import { genreRecipe, SongGenreSchema } from '@casperaki/song-schema';
+import { genreLabel, genreRecipe, SongGenreSchema } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { isGeneralSound } from '../catalog/pack-styles.js';
@@ -128,6 +128,30 @@ export function drumKit(genre: string, overrides: Readonly<Record<string, string
       ? { role, family, entry: drumSoundEntry(role, id), overridden: true }
       : { role, family, entry: defaultDrumEntry(family, genre, role), overridden: false };
   });
+}
+
+/** A whole drum kit to choose (owner 2026-12-13: Change sound on the drum track changes the whole kit): the kit a
+ *  style plays, as drum role → catalog id (roles the style has no sound for left out). */
+export interface StyleDrumKit {
+  readonly kit: string;
+  readonly label: string;
+  readonly sounds: Readonly<Record<string, string>>;
+}
+
+/** Every style's kit, each set of sounds once (styles sharing a kit: the first in the style list names it), the song's
+ *  own style first. */
+export function drumKits(songGenre: string): StyleDrumKit[] {
+  const genres = [songGenre, ...SongGenreSchema.options.filter((g) => g !== songGenre)];
+  const seen = new Set<string>();
+  const out: StyleDrumKit[] = [];
+  for (const kit of genres) {
+    const sounds = Object.fromEntries(drumKit(kit).flatMap((s) => (s.entry ? [[s.role, s.entry.id] as const] : [])));
+    const key = JSON.stringify(sounds);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ kit, label: genreLabel(kit), sounds });
+  }
+  return out;
 }
 
 /** A song's drum overrides (role → catalog id) from its Drums definition; {} when it has none. */

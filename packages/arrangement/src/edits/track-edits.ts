@@ -29,7 +29,7 @@ import { familySoundPool, LANE_BASE_NAMES, laneFamilyOf, userSoundFor } from '..
 import { InstrumentFamilySchema, type InstrumentFamily } from '../selection/types.js';
 import { recordedTrackEdits, TRACK_EDITS_PARAM, type RecordedTrackEdit } from './recorded.js';
 import { takenTrackNames } from './user-audio.js';
-import { DRUM_ROLES, DRUM_SOUNDS_DETAIL, drumSoundEntry, isDrumRole, songDrumSounds } from '../drums/kit.js';
+import { DRUM_ROLES, DRUM_SOUNDS_DETAIL, drumKits, drumSoundEntry, isDrumRole, songDrumSounds } from '../drums/kit.js';
 
 /** Thrown for a request the song cannot take; `status` is the HTTP status to answer with. */
 export class TrackEditError extends Error {
@@ -60,6 +60,8 @@ export const TrackEditRequestSchema = z.discriminatedUnion('kind', [
     .strict(),
   /** Replace one drum of the kit (role e.g. "snareDrum1"); soundId null = the genre's default again. */
   z.object({ kind: z.literal('setDrumSound'), role: z.string().min(1), soundId: z.string().min(1).nullable() }).strict(),
+  /** Every drum of the kit at once: the kit a style plays (drumKits), or null = the song's own kit again. */
+  z.object({ kind: z.literal('setDrumKit'), kit: z.string().min(1).nullable() }).strict(),
 ]);
 export type TrackEditRequest = z.infer<typeof TrackEditRequestSchema>;
 
@@ -159,6 +161,7 @@ export function generatorParams(song: Song): GenerateParams {
  */
 export function editTrack(working: Song, op: TrackEditRequest): { song: Song; track: string } {
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
+  if (op.kind === 'setDrumKit') return setDrumKit(working, op.kit);
   const params = generatorParams(working);
   const existing = recordedTrackEdits(params.params);
   if (op.kind === 'addClip') {
@@ -295,7 +298,7 @@ function withRecorded(working: Song, spliced: Song, params: GenerateParams, edit
 /** Whether an edit acts on a brass pair (arrangement-polish/brass-writer): brass on a song with the brass writer mark,
  *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark), unless the song
  *  opts out (the mark set to false). */
-function isBrassPairEdit(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'addClip' }>): boolean {
+function isBrassPairEdit(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'setDrumKit' | 'addClip' }>): boolean {
   const family = op.kind === 'addTrack' ? op.family : laneFamilyOf(op.track);
   if (family !== 'popBrass') return false;
   const mark = params.params?.[BRASS_WRITER_PARAM];
@@ -316,7 +319,7 @@ function isBrassPairEdit(working: Song, params: GenerateParams, existing: readon
  * edits"): adding brass adds both "PopBrass" (Staccato) and "PopBrass Long" (the same sound's Legato); a sound change on
  * either moves both; a new pattern redraws both. Both are regenerated and spliced. Returns the stabs track's name.
  */
-function editBrassPair(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'addClip' }>): { song: Song; track: string } {
+function editBrassPair(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' | 'setDrumKit' | 'addClip' }>): { song: Song; track: string } {
   const genre = baseGenre(params.genre);
   const entries = loadValidatedCatalog().entries;
   const entryOf = (id: string) => {
@@ -414,6 +417,30 @@ function setDrumSound(working: Song, role: string, soundId: string | null): { so
   const sounds = { ...songDrumSounds(working) };
   if (soundId === null) delete sounds[role];
   else sounds[role] = soundId;
+  return writeDrumSounds(working, sounds, edits);
+}
+
+/**
+ * Every drum of the kit at once (owner 2026-12-13: Change sound on the drum track changes the whole kit): the kit the
+ * style `kit` plays (drumKits), replacing every drum chosen before; null = the song's own kit again. As with one drum,
+ * no part is regenerated. Refused (400): a style with no kit of its own in the list.
+ */
+function setDrumKit(working: Song, kit: string | null): { song: Song; track: string } {
+  const params = generatorParams(working);
+  if (!working.instrumentDefinitions.some((d) => d.name === LANE_BASE_NAMES.drums)) throw new TrackEditError(400, 'no_drums', 'The song has no drum track.');
+  const others = recordedTrackEdits(params.params).filter((e) => e.kind !== 'setDrumSound');
+  if (kit === null) return writeDrumSounds(working, {}, others);
+  const chosen = drumKits(params.genre).find((k) => k.kit === kit);
+  if (chosen === undefined) throw new TrackEditError(400, 'unknown_kit', `There is no drum kit "${kit}" to choose.`);
+  const edits: RecordedTrackEdit[] = [...others, ...Object.entries(chosen.sounds).map(([role, soundId]) => ({ kind: 'setDrumSound' as const, role, soundId }))];
+  return writeDrumSounds(working, { ...chosen.sounds }, edits);
+}
+
+/** The song with the Drums definition's chosen sounds and the recorded edits replaced. */
+function writeDrumSounds(working: Song, sounds: Record<string, string>, edits: readonly RecordedTrackEdit[]): { song: Song; track: string } {
+  const params = generatorParams(working);
+  const track = LANE_BASE_NAMES.drums;
+  const def = working.instrumentDefinitions.find((d) => d.name === track)!;
   const details = { ...(def.details ?? {}) };
   if (Object.keys(sounds).length > 0) details[DRUM_SOUNDS_DETAIL] = sounds;
   else delete details[DRUM_SOUNDS_DETAIL];

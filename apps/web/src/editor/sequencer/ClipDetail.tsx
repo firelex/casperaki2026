@@ -1624,7 +1624,8 @@ function DrumBar({
               </span>
             );
             return (
-              <div key={p} className="flex border-b border-white/5 pl-3 pr-1" style={{ height: DRUM_ROW_H }} title={row?.name ? `${drumName(p)}: ${row.name}${row.overridden ? ' (replaced)' : ''}` : undefined}>
+              <DrumRowMenu key={p} row={row} busy={busy} onDrumSound={onDrumSound}>
+              <div className="flex border-b border-white/5 pl-3 pr-1" style={{ height: DRUM_ROW_H }} title={row?.name ? `${drumName(p)}: ${row.name}${row.overridden ? ' (replaced)' : ''}` : undefined}>
                 {row && onDrumSound ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild disabled={busy}>
@@ -1652,6 +1653,7 @@ function DrumBar({
                   label
                 )}
               </div>
+              </DrumRowMenu>
             );
           })}
         </div>
@@ -1659,8 +1661,11 @@ function DrumBar({
           <GridColumns beats={BEATS_PER_BAR} grid={grid} pxPerBeat={pxPerBeat} height={height} />
           {pitches.map((p, row) => {
             const steps = pattern.get(p) ?? new Set<number>();
+            const role = DRUM_ROLE_BY_PITCH.get(p);
+            const kitRow = kit && 'kit' in kit && role ? kit.kit.find((k) => k.role === role) : undefined;
             return (
-              <div key={p} className="absolute left-0 right-0 border-b border-white/5" style={{ top: row * DRUM_ROW_H, height: DRUM_ROW_H }}>
+              <DrumRowMenu key={p} row={kitRow} busy={busy} onDrumSound={onDrumSound}>
+              <div className="absolute left-0 right-0 border-b border-white/5" style={{ top: row * DRUM_ROW_H, height: DRUM_ROW_H }}>
                 {/* Clickable cells at the grid resolution. */}
                 {Array.from({ length: grid }, (_, c) => {
                   const step = c * stepsPerCell;
@@ -1695,12 +1700,40 @@ function DrumBar({
                   );
                 })}
               </div>
+              </DrumRowMenu>
             );
           })}
           <Playhead head={head} pxPerBeat={pxPerBeat} />
         </div>
       </div>
     </Selectable>
+  );
+}
+
+/** Right-click on a drum's row (its name or its line of hits; owner 2026-12-13): replace that drum alone, or put the
+ *  style's own back. Without the kit or the replace action, just the children. */
+function DrumRowMenu({ row, busy, onDrumSound, children }: { row: DrumKitRow | undefined; busy: boolean; onDrumSound: ((row: DrumKitRow, action: 'replace' | 'reset') => void) | undefined; children: ReactNode }) {
+  if (!row || !onDrumSound) return <>{children}</>;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild disabled={busy}>
+        {children}
+      </ContextMenuTrigger>
+      <ContextMenuContent className={FX_MENU} onContextMenu={(e) => e.preventDefault()}>
+        <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">
+          {row.label}: {row.name ?? 'no sound'}
+          {row.overridden ? ' (replaced)' : ''}
+        </ContextMenuLabel>
+        <ContextMenuItem className={FX_ITEM} onSelect={() => onDrumSound(row, 'replace')}>
+          Replace the {row.label.toLowerCase()}…
+        </ContextMenuItem>
+        {row.overridden ? (
+          <ContextMenuItem className={FX_ITEM} onSelect={() => onDrumSound(row, 'reset')}>
+            Back to the style&rsquo;s own sound
+          </ContextMenuItem>
+        ) : null}
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 

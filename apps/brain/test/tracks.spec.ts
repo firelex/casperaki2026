@@ -306,6 +306,20 @@ describe('track editing routes', () => {
     expect(((await bad.json()) as { error: string }).error).toBe('sound_not_in_family');
   });
 
+  it('lists the kits to choose and swaps the whole kit', async () => {
+    const s = song();
+    type Kits = { kits: { kit: string; label: string; current: boolean }[] };
+    const { kits } = (await (await post(`${h.url}/api/tracks/drum-kit`, { song: s })).json()) as Kits;
+    expect(kits[0]).toMatchObject({ kit: s.genre, current: true });
+    const other = kits.find((k) => !k.current)!;
+    expect(other.label.length).toBeGreaterThan(0);
+    const edit = await post(`${h.url}/api/tracks/edit`, { song: s, op: { kind: 'setDrumKit', kit: other.kit } });
+    expect(edit.status).toBe(200);
+    const { song: edited } = (await edit.json()) as { song: Song };
+    const after = (await (await post(`${h.url}/api/tracks/drum-kit`, { song: edited })).json()) as Kits;
+    expect(after.kits.filter((k) => k.current).map((k) => k.kit)).toEqual([other.kit]);
+  });
+
 });
 
 describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-12-11-midi-keyboard-note-entry)', () => {

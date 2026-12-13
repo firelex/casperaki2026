@@ -28,6 +28,8 @@ export type TrackEdit =
   | { readonly kind: 'addTrack'; readonly family: InstrumentFamily; readonly segments: readonly string[]; readonly soundId?: string }
   /** Replace one drum of the kit (null: back to the style's own). */
   | { readonly kind: 'setDrumSound'; readonly role: string; readonly soundId: string | null }
+  /** Every drum at once: the kit a style plays (DrumKitChoice.kit), or null = the song's own kit again. */
+  | { readonly kind: 'setDrumKit'; readonly kit: string | null }
   /** A new melody (with its chords and the parts under it) for every section of this section's type. */
   | { readonly kind: 'newMelody'; readonly section: string }
   /** The vocal tracks show the melody the generator chose (a new song's vocal tracks start empty). */
@@ -135,6 +137,13 @@ export interface TransitionState {
   >;
 }
 
+/** A whole drum kit to choose: a style's kit (kit = the style), current = the one the song plays. */
+export interface DrumKitChoice {
+  readonly kit: string;
+  readonly label: string;
+  readonly current: boolean;
+}
+
 /** One drum of the song's kit: its part (engine role), label, library family and sound. */
 export interface DrumKitRow {
   readonly role: string;
@@ -232,7 +241,7 @@ export const tracksApi = {
   chordFit: (song: Song, section: string, signal?: AbortSignal) =>
     defaultBrainClient.post<{ bars: string[][] }>('/api/tracks/chord-fit', { song, section }, { signal }),
   /** The drums of the song's kit and the sound each plays. */
-  drumKit: (song: Song, signal?: AbortSignal) => defaultBrainClient.post<{ kit: DrumKitRow[] }>('/api/tracks/drum-kit', { song }, { signal }),
+  drumKit: (song: Song, signal?: AbortSignal) => defaultBrainClient.post<{ kit: DrumKitRow[]; kits: DrumKitChoice[] }>('/api/tracks/drum-kit', { song }, { signal }),
   /** A new section written by the generator, inserted at `index` (0 = first). */
   addSection: (song: Song, type: string, index: number, bars?: number, signal?: AbortSignal) =>
     defaultBrainClient.post<{ song: Song; name: string }>('/api/sections/add', { song, type, index, ...(bars ? { bars } : {}) }, { signal }),

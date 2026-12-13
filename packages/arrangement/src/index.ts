@@ -375,12 +375,14 @@ export {
   DRUM_SOUNDS_DETAIL,
   defaultDrumEntry,
   drumKit,
+  drumKits,
   drumRolesForFamily,
   drumSoundEntry,
   isDrumRole,
   songDrumSounds,
   type DrumKitSlot,
   type DrumRole,
+  type StyleDrumKit,
 } from './drums/kit.js';
 
 // Written lyrics (language-model words checked against the melody) and vocal edits (Change lyrics / Change melody).

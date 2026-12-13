@@ -84,7 +84,7 @@ import { changeBusParam, currentProMix, openProMix, resetProMix, useProMix } fro
 import { loudnessApi, sectionBadge, verseOf, type LoudnessCheckResult } from '../api/loudness';
 import { LoudnessWindow } from './sequencer/LoudnessWindow';
 import { TrackCanvas } from './sequencer/TrackCanvas';
-import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
+import { AddTrackDialog, ChangeSoundDialog, DrumKitDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
@@ -112,6 +112,8 @@ type Dialog =
   | { kind: 'detail'; track: string; section: number }
   | { kind: 'overview'; track: string }
   | { kind: 'sound'; track: string }
+  /** Change sound on the drum track: the whole kit (owner 2026-12-13). */
+  | { kind: 'kit'; track: string }
   | { kind: 'add'; sections: string[] };
 
 /** Tracks 60 % / mixer 40 % of the view by default. */
@@ -223,7 +225,7 @@ export function TimelineView() {
   const soundNames = useSoundNames((model?.tracks ?? []).map((t) => ({ name: t.name, catalogId: catalogIdOf(defs.get(t.name)?.id) })));
   const detailSound = useSoundName(dialog?.kind === 'detail' ? catalogIdOf(defs.get(dialog.track)?.id) : undefined);
   // The drum kit (each drum's sound), while a drum pattern is open.
-  const drumsOpen = dialog?.kind === 'detail' && dialog.track.toLowerCase().startsWith('drum');
+  const drumsOpen = (dialog?.kind === 'detail' && dialog.track.toLowerCase().startsWith('drum')) || dialog?.kind === 'kit';
   const drumsDef = drumsOpen ? defs.get(dialog.track) : undefined;
   const drumKit = useQuery({
     queryKey: ['drum-kit', viewSong?.genre, JSON.stringify(drumsDef ?? null)],
@@ -763,6 +765,8 @@ export function TimelineView() {
   const canChangeSound = (track: string) => {
     const info = edits.options.data?.tracks[track];
     if (!info?.editable || !info.family) return false;
+    // the drum track: the whole kit (DrumKitDialog)
+    if (info.family === 'drums') return true;
     return (edits.options.data?.families.find((f) => f.family === info.family)?.sounds.length ?? 0) > 0;
   };
   const openDetail = (track: SeqTrack, section: number) => {
@@ -1614,7 +1618,7 @@ export function TimelineView() {
               busy={Boolean(edits.busy) || !edits.options.data}
               onOpen={(s) => openClip(t, s)}
               onLoop={(s) => loopSection(model.sections[s]!)}
-              onChangeSound={() => setDialog({ kind: 'sound', track: t.name })}
+              onChangeSound={() => setDialog({ kind: edits.options.data?.tracks[t.name]?.family === 'drums' ? 'kit' : 'sound', track: t.name })}
               onNewPattern={() => newPattern(t.name)}
               onNewMelody={t.name === LEAD_VOCAL_NAME ? (s) => newMelody(model.sections[s]!.name) : undefined}
               onNewRhythm={
@@ -2421,7 +2425,7 @@ export function TimelineView() {
           }}
           onTakeChange={setTakeOn}
           onNewPattern={() => newPattern(detailTrack.name)}
-          onChangeSound={() => setDialog({ kind: 'sound', track: detailTrack.name })}
+          onChangeSound={() => setDialog({ kind: edits.options.data?.tracks[detailTrack.name]?.family === 'drums' ? 'kit' : 'sound', track: detailTrack.name })}
           editable={editable(detailTrack.name)}
           soundChangeable={canChangeSound(detailTrack.name)}
           busy={Boolean(edits.busy)}
@@ -2463,6 +2467,16 @@ export function TimelineView() {
             const row = drumDialog;
             setDrumDialog(undefined);
             edits.runShown({ kind: 'setDrumSound', role: row.role, soundId }, `Putting ${name} in as ${row.label.toLowerCase()}`);
+          }}
+        />
+      ) : null}
+      {dialog?.kind === 'kit' ? (
+        <DrumKitDialog
+          kits={drumKit.data?.kits ?? (drumKit.isError ? { error: drumKit.error.message } : undefined)}
+          onClose={() => setDialog(undefined)}
+          onPick={(kit, label) => {
+            setDialog(undefined);
+            edits.runShown({ kind: 'setDrumKit', kit }, kit === null ? "Putting the song's own drum kit back" : `Putting in the ${label} drum kit`);
           }}
         />
       ) : null}

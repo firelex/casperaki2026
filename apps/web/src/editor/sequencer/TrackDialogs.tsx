@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 import { SoundBrowser, stopSoundPreview } from '../sounds/SoundBrowser';
 import { rangeLabel, rangeWarning } from '../sounds/rangeWarning';
 
-import type { DrumKitRow, InstrumentFamily, TrackOptions } from '../../api/tracks';
+import type { DrumKitChoice, DrumKitRow, InstrumentFamily, TrackOptions } from '../../api/tracks';
 import type { SeqSection } from '../sequencerModel';
 
 const CONTENT =
@@ -171,6 +171,53 @@ export function DrumSoundDialog({
             )
           }
         />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Change sound on the drum track (owner 2026-12-13): a whole kit at once, a style's kit, or the song's own again.
+ *  The drum pattern stays as it is; one drum alone is replaced from the drum window (right-click a drum). */
+export function DrumKitDialog({ kits, onPick, onClose }: { kits: readonly DrumKitChoice[] | { error: string } | undefined; onPick(kit: string | null, label: string): void; onClose(): void }) {
+  const own = Array.isArray(kits) ? kits[0] : undefined;
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent className="z-[80] flex max-h-[min(86vh,760px)] w-[min(520px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-[12px] border border-line bg-[#1b1c1f] p-0 text-white">
+        <div className="border-b border-line/60 px-5 py-4 pr-12">
+          <DialogTitle className="text-[17px] font-semibold text-white">Change the drum kit</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] text-white/55">
+            Every drum at once, as another style plays them; the drum pattern stays as it is. To change one drum, open the drums and right-click it.
+          </DialogDescription>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          {kits === undefined ? (
+            <p className="px-3 py-2 text-[13px] text-white/50">Loading the kits…</p>
+          ) : 'error' in kits ? (
+            <p className="px-3 py-2 text-[13px] text-red-300">{kits.error}</p>
+          ) : (
+            kits.map((k, i) => (
+              <div key={k.kit} className="flex items-center justify-between gap-3 rounded-[8px] px-3 py-2 hover:bg-white/[0.04]">
+                <span className="text-[14px]">
+                  {k.label} kit{i === 0 ? <span className="text-white/45"> · the song’s own</span> : null}
+                </span>
+                {k.current ? (
+                  <span className="text-[12px] text-white/50">Current</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => (i === 0 ? onPick(null, k.label) : onPick(k.kit, k.label))}
+                    className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
+                  >
+                    Use
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+          {own && !own.current && !(Array.isArray(kits) && kits.some((k) => k.current)) ? (
+            <p className="px-3 pt-2 text-[12px] text-white/40">Some drums were replaced one by one, so no kit is current.</p>
+          ) : null}
+        </div>
       </DialogContent>
     </Dialog>
   );
