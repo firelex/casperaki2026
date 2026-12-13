@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, editLyricSyllables, lineStressClashes, lyricLines, orchestrate, setLyricLines, sungSections } from '../src/index.js';
+import { applyLyricsFirst, applySungVocals, editLyricSyllables, lineStressClashes, lyricLines, orchestrate, setLyricLines, sungSections } from '../src/index.js';
 import { lineWordSplits } from '../src/vocals/written-lyrics.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
@@ -96,6 +96,22 @@ describe('setLyricLines (the Lyrics window: a line typed, or a part the lyrics c
     const out = setLyricLines(written, v1, lines);
     expect(words(out, v1)[1]!.toLowerCase()).toBe('a name i never ever knew before');
     expect(syllables(out, v2)).toEqual(syllables(written, v2));
+  });
+
+  it('a longer line recut in verse 2 leaves verse 1 and its singing as they were (owner 2026-12-13)', () => {
+    // "If I was boss": verse 2's "yearly chart" became "P and L"; the recut drew one rhythm for every verse and dropped
+    // verse 1's sung record, so verse 1's take went out of date though its words never changed.
+    const [v1, v2] = verses as [string, string];
+    const sungNotes = [{ start: 0, duration: 1, midi: 64, word: 'Saw', phonemes: ['s', 'ao1'] }];
+    const sung = applySungVocals(written, { melody: { [v1]: sungNotes }, takes: [] }, { keepWritten: true, partial: true });
+    const lines = [...words(sung, v2)];
+    lines[1] = 'A name I never ever knew before';
+    const out = setLyricLines(sung, v2, lines);
+    expect(words(out, v2)[1]!.toLowerCase()).toBe('a name i never ever knew before');
+    expect(onsets(out, v2)).not.toEqual(onsets(sung, v2));
+    expect(notes(out, v1)).toEqual(notes(sung, v1));
+    const sungAs = (song: Song) => (song.generator!.params.params as { sungAs?: Record<string, unknown> }).sungAs;
+    expect(sungAs(out)?.[v1]).toEqual(sungNotes);
   });
 
   it('refuses an empty line or a word not in the dictionary, naming it', () => {
