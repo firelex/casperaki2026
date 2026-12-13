@@ -34,11 +34,15 @@ export const ChopOptionsSchema = z
     delay: z.enum(['1/8', '3/16', '1/4']).nullable(),
     /** Only where the lead does not sing (its lines): the chops fill the gaps. */
     gapsOnly: z.boolean(),
-    /** The riff an octave lower (-1), as sung (0) or higher (1) (owner 2026-12-13: "one octave lower sounds better").
-     *  Absent in chops made before it: as sung. */
+    /** The riff an octave lower (-1), as sung (0) or higher (1): chops made in the hour it was offered (owner
+     *  2026-12-13, replaced by `fifth`); absent: as sung. */
     octave: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional(),
-    /** The riff's notes: neighbouring notes of the song's scale, or each moved to the nearest note of the chord under
-     *  it. Absent in chops made before it: scale. */
+    /** The riff a fifth lower (-1), as sung (0) or a fifth higher (1) (owner 2026-12-13), around the sung pitch, still
+     *  on the song's scale and chords. Absent in chops made before it: as sung. */
+    fifth: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional(),
+    /** The riff's notes: 'scale' neighbouring notes of the song's scale, the chord's nearest note on each beat (owner
+     *  2026-12-13: "chord notes on the beat and scale on the rest"); 'chord' the chord's nearest note on every one.
+     *  Absent in chops made before it: scale. */
     notes: z.enum(['scale', 'chord']).optional(),
   })
   .strict();

@@ -27,14 +27,14 @@ const DELAYS: readonly { id: ChopOptions['delay']; label: string }[] = [
   { id: '3/16', label: 'Dotted 1/8' },
   { id: '1/4', label: '1/4' },
 ];
-const OCTAVES: readonly { id: -1 | 0 | 1; label: string }[] = [
-  { id: -1, label: 'An octave lower' },
+const FIFTHS: readonly { id: -1 | 0 | 1; label: string }[] = [
+  { id: -1, label: 'A fifth lower' },
   { id: 0, label: 'As sung' },
-  { id: 1, label: 'An octave higher' },
+  { id: 1, label: 'A fifth higher' },
 ];
 const NOTES: readonly { id: 'scale' | 'chord'; label: string }[] = [
-  { id: 'scale', label: 'Scale notes' },
-  { id: 'chord', label: 'Chord notes' },
+  { id: 'scale', label: 'Chord on the beat, scale between' },
+  { id: 'chord', label: 'Chord notes only' },
 ];
 const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
   { id: null, label: 'Off' },
@@ -44,9 +44,9 @@ const LOWPASS: readonly { id: ChopOptions['lowpassHz']; label: string }[] = [
 ];
 
 /** The sound choices remembered in this browser for the next chops (the words are the section's own). */
-type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz' | 'delay'> & { octave: -1 | 0 | 1; notes: 'scale' | 'chord' };
+type Remembered = Pick<ChopOptions, 'stutter' | 'blips' | 'lowpassHz' | 'delay'> & { fifth: -1 | 0 | 1; notes: 'scale' | 'chord' };
 const REMEMBER_KEY = 'casperaki:chops-sound';
-const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null, delay: null, octave: 0, notes: 'scale' };
+const DEFAULT_SOUND: Remembered = { stutter: true, blips: 'some', lowpassHz: null, delay: null, fifth: 0, notes: 'scale' };
 
 function remembered(): Remembered {
   const raw = localStorage.getItem(REMEMBER_KEY);
@@ -57,7 +57,7 @@ function remembered(): Remembered {
     blips: BLIPS.some((b) => b.id === r.blips) ? r.blips! : DEFAULT_SOUND.blips,
     lowpassHz: LOWPASS.some((l) => l.id === r.lowpassHz) ? r.lowpassHz! : DEFAULT_SOUND.lowpassHz,
     delay: DELAYS.some((d) => d.id === r.delay) ? r.delay! : DEFAULT_SOUND.delay,
-    octave: OCTAVES.some((o) => o.id === r.octave) ? r.octave! : DEFAULT_SOUND.octave,
+    fifth: FIFTHS.some((o) => o.id === r.fifth) ? r.fifth! : DEFAULT_SOUND.fifth,
     notes: NOTES.some((n) => n.id === r.notes) ? r.notes! : DEFAULT_SOUND.notes,
   };
 }
@@ -136,7 +136,7 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
   // they picked are no longer sung there.
   const kept = made !== undefined && made.pick.every((i) => i < held.syllables.length) ? made : undefined;
   const [pick, setPick] = useState<readonly number[]>(kept?.pick ?? held.presets.line);
-  const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay, octave: kept.octave ?? 0, notes: kept.notes ?? 'scale' } : remembered()));
+  const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay, fifth: kept.fifth ?? 0, notes: kept.notes ?? 'scale' } : remembered()));
   const [variation, setVariation] = useState(kept?.variation ?? 0);
   const [place, setPlace] = useState<ChopsPlace>(kept?.gapsOnly ? 'gaps' : startPlace);
   const toggle = (i: number) => setPick((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)));
@@ -186,7 +186,7 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
             </div>
           ))}
         </div>
-        <Choices label="Pitch" items={OCTAVES} value={sound.octave} onPick={(octave) => setSound({ ...sound, octave })} />
+        <Choices label="Pitch" items={FIFTHS} value={sound.fifth} onPick={(fifth) => setSound({ ...sound, fifth })} />
         <Choices label="Notes" items={NOTES} value={sound.notes} onPick={(notes) => setSound({ ...sound, notes })} />
         <div className="flex items-center gap-3">
           <span className="w-[92px] shrink-0 text-[13px] text-white/60">Riff</span>

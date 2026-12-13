@@ -120,7 +120,7 @@ describe('a section turned into vocal chops', () => {
     expect(render({ delay: '3/16' }).wav.equals(render().wav)).toBe(false);
   });
 
-  it('an octave lower sings the riff at half the pitch (owner 2026-12-13); chord notes sing other pitches than scale notes', () => {
+  it('an octave lower sings the riff at half the pitch, a fifth lower or higher a fifth away (owner 2026-12-13); chord notes sing other pitches than scale notes', () => {
     // the dry chops' pitch, from how often the signal crosses zero (the stand-in take is one tone)
     const crossings = (over: Partial<ChopOptions>) => {
       const x = samples(render({ stutter: false, blips: 'none', ...over }).wav);
@@ -135,6 +135,12 @@ describe('a section turned into vocal chops', () => {
     expect(crossings({ octave: 1 }) / sung).toBeGreaterThan(1.5); // played twice as fast, a short syllable runs out sooner
     expect(crossings({ octave: 1 }) / sung).toBeLessThan(2.2);
     expect(crossings({}) ).toBe(sung);
+    // a fifth lower or higher (owner 2026-12-13, in place of the octave): about 2^(-7/12) = 0.67, or 1.5 times, the
+    // notes snapped to the scale and chords
+    expect(crossings({ fifth: -1 }) / sung).toBeGreaterThan(0.55);
+    expect(crossings({ fifth: -1 }) / sung).toBeLessThan(0.8);
+    expect(crossings({ fifth: 1 }) / sung).toBeGreaterThan(1.2);
+    expect(crossings({ fifth: 1 }) / sung).toBeLessThan(1.7);
     expect(samples(render({ notes: 'chord' }).wav)).not.toEqual(samples(render({ notes: 'scale' }).wav));
   });
 

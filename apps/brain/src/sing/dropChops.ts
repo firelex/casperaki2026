@@ -309,7 +309,7 @@ function ambience(dry: Float32Array, side: 0 | 1): Float32Array {
 export { ChopOptionsSchema, type ChopOptions };
 
 /** The drop chops' way (as before the dialog): the pair, the song's riff, stutter, some blips, no filter. */
-const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, octave: 0, notes: 'scale' } as const;
+const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, fifth: 0, notes: 'scale' } as const;
 
 /** A 12 dB/octave low-pass (RBJ biquad, Q 0.707) over `x`, in place. */
 export function lowpass(x: Float32Array, hz: number): void {
@@ -405,9 +405,10 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const dry = new Float32Array(Math.ceil((endSec - startSec) * RATE));
   // One riff a song (onsets and pitches), its second round with a new ending: a 4-bar phrase.
   const onsets = rng.pick(RIFFS);
-  const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length));
+  // a fifth lower or higher: the riff's centre moved by 7 semitones, its notes still the scale's
+  const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length) + 7 * (opts.fifth ?? 0));
   const first = riffMelody(rng, onsets.length);
-  // chops made before these were kept: as sung, on scale notes
+  // chops made before these were kept: as sung, on scale notes (octave: chops made while it was offered)
   const octave = opts.octave ?? 0;
   const notes_ = opts.notes ?? 'scale';
   const second = [...first.slice(0, -2), ...riffMelody(rng, 3).slice(1)];
@@ -424,8 +425,10 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
         // the chord under the onset (a chord per beat), with the riff on chord notes
         const barOf = bar + Math.floor(o / STEPS_PER_BAR);
         const chord = d.bars[barOf]?.chords[Math.floor((o % STEPS_PER_BAR) / 4)];
-        if (notes_ === 'chord' && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
-        const target = (notes_ === 'chord' ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
+        // chord notes everywhere, or (scale) on the beat only
+        const onChord = notes_ === 'chord' || o % 4 === 0;
+        if (onChord && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
+        const target = (onChord ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
         const s = syl[i % syl.length]!;
         addChop(dry, take, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
         if (i === blipBefore) {
