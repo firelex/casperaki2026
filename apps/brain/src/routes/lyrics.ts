@@ -5,6 +5,8 @@
 //     server-sent events: chunk {text} (the writer's reply), tool_call / tool_result {name: 'change_lyrics', result:
 //     {song, changes}} when it changed words (the page applies the song as one undoable edit), done | error {message}.
 
+import { randomUUID } from 'node:crypto';
+
 import { parseSong, type Song } from '@casperaki/song-schema';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
@@ -62,8 +64,11 @@ export function createLyricsRouter(deps: { store: SongsStore; ownerOf: (req: Req
       const turn = await lyricsChatTurn(deps.model, song, body.data.title, body.data.history, body.data.message);
       if (turn.song) {
         const args = { parts: Object.keys(turn.changes) };
-        send({ type: 'tool_call', id: 'lyrics', name: 'change_lyrics', args });
-        send({ type: 'tool_result', id: 'lyrics', name: 'change_lyrics', result: { song: turn.song, changes: turn.changes } });
+        // An id of its own each turn: the chat applies a tool result once per id, so a fixed id applied only the
+        // first change of a conversation (owner 2026-12-13: the second change said ok but was not in the lyrics).
+        const id = `lyrics-${randomUUID()}`;
+        send({ type: 'tool_call', id, name: 'change_lyrics', args });
+        send({ type: 'tool_result', id, name: 'change_lyrics', result: { song: turn.song, changes: turn.changes } });
       }
       send({ type: 'chunk', text: turn.reply });
       send({ type: 'done' });

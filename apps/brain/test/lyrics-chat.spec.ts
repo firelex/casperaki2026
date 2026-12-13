@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { CHAT_ROUNDS, lyricParts, lyricsChatTurn } from '../src/lyrics/lyricsView.js';
+import { createLyricsRouter } from '../src/routes/lyrics.js';
+import express from 'express';
+import type { AddressInfo } from 'node:net';
 
 const LYRICS = {
   verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
@@ -68,3 +71,31 @@ describe('lyricsChatTurn', () => {
     expect(model.calls).toHaveLength(CHAT_ROUNDS);
   });
 });
+
+// Owner 2026-12-13: the second change of a lyrics chat said ok but was not in the lyrics: the chat applies a tool
+// result once per id, and every turn had the id "lyrics".
+describe('POST /api/lyrics/chat', () => {
+  it('gives every change its own tool id, so each one goes in', async () => {
+    const lines = ['We gotta feel it', 'Take me home tonight', 'Maybe I was wrong', 'Hold me till the light'];
+    const model = scripted([0, 1].map((i) => JSON.stringify({ reply: `change ${i}`, sections: [{ name: 'Chorus', lines: [lines[0]!.replace('We', i === 0 ? 'We' : 'They'), ...lines.slice(1)] }] })));
+    const app = express();
+    app.use(express.json({ limit: '16mb' }));
+    app.use(createLyricsRouter({ store: { getProject: () => ({}) } as never, ownerOf: () => 'me', model }));
+    const server = await new Promise<ReturnType<typeof app.listen>>((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); });
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/lyrics/chat`;
+      const ids: string[] = [];
+      for (const message of ['Start the chorus with we', 'Now with they']) {
+        const text = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message, songId: 's', song, title: 'Home Tonight' }) })).text();
+        const events = text.split('\n\n').filter(Boolean).map((e) => JSON.parse(e.replace(/^data: /u, '')) as { type: string; id?: string });
+        const call = events.find((e) => e.type === 'tool_call')!;
+        expect(events.find((e) => e.type === 'tool_result')!.id).toBe(call.id);
+        ids.push(call.id!);
+      }
+      expect(new Set(ids).size).toBe(2);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+});
+
