@@ -49,6 +49,8 @@ const RIFFS: readonly (readonly number[])[] = [
   [2, 10, 12, 13, 14, 18, 26, 30],
   [2, 10, 14, 18, 19, 26, 29, 30],
 ];
+/** The simpler rhythms' onsets over two bars (16th steps): every beat, or beats 1 and 3. */
+const SIMPLE_RHYTHMS = { beats: [0, 4, 8, 12, 16, 20, 24, 28], halves: [0, 8, 16, 24] } as const;
 /** The beat gate: depth, length (beats) and ramp. */
 const GATE_DB = -18;
 const GATE_BEATS = 0.25;
@@ -309,7 +311,7 @@ function ambience(dry: Float32Array, side: 0 | 1): Float32Array {
 export { ChopOptionsSchema, type ChopOptions };
 
 /** The drop chops' way (as before the dialog): the pair, the song's riff, stutter, some blips, no filter. */
-const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, fifth: 0, notes: 'scale' } as const;
+const DROP_OPTIONS = { variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false, fifth: 0, notes: 'scale', rhythm: 'riff' } as const;
 
 /** A 12 dB/octave low-pass (RBJ biquad, Q 0.707) over `x`, in place. */
 export function lowpass(x: Float32Array, hz: number): void {
@@ -404,7 +406,10 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const endSec = sectionStartSec(song, last.name) + last.bars.length * BEATS_PER_BAR * spb;
   const dry = new Float32Array(Math.ceil((endSec - startSec) * RATE));
   // One riff a song (onsets and pitches), its second round with a new ending: a 4-bar phrase.
-  const onsets = rng.pick(RIFFS);
+  // the song's syncopated riff is drawn whatever the rhythm, so the riff's notes stay the same draws
+  const drawn = rng.pick(RIFFS);
+  const rhythm = opts.rhythm ?? 'riff';
+  const onsets: readonly number[] = rhythm === 'riff' ? drawn : SIMPLE_RHYTHMS[rhythm];
   // a fifth lower or higher: the riff's centre moved by 7 semitones, its notes still the scale's
   const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length) + 7 * (opts.fifth ?? 0));
   const first = riffMelody(rng, onsets.length);

@@ -44,6 +44,9 @@ export const ChopOptionsSchema = z
      *  2026-12-13: "chord notes on the beat and scale on the rest"); 'chord' the chord's nearest note on every one.
      *  Absent in chops made before it: scale. */
     notes: z.enum(['scale', 'chord']).optional(),
+    /** The riff's rhythm (owner 2026-12-13, "a simpler rhythm"): 'riff' syncopated, entering on the and of the beats
+     *  with 16th pickups; 'beats' a note on every beat; 'halves' on beats 1 and 3. Absent in chops made before it: riff. */
+    rhythm: z.enum(['riff', 'beats', 'halves']).optional(),
   })
   .strict();
 export type ChopOptions = z.infer<typeof ChopOptionsSchema>;

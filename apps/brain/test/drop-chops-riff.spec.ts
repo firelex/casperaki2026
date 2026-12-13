@@ -144,6 +144,24 @@ describe('a section turned into vocal chops', () => {
     expect(samples(render({ notes: 'chord' }).wav)).not.toEqual(samples(render({ notes: 'scale' }).wav));
   });
 
+  it('a simpler rhythm (owner 2026-12-13): every beat, or beats 1 and 3, starting on the first beat', () => {
+    const spb = 60 / song.bpm;
+    // the chops' level per 16th: loud just after the beats they start on
+    const level = (over: Partial<ChopOptions>) => {
+      const x = samples(render({ stutter: false, blips: 'none', ...over }).wav);
+      const n = Math.round((spb / 4) * 44100);
+      return Array.from({ length: Math.floor(x.length / n) }, (_, k) => Math.sqrt(x.slice(k * n, (k + 1) * n).reduce((a, v) => a + v * v, 0) / n));
+    };
+    // the syncopated riff enters on the and of beat 1 (its third 16th): the first 16th is silent
+    expect(level({ rhythm: 'riff' })[0]!).toBeLessThan(0.001);
+    for (const rhythm of ['beats', 'halves'] as const) {
+      // a note on the first beat
+      expect(level({ rhythm })[0]!, rhythm).toBeGreaterThan(0.01);
+      expect(samples(render({ rhythm }).wav)).not.toEqual(samples(render({ rhythm: 'riff' }).wav));
+    }
+    expect(samples(render({}).wav)).toEqual(samples(render({ rhythm: 'riff' }).wav));
+  });
+
   it('the low-pass filter takes the highs away and keeps the lows', () => {
     const tone = (hz: number) => new Float32Array(44100).map((_, i) => Math.sin((2 * Math.PI * hz * i) / 44100));
     const rms = (x: Float32Array) => Math.sqrt(x.slice(4410).reduce((a, v) => a + v * v, 0) / (x.length - 4410));
