@@ -1375,8 +1375,11 @@ def test_delay_throw_starts_at_the_refined_onset(tmp_path):
 
 def test_refine_search_window_and_nearest_onset():
     on = np.array([1.0, 1.05])
-    assert fx._refine(np.array([1.0]), 1.081) is None
-    assert fx._refine(np.array([1.0]), 1.079) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
+    # the word's sound may start up to 0.2 s before the score's time (its consonant), at most 0.08 s after
+    assert fx._refine(np.array([1.0]), 1.201) is None
+    assert fx._refine(np.array([1.0]), 1.199) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
+    assert fx._refine(np.array([1.0]), 0.919) is None
+    assert fx._refine(np.array([1.0]), 0.921) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
     assert fx._refine(on, 1.04) == pytest.approx(1.05 - fx.ONSET_LEAD_S)
     assert fx._refine(on, 1.01) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
 

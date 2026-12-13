@@ -710,7 +710,11 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
 
 
 # ---- the stage ----------------------------------------------------------------------------------------------------
-ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
+# A word's start is looked for from ONSET_EARLY_S before where the score puts it to ONSET_LATE_S after: the singer's
+# consonant (and tightening, which puts the vowel on the beat) starts the word early, 55 ms in the median and over 80 ms
+# for a quarter of the words of "If I was boss" (2026-12-13: Add vocal FX found no start for every moment chosen).
+ONSET_EARLY_S = 0.2
+ONSET_LATE_S = 0.08
 ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
 REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter")
 ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw", "syllable_delay", "reverb_bloom")
@@ -745,8 +749,9 @@ def _onsets(take: np.ndarray) -> np.ndarray:
 
 
 def _refine(onsets: np.ndarray, word_start_s: float):
-    """The onset nearest word_start_s within ONSET_SEARCH_S, less ONSET_LEAD_S; None when there is none."""
-    near = [t for t in onsets if abs(t - word_start_s) <= ONSET_SEARCH_S]
+    """The onset nearest word_start_s from ONSET_EARLY_S before it to ONSET_LATE_S after, less ONSET_LEAD_S; None when
+    there is none."""
+    near = [t for t in onsets if -ONSET_EARLY_S <= t - word_start_s <= ONSET_LATE_S]
     if not near:
         return None
     return float(min(near, key=lambda t: abs(t - word_start_s))) - ONSET_LEAD_S
