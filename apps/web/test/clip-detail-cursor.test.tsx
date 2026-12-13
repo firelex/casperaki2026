@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, followScrollLeft, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick, scoreSelection, scrollLineTo } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
 import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
@@ -357,5 +357,20 @@ describe('selecting on the ruler and among the notes is the same (owner 2026-12-
     ['a wobble under the threshold', at(2), [at(2) + 2], at(2) + 2, false],
   ] as const)('%s gives the same selection and cursor', (_name, down, moves, up, alt) => {
     expect(gesture(pressNoteArea as typeof pressRuler, down, [...moves], up, alt)).toEqual(gesture(pressRuler, down, [...moves], up, alt));
+  });
+});
+
+describe('Follow playhead in the clip window (owner 2026-12-13)', () => {
+  it('the piano roll turns the page only when the playhead leaves the view, as the track view does', () => {
+    // 184 px of key labels, a 1000 px view scrolled to 0: in view from 184 to 920.
+    expect(followScrollLeft(500, 0, 1000, 184)).toBeUndefined();
+    expect(followScrollLeft(950, 0, 1000, 184)).toBe(950 - 184 - 120);
+    expect(followScrollLeft(300, 400, 1000, 184)).toBe(0);
+  });
+  it('the score scrolls to the playing line only when it is out of view, putting it a third down', () => {
+    const box = { top: 100, bottom: 500, height: 400 };
+    expect(scrollLineTo(box, { top: 200, bottom: 260 })).toBeUndefined();
+    expect(scrollLineTo(box, { top: 520, bottom: 580 })).toBeCloseTo(520 - 100 - 400 / 3, 9);
+    expect(scrollLineTo(box, { top: 40, bottom: 90 })).toBeCloseTo(40 - 100 - 400 / 3, 9);
   });
 });

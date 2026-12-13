@@ -2076,6 +2076,8 @@ export function TimelineView() {
             setDialog(undefined);
           }}
           previewPlaying={previewPlaying}
+          follow={follow}
+          onFollow={setFollow}
           onLearnChange={(on) => {
             setLearnMode(on);
             if (!on) setPracticeBpm(undefined);

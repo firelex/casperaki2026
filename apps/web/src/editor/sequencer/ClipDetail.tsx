@@ -110,6 +110,8 @@ export function ClipDetail({
   section,
   sameKind,
   previewBeat,
+  follow,
+  onFollow,
   onClose,
   onNewPattern,
   onChangeSound,
@@ -155,6 +157,9 @@ export function ClipDetail({
   sameKind: readonly string[];
   /** The preview's playhead in beats from the section start, while it is loaded. */
   previewBeat: number | undefined;
+  /** Follow playhead, shared with the track view (owner 2026-12-13): the piano roll and the score keep the playing in view. */
+  follow: boolean;
+  onFollow(on: boolean): void;
   onClose(): void;
   onNewPattern(): void;
   onChangeSound(): void;
@@ -458,6 +463,21 @@ export function ClipDetail({
       fitTo(el);
     }
   }, []);
+  // Follow playhead (owner 2026-12-13, as on the track view): while the snippet plays, the piano roll turns the page
+  // when the playhead leaves it, the score scrolls to the playing note's line. Learn follows on its own; the drum grid
+  // shows one bar.
+  useEffect(() => {
+    if (!follow || !scrollEl || playBeat === undefined || track.isDrums || showLearn) return;
+    if (showScore) {
+      const now = scrollEl.querySelector('.cs-note-on');
+      if (!now) return;
+      const top = scrollLineTo(scrollEl.getBoundingClientRect(), now.getBoundingClientRect());
+      if (top !== undefined) scrollEl.scrollTop += top;
+      return;
+    }
+    const left = followScrollLeft(LABEL_W + playBeat * pxPerBeat, scrollEl.scrollLeft, scrollEl.clientWidth, LABEL_W);
+    if (left !== undefined) scrollEl.scrollLeft = left;
+  }, [follow, scrollEl, playBeat, pxPerBeat, track.isDrums, showLearn, showScore]);
   // Trackpad pinch (owner 2026-12-12: "obey zoom mousepad gestures"): the width of a beat, the beat under the pointer
   // staying put; with Alt (Option), the rows' height. Browsers send a pinch as a wheel with Ctrl held, Safari as gestures.
   const zoomNow = useRef({ px: pxPerBeat, v: vZoom });
@@ -737,6 +757,12 @@ export function ClipDetail({
               }}
             />
           )}
+          {!track.isDrums && !showLearn ? (
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/70" title="Keep the playhead in view while it plays (F)">
+              <input type="checkbox" checked={follow} onChange={(e) => onFollow(e.target.checked)} className="accent-[#ff0000]" />
+              Follow
+            </label>
+          ) : null}
           {showLearn ? (
             // Practice: a slower (or faster) tempo, and a click.
             <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" tempoLocked={takeLock} />
@@ -1899,6 +1925,19 @@ function FxMenu({ fx, resing, menuFor, onClose, children }: { fx: PianoRollFx | 
       </ContextMenuContent>
     </ContextMenu>
   );
+}
+
+/** The track view's rule: when the playhead at `headX` (px in the scrolled content) is left of the view (after its
+ *  `gutter` of labels) or within 80 px of its right edge, the scroll that puts it 120 px into the view; else undefined. */
+export function followScrollLeft(headX: number, scrollLeft: number, clientWidth: number, gutter: number): number | undefined {
+  if (headX >= scrollLeft + gutter && headX <= scrollLeft + clientWidth - 80) return undefined;
+  return Math.max(0, headX - gutter - 120);
+}
+
+/** How far to scroll down (negative: up) so the playing note's line sits a third down the box, when it is out of view. */
+export function scrollLineTo(box: { top: number; bottom: number; height: number }, note: { top: number; bottom: number }): number | undefined {
+  if (note.top >= box.top && note.bottom <= box.bottom) return undefined;
+  return note.top - box.top - box.height / 3;
 }
 
 /** Re-sing on a right-click menu: its items (singing.ts resingMenu), or why there are none. */
