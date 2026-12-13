@@ -57,14 +57,20 @@ export function beginRangeDrag(
     const b = snap(barAt(ev.clientX), ev.altKey);
     if (a !== b) opts.onRange({ start: Math.min(a, b), end: Math.max(a, b) });
   };
-  const up = (ev: PointerEvent) => {
+  const stop = () => {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', stop);
     document.body.style.cursor = prevCursor;
+  };
+  const up = (ev: PointerEvent) => {
+    stop();
     if (!dragging) opts.onClick(Math.max(0, Math.min(totalBars, barAt(ev.clientX))), ev);
   };
+  // A cancelled touch selects nothing, places nothing and leaves no listener behind.
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', stop);
 }
 
 /**

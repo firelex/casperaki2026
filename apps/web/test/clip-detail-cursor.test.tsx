@@ -73,14 +73,16 @@ describe('the ruler: click for a cursor, drag for a selection', () => {
 });
 
 describe('the note area: a click on empty space places the cursor', () => {
-  const g = globalThis as unknown as { window?: EventTarget };
-  let saved: unknown;
+  const g = globalThis as unknown as { window?: EventTarget; document?: unknown };
+  let saved: { window: unknown; document: unknown };
   beforeEach(() => {
-    saved = g.window;
+    saved = { window: g.window, document: g.document };
     g.window = new EventTarget();
+    g.document = { body: { style: { cursor: '' } } };
   });
   afterEach(() => {
-    g.window = saved as EventTarget | undefined;
+    g.window = saved.window as EventTarget | undefined;
+    g.document = saved.document;
   });
 
   const el = { getBoundingClientRect: () => ({ left: 100 }) } as unknown as HTMLElement;
@@ -321,5 +323,39 @@ describe('a released note drag is held until the edit is in (owner 2026-12-13: i
     expect(heldDragDone('a', 'a', true, true)).toBe(false);
     expect(heldDragDone('a', 'b', true, true)).toBe(true);
     expect(heldDragDone('a', 'a', true, false)).toBe(true);
+  });
+});
+
+describe('selecting on the ruler and among the notes is the same (owner 2026-12-13)', () => {
+  const g = globalThis as unknown as { window?: EventTarget; document?: unknown };
+  let saved: { window: unknown; document: unknown };
+  beforeEach(() => {
+    saved = { window: g.window, document: g.document };
+    g.window = new EventTarget();
+    g.document = { body: { style: { cursor: '' } } };
+  });
+  afterEach(() => {
+    g.window = saved.window as EventTarget | undefined;
+    g.document = saved.document;
+  });
+  const el = { getBoundingClientRect: () => ({ left: 100 }) } as unknown as HTMLElement;
+  const empty = { closest: () => null };
+  const gesture = (press: typeof pressRuler, downX: number, moves: number[], upX: number, altKey = false) => {
+    const got: { sel: (BarRange | undefined)[]; cursor: (number | undefined)[] } = { sel: [], cursor: [] };
+    press({ button: 0, clientX: downX, target: empty, currentTarget: el } as never, { el, pxPerBeat: PX, beats: 8, grid: 8, onSel: (r) => got.sel.push(r), onCursor: (b) => got.cursor.push(b) });
+    for (const x of moves) g.window!.dispatchEvent(pointer('pointermove', x, altKey));
+    g.window!.dispatchEvent(pointer('pointerup', upX, altKey));
+    return got;
+  };
+  const at = (beat: number) => 100 + beat * PX;
+  it.each([
+    ['a click', at(2.1), [], at(2.1), false],
+    ['a click off the grid (Alt)', at(2.1), [], at(2.1), true],
+    ['a drag forwards', at(1), [at(1.5), at(3.2)], at(3.2), false],
+    ['a drag backwards', at(5), [at(4), at(2.6)], at(2.6), false],
+    ['a drag off the grid (Alt)', at(1.1), [at(3.3)], at(3.3), true],
+    ['a wobble under the threshold', at(2), [at(2) + 2], at(2) + 2, false],
+  ] as const)('%s gives the same selection and cursor', (_name, down, moves, up, alt) => {
+    expect(gesture(pressNoteArea as typeof pressRuler, down, [...moves], up, alt)).toEqual(gesture(pressRuler, down, [...moves], up, alt));
   });
 });

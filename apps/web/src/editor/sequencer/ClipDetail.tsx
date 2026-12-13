@@ -1275,39 +1275,10 @@ export function pressNoteArea(
   e: React.PointerEvent<HTMLElement>,
   opts: { el: HTMLElement; pxPerBeat: number; beats: number; grid: Grid; onSel(range: BarRange | undefined): void; onCursor(beat: number | undefined): void },
 ): void {
-  if (e.button !== 0) return;
+  // A press on a note moves the note; on empty space it does what a press on the ruler does, through the same code
+  // (owner 2026-12-13: selecting on the ruler and among the notes should be one and the same).
   if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
-  const { el, pxPerBeat, beats, grid, onSel, onCursor } = opts;
-  const x0 = e.clientX;
-  const beatAt = (clientX: number) => (clientX - el.getBoundingClientRect().left) / pxPerBeat;
-  const snap = gridSnap(grid, beats);
-  let dragging = false;
-  const stop = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    window.removeEventListener('pointercancel', stop);
-  };
-  // A drag across empty space selects, as on the ruler (owner 2026-12-12: select several notes to move them).
-  const move = (ev: PointerEvent) => {
-    if (!dragging && Math.abs(ev.clientX - x0) < DRAG_THRESHOLD) return;
-    dragging = true;
-    const a = snap(beatAt(x0), ev.altKey);
-    const b = snap(beatAt(ev.clientX), ev.altKey);
-    if (a !== b) {
-      onSel({ start: Math.min(a, b), end: Math.max(a, b) });
-      onCursor(undefined);
-    }
-  };
-  const up = (ev: PointerEvent) => {
-    stop();
-    if (dragging || Math.abs(ev.clientX - x0) >= DRAG_THRESHOLD) return;
-    onSel(undefined);
-    onCursor(snapBeat(beatAt(ev.clientX), grid, ev.altKey, beats));
-  };
-  // A cancelled touch places nothing and leaves no listener behind.
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', stop);
+  pressRuler(e, opts);
 }
 
 /** The cursor moved one grid step forward (1) or back (-1), kept within the section. */
