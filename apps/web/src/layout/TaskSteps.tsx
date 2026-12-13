@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { tasksApi, type BackgroundTask, type TaskStep } from '../api/tasks';
+import { previewStarts } from '../audio/livePlayer';
 
 /** "1 min 10 s", "45 s". */
 export function duration(sec: number): string {
@@ -43,6 +44,7 @@ function FileButton({ taskId, entry }: { taskId: string; entry: string }) {
       audio.current.pause();
       return;
     }
+    previewStarts(audio.current);
     audio.current.play().catch((err: unknown) => setError(`Could not play ${name}: ${err instanceof Error ? err.message : String(err)}`));
   };
   return (

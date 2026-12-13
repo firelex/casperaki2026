@@ -237,3 +237,38 @@ describe('one engine plays at a time', () => {
   });
 });
 
+
+// Owner 2026-12-13: a stutter again (a freshly sung vocal, then Add vocal FX's Done): a player's engine that starts
+// stops any other engine of that player still connected, naming it in the console.
+describe('one engine connected per player', () => {
+  it('stops another engine of the same player still connected; another player\'s is left alone', async () => {
+    const { heard, dispose } = await import('../src/audio/livePlayer');
+    const node = () => {
+      const posted: unknown[] = [];
+      return { posted, disconnected: false, port: { postMessage: (m: unknown) => posted.push(m), onmessage: null } as unknown as MessagePort, disconnect() { this.disconnected = true; } };
+    };
+    const a = {} as never;
+    const b = {} as never;
+    const leaked = node();
+    const other = node();
+    const now = node();
+    heard(a, leaked, 'v1');
+    heard(b, other, 'pattern');
+    const errors: string[] = [];
+    const was = console.error;
+    console.error = (m: string) => errors.push(m);
+    try {
+      heard(a, now, 'v2');
+    } finally {
+      console.error = was;
+    }
+    expect(leaked.disconnected).toBe(true);
+    expect(leaked.posted).toContainEqual({ type: 'dispose' });
+    expect(other.disconnected).toBe(false);
+    expect(now.disconnected).toBe(false);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('v1');
+    dispose(other);
+    dispose(now);
+  });
+});

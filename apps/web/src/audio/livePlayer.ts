@@ -623,6 +623,7 @@ export class LivePlayer {
       // Held: silent and still until startHeld(); its clock stands still (anchor time infinitely far) until then.
       if (opts.hold) node.port.postMessage({ type: 'hold' });
       node.connect(this.output(ctx));
+      heard(this, node, key);
       this.anchorTime = opts.hold ? Infinity : ctx.currentTime;
       this.anchorPos = startAt;
       const t = this.loadTimes.get(prepKey);
@@ -1462,6 +1463,32 @@ class ProfileCancelled extends Error {
 
 /** Every player of this page. */
 const players = new Set<LivePlayer>();
+type EngineNode = { readonly port: MessagePort; disconnect(): void };
+/** Every engine connected to an output, with its player and song: only each player's current one may be (owner
+ *  2026-12-13: a stutter again after a freshly sung vocal and Add vocal FX's Done). */
+const connected = new Map<EngineNode, { player: LivePlayer; key: string }>();
+
+/** `node` is now `player`'s audible engine: any other engine of that player still connected is a leak. It is stopped
+ *  and named in the console (where it came from is not known yet). */
+export function heard(player: LivePlayer, node: EngineNode, key: string): void {
+  for (const [other, e] of connected) {
+    if (e.player !== player || other === node) continue;
+    console.error(`[live] a second engine of this player was still connected (playing ${e.key}) when ${key} started: stopped it`);
+    dispose(other);
+  }
+  connected.set(node, { player, key });
+}
+
+/** Sound previews (a take in a task's steps, an effect in Add vocal FX): one sound at a time with the players too. */
+const previews = new Set<HTMLMediaElement>();
+
+/** `el` is about to play a preview: every player pauses, and so does every other preview. */
+export function previewStarts(el: HTMLMediaElement): void {
+  previews.add(el);
+  for (const p of players) if (p.getState().status === 'playing') void p.pause();
+  for (const other of previews) if (other !== el) other.pause();
+}
+
 /** This page among the open Casperaki pages. */
 const PAGE_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 let soundChannel: BroadcastChannel | undefined;
@@ -1470,6 +1497,7 @@ let soundChannel: BroadcastChannel | undefined;
  *  pauses every other player of this page, and tells the other Casperaki pages (tabs, windows) to pause theirs. */
 function onlyOnePlays(playing: LivePlayer): void {
   for (const p of players) if (p !== playing && p.getState().status === 'playing') void p.pause();
+  for (const el of previews) el.pause();
   if (soundChannel === undefined) {
     soundChannel = new BroadcastChannel('casperaki-sound');
     soundChannel.onmessage = (ev: MessageEvent) => {
@@ -1489,12 +1517,13 @@ export const livePlayer = new LivePlayer({ matchedMastering: true });
  */
 export const patternPlayer = new LivePlayer({ matchedMastering: false });
 // For debugging from the browser console and automated browser tests.
-Object.assign(globalThis, { __casperakiLive: livePlayer, __casperakiPattern: patternPlayer });
+Object.assign(globalThis, { __casperakiLive: livePlayer, __casperakiPattern: patternPlayer, __casperakiEngines: () => [...connected.values()].map((e) => e.key) });
 
 /** An engine the player is done with: disconnected and told to stop (the worklet's 'dispose'), so its processor ends
  *  and its memory is freed; a disconnected processor would otherwise keep rendering (owner 2026-12-11: stutter after
  *  note edits, gone after a refresh). */
 export function dispose(node: { readonly port: MessagePort; disconnect(): void }): void {
+  connected.delete(node);
   node.port.onmessage = null;
   node.port.postMessage({ type: 'dispose' });
   node.disconnect();

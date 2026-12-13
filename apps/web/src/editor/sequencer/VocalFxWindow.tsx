@@ -8,6 +8,7 @@ import { linesOf, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-momen
 
 import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
+import { previewStarts } from '../../audio/livePlayer';
 import { fnv1a } from '../../audio/useLiveTransport';
 import { staleTakes } from '../singing';
 import {
@@ -42,6 +43,7 @@ function togglePreview(url: string): Promise<void> {
   }
   preview.pause();
   preview.src = url;
+  previewStarts(preview);
   return preview.play();
 }
 
