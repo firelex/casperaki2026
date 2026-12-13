@@ -716,6 +716,14 @@ export function TimelineView() {
   }, [detailShown, endPreview]);
   // The chops window plays the song the same way: closing it gives the timeline its loop back.
   const chopsShown = chopsWindow !== undefined;
+  /** A click in the chops window before the song was loaded: where to go once it plays. */
+  const chopsSeekAfterLoad = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const at = chopsSeekAfterLoad.current;
+    if (at === undefined || live.status !== 'playing' || !liveKey || !livePlayer.isLoaded(liveKey)) return;
+    chopsSeekAfterLoad.current = undefined;
+    livePlayer.seek(at);
+  }, [live.status, liveKey]);
   useEffect(() => {
     if (!chopsShown) return;
     return endPreview;
@@ -1926,7 +1934,13 @@ export function TimelineView() {
             if (!sec) throw new Error(`The song has no section ${section}`);
             // the song's player, lent as to the piano roll with Solo off: the section looped, never outside it
             const chopsPlaying = songLent && live.status === 'playing';
-            const inClip = songLent && isThisSong ? currentSeconds - u.startSec : undefined;
+            const inClip = isThisSong ? currentSeconds - u.startSec : undefined;
+            const playSection = (resume: boolean) =>
+              startDetailPlay(
+                detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * BEATS_PER_BAR, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar }),
+                resume,
+                { pattern: { player: patternPlayer, key: playKey, fetch: playFetch }, song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan } },
+              );
             return (
               <ChopsWindow
                 section={section}
@@ -1941,16 +1955,21 @@ export function TimelineView() {
                 playheadSec={inClip !== undefined && inClip >= 0 && inClip <= u.lengthSec ? inClip : undefined}
                 follow={follow}
                 onFollow={setFollow}
-                onPlay={() => {
-                  const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * BEATS_PER_BAR, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar });
-                  // paused inside the section: on from there, as Space in the piano roll
-                  const resume = songLent && isThisSong && songBeatInSection(currentSeconds, sec.startBar, sec.bars, secondsPerBar) !== undefined;
-                  startDetailPlay(plan, resume, {
-                    pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
-                    song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
-                  });
-                }}
+                // the playhead inside the section (paused there, or put there by a click): on from it
+                onPlay={() => playSection(isThisSong && songBeatInSection(currentSeconds, sec.startBar, sec.bars, secondsPerBar) !== undefined)}
                 onPause={() => void livePlayer.pause()}
+                onSeek={(clipSec) => {
+                  const at = u.startSec + clipSec;
+                  if (!liveKey || !livePlayer.isLoaded(liveKey)) {
+                    // not loaded yet: play the section, then go to the point once it plays
+                    chopsSeekAfterLoad.current = at;
+                    playSection(false);
+                    return;
+                  }
+                  // the song playing elsewhere: the section's loop first
+                  if (live.status === 'playing' && !songLent) playSection(false);
+                  livePlayer.seek(at);
+                }}
                 onChange={(keys, action) => changeChops(section, keys, action)}
                 onEditAll={() => {
                   setChopsWindow(undefined);

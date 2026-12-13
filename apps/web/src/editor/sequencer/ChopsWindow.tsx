@@ -46,6 +46,11 @@ export function chopEchoes(chops: readonly WindowChop[], window: ClipWindow, wid
   );
 }
 
+/** The clip second at `x` px across a timeline `width` px wide showing `lengthSec`, kept inside it. */
+export function secAtX(x: number, width: number, lengthSec: number): number {
+  return Math.min(lengthSec, Math.max(0, (x / width) * lengthSec));
+}
+
 /** A click on a chop: it alone is chosen; with Shift or Ctrl (`adding`) it joins the chosen ones, or leaves them. */
 export function selectChop(selected: readonly string[], key: string, adding: boolean): string[] {
   if (!adding) return [key];
@@ -79,6 +84,7 @@ export function ChopsTimeline({
   echoSec,
   playheadSec,
   onSelect,
+  onSeek,
 }: {
   chops: readonly WindowChop[];
   window: ClipWindow;
@@ -90,12 +96,22 @@ export function ChopsTimeline({
   /** Where the song plays, in seconds from the clip window's start, while it plays inside it. */
   playheadSec?: number | undefined;
   onSelect(key: string, adding: boolean): void;
+  /** A click on empty space: the playhead to that clip second. */
+  onSeek?(sec: number): void;
 }) {
   const pxPerSec = width / window.lengthSec;
   const beatSec = secondsPerBar / BEATS_PER_BAR;
   const beats = Math.floor(window.lengthSec / beatSec + 1e-6);
   return (
-    <div className="relative select-none rounded-[8px] border border-line bg-[#141518]" style={{ width, height: LANE_H }}>
+    <div
+      className={`relative select-none rounded-[8px] border border-line bg-[#141518] ${onSeek ? 'cursor-text' : ''}`}
+      style={{ width, height: LANE_H }}
+      title={onSeek ? 'Click empty space to move the playhead there' : undefined}
+      onPointerDown={(e) => {
+        if (!onSeek || e.button !== 0 || (e.target as Element).closest('[data-key]')) return;
+        onSeek(secAtX(e.clientX - e.currentTarget.getBoundingClientRect().left, width, window.lengthSec));
+      }}
+    >
       {Array.from({ length: beats }, (_, b) => (
         <span
           key={b}
@@ -126,12 +142,19 @@ export function ChopsTimeline({
           <button
             key={c.key}
             type="button"
+            data-key={c.key}
             data-muted={c.muted}
             data-overlap={c.overlap}
             data-selected={on}
             className={`absolute top-[28%] bottom-[16%] overflow-hidden rounded-[4px] border px-1 text-left text-[11px] leading-tight ${
               on ? 'border-accent ring-2 ring-accent' : 'border-white/50'
-            } ${c.muted ? 'border-dashed bg-transparent text-white/45' : 'bg-white/30 text-white hover:bg-white/45'}`}
+            } ${
+              c.muted
+                ? `border-dashed bg-transparent ${c.overlap ? 'text-amber-200/50' : 'text-white/45'}`
+                : c.overlap
+                  ? 'bg-amber-400/45 bg-gradient-to-r from-transparent from-60% to-amber-200/60 text-white hover:bg-amber-400/60'
+                  : 'bg-white/30 text-white hover:bg-white/45'
+            }`}
             style={{ left: c.x, width: Math.max(4, c.w - 1) }}
             title={`"${c.word}"${c.muted ? ' (muted)' : ''}${c.overlap ? ', runs into the next word' : ', cut clean'}: click to choose it, Shift- or Ctrl-click to choose more`}
             onClick={(e) => onSelect(c.key, e.shiftKey || e.ctrlKey || e.metaKey)}
@@ -160,6 +183,7 @@ export function ChopsWindow({
   onFollow,
   onPlay,
   onPause,
+  onSeek,
   onChange,
   onEditAll,
   onClose,
@@ -177,6 +201,8 @@ export function ChopsWindow({
   /** Loop the section, never outside it, as the piano roll does (owner 2026-12-13); resume: from where it paused. */
   onPlay(): void;
   onPause(): void;
+  /** Move the playhead to this clip second (a click on empty space). */
+  onSeek(sec: number): void;
   /** Undefined: chops made before they were listed (Edit vocal chops… → Apply lists them). */
   chops: readonly WindowChop[] | undefined;
   window: ClipWindow;
@@ -231,13 +257,13 @@ export function ChopsWindow({
         <div className="border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Vocal chops · {section}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">
-            Click a chop to choose it, Shift- or Ctrl-click to choose more; M mutes or unmutes them, O lets them run into the next word or cuts them clean (marked ›), Delete takes them out. Each change cuts the chops again
+            Click a chop to choose it, Shift- or Ctrl-click to choose more; M mutes or unmutes them, O lets them run into the next word (amber) or cuts them clean (white), Delete takes them out. Click empty space to move the playhead. Each change cuts the chops again
             (Ctrl+Z undoes it).
           </DialogDescription>
         </div>
         <div ref={setScrollEl} className="overflow-x-auto px-5 py-4">
           {chops ? (
-            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} playheadSec={playheadSec} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
+            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} playheadSec={playheadSec} onSeek={onSeek} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
           ) : (
             <p className="text-[13px] text-white/70">These chops were made before single chops could be changed. Click Edit vocal chops…, then Apply, to list them here.</p>
           )}

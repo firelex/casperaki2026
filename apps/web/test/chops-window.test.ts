@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ChopsTimeline, chopBlocks, chopEchoes, chopsActions, selectChop } from '../src/editor/sequencer/ChopsWindow';
+import { ChopsTimeline, chopBlocks, chopEchoes, chopsActions, secAtX, selectChop } from '../src/editor/sequencer/ChopsWindow';
 
 const chops = [
   { key: 'c:0:0', atSec: 1, lengthSec: 0.5, word: 'home', muted: false, overlap: true },
@@ -37,6 +37,22 @@ describe('the vocal chops window', () => {
       createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: [], playheadSec: 2.5, onSelect: () => {} }),
     );
     expect(html).toMatch(/data-playhead[^>]*left:250px/);
+  });
+
+  it('a click on empty space puts the playhead there (owner 2026-12-13: "move the playhead ... like in the vocal modal")', () => {
+    // 800 px across an 8 s clip window
+    expect(secAtX(250, 800, 8)).toBeCloseTo(2.5, 9);
+    expect(secAtX(-5, 800, 8)).toBe(0);
+    expect(secAtX(900, 800, 8)).toBe(8);
+  });
+
+  it('chops running into the next word are shaded apart from clean ones (owner 2026-12-13)', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 10 }, secondsPerBar: 2, width: 1000, selected: [], onSelect: () => {} }),
+    );
+    const block = (key: string) => html.match(new RegExp(`<button[^>]*data-key="${key}"[^>]*>`))![0];
+    expect(block('c:0:0')).toContain('bg-amber');
+    expect(block('c:1:0')).not.toContain('bg-amber');
   });
 
   it('a click selects one chop; Shift or Ctrl adds or takes one away', () => {
