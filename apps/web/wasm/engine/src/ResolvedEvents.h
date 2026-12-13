@@ -63,6 +63,7 @@ struct Clip {
     double sourceOffsetSec = 0;  // an uploaded clip's trim: how far into its file it starts
     double fadeInSec = 0;        // an uploaded clip's fade-in and fade-out (linear)
     double fadeOutSec = 0;
+    double gainDb = 0;           // an uploaded clip's own level (vocal chops under the singing: -5)
 
     // type == "step"
     std::vector<StepChannel> channels;

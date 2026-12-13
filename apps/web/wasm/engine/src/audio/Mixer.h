@@ -1076,7 +1076,7 @@ private:
             auto data = realOr(c.source, stubs_.tone);
             long loopFrames = 0;
             if (c.loop) loopFrames = loopPeriodFrames(*data, data == stubs_.tone, c.source);
-            WaveClipRT rt{start, end, data, c.loop, clipGain, clipSendGain, loopFrames};
+            WaveClipRT rt{start, end, data, c.loop, clipGain * (float)mix::dbToGain(c.gainDb), clipSendGain, loopFrames};
             rt.srcOffset = (long)std::lround(c.sourceOffsetSec * sampleRate_);
             rt.fadeIn = (long)std::lround(c.fadeInSec * sampleRate_);
             rt.fadeOut = (long)std::lround(c.fadeOutSec * sampleRate_);

@@ -466,6 +466,10 @@ int main() {
             threw = std::string(e.what()).find("past the end") != std::string::npos;
         }
         check(threw, "a clip reading past its file's end throws");
+        // a clip's own gainDb (vocal chops under the singing play 5 dB down, owner 2026-12-13)
+        const double plain = peak(inst({{"startSec", 0.0}, {"offsetSec", 0.5}, {"durationSec", 1.5}}), 0.3, 1.2);
+        const double down = peak(inst({{"startSec", 0.0}, {"offsetSec", 0.5}, {"durationSec", 1.5}, {"gainDb", -5.0}}), 0.3, 1.2);
+        check(plain > 0.1 && std::abs(down / plain - std::pow(10.0, -5.0 / 20.0)) < 0.01, "a clip with gainDb -5 plays 5 dB down");
     }
 
     fs::remove_all(tmp);
