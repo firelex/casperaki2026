@@ -26,8 +26,8 @@ from .soulx import tail_beats
 TRACK = "Ad-libs"
 REQUIRED = ("bpm", "seed", "sections", "voice", "formant_semitones")
 SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes", "phrase_starts")
-# Each phrase on a side in turn, wider than the backing vocals' +-0.4 (pipeline.sing.PAN).
-PAN = 0.8
+# Each phrase on a side in turn, a little wider than the backing vocals' +-0.4 (pipeline.sing.PAN); owner 2026-12-13: +-0.8 "too extremely panned".
+PAN = 0.5
 RAMP_S = 0.02
 
 

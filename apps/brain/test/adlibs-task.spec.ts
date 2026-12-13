@@ -86,7 +86,8 @@ describe('Sing ad-libs', { timeout: 30_000 }, () => {
     }
   });
 
-  it("stores the takes 9 dB under the lead's level and applies them fresh, the lead untouched", async () => {
+  // owner 2026-12-13: "probably a tad too soft" at 9 dB under
+  it("stores the takes 6 dB under the lead's level and applies them fresh, the lead untouched", async () => {
     const { url, tasks } = await boot();
     const { id, song, choruses } = await songWithAdlibs(url, tasks);
     const task = (await send('POST', `${url}/api/tasks`, { kind: 'adlibs', songId: id, song })).body.task as { id: string };
@@ -103,7 +104,7 @@ describe('Sing ad-libs', { timeout: 30_000 }, () => {
     for (const a of takes) expect(isTakeFresh(after, a)).toBe(true);
     expect(after.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal')).toEqual(song.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'));
     const lufs = await integratedLoudnessOf(FFMPEG, takes.map((a) => join(dir, 'takes', `${a.output.sha256}.ogg`)), 'the ad-lib takes');
-    expect(lufs).toBeCloseTo(LEAD_TAKE_LUFS - 9, 0);
+    expect(lufs).toBeCloseTo(LEAD_TAKE_LUFS - 6, 0);
   });
 
   it('refuses an unknown singer', async () => {

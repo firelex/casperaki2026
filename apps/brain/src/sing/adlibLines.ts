@@ -3,7 +3,8 @@
 // chorus's lyrics. Every word must be one the singer knows (the pronunciation dictionary) and a line 1 to 4 words: a
 // wrong answer is sent back once, then refused.
 
-import { pronounceLine, wordsOf, writtenLyricsOf, type AdlibRange } from '@casperaki/arrangement';
+import { pronounceLine, wordsOf, type AdlibRange } from '@casperaki/arrangement';
+import { currentLines } from '@casperaki/song-schema';
 import { medianSungHz } from '../singers/speakingVoice.js';
 import type { Song } from '@casperaki/song-schema';
 import { z } from 'zod';
@@ -16,12 +17,20 @@ const AnswerSchema = z.object({ lines: z.array(z.string()).min(1) });
 /** The song has no written lyrics to suggest ad-libs from. */
 export class NoLyricsError extends Error {}
 
-/** The chorus's lyrics (the first chorus with words), else the song's first written lines. */
-function chorusLyrics(song: Song): string[] {
-  const lyrics = writtenLyricsOf((song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params);
-  const chorus = song.songStructure.find((s) => s.name.startsWith('chorus') && (lyrics[s.name]?.length ?? 0) > 0);
-  const lines = chorus ? lyrics[chorus.name]! : song.songStructure.flatMap((s) => lyrics[s.name] ?? []).slice(0, 8);
-  if (lines.length === 0) throw new NoLyricsError('The song has no lyrics yet: write the lyrics first.');
+/** The words the lead sings in `sections`, a passage for each section. Owner 2026-12-13:
+ *  "the lyrics should take inspiration from what's being sung in the relevant segment". */
+function sungWords(song: Song, sections: readonly string[]): string[] {
+  const lines = sections.flatMap((name) => {
+    if (!song.songStructure.some((s) => s.name === name)) throw new Error(`The song has no section "${name}".`);
+    // one syllable a note ("A-" "gain"), capitalised: joined back into the section's words, as one passage
+    const words = currentLines(song, name)
+      .flatMap((line) => line.notes.map((n) => n.word))
+      .join(' ')
+      .replace(/-\s+/gu, '')
+      .toLowerCase();
+    return words.trim() === '' ? [] : [words];
+  });
+  if (lines.length === 0) throw new NoLyricsError(`The lead sings no words in ${sections.join(', ')}: sing or write lyrics there first.`);
   return lines;
 }
 
@@ -47,16 +56,17 @@ function check(text: string): string | string[] {
   return problems.length > 0 ? problems.join('\n') : lines;
 }
 
-/** 4 to 6 short ad-lib lines for the song, from the language model. */
-export async function suggestAdlibLines(chat: ChatModel, song: Song): Promise<string[]> {
+/** 4 to 6 short ad-lib lines for the song's `sections`, from the language model, taking after what the lead sings there. */
+export async function suggestAdlibLines(chat: ChatModel, song: Song, sections: readonly string[]): Promise<string[]> {
   const messages: ChatMessage[] = [
     { role: 'system', content: 'You are a pop songwriter. You answer in JSON.' },
     {
       role: 'user',
       content:
-        `Here are the chorus lyrics of a pop song:\n\n${chorusLyrics(song).join('\n')}\n\n` +
-        'Write 5 short ad-libs a backing singer could call out over and between the lead singer\'s lines: 1 to 4 words ' +
-        'each, in the song\'s mood, no line repeating the lyrics word for word. Use common English words only. ' +
+        `Here are the lines the lead singer sings in one part of a pop song:\n\n${sungWords(song, sections).join('\n')}\n\n` +
+        'Write 5 short ad-libs a second singer could sing over these lines: 1 to 4 words each. Take them from these ' +
+        'lines: echo or answer their key words and feelings (for example, a line about going home could get "going home" ' +
+        'or "take me there"), not just generic calls. Use common English words only. ' +
         'Answer in JSON: {"lines": ["..."]}.',
     },
   ];
@@ -71,12 +81,13 @@ export async function suggestAdlibLines(chat: ChatModel, song: Song): Promise<st
   throw new Error(`the ad-lib lines were still wrong after 2 answers from the language model:\n${wrong}`);
 }
 
-/** Semitones under and over a singer's median sung pitch the ad-libs may go. */
-const RANGE_UNDER = 7;
-const RANGE_OVER = 9;
+/** Semitones under and over a singer's median sung pitch the ad-libs may go: high in their voice (owner 2026-12-13:
+ *  "higher rather than lower"). */
+const RANGE_UNDER = 3;
+const RANGE_OVER = 12;
 
 /** The ad-lib singer's range (MIDI): around the median sung pitch of their voice reference (`metaPath`, SoulX's
- *  description of it), so a low voice sings its ad-libs low, under the lead, and a high one high. */
+ *  description of it), so a high voice sings them high; a voice too low to go above the lead gets none there. */
 export function adlibRangeOf(metaPath: string): AdlibRange {
   const median = Math.round(69 + 12 * Math.log2(medianSungHz(metaPath) / 440));
   return { low: median - RANGE_UNDER, high: median + RANGE_OVER };

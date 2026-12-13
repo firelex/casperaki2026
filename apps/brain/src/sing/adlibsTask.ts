@@ -17,14 +17,15 @@ import { ADLIBS_TRACK, adlibsOf, laneSungNotes, type Song } from '@casperaki/son
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import type { SingerVoiceFiles } from '../routes/singers.js';
 import type { TaskJobs, TaskStep } from '../store.js';
-import { BACKING_DB, CancelledError, encodeTake, followJob, LEAD_TAKE_LUFS, wavSeconds, type SingResult } from './singTask.js';
+import { CancelledError, encodeTake, followJob, LEAD_TAKE_LUFS, wavSeconds, type SingResult } from './singTask.js';
 import { JobLostError, type VocalsClient } from './vocalsClient.js';
 
 export const ADLIBS_STAGE = 'adlibs';
 const TAKE_KIND = 'soulx-vocal' as const;
 const MODEL = { modelId: 'Soul-AILab/SoulX-Singer', modelVersion: 'SoulX-Singer' } as const;
-/** The ad-libs' loudness as stored: as far under the lead as the backing vocals. */
-export const ADLIBS_LUFS = LEAD_TAKE_LUFS + BACKING_DB;
+/** The ad-libs' level: 6 dB under the lead (owner 2026-12-13: at the backings' 9 dB under "probably a tad too soft"). */
+const ADLIBS_DB = -6;
+export const ADLIBS_LUFS = LEAD_TAKE_LUFS + ADLIBS_DB;
 
 const AdlibsJsonSchema = z.object({
   takes: z.array(

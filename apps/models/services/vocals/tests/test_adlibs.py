@@ -116,3 +116,8 @@ def test_a_whole_run_with_soulx_stubbed(tmp_path, monkeypatch):
     assert rate == 44100 and x.shape[1] == 2
     assert take["durationSeconds"] == pytest.approx(len(x) / rate, abs=1e-3)
     assert np.abs(x[int(0.6 * rate):int(1.2 * rate), 0]).max() > np.abs(x[int(0.6 * rate):int(1.2 * rate), 1]).max()  # first phrase left
+
+
+def test_pan_is_moderate():
+    # owner 2026-12-13: "they're too extremely panned" (at +-0.8): a little wider than the backings' +-0.4
+    assert adlibs.PAN == pytest.approx(0.5)

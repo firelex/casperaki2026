@@ -200,9 +200,9 @@ export function makeSectionChops(song: Song, section: string, options: ChopOptio
   return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section, options });
 }
 
-/** A few short ad-lib lines the language model suggests from the song's chorus. */
-export function suggestAdlibLines(song: Song): Promise<{ lines: string[] }> {
-  return defaultBrainClient.post<{ lines: string[] }>('/api/adlibs/suggest', { song });
+/** A few short ad-lib lines the language model suggests from what the lead sings in `sections`. */
+export function suggestAdlibLines(song: Song, sections: readonly string[]): Promise<{ lines: string[] }> {
+  return defaultBrainClient.post<{ lines: string[] }>('/api/adlibs/suggest', { song, sections });
 }
 
 export const tracksApi = {

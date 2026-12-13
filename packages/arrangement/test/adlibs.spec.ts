@@ -84,7 +84,7 @@ describe('writeAdlibs', () => {
     for (const c of choruses) {
       for (const n of adlibs(written.song, c)) {
         for (const l of lead(written.song, c).filter((x) => overlaps(n, x))) {
-          expect(CONSONANT.has(Math.abs(n.midi - l.midi)), `${c} beat ${n.start}: ad-lib ${n.midi} with lead ${l.midi}`).toBe(true);
+          expect(CONSONANT.has(n.midi - l.midi), `${c} beat ${n.start}: ad-lib ${n.midi} over lead ${l.midi}`).toBe(true);
         }
         expect(n.midi, `${c} beat ${n.start}`).toBeGreaterThanOrEqual(RANGE.low);
         expect(n.midi, `${c} beat ${n.start}`).toBeLessThanOrEqual(RANGE.high);
@@ -109,19 +109,10 @@ describe('writeAdlibs', () => {
     }
   });
 
-  it('a singer lower than the lead sings under it, in harmony and in range', () => {
-    const low = { low: 40, high: 55 };
-    const out = writeAdlibs(song, settings, low).song;
-    let n = 0;
-    for (const c of choruses) {
-      for (const a of adlibs(out, c)) {
-        n++;
-        expect(a.midi).toBeGreaterThanOrEqual(low.low);
-        expect(a.midi).toBeLessThanOrEqual(low.high);
-        for (const l of lead(out, c).filter((x) => overlaps(a, x))) expect(CONSONANT.has(l.midi - a.midi), `${c} beat ${a.start}: ad-lib ${a.midi} under lead ${l.midi}`).toBe(true);
-      }
-    }
-    expect(n).toBeGreaterThan(0);
+  it('ad-libs go above the lead, never under it: a singer too low for that gets none', () => {
+    // owner 2026-12-13: "They should probably be higher rather than lower."
+    const low = writeAdlibs(song, settings, { low: 40, high: 55 });
+    expect(low.empty).toEqual(choruses);
   });
 
   it('sings the lines given, phrase by phrase, every phrase ending its own', () => {

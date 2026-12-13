@@ -5,7 +5,7 @@
 // needs to work with the main melody of course." and later "the ad libs need to sing over the whole melody not just in
 // breaks. If there's not enough words, we need to repeat them." So the phrases follow one another through the lead's
 // melody, the lines repeated in turn. Every ad-lib note is a note of every chord it sounds over, in the ad-lib singer's
-// range, and a third, fifth, sixth or octave above (or, when that does not fit, below) every lead note sounding with it.
+// range, and a third, fifth, sixth or octave above every lead note sounding with it (owner: "higher rather than lower").
 
 import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
 import { ADLIBS_PARAM, ADLIBS_TRACK, adlibsOf, AdlibsSettingsSchema, currentLines, leadSungNotes, parseSong, SUNG_TAKE_KINDS, type AdlibsSettings, type AIArtifact, type Song } from '@casperaki/song-schema';
@@ -25,9 +25,8 @@ const GAPS = [0.5, 1];
 /** Each syllable's length (beats), the last one's. */
 const SYLLABLE_BEATS = 0.5;
 const LAST_BEATS = 1;
-/** A phrase's first note aims this many semitones above (a third) or below (a sixth) the lead note before it. */
+/** A phrase's first note aims this many semitones above (a third) the lead note before it. */
 const AIM_ABOVE = 4;
-const AIM_BELOW = 8;
 /** The ad-lib singer's range (MIDI, inclusive), from their voice (the brain measures it on their reference). */
 export interface AdlibRange {
   readonly low: number;
@@ -135,16 +134,13 @@ function sectionPhrases(song: Song, name: string, lines: readonly Syllable[][], 
   return { placed, used };
 
   /** The line's phrase sung from `from`, above the lead (a third, fifth, sixth or octave over every lead note sounding
-   *  with it) or, when that does not fit the singer's range or the chords, below it; undefined when neither fits. */
+   *  with it; owner 2026-12-13: "higher rather than lower"); undefined when that does not fit the singer's range or the
+   *  chords. */
   function phraseAt(syl: readonly Syllable[], from: number): Placed[] | undefined {
-    return phraseOn(syl, 'above', from) ?? phraseOn(syl, 'below', from);
-  }
-
-  function phraseOn(syl: readonly Syllable[], side: 'above' | 'below', from: number): Placed[] | undefined {
     const phrase: Placed[] = [];
     const leadBefore = before(from);
     if (leadBefore === undefined) throw new Error(`writeAdlibs: a phrase in ${name} at beat ${from}, before the lead's first note`);
-    let aim = side === 'above' ? leadBefore.midi + AIM_ABOVE : leadBefore.midi - AIM_BELOW;
+    let aim = leadBefore.midi + AIM_ABOVE;
     for (const [k, s] of syl.entries()) {
       const start = from + k * SYLLABLE_BEATS;
       const duration = k === syl.length - 1 ? LAST_BEATS : SYLLABLE_BEATS;
@@ -153,7 +149,7 @@ function sectionPhrases(song: Song, name: string, lines: readonly Syllable[][], 
       const allowed: number[] = [];
       for (let m = range.low; m <= range.high; m++) {
         if (!pcs.includes(((m % 12) + 12) % 12)) continue;
-        if (under.every((n) => CONSONANT.has(side === 'above' ? m - n.midi : n.midi - m))) allowed.push(m);
+        if (under.every((n) => CONSONANT.has(m - n.midi))) allowed.push(m);
       }
       if (allowed.length === 0) return undefined;
       const midi = allowed.reduce((best, m) => (Math.abs(m - aim) < Math.abs(best - aim) ? m : best));

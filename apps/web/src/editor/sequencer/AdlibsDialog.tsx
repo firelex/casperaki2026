@@ -104,10 +104,14 @@ export function AdlibsDialog({
   const settingsWith = (t: number): AdlibsSettings | undefined =>
     singerId !== undefined && written.length > 0 && written.length <= MAX_LINES && ticked.length > 0 ? { lines: written, sections: ticked, singerId, take: t } : undefined;
   const suggest = async () => {
-    setSuggesting(true);
     setProblem(undefined);
+    if (ticked.length === 0) {
+      setProblem('Tick the sections first: the lines are suggested from what is sung there.');
+      return;
+    }
+    setSuggesting(true);
     try {
-      setLines((await suggestAdlibLines(song)).lines.join('\n'));
+      setLines((await suggestAdlibLines(song, ticked)).lines.join('\n'));
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
     } finally {
