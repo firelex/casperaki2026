@@ -12,6 +12,7 @@
 // Recorded in the generator block as `params.lyrics` (section name → lines); `writeVocals` attaches them in place of
 // the phrase bank.
 
+import { barAndBeat } from '@casperaki/song-schema/pickup';
 import { readFileSync } from 'node:fs';
 import nlp from 'compromise';
 import { dirname, resolve } from 'node:path';
@@ -936,11 +937,9 @@ function fitLine(text: string, slots: LyricLine, where: string, asWritten: boole
 }
 
 const BEATS_PER_BAR = 4;
-export const beatKey = (start: number) => {
-  const inBar = start - Math.floor(start / BEATS_PER_BAR + EPS) * BEATS_PER_BAR;
-  const b = Math.round(inBar * 1e6) / 1e6;
-  return formatBarBeat(b);
-};
+/** The beat key of a note `start` beats from the section start in its bar (barAndBeat: a pickup is in bar 0 at a
+ *  negative beat). */
+export const beatKey = (start: number) => formatBarBeat(barAndBeat(start).beat);
 
 /** The segment with the written lines sung on its notes (an error when a line does not fit its notes). A split note
  *  becomes two notes; the second half is a copy of it. `asWritten`: lyrics first, one syllable per note as the
@@ -984,8 +983,7 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
         vocaloidPhonemes: [...f.syl.vocaloidPhonemes],
         ...(endOfPhrase !== undefined && lastOfSlot ? { endOfPhrase } : {}),
       };
-      const barIndex = Math.floor(f.start / BEATS_PER_BAR + EPS);
-      const bar = bars[barIndex];
+      const bar = bars[barAndBeat(f.start).bar];
       if (!bar) throw new Error(`written lyrics for ${segment.segmentName}: a note falls outside the section`);
       const key = BarBeatSchema.parse(beatKey(f.start));
       (bar.notes[key] ??= []).push(next);

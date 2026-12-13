@@ -3,6 +3,7 @@
 // the recorded lyrics and their rhythm all stay; what Sing sang there (sungAs) stays the record of the take as sung.
 
 import type { Song } from '@casperaki/song-schema';
+import { PICKUP_MAX_BEATS } from '@casperaki/song-schema/pickup';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
@@ -15,6 +16,12 @@ import { carryNoteLevels } from './note-levels.js';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
+
+/** How far before `section` its lead may start (owner 2026-12-13, pickups): a bar, except in the song's first section
+ *  (nothing comes before it). */
+function pickupRoom(working: Song, section: string): number {
+  return working.songStructure[0]?.name === section ? 0 : PICKUP_MAX_BEATS;
+}
 /** The least a neighbour shortened by a lengthened or moved note keeps (beats: a 32nd note). */
 const MIN_NEIGHBOUR = 0.125;
 
@@ -90,13 +97,13 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
   if (!Number.isFinite(to) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${to}, length ${duration}).`);
   const base = generatorParams(working);
   const inner: Record<string, unknown> = { ...(base.params ?? {}) };
-  const retimed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], at: number, shift: number, span: number): N[] => {
+  const retimed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], at: number, shift: number, span: number, room = 0): N[] => {
     const i = notes.findIndex((n) => Math.abs(n.start - at) < EPS);
     if (i < 0) throw new TrackEditError(400, 'no_note', `${section} has no lead note starting at beat ${start}.`);
     const from = at + shift;
     const prev = notes[i - 1];
     const next = notes[i + 1];
-    if (from < -EPS || from + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${to} to ${to + duration}, outside ${section}.`);
+    if (from < -room - EPS || from + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${to} to ${to + duration}, outside ${section}.`);
     const end = from + duration;
     if (prev && from < prev.start + MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'notes_overlap', `The note would start too early: the note before it (from beat ${prev.start + (to - from)}) would be left too short.`);
     if (next && end > next.start + next.duration - MIN_NEIGHBOUR + EPS) throw new TrackEditError(400, 'notes_overlap', `The note would run too far: the next note (to beat ${next.start + next.duration + (to - from)}) would be left too short.`);
@@ -113,7 +120,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
   for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
     const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
     if (!(section in of)) continue;
-    inner[key] = { ...of, [section]: retimed(of[section]!, start, to - start, sectionBeats) };
+    inner[key] = { ...of, [section]: retimed(of[section]!, start, to - start, sectionBeats, pickupRoom(working, section)) };
     return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
   }
 
@@ -166,13 +173,13 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
       if (midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `A note would go to ${midi}, outside the MIDI notes (0 to 127).`);
       return { ...n, midi };
     });
-  const timed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], idx: readonly number[], span: number): N[] => {
+  const timed = <N extends { readonly start: number; readonly duration: number }>(notes: readonly N[], idx: readonly number[], span: number, room = 0): N[] => {
     const first = idx[0]!;
     const last = idx[idx.length - 1]!;
     if (last - first + 1 !== idx.length) throw new TrackEditError(400, 'not_together', 'Notes moved in time together must follow one another.');
     const from = notes[first]!.start + shift;
     const end = notes[last]!.start + notes[last]!.duration + shift;
-    if (from < -EPS || end > span + EPS) throw new TrackEditError(400, 'note_outside', `The notes would run from beat ${from} to ${end}, outside ${section}.`);
+    if (from < -room - EPS || end > span + EPS) throw new TrackEditError(400, 'note_outside', `The notes would run from beat ${from} to ${end}, outside ${section}.`);
     const prev = notes[first - 1];
     const next = notes[last + 1];
     if (prev && from < prev.start + MIN_NEIGHBOUR - EPS) throw new TrackEditError(400, 'notes_overlap', 'The notes would start too early: the note before them would be left too short.');
@@ -191,7 +198,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
     if (!(section in of)) continue;
     const notes = of[section]!;
     const idx = indices(notes, starts);
-    inner[key] = { ...of, [section]: rows !== 0 ? pitched(notes, idx) : timed(notes, idx, sectionBeats) };
+    inner[key] = { ...of, [section]: rows !== 0 ? pitched(notes, idx) : timed(notes, idx, sectionBeats, pickupRoom(working, section)) };
     return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
   }
 
@@ -247,8 +254,8 @@ function addLeadNoteNotes(working: Song, edit: { readonly section: string; reado
   const base = generatorParams(working);
   const inner: Record<string, unknown> = { ...(base.params ?? {}) };
   const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
-  const added = <N extends { readonly start: number; readonly duration: number; readonly midi: number }>(notes: readonly N[], at: number, span: number): { notes: N[]; index: number } => {
-    if (at < -EPS || at + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${start} to ${start + duration}, outside ${section}.`);
+  const added = <N extends { readonly start: number; readonly duration: number; readonly midi: number }>(notes: readonly N[], at: number, span: number, room = 0): { notes: N[]; index: number } => {
+    if (at < -room - EPS || at + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${start} to ${start + duration}, outside ${section}.`);
     if (notes.some((n) => Math.abs(n.start - at) < EPS)) throw new TrackEditError(400, 'note_there', `${section} already has a note starting at beat ${start}.`);
     const next = notes.find((n) => n.start > at + EPS);
     const length = next ? Math.min(duration, next.start - at) : duration;
@@ -268,7 +275,7 @@ function addLeadNoteNotes(working: Song, edit: { readonly section: string; reado
   for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
     const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
     if (!(section in of)) continue;
-    inner[key] = { ...of, [section]: added([...of[section]!].sort((a, b) => a.start - b.start), start, sectionBeats).notes };
+    inner[key] = { ...of, [section]: added([...of[section]!].sort((a, b) => a.start - b.start), start, sectionBeats, pickupRoom(working, section)).notes };
     return spliceVocalSections(working, { ...base, params: inner }, (name) => name === section);
   }
 

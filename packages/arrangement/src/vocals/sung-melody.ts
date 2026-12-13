@@ -16,6 +16,7 @@ import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 // menu reads the sung lines too); re-exported here, where it always was.
 export { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
 import type { SungNote } from '@casperaki/song-schema/sung-melody';
+import { barAndBeat } from '@casperaki/song-schema/pickup';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -25,8 +26,7 @@ export function attachSungMelody(segment: VocalSegment, notes: readonly SungNote
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const barIndex = Math.floor(n.start / BEATS_PER_BAR + EPS);
-    const bar = bars[barIndex];
+    const bar = bars[barAndBeat(n.start).bar];
     if (!bar) throw new Error(`sung melody for ${segment.segmentName}: a note at beat ${n.start} falls outside the section`);
     const sectionBeats = segment.bars.length * BEATS_PER_BAR;
     if (n.start + n.duration > sectionBeats + EPS) {
@@ -81,8 +81,8 @@ export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: rea
   const bars: VocalBar[] = laneBars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const bar = bars[Math.floor(n.start / BEATS_PER_BAR + EPS)];
-    if (!bar || n.start < -EPS) throw new Error(`${section}: a note at beat ${n.start} falls outside the section`);
+    const bar = bars[barAndBeat(n.start).bar];
+    if (!bar) throw new Error(`${section}: a note at beat ${n.start} falls outside the section`);
     if (i > 0 && Math.abs(sorted[i - 1]!.start - n.start) < EPS) throw new Error(`${section}: two notes start at beat ${n.start}`);
     (bar.notes[BarBeatSchema.parse(beatKey(n.start))] ??= []).push({ type: 'vocalNote', note: MidiNoteSchema.parse(n.midi), duration: n.duration });
   });
