@@ -30,6 +30,19 @@ export function chopBlocks(chops: readonly WindowChop[], window: ClipWindow, wid
     .map((c) => ({ ...c, x: (c.atSec - window.offsetSec) * pxPerSec, w: c.lengthSec * pxPerSec }));
 }
 
+/** How many of the echo's repeats are drawn: the first two (−6 and −13 dB) are heard clearly, later ones fade. */
+const ECHOES_DRAWN = 2;
+
+/** The echo's repeats after each sounding chop (Echo on: every `echoSec` seconds; undefined: no echo), placed as
+ *  chopBlocks places chops (owner 2026-12-13: "shots" heard high, then low, but drawn once: the echo is darker). */
+export function chopEchoes(chops: readonly WindowChop[], window: ClipWindow, width: number, echoSec: number | undefined): (WindowChop & { x: number; w: number; repeat: number })[] {
+  if (echoSec === undefined) return [];
+  const pxPerSec = width / window.lengthSec;
+  return chopBlocks(chops.filter((c) => !c.muted), window, width).flatMap((c) =>
+    Array.from({ length: ECHOES_DRAWN }, (_, k) => ({ ...c, repeat: k + 1, x: c.x + (k + 1) * echoSec * pxPerSec })).filter((e) => e.x < width),
+  );
+}
+
 /** A click on a chop: it alone is chosen; with Shift or Ctrl (`adding`) it joins the chosen ones, or leaves them. */
 export function selectChop(selected: readonly string[], key: string, adding: boolean): string[] {
   if (!adding) return [key];
@@ -53,6 +66,7 @@ export function ChopsTimeline({
   secondsPerBar,
   width,
   selected,
+  echoSec,
   onSelect,
 }: {
   chops: readonly WindowChop[];
@@ -60,6 +74,8 @@ export function ChopsTimeline({
   secondsPerBar: number;
   width: number;
   selected: readonly string[];
+  /** The echo's spacing (seconds), when the chops have one. */
+  echoSec?: number | undefined;
   onSelect(key: string, adding: boolean): void;
 }) {
   const pxPerSec = width / window.lengthSec;
@@ -75,6 +91,17 @@ export function ChopsTimeline({
           style={{ left: b * beatSec * pxPerSec }}
         >
           {b % BEATS_PER_BAR === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / BEATS_PER_BAR + 1}</span> : null}
+        </span>
+      ))}
+      {chopEchoes(chops, window, width, echoSec).map((e) => (
+        <span
+          key={`${e.key}:echo${e.repeat}`}
+          data-echo={e.repeat}
+          className="pointer-events-none absolute top-[40%] bottom-[4%] overflow-hidden rounded-[4px] border border-dashed border-white/25 px-1 text-[10px] text-white/40 italic"
+          style={{ left: e.x, width: Math.max(4, e.w - 1), opacity: e.repeat === 1 ? 0.8 : 0.5 }}
+          title={`The echo of "${e.word}" (it follows its chop)`}
+        >
+          {e.word}
         </span>
       ))}
       {chopBlocks(chops, window, width).map((c) => {
@@ -108,11 +135,20 @@ export function ChopsWindow({
   chops,
   window,
   secondsPerBar,
+  echoSec,
+  playing,
+  onPlay,
   onChange,
   onEditAll,
   onClose,
 }: {
   section: string;
+  /** The echo's spacing (seconds), when the chops have one. */
+  echoSec: number | undefined;
+  /** Whether the song plays (the button stops it then). */
+  playing: boolean;
+  /** Play the section, looped, as the piano roll does (owner 2026-12-13); or stop. */
+  onPlay(): void;
   /** Undefined: chops made before they were listed (Edit vocal chops… → Apply lists them). */
   chops: readonly WindowChop[] | undefined;
   window: ClipWindow;
@@ -153,12 +189,15 @@ export function ChopsWindow({
         </div>
         <div className="overflow-x-auto px-5 py-4">
           {chops ? (
-            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
+            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
           ) : (
             <p className="text-[13px] text-white/70">These chops were made before single chops could be changed. Click Edit vocal chops…, then Apply, to list them here.</p>
           )}
         </div>
         <div className="flex items-center gap-2 border-t border-line/60 px-5 py-3">
+          <button type="button" className={`${BUTTON} min-w-[110px]`} onClick={onPlay} title={playing ? 'Stop' : `Play ${section} again and again`}>
+            {playing ? '■ Stop' : `▶ Play ${section}`}
+          </button>
           {(['mute', 'unmute', 'delete'] as const).map((a) => (
             <button key={a} type="button" className={`${BUTTON} ${a === 'delete' ? 'text-red-300' : ''}`} disabled={busy || !actions.includes(a)} onClick={() => run(a)}>
               {label[a]}

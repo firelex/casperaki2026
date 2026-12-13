@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
 import { createRng, parseChord, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
-import { ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { CHOP_ECHO_BEATS, ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudness } from '../audio/loudness.js';
@@ -353,7 +353,7 @@ const ECHO_FEEDBACK = 0.45;
 const ECHO_REPEATS = 6;
 const ECHO_WET_DB = -6;
 const ECHO_LOWPASS_HZ = 3000;
-const ECHO_BEATS = { '1/8': 0.5, '3/16': 0.75, '1/4': 1 } as const;
+const ECHO_BEATS = CHOP_ECHO_BEATS;
 
 /** A tempo-synced echo of `dry`, bouncing left and right (the first repeat on the left): the two sides' echoes. */
 export function pingPong(dry: Float32Array, spb: number, every: keyof typeof ECHO_BEATS): [Float32Array, Float32Array] {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { dryVocals, SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, dryVocals, SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { applyVocalFx, SECTION_TYPES } from '@casperaki/arrangement';
@@ -54,6 +54,13 @@ describe('sung vocal takes lowered to an audioClips instrument', () => {
   it('vocals on with takes but no takes directory: an error naming the setting', () => {
     const on = { ...base(), vocals: { enabled: true, voice: 'en_prompt', takeNumbers: {} }, aiArtifacts: [take('verse1')] } as Song;
     expect(() => lower(on)).toThrow(/CASPERAKI_VOCAL_TAKES_DIR/);
+  });
+
+  it("the ad-libs' wet lane gets 3 dB more reverb than the lead (owner 2026-12-13: 'a tad more reverb on the ad-libs')", () => {
+    const on = { ...base(), aiArtifacts: [take('verse1', 'Vocal', 'soulx-vocal'), take('verse1', ADLIBS_TRACK, 'soulx-vocal')] } as Song;
+    const insts = clipsInsts(lower(on, '/t'));
+    expect(insts.find((j) => j.name === 'Vocal wet')!.fxSends).toEqual(WET_SENDS);
+    expect(insts.find((j) => j.name === `${ADLIBS_TRACK} wet`)!.fxSends).toEqual({ ...WET_SENDS, reverb: WET_SENDS.reverb + 3 });
   });
 
   it('yue2 takes go on the dry lane, soulx takes on the wet lane with their own sends; stale takes are left out', () => {

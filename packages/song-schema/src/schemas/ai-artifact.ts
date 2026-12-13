@@ -18,6 +18,9 @@ export type AIArtifactKind = z.infer<typeof AIArtifactKindSchema>;
 
 /** How a section's vocal chops were made (the Vocal chops dialog, owner 2026-12-13: "more creative control", and Edit
  *  vocal chops starts from them: "I don't want to start over"). */
+/** The chops' echo spacing in beats, per ChopOptions.delay (the brain renders it; the chops window draws it). */
+export const CHOP_ECHO_BEATS = { '1/8': 0.5, '3/16': 0.75, '1/4': 1 } as const;
+
 export const ChopOptionsSchema = z
   .object({
     /** The held syllables sung (indexes into the section's held syllables, in sung order), taking turns. */

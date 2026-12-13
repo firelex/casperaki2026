@@ -7,7 +7,7 @@
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
 import { BACKING_DB, LEAD_TAKE_LUFS } from '@casperaki/song-schema/vocal-take-input';
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, ACE_LAYER_KIND, ACE_MIX_TYPES, choppedSections, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -37,6 +37,9 @@ export type AudioClip = SegmentAudioClip | TimedAudioClip;
 // stay separate so YuE2 and SoulX takes can be mixed apart again.
 export const DRY_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
 export const WET_SENDS = WET_VOCAL_SENDS;
+/** The ad-libs' extra reverb (dB over the lead's wet send; owner 2026-12-13: "a tad more reverb on the ad-libs"): a
+ *  little wetter sits them behind the lead, as ad-libs usually are. */
+export const ADLIBS_REVERB_DB = 3;
 
 /** The audioClips instruments of each vocal track that has fresh takes: `<track>` (dry, YuE2 takes), `<track> wet`
  *  (SoulX takes, with reverb and delay) and, for the wetter chorus, `<track> wet+<section type>`: the SoulX takes of
@@ -80,7 +83,7 @@ export function buildVocalClipsInsts(
         const lifted = lane !== wetLane(track);
         l = {
           name: lane,
-          sends: { reverb: WET_SENDS.reverb + liftDb.reverb, delay: WET_SENDS.delay + liftDb.delay, chorus: WET_SENDS.chorus },
+          sends: { reverb: WET_SENDS.reverb + liftDb.reverb + (track === ADLIBS_TRACK ? ADLIBS_REVERB_DB : 0), delay: WET_SENDS.delay + liftDb.delay, chorus: WET_SENDS.chorus },
           // The engine raises a Pro-mode send level for the track by this much on the lifted lane (Mixer.h setProSend).
           lift: lifted ? { reverb: liftDb.reverb, delay: liftDb.delay, chorus: 0 } : undefined,
           segments: new Set(),

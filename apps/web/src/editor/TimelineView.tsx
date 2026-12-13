@@ -59,6 +59,7 @@ import { ChopsDialog, type ChopsPlace } from './sequencer/ChopsDialog';
 import { applyCommand, initEditState, sectionEffectOf } from '../state/song-edit';
 import { carryChopEdits, chopEdit, type ChopAction } from './sequencer/chopEdits';
 import { ChopsWindow } from './sequencer/ChopsWindow';
+import { CHOP_ECHO_BEATS } from '@casperaki/song-schema/schemas';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
@@ -1920,6 +1921,20 @@ export function TimelineView() {
                 chops={u.chops}
                 window={{ offsetSec: u.offsetSec, lengthSec: u.lengthSec }}
                 secondsPerBar={secondsPerBar}
+                echoSec={(() => {
+                  const delay = viewSong ? sectionChopsOf(viewSong, section)?.options?.delay : undefined;
+                  return delay ? (CHOP_ECHO_BEATS[delay] * secondsPerBar) / BEATS_PER_BAR : undefined;
+                })()}
+                playing={playing}
+                onPlay={() => {
+                  if (playing) {
+                    playPause();
+                    return;
+                  }
+                  const sec = model.sections.find((x) => x.name === section);
+                  if (!sec) throw new Error(`The song has no section ${section}`);
+                  loopSection(sec);
+                }}
                 onChange={(keys, action) => changeChops(section, keys, action)}
                 onEditAll={() => {
                   setChopsWindow(undefined);

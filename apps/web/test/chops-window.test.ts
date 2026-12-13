@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ChopsTimeline, chopBlocks, chopsActions, selectChop } from '../src/editor/sequencer/ChopsWindow';
+import { ChopsTimeline, chopBlocks, chopEchoes, chopsActions, selectChop } from '../src/editor/sequencer/ChopsWindow';
 
 const chops = [
   { key: 'c:0:0', atSec: 1, lengthSec: 0.5, word: 'home', muted: false },
@@ -20,6 +20,16 @@ describe('the vocal chops window', () => {
       { ...chops[0], x: 50, w: 50 },
       { ...chops[1], x: 150, w: 25 },
     ]);
+  });
+
+  it("draws the echo's first two repeats after each sounding chop (owner 2026-12-13: 'shots' heard high, then low)", () => {
+    // Echo 1/8 at 120 bpm: every 0.25 s; 100 px a second
+    const echoes = chopEchoes(chops, { offsetSec: 0, lengthSec: 8 }, 800, 0.25);
+    expect(echoes.map((e) => [e.key, e.repeat, e.x])).toEqual([
+      ['c:0:0', 1, 125],
+      ['c:0:0', 2, 150],
+    ]);
+    expect(chopEchoes(chops, { offsetSec: 0, lengthSec: 8 }, 800, undefined)).toEqual([]);
   });
 
   it('a click selects one chop; Shift or Ctrl adds or takes one away', () => {
@@ -37,7 +47,7 @@ describe('the vocal chops window', () => {
 
   it('draws each chop with its word, muted ones marked, the chosen ones highlighted', () => {
     const html = renderToStaticMarkup(
-      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: ['c:0:0'], onSelect: () => {} }),
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: ['c:0:0'], echoSec: 0.25, onSelect: () => {} }),
     );
     expect(html).toContain('home');
     expect(html).toContain('night');
@@ -45,5 +55,6 @@ describe('the vocal chops window', () => {
     expect(html).toContain('data-selected="true"');
     // four bars, one line a beat
     expect(html.match(/data-beat=/g)).toHaveLength(16);
+    expect(html.match(/data-echo=/g)).toHaveLength(2);
   });
 });
