@@ -341,6 +341,283 @@
    "originalKey": "G",
    "key": "C",
    "tempo": "144",
+   "busyness": 2.75,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 59,
+   "highestNote": 66,
+   "medianNote": 64,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "A Spoonful of Sugar",
+    "artist": "Robert & Richard Sherman"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "eb5",
+     "midi": 63,
+     "duration": 3.0
+    }
+   ],
+   "7.0": [
+    {
+     "note": "eb5",
+     "midi": 63,
+     "duration": 1.0
+    }
+   ],
+   "8.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "eb5",
+     "midi": 63,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "f#5",
+     "midi": 66,
+     "duration": 3.0
+    }
+   ],
+   "15.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.0
+    }
+   ],
+   "16.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 1.0
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.0
+    }
+   ],
+   "24.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 1.0
+    }
+   ],
+   "25.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.0
+    }
+   ],
+   "26.0": [
+    {
+     "note": "eb5",
+     "midi": 63,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "28.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 1.0
+    }
+   ],
+   "30.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "F"
+   },
+   "1.0": {
+    "chord": "F"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "Ab7"
+   },
+   "5.0": {
+    "chord": "Ab7"
+   },
+   "6.0": {
+    "chord": "Ab7"
+   },
+   "7.0": {
+    "chord": "Ab7"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "C"
+   },
+   "11.0": {
+    "chord": "C"
+   },
+   "12.0": {
+    "chord": "D7"
+   },
+   "13.0": {
+    "chord": "D7"
+   },
+   "14.0": {
+    "chord": "D7"
+   },
+   "15.0": {
+    "chord": "D7"
+   },
+   "16.0": {
+    "chord": "Dm7"
+   },
+   "17.0": {
+    "chord": "Dm7"
+   },
+   "18.0": {
+    "chord": "Dm7"
+   },
+   "19.0": {
+    "chord": "Ebdim"
+   },
+   "20.0": {
+    "chord": "G7"
+   },
+   "21.0": {
+    "chord": "G7"
+   },
+   "22.0": {
+    "chord": "G7"
+   },
+   "23.0": {
+    "chord": "Gdim"
+   },
+   "24.0": {
+    "chord": "Dm7"
+   },
+   "25.0": {
+    "chord": "Ebdim7"
+   },
+   "26.0": {
+    "chord": "Ebdim7"
+   },
+   "27.0": {
+    "chord": "Ebdim7"
+   },
+   "28.0": {
+    "chord": "G7"
+   },
+   "29.0": {
+    "chord": "G7"
+   },
+   "30.0": {
+    "chord": "Ebdim"
+   },
+   "31.0": {
+    "chord": "Ebdim"
+   }
+  }
+ },
+ {
+  "id": "3",
+  "properties": {
+   "name": "A Spoonful of Sugar",
+   "originalKey": "G",
+   "key": "C",
+   "tempo": "144",
    "busyness": 3.125,
    "type": "Chorus",
    "start": 1,
@@ -633,7 +910,7 @@
   }
  },
  {
-  "id": "3",
+  "id": "4",
   "properties": {
    "name": "Baby Shark",
    "originalKey": "G",
@@ -909,7 +1186,7 @@
   }
  },
  {
-  "id": "4",
+  "id": "5",
   "properties": {
    "name": "Bingo",
    "originalKey": "G",
@@ -1040,7 +1317,7 @@
   "chords": {}
  },
  {
-  "id": "5",
+  "id": "6",
   "properties": {
    "name": "Bingo",
    "originalKey": "G",
@@ -1220,7 +1497,7 @@
   "chords": {}
  },
  {
-  "id": "6",
+  "id": "7",
   "properties": {
    "name": "Five Little Ducks",
    "originalKey": "G",
@@ -1421,7 +1698,7 @@
   }
  },
  {
-  "id": "7",
+  "id": "8",
   "properties": {
    "name": "Five Little Ducks",
    "originalKey": "G",
@@ -1615,7 +1892,7 @@
   }
  },
  {
-  "id": "8",
+  "id": "9",
   "properties": {
    "name": "Hakuna Matata",
    "originalKey": "F",
@@ -1794,7 +2071,7 @@
   }
  },
  {
-  "id": "9",
+  "id": "10",
   "properties": {
    "name": "Hakuna Matata",
    "originalKey": "F",
@@ -2071,7 +2348,7 @@
   }
  },
  {
-  "id": "10",
+  "id": "11",
   "properties": {
    "name": "Head, Shoulders, Knees and Toes",
    "originalKey": "G",
@@ -2439,7 +2716,7 @@
   }
  },
  {
-  "id": "11",
+  "id": "12",
   "properties": {
    "name": "I Just Can't Wait to Be King",
    "originalKey": "F",
@@ -2660,7 +2937,7 @@
   }
  },
  {
-  "id": "12",
+  "id": "13",
   "properties": {
    "name": "I Just Can't Wait to Be King",
    "originalKey": "F",
@@ -2779,7 +3056,7 @@
   }
  },
  {
-  "id": "13",
+  "id": "14",
   "properties": {
    "name": "I Just Can't Wait to Be King",
    "originalKey": "F",
@@ -3058,7 +3335,277 @@
   }
  },
  {
-  "id": "14",
+  "id": "15",
+  "properties": {
+   "name": "I Just Can't Wait to Be King",
+   "originalKey": "G",
+   "key": "C",
+   "tempo": "100",
+   "busyness": 2.625,
+   "type": "Pre-chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 55,
+   "highestNote": 62,
+   "medianNote": 59,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "I Just Can't Wait to Be King",
+    "artist": "Elton John"
+   }
+  },
+  "melody": {
+   "3.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 4.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 4.0
+    }
+   ],
+   "35.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "F"
+   },
+   "6.0": {
+    "chord": "C/E"
+   },
+   "7.0": {
+    "chord": "C/E"
+   },
+   "8.0": {
+    "chord": "Dm"
+   },
+   "9.0": {
+    "chord": "Dm"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "C/E"
+   },
+   "23.0": {
+    "chord": "C/E"
+   },
+   "24.0": {
+    "chord": "Dm7"
+   },
+   "25.0": {
+    "chord": "Dm7"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   },
+   "32.0": {
+    "chord": "G"
+   },
+   "33.0": {
+    "chord": "G"
+   },
+   "34.0": {
+    "chord": "G"
+   },
+   "35.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "16",
   "properties": {
    "name": "I Wan'na Be Like You",
    "originalKey": "C",
@@ -3391,7 +3938,7 @@
   }
  },
  {
-  "id": "15",
+  "id": "17",
   "properties": {
    "name": "I Wan'na Be Like You",
    "originalKey": "C",
@@ -3709,7 +4256,7 @@
   }
  },
  {
-  "id": "16",
+  "id": "18",
   "properties": {
    "name": "Mary Had a Little Lamb",
    "originalKey": "C",
@@ -4014,7 +4561,7 @@
   }
  },
  {
-  "id": "17",
+  "id": "19",
   "properties": {
    "name": "Old MacDonald Had a Farm",
    "originalKey": "G",
@@ -4312,7 +4859,7 @@
   }
  },
  {
-  "id": "18",
+  "id": "20",
   "properties": {
    "name": "Old MacDonald Had a Farm",
    "originalKey": "G",
@@ -4492,7 +5039,7 @@
   "chords": {}
  },
  {
-  "id": "19",
+  "id": "21",
   "properties": {
    "name": "Surface Pressure",
    "originalKey": "G",
@@ -4957,7 +5504,7 @@
   }
  },
  {
-  "id": "20",
+  "id": "22",
   "properties": {
    "name": "Surface Pressure",
    "originalKey": "G",
@@ -5661,7 +6208,7 @@
   }
  },
  {
-  "id": "21",
+  "id": "23",
   "properties": {
    "name": "Surface Pressure",
    "originalKey": "G",
@@ -6232,7 +6779,7 @@
   }
  },
  {
-  "id": "22",
+  "id": "24",
   "properties": {
    "name": "Surface Pressure",
    "originalKey": "G",
@@ -6649,7 +7196,7 @@
   }
  },
  {
-  "id": "23",
+  "id": "25",
   "properties": {
    "name": "The Bare Necessities",
    "originalKey": "F",
@@ -6954,7 +7501,7 @@
   }
  },
  {
-  "id": "24",
+  "id": "26",
   "properties": {
    "name": "The Bare Necessities",
    "originalKey": "F",
@@ -7213,7 +7760,7 @@
   }
  },
  {
-  "id": "25",
+  "id": "27",
   "properties": {
    "name": "The Wheels on the Bus",
    "originalKey": "Bb",
@@ -7435,7 +7982,7 @@
   "chords": {}
  },
  {
-  "id": "26",
+  "id": "28",
   "properties": {
    "name": "Try Everything",
    "originalKey": "C",
@@ -7873,7 +8420,7 @@
   }
  },
  {
-  "id": "27",
+  "id": "29",
   "properties": {
    "name": "Try Everything",
    "originalKey": "C",
@@ -8124,7 +8671,7 @@
   }
  },
  {
-  "id": "28",
+  "id": "30",
   "properties": {
    "name": "Try Everything",
    "originalKey": "C",
@@ -8534,7 +9081,7 @@
   }
  },
  {
-  "id": "29",
+  "id": "31",
   "properties": {
    "name": "Try Everything",
    "originalKey": "C",
@@ -8790,7 +9337,7 @@
   }
  },
  {
-  "id": "30",
+  "id": "32",
   "properties": {
    "name": "Under the Sea",
    "originalKey": "Bb",
@@ -9123,7 +9670,7 @@
   }
  },
  {
-  "id": "31",
+  "id": "33",
   "properties": {
    "name": "Under the Sea",
    "originalKey": "Bb",
@@ -9388,7 +9935,7 @@
   }
  },
  {
-  "id": "32",
+  "id": "34",
   "properties": {
    "name": "Under the Sea",
    "originalKey": "Bb",
@@ -9763,7 +10310,7 @@
   }
  },
  {
-  "id": "33",
+  "id": "35",
   "properties": {
    "name": "You've Got a Friend in Me",
    "originalKey": "Eb",
@@ -9922,7 +10469,7 @@
   }
  },
  {
-  "id": "34",
+  "id": "36",
   "properties": {
    "name": "You've Got a Friend in Me",
    "originalKey": "Eb",
@@ -10283,7 +10830,7 @@
   }
  },
  {
-  "id": "35",
+  "id": "37",
   "properties": {
    "name": "You've Got a Friend in Me",
    "originalKey": "Eb",

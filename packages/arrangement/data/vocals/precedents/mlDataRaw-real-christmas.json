@@ -1227,6 +1227,202 @@
    "originalKey": "G",
    "key": "C",
    "tempo": "164",
+   "busyness": 6.333333333333333,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 3,
+   "lowestNote": 54,
+   "highestNote": 68,
+   "medianNote": 60,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "All I Want for Christmas Is You",
+    "artist": "Mariah Carey"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "0.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "1.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "f#4",
+     "midi": 54,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.25
+    }
+   ],
+   "4.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.75
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "ab4",
+     "midi": 56,
+     "duration": 1.0
+    }
+   ],
+   "8.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "8.75": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.25
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "ab5",
+     "midi": 68,
+     "duration": 2.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C/G"
+   },
+   "1.0": {
+    "chord": "C/G"
+   },
+   "2.0": {
+    "chord": "C/G"
+   },
+   "3.0": {
+    "chord": "E7b5"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C/G"
+   },
+   "9.0": {
+    "chord": "C/G"
+   },
+   "10.0": {
+    "chord": "A7"
+   },
+   "11.0": {
+    "chord": "A7"
+   }
+  }
+ },
+ {
+  "id": "6",
+  "properties": {
+   "name": "All I Want for Christmas Is You",
+   "originalKey": "G",
+   "key": "C",
+   "tempo": "164",
    "busyness": 2.0,
    "type": "Chorus",
    "start": 0,
@@ -1430,7 +1626,7 @@
   }
  },
  {
-  "id": "6",
+  "id": "7",
   "properties": {
    "name": "All I Want for Christmas Is You",
    "originalKey": "G",
@@ -1721,7 +1917,7 @@
   }
  },
  {
-  "id": "7",
+  "id": "8",
   "properties": {
    "name": "Do They Know It's Christmas?",
    "originalKey": "C",
@@ -2040,7 +2236,199 @@
   }
  },
  {
-  "id": "8",
+  "id": "9",
+  "properties": {
+   "name": "Do They Know It's Christmas?",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "140",
+   "busyness": 2.5,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 6,
+   "lowestNote": 55,
+   "highestNote": 65,
+   "medianNote": 62,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Do They Know It's Christmas?",
+    "artist": "Band Aid"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 2.0
+    }
+   ],
+   "9.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 4.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "19.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 2.0
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "F"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "F"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "C"
+   },
+   "13.0": {
+    "chord": "C"
+   },
+   "14.0": {
+    "chord": "C"
+   },
+   "15.0": {
+    "chord": "C"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "10",
   "properties": {
    "name": "Do They Know It's Christmas?",
    "originalKey": "C",
@@ -2166,7 +2554,7 @@
   }
  },
  {
-  "id": "9",
+  "id": "11",
   "properties": {
    "name": "Do They Know It's Christmas?",
    "originalKey": "C",
@@ -2381,7 +2769,7 @@
   }
  },
  {
-  "id": "10",
+  "id": "12",
   "properties": {
    "name": "Driving Home for Christmas",
    "originalKey": "A",
@@ -2616,7 +3004,7 @@
   }
  },
  {
-  "id": "11",
+  "id": "13",
   "properties": {
    "name": "Driving Home for Christmas",
    "originalKey": "A",
@@ -2839,7 +3227,7 @@
   }
  },
  {
-  "id": "12",
+  "id": "14",
   "properties": {
    "name": "Driving Home for Christmas",
    "originalKey": "A",
@@ -2991,7 +3379,7 @@
   }
  },
  {
-  "id": "13",
+  "id": "15",
   "properties": {
    "name": "Driving Home for Christmas",
    "originalKey": "A",
@@ -3216,7 +3604,7 @@
   }
  },
  {
-  "id": "14",
+  "id": "16",
   "properties": {
    "name": "Feliz Navidad",
    "originalKey": "D",
@@ -3502,7 +3890,7 @@
   }
  },
  {
-  "id": "15",
+  "id": "17",
   "properties": {
    "name": "Feliz Navidad",
    "originalKey": "D",
@@ -3872,7 +4260,7 @@
   }
  },
  {
-  "id": "16",
+  "id": "18",
   "properties": {
    "name": "Frosty the Snowman",
    "originalKey": "C",
@@ -4198,7 +4586,7 @@
   }
  },
  {
-  "id": "17",
+  "id": "19",
   "properties": {
    "name": "Frosty the Snowman",
    "originalKey": "C",
@@ -4527,7 +4915,7 @@
   }
  },
  {
-  "id": "18",
+  "id": "20",
   "properties": {
    "name": "Frosty the Snowman",
    "originalKey": "C",
@@ -4866,7 +5254,7 @@
   }
  },
  {
-  "id": "19",
+  "id": "21",
   "properties": {
    "name": "It's Beginning to Look a Lot Like Christmas",
    "originalKey": "E",
@@ -5276,7 +5664,7 @@
   }
  },
  {
-  "id": "20",
+  "id": "22",
   "properties": {
    "name": "It's Beginning to Look a Lot Like Christmas",
    "originalKey": "E",
@@ -5746,7 +6134,7 @@
   }
  },
  {
-  "id": "21",
+  "id": "23",
   "properties": {
    "name": "It's Beginning to Look a Lot Like Christmas",
    "originalKey": "E",
@@ -6170,7 +6558,7 @@
   }
  },
  {
-  "id": "22",
+  "id": "24",
   "properties": {
    "name": "Jingle Bells",
    "originalKey": "A",
@@ -6447,7 +6835,7 @@
   }
  },
  {
-  "id": "23",
+  "id": "25",
   "properties": {
    "name": "Jingle Bells",
    "originalKey": "A",
@@ -6752,7 +7140,7 @@
   }
  },
  {
-  "id": "24",
+  "id": "26",
   "properties": {
    "name": "Let It Snow! Let It Snow! Let It Snow!",
    "originalKey": "Db",
@@ -7120,7 +7508,7 @@
   }
  },
  {
-  "id": "25",
+  "id": "27",
   "properties": {
    "name": "Let It Snow! Let It Snow! Let It Snow!",
    "originalKey": "Db",
@@ -7455,7 +7843,7 @@
   }
  },
  {
-  "id": "26",
+  "id": "28",
   "properties": {
    "name": "Let It Snow! Let It Snow! Let It Snow!",
    "originalKey": "D",
@@ -7799,7 +8187,7 @@
   }
  },
  {
-  "id": "27",
+  "id": "29",
   "properties": {
    "name": "Merry Christmas Everyone",
    "originalKey": "A",
@@ -8153,7 +8541,7 @@
   }
  },
  {
-  "id": "28",
+  "id": "30",
   "properties": {
    "name": "Merry Christmas Everyone",
    "originalKey": "A",
@@ -8503,7 +8891,7 @@
   }
  },
  {
-  "id": "29",
+  "id": "31",
   "properties": {
    "name": "Merry Christmas Everyone",
    "originalKey": "A",
@@ -8924,7 +9312,7 @@
   }
  },
  {
-  "id": "30",
+  "id": "32",
   "properties": {
    "name": "Mistletoe",
    "originalKey": "A",
@@ -9320,7 +9708,7 @@
   }
  },
  {
-  "id": "31",
+  "id": "33",
   "properties": {
    "name": "Mistletoe",
    "originalKey": "A",
@@ -9578,7 +9966,7 @@
   }
  },
  {
-  "id": "32",
+  "id": "34",
   "properties": {
    "name": "Mistletoe",
    "originalKey": "A",
@@ -9876,7 +10264,7 @@
   }
  },
  {
-  "id": "33",
+  "id": "35",
   "properties": {
    "name": "Rockin' Around the Christmas Tree",
    "originalKey": "Ab",
@@ -10209,7 +10597,7 @@
   }
  },
  {
-  "id": "34",
+  "id": "36",
   "properties": {
    "name": "Rockin' Around the Christmas Tree",
    "originalKey": "Ab",
@@ -10535,7 +10923,7 @@
   }
  },
  {
-  "id": "35",
+  "id": "37",
   "properties": {
    "name": "Rockin' Around the Christmas Tree",
    "originalKey": "Ab",
@@ -10868,7 +11256,7 @@
   }
  },
  {
-  "id": "36",
+  "id": "38",
   "properties": {
    "name": "Rudolph the Red-Nosed Reindeer",
    "originalKey": "Ab",
@@ -11187,7 +11575,7 @@
   }
  },
  {
-  "id": "37",
+  "id": "39",
   "properties": {
    "name": "Rudolph the Red-Nosed Reindeer",
    "originalKey": "Ab",
@@ -11492,7 +11880,7 @@
   }
  },
  {
-  "id": "38",
+  "id": "40",
   "properties": {
    "name": "Rudolph the Red-Nosed Reindeer",
    "originalKey": "Ab",
@@ -11811,7 +12199,7 @@
   }
  },
  {
-  "id": "39",
+  "id": "41",
   "properties": {
    "name": "Santa Claus Is Comin' to Town",
    "originalKey": "C",
@@ -12111,7 +12499,7 @@
   }
  },
  {
-  "id": "40",
+  "id": "42",
   "properties": {
    "name": "Santa Claus Is Comin' to Town",
    "originalKey": "C",
@@ -12437,7 +12825,7 @@
   }
  },
  {
-  "id": "41",
+  "id": "43",
   "properties": {
    "name": "Santa Claus Is Comin' to Town",
    "originalKey": "C",
@@ -12737,7 +13125,7 @@
   }
  },
  {
-  "id": "42",
+  "id": "44",
   "properties": {
    "name": "Santa Tell Me",
    "originalKey": "G",
@@ -13266,7 +13654,7 @@
   }
  },
  {
-  "id": "43",
+  "id": "45",
   "properties": {
    "name": "Santa Tell Me",
    "originalKey": "G",
@@ -13453,7 +13841,7 @@
   }
  },
  {
-  "id": "44",
+  "id": "46",
   "properties": {
    "name": "Santa Tell Me",
    "originalKey": "G",
@@ -13912,7 +14300,7 @@
   }
  },
  {
-  "id": "45",
+  "id": "47",
   "properties": {
    "name": "Santa Tell Me",
    "originalKey": "G",
@@ -14322,7 +14710,161 @@
   }
  },
  {
-  "id": "46",
+  "id": "48",
+  "properties": {
+   "name": "Step Into Christmas",
+   "originalKey": "D",
+   "key": "C",
+   "tempo": "144",
+   "busyness": 4.333333333333333,
+   "type": "Verse",
+   "start": 0,
+   "end": 3,
+   "lowestNote": 55,
+   "highestNote": 64,
+   "medianNote": 60,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Step Into Christmas",
+    "artist": "Elton John"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "0.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "1.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "2.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "5.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 2.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "F/C"
+   },
+   "3.0": {
+    "chord": "F/C"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "49",
   "properties": {
    "name": "Step Into Christmas",
    "originalKey": "D",
@@ -14655,7 +15197,7 @@
   }
  },
  {
-  "id": "47",
+  "id": "50",
   "properties": {
    "name": "Step Into Christmas",
    "originalKey": "D",
@@ -15079,7 +15621,7 @@
   }
  },
  {
-  "id": "48",
+  "id": "51",
   "properties": {
    "name": "Step Into Christmas",
    "originalKey": "D",
@@ -15243,7 +15785,7 @@
   }
  },
  {
-  "id": "49",
+  "id": "52",
   "properties": {
    "name": "Underneath the Tree",
    "originalKey": "Eb",
@@ -15473,7 +16015,7 @@
   }
  },
  {
-  "id": "50",
+  "id": "53",
   "properties": {
    "name": "Underneath the Tree",
    "originalKey": "Eb",
@@ -15792,7 +16334,7 @@
   }
  },
  {
-  "id": "51",
+  "id": "54",
   "properties": {
    "name": "Underneath the Tree",
    "originalKey": "Eb",
@@ -16013,6 +16555,224 @@
    },
    "23.0": {
     "chord": "D7"
+   }
+  }
+ },
+ {
+  "id": "55",
+  "properties": {
+   "name": "Underneath the Tree",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "160",
+   "busyness": 2.8333333333333335,
+   "type": "Bridge",
+   "start": 1,
+   "end": 7,
+   "lowestNote": 48,
+   "highestNote": 57,
+   "medianNote": 52,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Underneath the Tree",
+    "artist": "Kelly Clarkson"
+   }
+  },
+  "melody": {
+   "3.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 3.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 3.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "13.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "14.0": [
+    {
+     "note": "ab4",
+     "midi": 56,
+     "duration": 1.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "24.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Fm"
+   },
+   "1.0": {
+    "chord": "Fm"
+   },
+   "2.0": {
+    "chord": "G6"
+   },
+   "3.0": {
+    "chord": "G6"
+   },
+   "4.0": {
+    "chord": "F#m7(b5)"
+   },
+   "5.0": {
+    "chord": "F#m7(b5)"
+   },
+   "6.0": {
+    "chord": "F#m7(b5)"
+   },
+   "7.0": {
+    "chord": "F#m7(b5)"
+   },
+   "8.0": {
+    "chord": "Fm"
+   },
+   "9.0": {
+    "chord": "Fm"
+   },
+   "10.0": {
+    "chord": "Fm"
+   },
+   "11.0": {
+    "chord": "Fm"
+   },
+   "12.0": {
+    "chord": "C/E"
+   },
+   "13.0": {
+    "chord": "C/E"
+   },
+   "14.0": {
+    "chord": "E7/Ab"
+   },
+   "15.0": {
+    "chord": "E7/Ab"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "D7/F#"
+   },
+   "21.0": {
+    "chord": "D7/F#"
+   },
+   "22.0": {
+    "chord": "D7/F#"
+   },
+   "23.0": {
+    "chord": "D7/F#"
    }
   }
  }

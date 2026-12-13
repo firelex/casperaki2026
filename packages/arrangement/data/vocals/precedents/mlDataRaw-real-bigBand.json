@@ -2819,6 +2819,186 @@
  {
   "id": "10",
   "properties": {
+   "name": "Candyman",
+   "originalKey": "E",
+   "key": "C",
+   "tempo": "168",
+   "busyness": 3.0,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 5,
+   "lowestNote": 45,
+   "highestNote": 55,
+   "medianNote": 51,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Candyman",
+    "artist": "Christina Aguilera"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "f#4",
+     "midi": 54,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 1.0
+    }
+   ],
+   "6.0": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "7.5": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 2.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "13.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "14.0": [
+    {
+     "note": "db4",
+     "midi": 49,
+     "duration": 1.0
+    }
+   ],
+   "15.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "16.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "17.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "F7"
+   },
+   "5.0": {
+    "chord": "F7"
+   },
+   "6.0": {
+    "chord": "F7"
+   },
+   "7.0": {
+    "chord": "F7"
+   },
+   "8.0": {
+    "chord": "F7"
+   },
+   "9.0": {
+    "chord": "F7"
+   },
+   "10.0": {
+    "chord": "F7"
+   },
+   "11.0": {
+    "chord": "F7"
+   },
+   "12.0": {
+    "chord": "C7"
+   },
+   "13.0": {
+    "chord": "C7"
+   },
+   "14.0": {
+    "chord": "C7"
+   },
+   "15.0": {
+    "chord": "C7"
+   },
+   "16.0": {
+    "chord": "C7"
+   },
+   "17.0": {
+    "chord": "C7"
+   },
+   "18.0": {
+    "chord": "C7"
+   },
+   "19.0": {
+    "chord": "C7"
+   }
+  }
+ },
+ {
+  "id": "11",
+  "properties": {
    "name": "Cheek to Cheek",
    "originalKey": "C",
    "key": "C",
@@ -3073,7 +3253,7 @@
   }
  },
  {
-  "id": "11",
+  "id": "12",
   "properties": {
    "name": "Cheek to Cheek",
    "originalKey": "C",
@@ -3413,7 +3593,7 @@
   }
  },
  {
-  "id": "12",
+  "id": "13",
   "properties": {
    "name": "Cheek to Cheek",
    "originalKey": "C",
@@ -3669,7 +3849,7 @@
   }
  },
  {
-  "id": "13",
+  "id": "14",
   "properties": {
    "name": "Come Fly with Me",
    "originalKey": "C",
@@ -3974,7 +4154,7 @@
   }
  },
  {
-  "id": "14",
+  "id": "15",
   "properties": {
    "name": "Come Fly with Me",
    "originalKey": "C",
@@ -4230,7 +4410,7 @@
   }
  },
  {
-  "id": "15",
+  "id": "16",
   "properties": {
    "name": "Come Fly with Me",
    "originalKey": "C",
@@ -4544,7 +4724,7 @@
   }
  },
  {
-  "id": "16",
+  "id": "17",
   "properties": {
    "name": "Everything",
    "originalKey": "D",
@@ -4947,7 +5127,7 @@
   }
  },
  {
-  "id": "17",
+  "id": "18",
   "properties": {
    "name": "Everything",
    "originalKey": "D",
@@ -5266,7 +5446,7 @@
   }
  },
  {
-  "id": "18",
+  "id": "19",
   "properties": {
    "name": "Everything",
    "originalKey": "D",
@@ -5430,7 +5610,7 @@
   }
  },
  {
-  "id": "19",
+  "id": "20",
   "properties": {
    "name": "Feeling Good",
    "originalKey": "F",
@@ -5718,7 +5898,7 @@
   }
  },
  {
-  "id": "20",
+  "id": "21",
   "properties": {
    "name": "Feeling Good",
    "originalKey": "F",
@@ -5937,7 +6117,460 @@
   }
  },
  {
-  "id": "21",
+  "id": "22",
+  "properties": {
+   "name": "Feeling Good",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "66",
+   "busyness": 6.0,
+   "type": "Bridge",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 43,
+   "highestNote": 57,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Feeling Good",
+    "artist": "Michael Buble"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "0.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "1.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.0
+    }
+   ],
+   "8.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.0
+    }
+   ],
+   "16.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "20.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "23.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "24.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "25.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "25.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "26.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "27.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "28.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "29.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "31.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Am"
+   },
+   "1.0": {
+    "chord": "Ab+"
+   },
+   "2.0": {
+    "chord": "C/G"
+   },
+   "3.0": {
+    "chord": "Cmaj7"
+   },
+   "4.0": {
+    "chord": "Fmaj7"
+   },
+   "5.0": {
+    "chord": "Fmaj7"
+   },
+   "6.0": {
+    "chord": "Cmaj7"
+   },
+   "7.0": {
+    "chord": "C7"
+   },
+   "8.0": {
+    "chord": "Am"
+   },
+   "9.0": {
+    "chord": "Ab+"
+   },
+   "10.0": {
+    "chord": "Em"
+   },
+   "11.0": {
+    "chord": "Em"
+   },
+   "12.0": {
+    "chord": "Cmaj9"
+   },
+   "13.0": {
+    "chord": "C6"
+   },
+   "14.0": {
+    "chord": "Fmaj7"
+   },
+   "15.0": {
+    "chord": "F6"
+   },
+   "16.0": {
+    "chord": "C6"
+   },
+   "17.0": {
+    "chord": "C6"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "Fmaj7"
+   },
+   "21.0": {
+    "chord": "Fmaj7"
+   },
+   "22.0": {
+    "chord": "D9"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "Am"
+   },
+   "27.0": {
+    "chord": "Am"
+   },
+   "28.0": {
+    "chord": "F"
+   },
+   "29.0": {
+    "chord": "F"
+   },
+   "30.0": {
+    "chord": "Dm7"
+   }
+  }
+ },
+ {
+  "id": "23",
   "properties": {
    "name": "Fly Me to the Moon",
    "originalKey": "C",
@@ -6242,7 +6875,7 @@
   }
  },
  {
-  "id": "22",
+  "id": "24",
   "properties": {
    "name": "Fly Me to the Moon",
    "originalKey": "C",
@@ -6470,7 +7103,7 @@
   }
  },
  {
-  "id": "23",
+  "id": "25",
   "properties": {
    "name": "Haven't Met You Yet",
    "originalKey": "Db",
@@ -6894,7 +7527,7 @@
   }
  },
  {
-  "id": "24",
+  "id": "26",
   "properties": {
    "name": "Haven't Met You Yet",
    "originalKey": "Db",
@@ -7217,7 +7850,7 @@
   }
  },
  {
-  "id": "25",
+  "id": "27",
   "properties": {
    "name": "Haven't Met You Yet",
    "originalKey": "Db",
@@ -7655,7 +8288,7 @@
   }
  },
  {
-  "id": "26",
+  "id": "28",
   "properties": {
    "name": "Haven't Met You Yet",
    "originalKey": "Db",
@@ -7941,7 +8574,7 @@
   }
  },
  {
-  "id": "27",
+  "id": "29",
   "properties": {
    "name": "It Don't Mean a Thing",
    "originalKey": "Bb",
@@ -8253,7 +8886,7 @@
   }
  },
  {
-  "id": "28",
+  "id": "30",
   "properties": {
    "name": "It Don't Mean a Thing",
    "originalKey": "Bb",
@@ -8504,7 +9137,7 @@
   }
  },
  {
-  "id": "29",
+  "id": "31",
   "properties": {
    "name": "It Don't Mean a Thing",
    "originalKey": "Bb",
@@ -8816,7 +9449,7 @@
   }
  },
  {
-  "id": "30",
+  "id": "32",
   "properties": {
    "name": "I've Got You Under My Skin",
    "originalKey": "Eb",
@@ -9058,7 +9691,7 @@
   }
  },
  {
-  "id": "31",
+  "id": "33",
   "properties": {
    "name": "I've Got You Under My Skin",
    "originalKey": "Eb",
@@ -9468,7 +10101,7 @@
   }
  },
  {
-  "id": "32",
+  "id": "34",
   "properties": {
    "name": "I've Got You Under My Skin",
    "originalKey": "Eb",
@@ -9761,7 +10394,7 @@
   }
  },
  {
-  "id": "33",
+  "id": "35",
   "properties": {
    "name": "L-O-V-E",
    "originalKey": "G",
@@ -10010,7 +10643,7 @@
   }
  },
  {
-  "id": "34",
+  "id": "36",
   "properties": {
    "name": "L-O-V-E",
    "originalKey": "G",
@@ -10259,7 +10892,7 @@
   }
  },
  {
-  "id": "35",
+  "id": "37",
   "properties": {
    "name": "New York, New York",
    "originalKey": "D",
@@ -10527,7 +11160,7 @@
   }
  },
  {
-  "id": "36",
+  "id": "38",
   "properties": {
    "name": "New York, New York",
    "originalKey": "D",
@@ -10818,7 +11451,7 @@
   }
  },
  {
-  "id": "37",
+  "id": "39",
   "properties": {
    "name": "New York, New York",
    "originalKey": "D",
@@ -11095,7 +11728,7 @@
   }
  },
  {
-  "id": "38",
+  "id": "40",
   "properties": {
    "name": "Puttin' on the Ritz",
    "originalKey": "F",
@@ -11386,7 +12019,7 @@
   }
  },
  {
-  "id": "39",
+  "id": "41",
   "properties": {
    "name": "Puttin' on the Ritz",
    "originalKey": "F",
@@ -11677,7 +12310,7 @@
   }
  },
  {
-  "id": "40",
+  "id": "42",
   "properties": {
    "name": "Puttin' on the Ritz",
    "originalKey": "F",
@@ -11968,7 +12601,7 @@
   }
  },
  {
-  "id": "41",
+  "id": "43",
   "properties": {
    "name": "Sway",
    "originalKey": "F",
@@ -12292,7 +12925,7 @@
   }
  },
  {
-  "id": "42",
+  "id": "44",
   "properties": {
    "name": "Sway",
    "originalKey": "F",
@@ -12634,7 +13267,7 @@
   }
  },
  {
-  "id": "43",
+  "id": "45",
   "properties": {
    "name": "Sway",
    "originalKey": "F",
@@ -12958,7 +13591,7 @@
   }
  },
  {
-  "id": "44",
+  "id": "46",
   "properties": {
    "name": "That's Life",
    "originalKey": "G",
@@ -13319,7 +13952,7 @@
   }
  },
  {
-  "id": "45",
+  "id": "47",
   "properties": {
    "name": "That's Life",
    "originalKey": "G",
@@ -13827,7 +14460,7 @@
   }
  },
  {
-  "id": "46",
+  "id": "48",
   "properties": {
    "name": "That's Life",
    "originalKey": "G",
@@ -14233,7 +14866,7 @@
   }
  },
  {
-  "id": "47",
+  "id": "49",
   "properties": {
    "name": "The Lady Is a Tramp",
    "originalKey": "C",
@@ -14496,7 +15129,7 @@
   }
  },
  {
-  "id": "48",
+  "id": "50",
   "properties": {
    "name": "The Lady Is a Tramp",
    "originalKey": "C",
@@ -14719,7 +15352,7 @@
   }
  },
  {
-  "id": "49",
+  "id": "51",
   "properties": {
    "name": "The Lady Is a Tramp",
    "originalKey": "C",
@@ -14968,7 +15601,7 @@
   }
  },
  {
-  "id": "50",
+  "id": "52",
   "properties": {
    "name": "The Way You Look Tonight",
    "originalKey": "Eb",
@@ -15231,7 +15864,7 @@
   }
  },
  {
-  "id": "51",
+  "id": "53",
   "properties": {
    "name": "The Way You Look Tonight",
    "originalKey": "Eb",
@@ -15452,7 +16085,7 @@
   }
  },
  {
-  "id": "52",
+  "id": "54",
   "properties": {
    "name": "The Way You Look Tonight",
    "originalKey": "Eb",

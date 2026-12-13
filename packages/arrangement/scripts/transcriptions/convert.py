@@ -25,6 +25,11 @@ ACC = {'': 0, '#': 1, 'b': -1, '##': 2, 'bb': -2}
 NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 TYPES = {'verse': 'Verse', 'prechorus': 'Pre-chorus', 'chorus': 'Chorus', 'bridge': 'Bridge'}
 EPS = 1e-6
+# Sections transcribed correctly but with too few sung syllables to be a melody precedent, left out by name (file,
+# section type, appearance) with the reason. Every run prints them; a listed section that no longer exists is an error.
+LEFT_OUT = {
+    ('supermarket-flowers.json', 'Bridge', 1): 'a wordless "Ooh" vocalise: two sung syllables in 8 bars',
+}
 
 
 def fail(msg: str) -> None:
@@ -110,7 +115,7 @@ def section_notes(song: dict, section: dict, beats_per_bar: float):
     return notes, chords
 
 
-def convert(genre: str, start_id: int):
+def convert(genre: str, start_id: int, left_out: set):
     rec = recorded(genre)
     entries = []
     for f in sorted((SRC / genre).glob('*.json')):
@@ -123,6 +128,11 @@ def convert(genre: str, start_id: int):
         ours = rec['tempo'].get(rec['norm'](song['title']))
         scale = 2 if ours and 1.7 <= ours / song['tempo'] <= 2.3 else 1
         for section in song['sections']:
+            why = LEFT_OUT.get((f.name, section['type'], section.get('appearance', 1)))
+            if why:
+                left_out.add((f.name, section['type'], section.get('appearance', 1)))
+                print(f'left out: {f.name} {section["type"]} {section.get("appearance", 1)}: {why}')
+                continue
             # A section after a key change names its own key (and mode, when that changes too).
             tonic, shift = tonic_shift(section['key'], section.get('mode', song.get('mode'))) if 'key' in section else (song_tonic, song_shift)
             stype = TYPES.get(re.sub(r'[^a-z]', '', section['type'].lower()))
@@ -185,11 +195,14 @@ def convert(genre: str, start_id: int):
 
 def main() -> None:
     genres = sys.argv[1:] or sorted(p.name for p in SRC.iterdir() if p.is_dir())
+    left_out = set()
     for genre in genres:
-        entries = convert(genre, 1)
+        entries = convert(genre, 1, left_out)
         out = OUT / f'mlDataRaw-real-{genre}.json'
         out.write_text(json.dumps(entries, indent=1) + '\n')
         print(f'{out.name}: {len(entries)} sections of {len({e["properties"]["name"] for e in entries})} songs')
+    if not sys.argv[1:] and left_out != set(LEFT_OUT):
+        fail(f'LEFT_OUT names sections that do not exist: {sorted(set(LEFT_OUT) - left_out)}')
 
 
 if __name__ == '__main__':
