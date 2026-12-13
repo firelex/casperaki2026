@@ -24,7 +24,7 @@ import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-varian
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody, type SungNote } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
-import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
+import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -948,13 +948,83 @@ export function setLyricLines(working: Song, section: string, text: readonly str
         (same(t, i) || judgedLines[i]!.some((s) => unhold.some((u) => Math.abs(u - s.start) < 1e-6)) || (lineStressClashes(t, judgedLines[i]!)?.length === 0 && lineWordSplits(t, judgedLines[i]!)?.length === 0)),
     );
   if (fits) return applyWrittenLyrics(words, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
-  if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });
+  // the lines whose words changed: only they are recut (owner 2026-12-13, keepUnchangedLines)
+  const changed = new Set(text.flatMap((t, i) => (same(t, i) ? [] : [i])));
+  if (!OWN_WORDS_TYPES.has(type)) return keepUnchangedLines(working, applyLyricsFirst(working, { [type]: text }, { keepMelody: true }), section, changed);
   // every section of a verse-like type needs its own words for the recut: the others keep theirs
   const others = sungSections(working).filter((s) => s.type === type && s.name !== section);
-  const recut = applyLyricsFirst(working, { ...Object.fromEntries(others.map((s) => [s.name, s.words])), [section]: text }, { keepMelody: true });
+  const recut = keepUnchangedLines(working, applyLyricsFirst(working, { ...Object.fromEntries(others.map((s) => [s.name, s.words])), [section]: text }, { keepMelody: true }), section, changed);
   // The recut chooses one rhythm for all of them; the others' words did not change, so they stay exactly as they were
   // (owner 2026-12-13: changing verse2's words had verse1's great take go out of date).
   return withSectionsAsBefore(recut, working, new Set(others.map((s) => s.name)));
+}
+
+/**
+ * After a recut for changed words, the lines whose words did not change put back as they were (owner 2026-12-13:
+ * "Teddy" changed to "toy cars" in the chorus's third line recut the whole chorus, losing the notes moved by hand in
+ * the other lines, and every chorus's singing went out of date). On a chosen melody (the generator's, edited by hand
+ * in its notes), its notes and its recut rhythm are taken from the recut only within the time the changed lines take,
+ * before or after; elsewhere they stay as they were, with their lyric line starts and held notes. A changed line that
+ * now needs time an unchanged line's notes take (it grew into it) leaves the whole recut, the neighbours making room.
+ * A melody that is not chosen keeps its other lines in the recut already (a note kept as its pattern has it).
+ */
+const BEATS_PER_BAR = 4;
+const EPS = 1e-6;
+function keepUnchangedLines(working: Song, recut: Song, section: string, changed: ReadonlySet<number>): Song {
+  const type = segmentType(section);
+  const was = generatorParams(working);
+  const now = generatorParams(recut);
+  const oldChosen = chosenMelodiesOf(was.params);
+  const newChosen = chosenMelodiesOf(now.params);
+  const part = section in oldChosen ? section : type in oldChosen ? type : undefined;
+  if (part === undefined || changed.size === 0) return recut;
+  const before = oldChosen[part]!;
+  const after = newChosen[part];
+  if (after === undefined || after.bars !== before.bars) throw new Error(`keepUnchangedLines: the recut changed the ${part} melody's length`);
+  const pattern = before.bars * BEATS_PER_BAR;
+  const linesIn = (song: Song) => {
+    const bars = song.arrangement[section]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
+    if (!bars) throw new Error(`keepUnchangedLines: ${section} has no lead vocal`);
+    return lyricLines(bars as Parameters<typeof lyricLines>[0]).filter((l) => l[0]!.start < pattern - EPS);
+  };
+  const oldLines = linesIn(working);
+  const newLines = linesIn(recut);
+  if (oldLines.length !== newLines.length) throw new Error(`keepUnchangedLines: ${section} had ${oldLines.length} lines in its melody, the recut ${newLines.length}`);
+  const end = (l: LyricLine) => l.at(-1)!.start + l.at(-1)!.duration;
+  const windows = [...changed].map((i) => ({ from: Math.min(oldLines[i]![0]!.start, newLines[i]![0]!.start), to: Math.max(end(oldLines[i]!), end(newLines[i]!)) }));
+  const inChanged = (t: number) => windows.some((w) => t >= w.from - EPS && t < w.to - EPS);
+  // an unchanged line the changed one grew into: the whole recut stands
+  if (oldLines.some((l, i) => !changed.has(i) && l.some((n) => inChanged(n.start)))) return recut;
+  const splice = <N extends { readonly start: number }>(old: readonly N[], fresh: readonly N[]): N[] =>
+    [...old.filter((n) => !inChanged(n.start)), ...fresh.filter((n) => inChanged(n.start))].sort((a, b) => a.start - b.start);
+  const inner: Record<string, unknown> = { ...(now.params ?? {}) };
+  inner[CHOSEN_MELODIES_PARAM] = { ...newChosen, [part]: { ...after, notes: splice(before.notes, after.notes) } };
+  const oldRhythm = lyricRhythmsOf(was.params)[part];
+  const newRhythm = lyricRhythmsOf(now.params)[part];
+  if (oldRhythm !== undefined && newRhythm !== undefined && oldRhythm.bars === newRhythm.bars) {
+    inner[LYRIC_RHYTHMS_PARAM] = { ...lyricRhythmsOf(now.params), [part]: { ...newRhythm, notes: splice(oldRhythm.notes, newRhythm.notes) } };
+  }
+  // the sections singing the part: their lyric line starts and held notes as they were, a changed line's start moved
+  const sings = (name: string) => name === part || (part === segmentType(name) && !(name in newChosen));
+  const oldStarts = lyricLineStartsOf(was.params);
+  const oldHeld = heldNotesOf(was.params);
+  const starts: Record<string, number[]> = { ...lyricLineStartsOf(now.params) };
+  const held: Record<string, number[]> = { ...heldNotesOf(now.params) };
+  for (const { name } of working.songStructure) {
+    if (!sings(name)) continue;
+    const at = (t: number) => t - Math.floor(t / pattern + EPS) * pattern;
+    if (name in oldStarts) {
+      starts[name] = oldStarts[name]!.map((t) => {
+        const k = oldLines.findIndex((l) => Math.abs(l[0]!.start - at(t)) < EPS);
+        return k >= 0 && changed.has(k) ? t - at(t) + newLines[k]![0]!.start : t;
+      });
+    }
+    const keptHeld = (oldHeld[name] ?? []).filter((t) => !inChanged(at(t)));
+    if (keptHeld.length > 0) held[name] = keptHeld;
+  }
+  if (Object.keys(starts).length > 0) inner[LYRIC_LINE_STARTS_PARAM] = starts;
+  if (Object.keys(held).length > 0) inner[HELD_NOTES_PARAM] = held;
+  return spliceVocalSections(recut, { ...now, params: inner }, (name) => !(name in playedMelodyOf(now.params)) && !(name in sungMelodyOf(now.params)) && sings(name));
 }
 
 /** What a section's vocals are made from, kept per section in the generator params. */
