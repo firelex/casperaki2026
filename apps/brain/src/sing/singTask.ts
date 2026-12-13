@@ -86,6 +86,8 @@ const SungTakeSchema = z
     lines: z.array(TakeLineSchema).optional(),
     gainDb: z.number().finite().optional(),
     singerId: z.string().min(1).optional(),
+    // A section with a pickup: the take starts this many beats before it (pipeline/sing.py).
+    leadInBeats: z.number().positive().optional(),
   })
   .strict();
 
@@ -113,6 +115,8 @@ const SingJsonSchema = z.object({
       durationSeconds: z.number(),
       // The take's other versions (pipeline/sing.py): without the vocal chain, as sung, and both.
       variants: z.object(Object.fromEntries(TAKE_VARIANTS.map((k) => [k, z.string().min(1)]))).partial().strict(),
+      // A section with a pickup (owner 2026-12-13): the take starts this many beats (a bar) before the section.
+      leadInBeats: z.number().positive().optional(),
       // A lead take's every sung line as its own file (<segment>_line<k>.wav, mono float WAV at SoulX's rate), placed
       // at start_sample in the section (docs/superpowers/specs/2026-12-11-line-takes-design.md).
       lines: z
@@ -594,6 +598,7 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
     takes.push({
       segment: t.segment, track: t.track, kind: TAKE_KIND, ...main, ...MODEL,
       ...(Object.keys(variants).length > 0 ? { variants } : {}),
+      ...(t.leadInBeats !== undefined ? { leadInBeats: t.leadInBeats } : {}),
       // the lead's lines, and the gain every take of this sing was stored with (a lines re-sing stores at the same)
       ...(lines !== undefined ? { lines, gainDb, singerId: ctx.singerId } : {}),
     });

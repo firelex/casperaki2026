@@ -1,3 +1,4 @@
+import { PICKUP_MAX_BEATS } from '../pickup.js';
 import { z } from 'zod';
 import { LufsSchema, Sha256Schema } from './common.js';
 import { USER_AUDIO_GROUPS, USER_AUDIO_KIND } from '../user-audio.js';
@@ -177,6 +178,10 @@ export const AIArtifactSchema = z
     variants: z.object({ dry: AIArtifactOutputSchema, loose: AIArtifactOutputSchema, looseDry: AIArtifactOutputSchema }).partial().strict().optional(),
     /** A sung lead take's lines, each recorded on its own (src/line-takes.ts; docs/superpowers/specs/2026-12-11-line-takes-design.md). */
     lines: z.array(TakeLineSchema).optional(),
+    /** A sung take of a section with a pickup (src/pickup.ts, owner 2026-12-13): the take starts this many beats before
+     *  its section (a bar); its samples, lines and effects count from the take's start. Absent: it starts with the
+     *  section. */
+    leadInBeats: z.number().positive().max(PICKUP_MAX_BEATS).optional(),
     /** The gain (dB) the take's lines were matched with when the take was stored; with `lines`. */
     gainDb: z.number().finite().optional(),
     /** The singer a take with `lines` was sung by (a lines re-sing sings with it: a line sung by another voice would not
@@ -198,6 +203,7 @@ export const AIArtifactSchema = z
   .refine((a) => a.lines === undefined || a.gainDb !== undefined, 'a take with lines records its gainDb')
   .refine((a) => (a.lines === undefined) === (a.singerId === undefined), 'a take with lines, and only it, records its singerId')
   .refine((a) => a.variants === undefined || a.kind === 'soulx-vocal', 'only SoulX takes carry variants')
+  .refine((a) => a.leadInBeats === undefined || (a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment'), 'only a SoulX take of a section starts before it')
   .refine((a) => a.variants === undefined || a.variants.dry !== undefined, 'a take with variants has its dry version')
   .refine(
     (a) => a.variants === undefined || (a.variants.loose === undefined) === (a.variants.looseDry === undefined),

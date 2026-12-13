@@ -122,12 +122,18 @@ export function buildVocalClipsInsts(
       if (heard.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
       if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has vocal takes but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
       const dir = o.vocalTakesDir.replace(/\/$/u, '');
-      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: heard.durationSeconds };
+      // A take sung with a lead-in (a pickup, owner 2026-12-13) starts that much before its section.
+      const leadInSec = ((a.leadInBeats ?? 0) * 60) / song.bpm;
+      const whole: AudioClip =
+        leadInSec > 0
+          ? { startSec: sectionStartSec(song, seg.name) - leadInSec, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: heard.durationSeconds }
+          : { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: heard.durationSeconds };
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
       // the lane that take plays on (a lifted chorus's patches on the lifted lane).
       // A patch plays over the very file it was made from, or its loose version over the take's loose version (as sung,
       // Tightening off; owner 2026-12-05).
       const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a, versionOf(a, heard)) : [];
+      if (patches.length > 0 && leadInSec > 0) throw new Error(`engine-adapter: the lead take of ${seg.name} starts before its section (a pickup), and vocal effects cannot be placed on such a take yet`);
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];

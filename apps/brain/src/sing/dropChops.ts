@@ -582,7 +582,7 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
   const wavIn = join(ctx.filesDir, 'chops-source.wav');
   await ctx.decodeMono(src, wavIn);
   // the rhythm drawn from the song's own seed, so singing again keeps it
-  const rendered = renderDropChops(song, readWav(readFileSync(wavIn)), chorus, createRng(`${String(generatorParams(song).seed)}:chops`));
+  const rendered = renderDropChops(song, fromSectionStart(readWav(readFileSync(wavIn)), takes.get(chorus)!, song.bpm), chorus, createRng(`${String(generatorParams(song).seed)}:chops`));
   rmSync(wavIn);
   if (typeof rendered === 'string') return rendered;
   return storeChops(ctx, rendered);
@@ -599,10 +599,19 @@ export async function makeSectionChops(ctx: DropChopsContext, song: Song, sectio
   const wavIn = join(ctx.filesDir, 'chops-source.wav');
   await ctx.decodeMono(join(ctx.takesDir, `${take.output.sha256}.ogg`), wavIn);
   const seed = `${String(generatorParams(song).seed)}:chops:${section}${opts.variation === 0 ? '' : `:${opts.variation}`}`;
-  const rendered = renderChops(song, readWav(readFileSync(wavIn)), section, [target], createRng(seed), opts);
+  const rendered = renderChops(song, fromSectionStart(readWav(readFileSync(wavIn)), take, song.bpm), section, [target], createRng(seed), opts);
   rmSync(wavIn);
   if (typeof rendered === 'string') return rendered;
   return storeChops(ctx, rendered);
+}
+
+/** A take's samples from its section's start: a take sung with a lead-in (a pickup, owner 2026-12-13) loses that bar
+ *  (chops are cut and placed in seconds from the section start; a pickup word is not chopped). */
+export function fromSectionStart(x: Float32Array, take: { readonly leadInBeats?: number }, bpm: number): Float32Array {
+  if (take.leadInBeats === undefined) return x;
+  const skip = Math.round(((take.leadInBeats * 60) / bpm) * RATE);
+  if (skip >= x.length) throw new Error(`dropChops: the take is shorter than its ${take.leadInBeats}-beat lead-in`);
+  return x.subarray(skip);
 }
 
 /** Rendered chops encoded and stored as <sha256>.ogg in the takes directory. */

@@ -224,12 +224,14 @@ export function effectsAfterResing(song: Song, resung: Resung): { place: VocalFx
   return { place, drop };
 }
 
-/** The lead take of each section that plays: a fresh, unmuted soulx-vocal take on Vocal (section → take). */
+/** The lead take of each section that plays: a fresh, unmuted soulx-vocal take on Vocal (section → take). A take sung
+ *  with a lead-in (a pickup before its section, owner 2026-12-13) is left out: effects are placed in seconds from the
+ *  section start, and on such a take they would land a bar off; the engine refuses effects on one. */
 export function playingLeadTakes(song: Song): Map<string, AIArtifact> {
   const out = new Map<string, AIArtifact>();
   for (const a of song.aiArtifacts) {
     if (a.kind !== 'soulx-vocal' || a.attachedTo.scope !== 'segment' || a.attachedTo.instrument !== 'Vocal') continue;
-    if (a.muted === true || !isTakeFresh(song, a)) continue;
+    if (a.muted === true || !isTakeFresh(song, a) || a.leadInBeats !== undefined) continue;
     const segment = a.attachedTo.segment;
     if (out.has(segment)) throw new Error(`Add vocal FX: ${segment} has more than one playing lead take (${out.get(segment)!.id}, ${a.id})`);
     out.set(segment, a);

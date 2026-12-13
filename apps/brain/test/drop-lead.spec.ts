@@ -58,3 +58,13 @@ describe('the drop lead: chops, synths or both, one draw per song', () => {
     }
   });
 });
+
+describe('chops from a take sung with a lead-in (a pickup)', () => {
+  it('read the take from its section start', async () => {
+    const { fromSectionStart } = await import('../src/sing/dropChops.js');
+    const x = new Float32Array(44100 * 4).map((_, i) => i);
+    expect(fromSectionStart(x, {}, 120)).toBe(x);
+    // 4 beats at 120 bpm = 2 s
+    expect(fromSectionStart(x, { leadInBeats: 4 }, 120)[0]).toBe(88200);
+  });
+});

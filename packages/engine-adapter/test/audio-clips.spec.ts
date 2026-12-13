@@ -554,3 +554,13 @@ describe('a sung note made quieter (owner 2026-12-13: right-click a note, lower 
     expect(lanes(s).find((j) => j.name === 'Vocal wet')!.clips).toEqual([clip(seg)]);
   });
 });
+
+describe('a take sung with a lead-in (a pickup, owner 2026-12-13)', () => {
+  it('starts a bar before its section; a section without one still plays from the section start', () => {
+    const song = { ...base(), aiArtifacts: [{ ...take('chorus1', 'Vocal', 'soulx-vocal'), leadInBeats: 4 }, take('verse1', 'Vocal', 'soulx-vocal')] } as Song;
+    const clips = clipsInsts(lower(song, '/t')).find((j) => j.name === 'Vocal wet')!.clips;
+    const S = sectionStartSec(song, 'chorus1');
+    expect(clips).toContainEqual({ startSec: S - (4 * 60) / song.bpm, key: `take-${fpOf('chorus1')}.ogg`, sourcePath: `/t/${fpOf('chorus1')}.ogg`, durationSec: 9.6 });
+    expect(clips).toContainEqual(clip('verse1'));
+  });
+});

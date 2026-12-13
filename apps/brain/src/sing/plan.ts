@@ -101,7 +101,7 @@ export interface LinesChoice {
 /** Why a lines re-sing cannot be done (the task's 409 refusal): its code and the message the user sees. */
 export class LinesRefusal extends Error {
   constructor(
-    readonly code: 'old_take' | 'other_singer' | 'section_changed' | 'no_line' | 'no_take' | 'changed_line_left_out',
+    readonly code: 'old_take' | 'other_singer' | 'section_changed' | 'no_line' | 'no_take' | 'changed_line_left_out' | 'pickup_changed',
     message: string,
   ) {
     super(message);
@@ -112,6 +112,7 @@ export class LinesRefusal extends Error {
 export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
 export const SECTION_CHANGED = 'The tempo or chords changed: sing the whole section';
 export const NO_LINE = 'No sung line there';
+export const PICKUP_CHANGED = 'A pickup before the section was added or taken away since it was sung: sing the whole section';
 export const OTHER_SINGER = 'This section was sung by another singer: sing the whole section to change the singer';
 
 /** The lead take of a section (its soulx-vocal take on Vocal), undefined when it has none. */
@@ -144,6 +145,9 @@ export function planLines(song: Song, lines: readonly LinesChoice[], singerId: s
     if (take.singerId === undefined) throw new Error(`the lead take of ${label} has lines but no singerId`);
     if (take.singerId !== singerId) throw new LinesRefusal('other_singer', OTHER_SINGER);
     if (!isTakeFresh(song, take)) throw new LinesRefusal('section_changed', SECTION_CHANGED);
+    // A take with a pickup starts a bar early (its lines' samples count from there): one gained or lost moves them all.
+    const pickupNow = currentLines(song, choice.section).some((l) => l.notes.some((n) => n.start < 0));
+    if (pickupNow !== (take.leadInBeats !== undefined)) throw new LinesRefusal('pickup_changed', PICKUP_CHANGED);
     const count = asSingError(() => currentParts(song, choice.section)).length;
     if (choice.indexes.length === 0) throw new Error(`planLines: no line chosen in ${label}`);
     for (const k of choice.indexes) if (!Number.isInteger(k) || k < 0 || k >= count) throw new LinesRefusal('no_line', NO_LINE);

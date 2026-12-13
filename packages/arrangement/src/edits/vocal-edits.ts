@@ -397,6 +397,8 @@ export interface SungTake {
   readonly gainDb?: number;
   /** With `lines`: the singer the take was sung by (a lines re-sing sings with it). */
   readonly singerId?: string;
+  /** A section with a pickup: the take starts this many beats before it (song-schema pickup.ts). */
+  readonly leadInBeats?: number;
 }
 
 /** How much of the song a sung result covers. */
@@ -474,6 +476,7 @@ export function takeArtifact(song: Song, t: SungTake): AIArtifact {
     ...(t.seed !== undefined ? { seed: t.seed } : {}),
     conditioning: { hashes: [Sha256Schema.parse(fingerprint)] },
     output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
+    ...(t.leadInBeats !== undefined ? { leadInBeats: t.leadInBeats } : {}),
     ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb, singerId: t.singerId } : {}),
     ...(t.variants !== undefined
       ? {
