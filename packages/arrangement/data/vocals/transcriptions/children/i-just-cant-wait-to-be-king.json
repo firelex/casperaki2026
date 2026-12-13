@@ -576,6 +576,262 @@
         }
       ],
       "notes": "Printed measures 40–47."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Let",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "’ry",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "crea",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ture",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "go",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G/B",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "for",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "broke",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "sing."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Let’s"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "hear"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "it",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "in",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "herd",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G/B",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "and",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "on",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 4.0,
+              "syllable": "wing.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "It’s"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Measures 104–111 in G major. Takes the top sung melody where the voices join. The sung pickup follows Zazu’s spoken cue. Quarter-note units match the other cut-time samples. Close pitches and ties in the ensemble are marked unsure.",
+      "key": "G"
     }
   ],
   "notes": ""

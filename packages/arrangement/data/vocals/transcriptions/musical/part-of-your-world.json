@@ -353,6 +353,369 @@
       "notes": "Printed measures 5–12."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "I’ve",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "got",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.667,
+              "syllable": "gad"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.667,
+              "length": 0.666,
+              "syllable": "gets"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.333,
+              "length": 0.667,
+              "syllable": "and"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.667,
+              "syllable": "giz"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.667,
+              "length": 0.666,
+              "syllable": "mos"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.333,
+              "length": 0.667,
+              "syllable": "a",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbmaj7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "plen",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ty.",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "I’ve",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "got",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            },
+            {
+              "chord": "F/A",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.667,
+              "syllable": "who"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.667,
+              "length": 0.666,
+              "syllable": "zits"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.333,
+              "length": 0.667,
+              "syllable": "and"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.667,
+              "syllable": "what"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.667,
+              "length": 0.666,
+              "syllable": "zits"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.333,
+              "length": 0.667,
+              "syllable": "ga",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lore."
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "You",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "want",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7sus",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.333,
+              "syllable": "thing",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 0.333,
+              "length": 0.334,
+              "syllable": "a",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "ma",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "bobs,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "I’ve",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "got",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbmaj7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "twen"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ty."
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "But",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "who",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            },
+            {
+              "chord": "F/A",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "cares",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "No"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "big"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "deal."
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "want"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/G",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bars of Ariel’s inventory passage. The preceding two-note pickup is included. The held note and fermata occur after the eight-bar sample. Several close staff positions at the ends of phrases are flagged."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,

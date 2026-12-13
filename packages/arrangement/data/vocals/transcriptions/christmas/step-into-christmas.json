@@ -143,6 +143,144 @@
   ],
   "sections": [
     {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Wel"
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "come"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "Christ",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            },
+            {
+              "chord": "G/D",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "mas",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "song,",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I’d"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "thank",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "for",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First lyric at the forward repeat, after the instrumental opening. The melody sample covers the three bars tagged Verse in the form. The last note ties into the following 2/4 bar. Ties and close staff positions are marked unsure where needed."
+    },
+    {
       "type": "Pre-chorus",
       "appearance": 1,
       "short": false,

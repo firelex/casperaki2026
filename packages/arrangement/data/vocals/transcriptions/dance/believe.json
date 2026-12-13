@@ -631,6 +631,287 @@
       "notes": "The eight-bar pre-chorus starts at the F chord in the second system of page 2. The pickup also appears at the end of the round-one Verse and is identified as bar 0 here. The first lyric line and full-size noteheads are used where the two verses differ. The repeat leads into the chorus on page 3."
     },
     {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Do"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "lieve"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "life"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "af"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "love?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "can"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "feel"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "some"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "side"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "say",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "real"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "G5",
+              "start": 1,
+              "length": 1,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 1,
+              "syllable": "think"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "strong",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "e",
+              "unsure": true
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "nough,"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "no",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 1,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bars of the refrain on page 3. Ties crossing barlines are combined. Closely spaced staff positions around the slurs in bars 6–8 are marked unsure."
+    },
+    {
       "type": "Bridge",
       "appearance": 1,
       "short": false,

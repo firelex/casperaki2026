@@ -453,6 +453,307 @@
       "notes": "First printed occurrence."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Und",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "auf"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "der"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "Trep",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "pe",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "dach",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "te",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "er,",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "wie",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "wenn"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "das"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "jetzt",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ein",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Auf",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bruch",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "wär.",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Ich"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "müss",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "te",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ein",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "fach",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "gehn"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "für"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "le"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "Zeit,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "für",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "al",
+              "unsure": true
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "le",
+              "unsure": true
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Zeit.",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Measures 24–31, with the preceding pickup in bar 0. Written eighths are kept on the eighth-note grid. The score calls for triplet swing. Chromatic pitches in the first phrase and the final ascending response are marked unsure."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,

@@ -1047,6 +1047,158 @@
         }
       ],
       "notes": "Printed measures 52–59."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "He",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "got",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "those",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lips",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "like",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "sug",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "ar",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "cane,",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "good",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "things",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "come",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "for",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "boys",
+              "unsure": true
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "who",
+              "unsure": true
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "wait.",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Five-bar reprise after the trading vocal hooks, on page 8. Starts with the vocal entry after rests. The last bar excludes the pickup to the final refrain. The close staff positions and chromatic accidentals are provisional."
     }
   ],
   "notes": "Swing. The first narrative stanza is Verse, the recurring title refrain is Chorus, and the contrasting narrative late in the song is Bridge."

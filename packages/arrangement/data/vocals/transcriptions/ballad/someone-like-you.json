@@ -90,6 +90,395 @@
   ],
   "sections": [
     {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "heard"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "that",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you’re",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "set",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "tled",
+              "unsure": true
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 2.0,
+              "syllable": "down,",
+              "unsure": true
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "that",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m/G#",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "found",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "a",
+              "unsure": true
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 2.0,
+              "syllable": "girl",
+              "unsure": true
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you’re",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "mar",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ried",
+              "unsure": true
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "now.",
+              "unsure": true
+            },
+            {
+              "pitch": "B3",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.75,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.25,
+              "length": 1.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "I",
+              "unsure": true
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "heard",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "that",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "your",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "dreams"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "came"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "true."
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Guess",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "she",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m/G#",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.0,
+              "length": 0.375,
+              "syllable": "gave",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 0.375,
+              "length": 0.25,
+              "syllable": "you",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 0.625,
+              "length": 0.875,
+              "syllable": "things",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "I",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "did",
+              "unsure": true
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "n’t",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "give",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "to",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "you.",
+              "unsure": true
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First verse, from the pickup at the end of the piano introduction. Cross-bar ties are included in their attack bar. Small ledger-line notes and closely spaced rhythms have been marked unsure where needed."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,

@@ -306,6 +306,268 @@
       "notes": "Printed measures 2–9. Bar 0 contains the vocal pickup."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "task"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "un"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "der"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "take",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "be",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "comes",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a",
+              "unsure": true
+            },
+            {
+              "pitch": "A#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "piece",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "of",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "cake,",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "a",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lark!",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "A",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            },
+            {
+              "chord": "Bbdim",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "spree!",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "It’s",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            },
+            {
+              "chord": "Ddim",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ver",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "y",
+              "unsure": true
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "clear",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "to",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            },
+            {
+              "chord": "Bbdim7",
+              "start": 1.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "see",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "that",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            },
+            {
+              "chord": "Bbdim",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "Measures 10–17, first printed lyric. Durations are in quarter-note units, as in the other sections of this cut-time score. The last quarter is the chorus pickup and is logged there. Several chromatic pitches are flagged because the accidentals and staff positions are small."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": false,

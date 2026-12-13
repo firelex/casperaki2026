@@ -356,6 +356,185 @@
       "notes": "Printed measures 2–9. Bar 0 contains the vocal pickup."
     },
     {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "But"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "say"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "prayer,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "pray"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "for"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "oth"
+            },
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.0,
+              "length": 2.5,
+              "syllable": "ones",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "at",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "Christ",
+              "unsure": true
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mas",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "time."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First prayer passage, starting after the sustained ending of the verse. The C harmony carries into bar 1. The following verse pickup on the last eighth of bar 6 is excluded. The small melisma and syllable subdivisions in bars 4 and 5 are marked unsure."
+    },
+    {
       "type": "Chorus",
       "appearance": 1,
       "short": true,

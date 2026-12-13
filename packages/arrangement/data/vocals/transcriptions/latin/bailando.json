@@ -316,6 +316,296 @@
       "notes": "Bar 1 is the Em bar after the double bar line at the bottom of page 1 (\"Yo te miro\"), starting after an eighth rest; no pickup. \"be_el\" is one note sung over two words (sube el). Bars 4 and 8 have no singing."
     },
     {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "Bai",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "lan",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do,",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "bai",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "lan",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do.",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "tu",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "cuer",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "po_y",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "el",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "mi",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "o",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "lle",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "nan",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "do_el",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "va",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "cí",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "o",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "su",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bien",
+              "unsure": true
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "do_y",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ba",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "jan",
+              "unsure": true
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "do.",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "First pass of the title refrain, beginning at the Am7 after the pickup. Parenthesized backing echoes are excluded. Bars 7–8 contain the lead sustain and backing response. Pitches, ties and syncopated subdivisions need a closer score read."
+    },
+    {
       "type": "Bridge",
       "appearance": 1,
       "short": false,

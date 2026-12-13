@@ -573,6 +573,476 @@
         }
       ],
       "notes": "Printed measures 9–14. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Drag"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "fly"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "out"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "sun,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0.0
+            },
+            {
+              "chord": "C#+",
+              "start": 1.0
+            },
+            {
+              "chord": "F/C",
+              "start": 2.0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "mean."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbmaj7",
+              "start": 0.0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 2.0
+            },
+            {
+              "chord": "F7",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "But"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "flies"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "hav"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "fun,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0.0
+            },
+            {
+              "chord": "C#+",
+              "start": 1.0
+            },
+            {
+              "chord": "Am",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "mean."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj9",
+              "start": 0.0
+            },
+            {
+              "chord": "F6",
+              "start": 1.0
+            },
+            {
+              "chord": "Bbmaj7",
+              "start": 2.0
+            },
+            {
+              "chord": "Bb6",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Sleep"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "peace"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "day"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "done,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F6",
+              "start": 0.0
+            },
+            {
+              "chord": "Dm",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "that’s"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "mean.",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "And",
+              "unsure": true
+            },
+            {
+              "pitch": "C4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "this",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbmaj7",
+              "start": 0.0
+            },
+            {
+              "chord": "G9",
+              "start": 1.5
+            },
+            {
+              "chord": "N.C.",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "old"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "world",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "is",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "a",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "new",
+              "unsure": true
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "world"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "a",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "Dm",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "bold"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "world",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "for",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            },
+            {
+              "chord": "Am",
+              "start": 1.5
+            },
+            {
+              "chord": "Gm7",
+              "start": 2.0
+            },
+            {
+              "chord": "N.C.",
+              "start": 3.0
+            }
+          ]
+        }
+      ],
+      "notes": "Contrasting stanza after the second ending. The eighth bar ends before the sustained word over the returning vamp. Staff positions and small subdivisions in the lead-in to that vamp are marked unsure."
     }
   ],
   "notes": "Swing. The opening images are Verse and the repeated new-dawn refrain is Chorus."
