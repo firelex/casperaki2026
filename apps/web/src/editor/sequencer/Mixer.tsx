@@ -126,6 +126,12 @@ export function Mixer({
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     setFlash(bus);
   };
+  // The mixer opens scrolled to the bottom, on the faders and their moving meters (owner 2026-12-13).
+  const toFaders = (el: HTMLDivElement | null) => {
+    if (el === null || el.dataset.opened === '1') return;
+    el.dataset.opened = '1';
+    el.scrollTop = el.scrollHeight;
+  };
   if (error) {
     return <div className="flex h-full items-center justify-center px-6 text-center text-[12px] text-err">{error}</div>;
   }
@@ -198,7 +204,7 @@ export function Mixer({
         {routeError}
       </p>
     ) : null}
-    <div className="min-h-0 flex-1 overflow-auto">
+    <div className="min-h-0 flex-1 overflow-auto" ref={toFaders}>
       {/* All strips as tall as the tallest, so their faders line up. */}
       <div className="flex min-h-full w-max items-stretch">
       {/* The master first, pinned at the left edge while the tracks scroll past (owner 2026-12-05). */}
