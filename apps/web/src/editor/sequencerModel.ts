@@ -53,6 +53,8 @@ export interface SeqClip {
   readonly muted?: boolean;
   /** Its singing is replaced by vocal chops (Turn into vocal chops): drawn greyed, flagged "Chopped", silent. */
   readonly chopped?: boolean;
+  /** Vocal chops play under its singing (Add vocal chops): flagged "+ Chops". */
+  readonly withChops?: boolean;
   /** Words to show on the clip (the Rap track: the section's rap words). */
   readonly text?: readonly string[];
   /** Words only, nothing rapped there yet: drawn faint. */
@@ -377,6 +379,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
   const muted = new Set([...takesOf].filter(([, m]) => m.every(Boolean)).map(([k]) => k));
   // Sections turned into vocal chops (owner 2026-12-13): their sung takes are silent while the chops play.
   const choppedNow = choppedSections(song);
+  const layered = new Set(userAudioTracks(song).filter((a) => a.attachedTo.chopsOf !== undefined && a.attachedTo.chopsWithSinging === true && a.muted !== true && isUserAudioFresh(song, a)).map((a) => takeKey(LEAD_VOCAL_NAME, a.attachedTo.chopsOf!)));
   const chopped = new Set(
     song.aiArtifacts
       .filter((a) => (a.kind === 'soulx-vocal' || a.kind === 'yue2-vocal') && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && choppedNow.has(a.attachedTo.segment))
@@ -391,7 +394,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
         const key = takeKey(name, sections[c.section]!.name);
         // a generated track's clip muted by Mute clip (owner 2026-12-13: arrangement[section].mutes[track])
         const clipMuted = (song.arrangement[sections[c.section]!.name]?.mutes as Record<string, unknown> | undefined)?.[name] === true;
-        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) || clipMuted ? { muted: true } : {}), ...(chopped.has(key) ? { chopped: true } : {}) };
+        return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) || clipMuted ? { muted: true } : {}), ...(chopped.has(key) ? { chopped: true } : {}), ...(layered.has(key) ? { withChops: true } : {}) };
       });
       const pitches = clips.flatMap((c) => c.notes.map((n) => n.pitch).filter((p): p is number => p !== null));
       return {

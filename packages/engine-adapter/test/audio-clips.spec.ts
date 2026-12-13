@@ -153,6 +153,9 @@ describe('uploaded tracks lowered to audioClips lanes', () => {
     const lanes = (song: Song) => Object.fromEntries(clipsInsts(lower(song, '/t')).map((j) => [j.name, (j.clips as { segment?: string }[]).map((c) => c.segment ?? 'track')]));
     expect(lanes(withUpload(...sung, chops()))).toEqual({ Vocal: [other], 'Backing Vocals': [], [`Chops ${seg}`]: ['track'] });
     expect(lanes(withUpload(...sung, chops({ muted: true })))).toEqual({ Vocal: [seg, other], 'Backing Vocals': [seg] });
+    // chops under the singing (Add vocal chops): the singing plays too
+    const under = chops({ attachedTo: { scope: 'track' as const, instrument: `Chops ${seg}`, group: 'vocals' as const, startSec: 0, bpm: SONG.bpm, chopsOf: seg, chopsWithSinging: true } });
+    expect(lanes(withUpload(...sung, under))).toEqual({ Vocal: [seg, other], 'Backing Vocals': [seg], [`Chops ${seg}`]: ['track'] });
   });
 
   it('user audio with no takes dir throws', () => {

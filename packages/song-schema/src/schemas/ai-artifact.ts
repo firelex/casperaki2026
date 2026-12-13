@@ -41,6 +41,8 @@ export const AIArtifactAttachmentSchema = z.union([
       /** Vocal chops made from a sung section to replace its singing (Turn into vocal chops, owner 2026-12-13): the
        *  section's sung takes are silent while this track plays (choppedSections). */
       chopsOf: z.string().min(1).optional(),
+      /** With chopsOf: the chops play under the section's singing instead of replacing it (Add vocal chops). */
+      chopsWithSinging: z.literal(true).optional(),
     })
     .strict(),
 ]);

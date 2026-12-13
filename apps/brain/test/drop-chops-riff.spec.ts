@@ -5,7 +5,7 @@ import { createRng } from '@casperaki/music-theory';
 import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { gate, renderChops, riffNotes } from '../src/sing/dropChops.js';
+import { chopSyllables, gate, renderChops, riffNotes } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -45,9 +45,19 @@ describe('a section turned into vocal chops', () => {
     expect(r.wav.length).toBeGreaterThan(44 + r.frames * 4 - 1);
   });
 
-  it('says why when the section has no held syllable to chop (not sung)', () => {
+  it("sings one line's syllables in order, the words just guessable: the line with most title words, else the first", () => {
+    const words = (sy: { word: string }[]) => sy.map((x) => x.word.toLowerCase()).join(' ');
+    // no title: the first line, every syllable in order
+    const first = words(chopSyllables(song, chorus.name));
+    expect(first.startsWith('you')).toBe(true);
+    expect(first.endsWith('feel it')).toBe(true);
+    // titled "Take me home": that line
+    expect(words(chopSyllables({ ...song, title: 'Take Me Home' }, chorus.name)).startsWith('take me home')).toBe(true);
+  });
+
+  it('says why when the section has no sung line to chop (not sung)', () => {
     const intro = song.songStructure.find((s) => s.name.startsWith('verse'))!;
-    expect(renderChops(song, take, intro.name, [intro], createRng('t'))).toMatch(/no held syllable/u);
+    expect(renderChops(song, take, intro.name, [intro], createRng('t'))).toMatch(/no sung line/u);
   });
 });
 

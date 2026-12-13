@@ -1,8 +1,9 @@
-import { choppedSections, userAudioTracks } from '@casperaki/song-schema';
+import { choppedSections, sectionChopsOf, userAudioTracks } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import {
   addSectionChops,
+  setChopsWithSinging,
   addUserAudioTrack,
   applyAceLayer,
   editTrack,
@@ -149,6 +150,17 @@ describe('a section turned into vocal chops', () => {
     expect(choppedSections({ ...song, aiArtifacts: song.aiArtifacts.map((a) => ({ ...a, muted: true })) }).size).toBe(0);
     expect(() => addSectionChops(song, chops)).toThrow(/already turned into vocal chops/u);
     expect(() => addSectionChops(SONG, { ...chops, section: 'nowhere' })).toThrow(/no section nowhere/u);
+  });
+
+  it('chops under the singing (Add vocal chops) silence nothing; the switch moves them between the two', () => {
+    const under = addSectionChops(SONG, { ...chops, withSinging: true });
+    expect(choppedSections(under).size).toBe(0);
+    expect(sectionChopsOf(under, seg)).toEqual({ track: `Chops ${seg}`, withSinging: true });
+    const only = setChopsWithSinging(under, seg, false);
+    expect([...choppedSections(only)]).toEqual([seg]);
+    expect(userAudioTracks(only)[0]!.attachedTo.chopsWithSinging).toBeUndefined();
+    expect(choppedSections(setChopsWithSinging(only, seg, true)).size).toBe(0);
+    expect(() => setChopsWithSinging(SONG, seg, true)).toThrow(/has no vocal chops/u);
   });
 });
 

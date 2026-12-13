@@ -100,7 +100,9 @@ export type TrackEdit =
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
   /** A sung section turned into vocal chops (after makeSectionChops stored them); undone by deleteUserAudio of its
    *  chops track. */
-  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number }
+  | { readonly kind: 'addSectionChops'; readonly section: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number; readonly startSec: number; readonly withSinging?: boolean }
+  /** A section's vocal chops replacing its singing (false: Chops only) or under it (true: Chops and singing). */
+  | { readonly kind: 'setChopsWithSinging'; readonly section: string; readonly withSinging: boolean }
   /** A cleaned-up track's new audio (a finished Clean up task). */
   | { readonly kind: 'setUserAudioTake'; readonly track: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }
   | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }

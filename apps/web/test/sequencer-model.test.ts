@@ -122,6 +122,10 @@ describe('chopped sections (owner 2026-12-13: Turn into vocal chops)', () => {
       buildSequencerModel({ ...song, aiArtifacts: [take(first, 'a'), take(second, 'b'), chops(muted)] } as typeof song).tracks.find((t) => t.name === 'Vocal')!;
     expect(lead(false).clips.filter((c) => c.chopped).map((c) => c.section)).toEqual([0]);
     expect(lead(true).clips.some((c) => c.chopped)).toBe(false);
+    // chops under the singing: flagged, not silenced
+    const under = { ...chops(false), attachedTo: { ...chops(false).attachedTo, chopsWithSinging: true } };
+    const layered = buildSequencerModel({ ...song, aiArtifacts: [take(first, 'a'), under] } as typeof song).tracks.find((t) => t.name === 'Vocal')!;
+    expect(layered.clips.map((c) => [c.section, c.chopped ?? false, c.withChops ?? false])).toEqual([[0, false, true]]);
   });
 });
 

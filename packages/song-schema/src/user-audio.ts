@@ -88,14 +88,20 @@ export function isUserAudioFresh(song: Pick<Song, 'bpm'>, a: AIArtifact): boolea
   return a.attachedTo.bpm === song.bpm;
 }
 
-/** The sections whose singing is replaced by vocal chops (an uploaded track with chopsOf that plays: unmuted, at the
- *  song's tempo): their sung takes are silent. Muting the chops brings the singing back. */
+/** The sections whose singing is replaced by vocal chops (an uploaded track with chopsOf, not chopsWithSinging, that
+ *  plays: unmuted, at the song's tempo): their sung takes are silent. */
 export function choppedSections(song: Pick<Song, 'aiArtifacts' | 'bpm'>): Set<string> {
   const out = new Set<string>();
   for (const a of userAudioTracks(song)) {
-    if (a.attachedTo.chopsOf !== undefined && a.muted !== true && isUserAudioFresh(song, a)) out.add(a.attachedTo.chopsOf);
+    if (a.attachedTo.chopsOf !== undefined && a.attachedTo.chopsWithSinging !== true && a.muted !== true && isUserAudioFresh(song, a)) out.add(a.attachedTo.chopsOf);
   }
   return out;
+}
+
+/** A section's vocal chops track (chopsOf), if it has one: whether they replace its singing or play under it. */
+export function sectionChopsOf(song: Pick<Song, 'aiArtifacts'>, section: string): { track: string; withSinging: boolean } | undefined {
+  const a = userAudioTracks(song).find((x) => x.attachedTo.chopsOf === section);
+  return a === undefined ? undefined : { track: a.attachedTo.instrument, withSinging: a.attachedTo.chopsWithSinging === true };
 }
 
 /** The track a section's vocal chops play on (Turn into vocal chops). */

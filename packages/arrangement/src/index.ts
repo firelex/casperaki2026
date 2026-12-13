@@ -423,6 +423,7 @@ export { ACE_MODEL_ID, AceLayerResultSchema, applyAceLayer, type AceLayerResult 
 export { addedVocalFx, applyVocalFx, CHORUS_REVERB_LIFT, hasChorusLift, approveVocalFx, rejectVocalFx, unapproveVocalFx, sameRejection, setVocalFxOn, suggestedVocalFx, VOCAL_FX_MODEL_ID, VOCAL_FX_REJECTED_PARAM, VocalFxPatchSchema, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxRejection, type VocalFxResult } from './edits/vocal-fx.js';
 export {
   addSectionChops,
+  setChopsWithSinging,
   addUserAudioTrack,
   deleteUserAudioTrack,
   moveUserAudio,

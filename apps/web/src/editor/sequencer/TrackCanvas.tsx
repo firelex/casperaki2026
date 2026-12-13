@@ -136,12 +136,13 @@ export function TrackCanvas({
         g.fillText(model.sections[clip.section]!.name, x + 5, top + CLIP_HEADER_H / 2 + 0.5);
         g.restore();
       }
-      // Turned into vocal chops: a flag in the clip's top right corner (owner 2026-12-13).
-      if (clip.chopped && w > 60) {
+      // Turned into vocal chops, or chops added under it: a flag in the clip's top right corner (owner 2026-12-13).
+      if ((clip.chopped || clip.withChops) && w > 60) {
         g.globalAlpha = alpha;
         g.font = '700 9px Archivo, system-ui, sans-serif';
         g.textBaseline = 'middle';
-        const label = 'CHOPPED';
+        // chops replacing the singing, or under it (Add vocal chops)
+        const label = clip.chopped ? 'CHOPPED' : '+ CHOPS';
         const tw = g.measureText(label).width;
         const bx = x + w - tw - 12;
         const by = top + 2;
