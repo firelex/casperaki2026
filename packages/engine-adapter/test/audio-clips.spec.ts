@@ -156,9 +156,9 @@ describe('uploaded tracks lowered to audioClips lanes', () => {
     // chops under the singing (Add vocal chops): the singing plays too
     const under = chops({ attachedTo: { scope: 'track' as const, instrument: `Chops ${seg}`, group: 'vocals' as const, startSec: 0, bpm: SONG.bpm, chopsOf: seg, chopsWithSinging: true } });
     expect(lanes(withUpload(...sung, under))).toEqual({ Vocal: [seg, other], 'Backing Vocals': [seg], [`Chops ${seg}`]: ['track'] });
-    // owner 2026-12-13: "For under the singing vocal chops, we need to automatically reduce them by 5 dB"
+    // owner 2026-12-13: "For under the singing vocal chops, we need to automatically reduce them by 5 dB", then "another 5 db lower"
     const gainOf = (song: Song) => (clipsInsts(lower(song, '/t')).find((j) => j.name === `Chops ${seg}`)!.clips as { gainDb?: number }[])[0]!.gainDb;
-    expect(gainOf(withUpload(...sung, under))).toBe(-5);
+    expect(gainOf(withUpload(...sung, under))).toBe(-10);
     expect(gainOf(withUpload(...sung, chops()))).toBeUndefined();
     // only in the gaps: they never play under the singing, so at their own level
     const gaps = chops({ attachedTo: { scope: 'track' as const, instrument: `Chops ${seg}`, group: 'vocals' as const, startSec: 0, bpm: SONG.bpm, chopsOf: seg, chopsWithSinging: true, chopsOptions: { pick: [0], variation: 0, stutter: false, blips: 'none', lowpassHz: null, delay: null, gapsOnly: true } } });

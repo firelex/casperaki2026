@@ -291,7 +291,7 @@ function vocalFxClips(song: Song, segment: string, takeSha: string, takeDur: num
 }
 
 /** The level (dB) of vocal chops playing under the singing (Add vocal chops), against chops that replace it. */
-export const CHOPS_UNDER_SINGING_DB = -5;
+export const CHOPS_UNDER_SINGING_DB = -10;
 
 /** One audioClips instrument per uploaded track (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md)
  *  that still plays (not muted, the song's tempo unchanged): its one clip from an absolute startSec (seconds from the
@@ -323,7 +323,7 @@ export function buildUserAudioInsts(
             ...(w.offsetSec > 0 ? { offsetSec: w.offsetSec } : {}),
             ...(w.fadeInSec > 0 ? { fadeInSec: w.fadeInSec } : {}),
             ...(w.fadeOutSec > 0 ? { fadeOutSec: w.fadeOutSec } : {}),
-            // vocal chops under the singing play 5 dB down (owner 2026-12-13), so the singing stays in front; chops
+            // vocal chops under the singing play 10 dB down (owner 2026-12-13: 5 dB, then "another 5 db lower"); chops
             // only in its gaps never sound with it
             ...(at.chopsWithSinging === true && at.chopsOptions?.gapsOnly !== true ? { gainDb: CHOPS_UNDER_SINGING_DB } : {}),
             key: `take-${m[1]}.ogg`,
