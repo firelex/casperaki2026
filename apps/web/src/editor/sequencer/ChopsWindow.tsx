@@ -1,0 +1,176 @@
+// The vocal chops window (owner 2026-12-13: "The chop editing in the chops line is bad. Double-click needs to open a
+// modal like for vocals but with the chops visualization"). A section's chops drawn large on a beat grid, each with
+// its word; click one, or Shift/Ctrl-click several, then Mute, Unmute or Delete them: the section's chops are cut
+// again without them (one undo). Design: docs/superpowers/specs/2026-12-13-chop-by-chop-design.md.
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+
+import type { ChopAction } from './chopEdits';
+
+export interface WindowChop {
+  readonly key: string;
+  /** Where it starts in the clip's file and how long it is (seconds). */
+  readonly atSec: number;
+  readonly lengthSec: number;
+  readonly word: string;
+  readonly muted: boolean;
+}
+
+/** The part of the file the clip plays (it may be trimmed). */
+export interface ClipWindow {
+  readonly offsetSec: number;
+  readonly lengthSec: number;
+}
+
+/** Each chop the clip plays, placed in pixels across `width` (the whole clip window). */
+export function chopBlocks(chops: readonly WindowChop[], window: ClipWindow, width: number): (WindowChop & { x: number; w: number })[] {
+  const pxPerSec = width / window.lengthSec;
+  return chops
+    .filter((c) => c.atSec + c.lengthSec > window.offsetSec && c.atSec < window.offsetSec + window.lengthSec)
+    .map((c) => ({ ...c, x: (c.atSec - window.offsetSec) * pxPerSec, w: c.lengthSec * pxPerSec }));
+}
+
+/** A click on a chop: it alone is chosen; with Shift or Ctrl (`adding`) it joins the chosen ones, or leaves them. */
+export function selectChop(selected: readonly string[], key: string, adding: boolean): string[] {
+  if (!adding) return [key];
+  return selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key];
+}
+
+/** What can be done to the chosen chops: Mute while any of them sounds, Unmute while any is muted, Delete. */
+export function chopsActions(chops: readonly WindowChop[], selected: readonly string[]): ChopAction[] {
+  const chosen = chops.filter((c) => selected.includes(c.key));
+  if (chosen.length === 0) return [];
+  return [...(chosen.some((c) => !c.muted) ? (['mute'] as const) : []), ...(chosen.some((c) => c.muted) ? (['unmute'] as const) : []), 'delete'];
+}
+
+const BEATS_PER_BAR = 4;
+const LANE_H = 150;
+
+/** The clip's chops on a beat grid (bars numbered from the clip's start). */
+export function ChopsTimeline({
+  chops,
+  window,
+  secondsPerBar,
+  width,
+  selected,
+  onSelect,
+}: {
+  chops: readonly WindowChop[];
+  window: ClipWindow;
+  secondsPerBar: number;
+  width: number;
+  selected: readonly string[];
+  onSelect(key: string, adding: boolean): void;
+}) {
+  const pxPerSec = width / window.lengthSec;
+  const beatSec = secondsPerBar / BEATS_PER_BAR;
+  const beats = Math.floor(window.lengthSec / beatSec + 1e-6);
+  return (
+    <div className="relative select-none rounded-[8px] border border-line bg-[#141518]" style={{ width, height: LANE_H }}>
+      {Array.from({ length: beats }, (_, b) => (
+        <span
+          key={b}
+          data-beat={b}
+          className={`absolute top-0 bottom-0 w-px ${b % BEATS_PER_BAR === 0 ? 'bg-white/25' : 'bg-white/8'}`}
+          style={{ left: b * beatSec * pxPerSec }}
+        >
+          {b % BEATS_PER_BAR === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / BEATS_PER_BAR + 1}</span> : null}
+        </span>
+      ))}
+      {chopBlocks(chops, window, width).map((c) => {
+        const on = selected.includes(c.key);
+        return (
+          <button
+            key={c.key}
+            type="button"
+            data-muted={c.muted}
+            data-selected={on}
+            className={`absolute top-[28%] bottom-[16%] overflow-hidden rounded-[4px] border px-1 text-left text-[11px] leading-tight ${
+              on ? 'border-accent ring-2 ring-accent' : 'border-white/50'
+            } ${c.muted ? 'border-dashed bg-transparent text-white/45' : 'bg-white/30 text-white hover:bg-white/45'}`}
+            style={{ left: c.x, width: Math.max(4, c.w - 1) }}
+            title={`"${c.word}"${c.muted ? ' (muted)' : ''}: click to choose it, Shift- or Ctrl-click to choose more`}
+            onClick={(e) => onSelect(c.key, e.shiftKey || e.ctrlKey || e.metaKey)}
+          >
+            {c.word}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const BUTTON = 'h-8 rounded-full border border-white/25 px-4 text-[13px] text-white hover:border-white disabled:opacity-35 disabled:hover:border-white/25';
+
+/** The window: a section's chops, chosen and muted, unmuted or deleted; the full Edit vocal chops… one click away. */
+export function ChopsWindow({
+  section,
+  chops,
+  window,
+  secondsPerBar,
+  onChange,
+  onEditAll,
+  onClose,
+}: {
+  section: string;
+  /** Undefined: chops made before they were listed (Edit vocal chops… → Apply lists them). */
+  chops: readonly WindowChop[] | undefined;
+  window: ClipWindow;
+  secondsPerBar: number;
+  /** The chosen chops changed: the section's chops cut again (resolves once the new ones are in). */
+  onChange(keys: readonly string[], action: ChopAction): Promise<void>;
+  onEditAll(): void;
+  onClose(): void;
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const actions = chops ? chopsActions(chops, selected) : [];
+  const width = Math.max(960, Math.round((window.lengthSec / secondsPerBar) * 240));
+  const run = (action: ChopAction) => {
+    setBusy(true);
+    onChange(selected, action).finally(() => {
+      setBusy(false);
+      if (action === 'delete') setSelected([]);
+    });
+  };
+  const label: Record<ChopAction, string> = { mute: 'Mute', unmute: 'Unmute', delete: 'Delete' };
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        className="flex w-[min(1300px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-[12px] border border-line bg-[#1b1c1f] p-0 text-white sm:max-w-none"
+        onKeyDown={(e) => {
+          if (busy || selected.length === 0) return;
+          if (e.key === 'Delete' || e.key === 'Backspace') run('delete');
+          else if (e.key === 'm' || e.key === 'M') run(actions.includes('mute') ? 'mute' : 'unmute');
+        }}
+      >
+        <div className="border-b border-line/60 px-5 py-4 pr-12">
+          <DialogTitle className="text-[17px] font-semibold text-white">Vocal chops · {section}</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] text-white/55">
+            Click a chop to choose it, Shift- or Ctrl-click to choose more; M mutes or unmutes them, Delete takes them out. Each change cuts the chops again
+            (Ctrl+Z undoes it).
+          </DialogDescription>
+        </div>
+        <div className="overflow-x-auto px-5 py-4">
+          {chops ? (
+            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
+          ) : (
+            <p className="text-[13px] text-white/70">These chops were made before single chops could be changed. Click Edit vocal chops…, then Apply, to list them here.</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 border-t border-line/60 px-5 py-3">
+          {(['mute', 'unmute', 'delete'] as const).map((a) => (
+            <button key={a} type="button" className={`${BUTTON} ${a === 'delete' ? 'text-red-300' : ''}`} disabled={busy || !actions.includes(a)} onClick={() => run(a)}>
+              {label[a]}
+            </button>
+          ))}
+          <span className="ml-2 text-[12px] text-white/50">{busy ? 'Cutting the chops again…' : selected.length > 0 ? `${selected.length} chosen` : ''}</span>
+          <span className="flex-1" />
+          <button type="button" className={BUTTON} onClick={onEditAll}>
+            Edit vocal chops…
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

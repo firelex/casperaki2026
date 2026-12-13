@@ -1,0 +1,49 @@
+// The vocal chops window (owner 2026-12-13: "Double-click needs to open a modal like for vocals but with the chops
+// visualization"): the chops of a section's clip drawn large on a beat grid; click one, or Shift/Ctrl-click several,
+// then Mute, Unmute or Delete them.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { ChopsTimeline, chopBlocks, chopsActions, selectChop } from '../src/editor/sequencer/ChopsWindow';
+
+const chops = [
+  { key: 'c:0:0', atSec: 1, lengthSec: 0.5, word: 'home', muted: false },
+  { key: 'c:0:1', atSec: 2, lengthSec: 0.25, word: 'night', muted: true },
+  { key: 'c:1:0', atSec: 9, lengthSec: 0.5, word: 'gone', muted: false },
+];
+
+describe('the vocal chops window', () => {
+  it('places each chop of the clip window by its time; chops outside the trimmed window are left out', () => {
+    // the clip plays the file from 0.5 s for 8 s, drawn 800 px wide
+    expect(chopBlocks(chops, { offsetSec: 0.5, lengthSec: 8 }, 800)).toEqual([
+      { ...chops[0], x: 50, w: 50 },
+      { ...chops[1], x: 150, w: 25 },
+    ]);
+  });
+
+  it('a click selects one chop; Shift or Ctrl adds or takes one away', () => {
+    expect(selectChop(['a'], 'b', false)).toEqual(['b']);
+    expect(selectChop(['a'], 'b', true)).toEqual(['a', 'b']);
+    expect(selectChop(['a', 'b'], 'a', true)).toEqual(['b']);
+  });
+
+  it('offers Mute while any chosen chop sounds, Unmute while any is muted, always Delete', () => {
+    expect(chopsActions(chops, ['c:0:0'])).toEqual(['mute', 'delete']);
+    expect(chopsActions(chops, ['c:0:1'])).toEqual(['unmute', 'delete']);
+    expect(chopsActions(chops, ['c:0:0', 'c:0:1'])).toEqual(['mute', 'unmute', 'delete']);
+    expect(chopsActions(chops, [])).toEqual([]);
+  });
+
+  it('draws each chop with its word, muted ones marked, the chosen ones highlighted', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: ['c:0:0'], onSelect: () => {} }),
+    );
+    expect(html).toContain('home');
+    expect(html).toContain('night');
+    expect(html).toContain('data-muted="true"');
+    expect(html).toContain('data-selected="true"');
+    // four bars, one line a beat
+    expect(html.match(/data-beat=/g)).toHaveLength(16);
+  });
+});

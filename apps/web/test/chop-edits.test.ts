@@ -7,15 +7,23 @@ import { carryChopEdits, chopEdit } from '../src/editor/sequencer/chopEdits';
 
 const base: ChopOptions = { pick: [0, 1], variation: 0, stutter: true, blips: 'some', lowpassHz: null, delay: null, gapsOnly: false };
 
-describe('a single chop changed', () => {
+describe('single chops changed', () => {
   it('mute, unmute and delete change the options the chops are cut again with', () => {
-    const muted = chopEdit(base, 'chorus1:0:3', 'mute');
+    const muted = chopEdit(base, ['chorus1:0:3'], 'mute');
     expect(muted.muted).toEqual(['chorus1:0:3']);
-    expect(chopEdit(muted, 'chorus1:0:3', 'unmute').muted).toEqual([]);
-    const gone = chopEdit(muted, 'chorus1:0:3', 'delete');
+    expect(chopEdit(muted, ['chorus1:0:3'], 'unmute').muted).toEqual([]);
+    const gone = chopEdit(muted, ['chorus1:0:3'], 'delete');
     expect(gone.removed).toEqual(['chorus1:0:3']);
     expect(gone.muted).toEqual([]);
-    expect(chopEdit(muted, 'chorus1:0:3', 'mute').muted).toEqual(['chorus1:0:3']);
+    expect(chopEdit(muted, ['chorus1:0:3'], 'mute').muted).toEqual(['chorus1:0:3']);
+  });
+  it('several chops at once (one cut, one undo)', () => {
+    const both = chopEdit(base, ['chorus1:0:1', 'chorus1:0:2'], 'mute');
+    expect(both.muted).toEqual(['chorus1:0:1', 'chorus1:0:2']);
+    expect(chopEdit(both, ['chorus1:0:2', 'chorus1:1:0'], 'delete')).toMatchObject({ muted: ['chorus1:0:1'], removed: ['chorus1:0:2', 'chorus1:1:0'] });
+  });
+  it('no chop named is a mistake', () => {
+    expect(() => chopEdit(base, [], 'mute')).toThrow();
   });
 });
 

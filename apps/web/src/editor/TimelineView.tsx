@@ -58,6 +58,7 @@ import { scopeChoice, type ScopeChoice } from './sectionScope';
 import { ChopsDialog, type ChopsPlace } from './sequencer/ChopsDialog';
 import { sectionEffectOf } from '../state/song-edit';
 import { carryChopEdits, chopEdit, type ChopAction } from './sequencer/chopEdits';
+import { ChopsWindow } from './sequencer/ChopsWindow';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
@@ -751,6 +752,10 @@ export function TimelineView() {
   const [rapWordsOpen, setRapWordsOpen] = useState<{ section: string; lines: readonly string[] } | undefined>(undefined);
   /** Open: the notes of a note track's clip, or the words of a Rap clip. */
   const openClip = (track: SeqTrack, section: number) => {
+    if (track.userAudio?.chopsOf !== undefined) {
+      setChopsWindow(track.name);
+      return;
+    }
     const clip = track.clips.find((c) => c.section === section);
     if (clip?.text) setRapWordsOpen({ section: model!.sections[section]!.name, lines: clip.text });
     else if (hasNotes(track)) openDetail(track, section);
@@ -1114,24 +1119,20 @@ export function TimelineView() {
   };
   /** A section's vocal chops cut by the brain with `options` and put on its chops track, replacing `changing` (the old
    *  chops track) in the same edit, so one undo brings the old ones back. */
-  const cutChops = (name: string, options: ChopOptions, withSinging: boolean, changing: string | undefined, label: string) => {
-    void edits.runSongEdit(label, async (song) => {
+  const cutChops = (name: string, options: ChopOptions, withSinging: boolean, changing: string | undefined, label: string): Promise<void> =>
+    edits.runSongEdit(label, async (song) => {
       const { chops: chopList, ...chops } = await makeSectionChops(song, name, options);
       const base = changing !== undefined ? (await tracksApi.edit(song, { kind: 'deleteUserAudio', track: changing })).song : song;
       return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, chopList, ...(withSinging ? { withSinging } : {}), options })).song;
     });
-  };
-  /** One chop muted, unmuted or deleted (owner 2026-12-13): the section's chops cut again without it. */
-  const [chopMenu, setChopMenu] = useState<{ section: string; key: string; word: string; muted: boolean; x: number; y: number } | undefined>(undefined);
-  const changeChop = (section: string, key: string, action: ChopAction) => {
-    setChopMenu(undefined);
+  /** The vocal chops window (double-click a chops clip; owner 2026-12-13), by its track. */
+  const [chopsWindow, setChopsWindow] = useState<string | undefined>(undefined);
+  /** Chops muted, unmuted or deleted (owner 2026-12-13): the section's chops cut again without them. */
+  const changeChops = (section: string, keys: readonly string[], action: ChopAction): Promise<void> => {
     const stored = viewSong ? sectionChopsOf(viewSong, section) : undefined;
-    if (stored?.options === undefined) {
-      setTaskError(`The vocal chops of ${section} were made before single chops could be changed: Edit vocal chops… → Apply first.`);
-      return;
-    }
+    if (stored?.options === undefined) throw new Error(`The vocal chops of ${section} have no options to cut them again with`);
     const verb = action === 'mute' ? 'Muting' : action === 'unmute' ? 'Unmuting' : 'Deleting';
-    cutChops(section, chopEdit(stored.options, key, action), stored.withSinging, stored.track, `${verb} a chop in ${section}`);
+    return cutChops(section, chopEdit(stored.options, keys, action), stored.withSinging, stored.track, `${verb} ${keys.length === 1 ? 'a chop' : `${keys.length} chops`} in ${section}`);
   };
   /** Delete on the Ad-libs track removes the ad-libs (settings and sung takes too); false for any other track. */
   const deleteAdlibs = (track: string, sections?: readonly string[]): boolean => {
@@ -1724,7 +1725,7 @@ export function TimelineView() {
                           <div
                             className={`group absolute top-0 bottom-0 cursor-grab rounded-[3px] ${active ? 'border-2 border-accent bg-accent/10' : 'border border-white/25'}`}
                             style={{ left, width: w }}
-                            title={u.stale ? 'The tempo changed since this was added: it does not play. Upload or record it again.' : 'Drag to move it, its edges to trim it, its top corners to fade it (Shift: off the grid)'}
+                            title={u.stale ? 'The tempo changed since this was added: it does not play. Upload or record it again.' : `${u.chopsOf !== undefined ? 'Double-click to mute or delete single chops. ' : ''}Drag to move it, its edges to trim it, its top corners to fade it (Shift: off the grid)`}
                             onPointerDown={(ev) => beginClipDrag(ev, t)}
                           >
                             {/* Fade ramps. */}
@@ -1734,22 +1735,15 @@ export function TimelineView() {
                               {fin > 0 ? <line x1={0} y1={rowH} x2={fin} y2={0} className="stroke-white/70" strokeWidth={1} /> : null}
                               {fout > 0 ? <line x1={w - fout} y1={0} x2={w} y2={rowH} className="stroke-white/70" strokeWidth={1} /> : null}
                             </svg>
-                            {/* Single vocal chops (owner 2026-12-13): click one to mute, unmute or delete it. */}
+                            {/* Single vocal chops, as a picture (double-click the clip to change them; owner 2026-12-13). */}
                             {u.chopsOf !== undefined
                               ? (u.chops ?? [])
                                   .filter((c) => c.atSec + c.lengthSec > e.offsetSec && c.atSec < e.offsetSec + e.lengthSec)
                                   .map((c) => (
-                                    <button
+                                    <span
                                       key={c.key}
-                                      type="button"
-                                      className={`absolute top-[22%] bottom-[22%] rounded-[2px] border ${c.muted ? 'border-white/30 bg-transparent' : 'border-white/50 bg-white/35 hover:bg-white/60'}`}
+                                      className={`pointer-events-none absolute top-[22%] bottom-[22%] rounded-[2px] border ${c.muted ? 'border-white/30 border-dashed' : 'border-white/50 bg-white/35'}`}
                                       style={{ left: ((c.atSec - e.offsetSec) / secondsPerBar) * px, width: Math.max(3, (c.lengthSec / secondsPerBar) * px - 1) }}
-                                      title={`"${c.word}"${c.muted ? ' (muted)' : ''}: click to mute or delete this chop`}
-                                      onPointerDown={(ev) => ev.stopPropagation()}
-                                      onClick={(ev) => {
-                                        ev.stopPropagation();
-                                        setChopMenu({ section: u.chopsOf!, key: c.key, word: c.word, muted: c.muted, x: ev.clientX, y: ev.clientY });
-                                      }}
                                     />
                                   ))
                               : null}
@@ -1898,23 +1892,30 @@ export function TimelineView() {
           onClose={() => setDrumAsk(undefined)}
         />
       ) : null}
-      {chopMenu ? (
-        <div className="fixed inset-0 z-50" onPointerDown={() => setChopMenu(undefined)}>
-          <div
-            className="absolute min-w-[150px] rounded-md border border-line bg-panel py-1 text-[12px] shadow-lg"
-            style={{ left: chopMenu.x, top: chopMenu.y }}
-            onPointerDown={(ev) => ev.stopPropagation()}
-          >
-            <div className="px-3 py-1 text-white/50">Chop "{chopMenu.word}"</div>
-            <button type="button" className="block w-full px-3 py-1 text-left hover:bg-white/10" onClick={() => changeChop(chopMenu.section, chopMenu.key, chopMenu.muted ? 'unmute' : 'mute')}>
-              {chopMenu.muted ? 'Unmute' : 'Mute'}
-            </button>
-            <button type="button" className="block w-full px-3 py-1 text-left text-red-300 hover:bg-white/10" onClick={() => changeChop(chopMenu.section, chopMenu.key, 'delete')}>
-              Delete
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {chopsWindow !== undefined
+        ? (() => {
+            const t = model.tracks.find((x) => x.name === chopsWindow);
+            const u = t?.userAudio;
+            if (!u || u.chopsOf === undefined) return null;
+            const section = u.chopsOf;
+            return (
+              <ChopsWindow
+                section={section}
+                chops={u.chops}
+                window={{ offsetSec: u.offsetSec, lengthSec: u.lengthSec }}
+                secondsPerBar={secondsPerBar}
+                onChange={(keys, action) => changeChops(section, keys, action)}
+                onEditAll={() => {
+                  setChopsWindow(undefined);
+                  const has = viewSong ? sectionChopsOf(viewSong, section) : undefined;
+                  if (!has) throw new Error(`${section} has no vocal chops`);
+                  setChopsAsk({ section, place: has.withSinging ? 'under' : 'replace', changing: has.track, ...(has.options ? { made: has.options } : {}) });
+                }}
+                onClose={() => setChopsWindow(undefined)}
+              />
+            );
+          })()
+        : null}
       {chopsAsk && viewSong ? (
         <ChopsDialog
           song={viewSong}
@@ -1930,7 +1931,7 @@ export function TimelineView() {
             const label = changing !== undefined ? `Remaking the vocal chops of ${name}` : withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`;
             // changing: the chops muted or deleted one by one stay so, unless the riff changed
             const kept = changing !== undefined && viewSong ? sectionChopsOf(viewSong, name)?.options : undefined;
-            cutChops(name, changing !== undefined ? carryChopEdits(kept, options) : options, withSinging, changing, label);
+            void cutChops(name, changing !== undefined ? carryChopEdits(kept, options) : options, withSinging, changing, label);
           }}
         />
       ) : null}

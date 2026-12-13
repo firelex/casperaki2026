@@ -5,12 +5,14 @@ import type { ChopOptions } from '@casperaki/song-schema';
 
 export type ChopAction = 'mute' | 'unmute' | 'delete';
 
-/** The options with the chop `key` muted, unmuted or deleted (a deleted chop is no longer muted: it is gone). */
-export function chopEdit(options: ChopOptions, key: string, action: ChopAction): ChopOptions {
-  const muted = (options.muted ?? []).filter((k) => k !== key);
-  const removed = (options.removed ?? []).filter((k) => k !== key);
-  if (action === 'mute') muted.push(key);
-  if (action === 'delete') removed.push(key);
+/** The options with the chops `keys` muted, unmuted or deleted (a deleted chop is no longer muted: it is gone). */
+export function chopEdit(options: ChopOptions, keys: readonly string[], action: ChopAction): ChopOptions {
+  if (keys.length === 0) throw new Error('chopEdit: no chop named');
+  const named = new Set(keys);
+  const muted = (options.muted ?? []).filter((k) => !named.has(k));
+  const removed = (options.removed ?? []).filter((k) => !named.has(k));
+  if (action === 'mute') muted.push(...keys);
+  if (action === 'delete') removed.push(...keys);
   return { ...options, muted, removed };
 }
 
