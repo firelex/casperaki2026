@@ -7,11 +7,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
 import { defaultBrainClient } from '../src/api/client';
-import { loudnessApi, type LoudnessCheckResult } from '../src/api/loudness';
+import { loudnessApi, sectionBadge, verseOf, type LoudnessCheckResult } from '../src/api/loudness';
 import { LoudnessTable } from '../src/editor/sequencer/LoudnessWindow';
 
-const section = (name: string, lufs: number | null, vocals: number | null) => ({ section: name, startSec: 0, endSec: 8, mix: { lufs, peakDb: lufs === null ? null : -1 }, unmasteredLufs: lufs === null ? null : lufs - 3, groups: { vocals } });
-const check = { checkedAt: '2026-12-06T18:00:00Z', groups: ['vocals'] as const, sections: [section('intro', null, null), section('chorus1', -7.2, -14.5)] };
+const section = (name: string, lufs: number | null, vocals: number | null) => ({ section: name, startSec: 0, endSec: 8, mix: { lufs, peakDb: lufs === null ? null : -1 }, unmasteredLufs: lufs === null ? null : lufs - 3, groups: { vocals }, bands: lufs === null ? null : { sub: -18, bass: -4, lowMid: -7, mid: -11, high: -19, air: -33 } });
+const check = {
+  checkedAt: '2026-12-06T18:00:00Z',
+  groups: ['vocals'] as const,
+  sections: [section('intro', null, null), section('chorus1', -7.2, -14.5)],
+  againstVerse: [{ section: 'intro', levelDb: null, brightDb: null }, { section: 'chorus1', levelDb: 2.4, brightDb: 3.1 }],
+};
 const html = (r: LoudnessCheckResult) => renderToStaticMarkup(createElement(LoudnessTable, { result: r }));
 
 describe('Check loudness', () => {
@@ -44,5 +49,24 @@ describe('Check loudness', () => {
     const same = html({ check, comparison: { previousAt: 'x', identical: true, sections: [] } });
     expect(same).toContain('No audible difference');
     expect(same).not.toContain('+1.5');
+  });
+
+  it('shows each section against the verse and its bands (owner 2026-12-13)', () => {
+    const out = html({ check });
+    expect(out).toContain('Vs verse');
+    expect(out).toContain('+2.4');
+    expect(out).toContain('+3.1');
+    expect(out).toContain('Air');
+    expect(out).toContain('-33');
+  });
+
+  it('the section badges: level and brightness against the verse', () => {
+    expect(sectionBadge({ section: 'chorus1', levelDb: 2.4, brightDb: 3.1 }, false)).toBe('+2.4 dB · brighter +3.1');
+    expect(sectionBadge({ section: 'bridge1', levelDb: -1, brightDb: -0.4 }, false)).toBe('-1.0 dB');
+    expect(sectionBadge({ section: 'outro1', levelDb: -3, brightDb: -2 }, false)).toBe('-3.0 dB · darker -2.0');
+    expect(sectionBadge({ section: 'verse1', levelDb: 0, brightDb: 0 }, true)).toBe('the verse (0 dB)');
+    expect(sectionBadge({ section: 'intro', levelDb: null, brightDb: null }, false)).toBe('silent');
+    expect(verseOf([{ section: 'intro1' }, { section: 'verse1' }])).toBe('verse1');
+    expect(verseOf([{ section: 'intro1' }, { section: 'drop1' }])).toBe('intro1');
   });
 });

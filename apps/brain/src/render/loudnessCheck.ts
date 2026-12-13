@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 import { canonicalStringifySong, sectionStartSec, type MixOverrides, type Song } from '@casperaki/song-schema';
 
-import { parseWavHeader } from '../routes/renders.js';
+import { parseWavHeader, readerFor } from '../routes/renders.js';
 import type { RenderService } from './renderService.js';
 
 /** The mix's group buses (mix-config typeToFxGroup), each renderable alone. */
@@ -28,6 +28,20 @@ export interface Measured {
   readonly peakDb: number | null;
 }
 
+/** The frequency bands a section's sound is split into (Hz, low inclusive): how much of it is sub, bass, body, presence,
+ *  brightness and air (owner 2026-12-13: is the chorus brighter and fuller than the verse?). */
+export const BANDS = [
+  ['sub', 20, 60],
+  ['bass', 60, 250],
+  ['lowMid', 250, 1000],
+  ['mid', 1000, 4000],
+  ['high', 4000, 12000],
+  ['air', 12000, 20000],
+] as const;
+export type Band = (typeof BANDS)[number][0];
+/** Each band's share of a section's sound, in dB against all of it (0 = all of it; -20 = a hundredth). */
+export type BandShares = Readonly<Record<Band, number>>;
+
 export interface SectionLoudness {
   readonly section: string;
   readonly startSec: number;
@@ -38,12 +52,16 @@ export interface SectionLoudness {
   readonly unmasteredLufs: number | null;
   /** Each checked group alone (unmastered: mastering works on the whole mix). */
   readonly groups: Readonly<Record<string, number | null>>;
+  /** The unmastered mix's bands (bandShares); null when the section is silent. */
+  readonly bands: BandShares | null;
 }
 
 export interface LoudnessCheck {
   readonly checkedAt: string;
   readonly groups: readonly CheckGroup[];
   readonly sections: readonly SectionLoudness[];
+  /** Each section's level and brightness against the first verse (againstVerse). */
+  readonly againstVerse: readonly { section: string; levelDb: number | null; brightDb: number | null }[];
   /** Of the unmastered mix's samples: equal hashes = the same audio. */
   readonly audioHash: string;
 }
@@ -94,6 +112,88 @@ export function measureWindow(ffmpegBin: string, wav: string, startSec: number, 
   });
 }
 
+/** A WAV file's samples, its channels averaged. */
+export function monoSamples(buf: Buffer, name: string): { samples: Float32Array; sampleRate: number } {
+  const h = parseWavHeader(buf);
+  const read = readerFor(h.audioFormat, h.bitsPerSample);
+  if (read === undefined) throw new Error(`${name}: WAV format ${h.audioFormat} at ${h.bitsPerSample} bits cannot be read`);
+  const bytes = h.bitsPerSample / 8;
+  const frames = Math.floor(h.dataSize / (bytes * h.channels));
+  const samples = new Float32Array(frames);
+  for (let i = 0; i < frames; i++) {
+    let sum = 0;
+    for (let c = 0; c < h.channels; c++) sum += read(buf, h.dataStart + (i * h.channels + c) * bytes);
+    samples[i] = sum / h.channels;
+  }
+  return { samples, sampleRate: h.sampleRate };
+}
+
+/** An in-place radix-2 FFT (re, im of a power-of-two length). */
+function fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < len / 2; k++) {
+        const wr = Math.cos(ang * k);
+        const wi = Math.sin(ang * k);
+        const a = i + k;
+        const b = a + len / 2;
+        const xr = re[b]! * wr - im[b]! * wi;
+        const xi = re[b]! * wi + im[b]! * wr;
+        re[b] = re[a]! - xr;
+        im[b] = im[a]! - xi;
+        re[a] = re[a]! + xr;
+        im[a] = im[a]! + xi;
+      }
+    }
+  }
+}
+
+const FRAME = 4096;
+
+/** Each band's share of the sound from startSec to endSec (BANDS; dB against 20 Hz-20 kHz), from the power spectrum
+ *  averaged over Hann windows of FRAME samples, half overlapping; null when the stretch is silent. */
+export function bandShares(samples: Float32Array, sampleRate: number, startSec: number, endSec: number): BandShares | null {
+  const from = Math.max(0, Math.floor(startSec * sampleRate));
+  const to = Math.min(samples.length, Math.floor(endSec * sampleRate));
+  const power = new Float64Array(FRAME / 2);
+  const hann = Float64Array.from({ length: FRAME }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FRAME - 1)));
+  const re = new Float64Array(FRAME);
+  const im = new Float64Array(FRAME);
+  let frames = 0;
+  for (let at = from; at + FRAME <= to; at += FRAME / 2) {
+    for (let i = 0; i < FRAME; i++) {
+      re[i] = samples[at + i]! * hann[i]!;
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let k = 0; k < FRAME / 2; k++) power[k] = power[k]! + re[k]! * re[k]! + im[k]! * im[k]!;
+    frames++;
+  }
+  if (frames === 0) return null;
+  const sum = (lo: number, hi: number) => {
+    let s = 0;
+    for (let k = 0; k < FRAME / 2; k++) {
+      const hz = (k * sampleRate) / FRAME;
+      if (hz >= lo && hz < hi) s += power[k]!;
+    }
+    return s;
+  };
+  const total = sum(20, 20000);
+  if (total / frames < 1e-6) return null;
+  return Object.fromEntries(BANDS.map(([band, lo, hi]) => [band, Math.round(10 * Math.log10(Math.max(sum(lo, hi), total * 1e-9) / total) * 10) / 10])) as BandShares;
+}
+
 const diff = (now: number | null, then: number | null | undefined) => (now === null || then === null || then === undefined ? null : Math.round((now - then) * 10) / 10);
 
 /** What changed since `before` (sections and groups both checks have). */
@@ -116,13 +216,18 @@ const signed = (v: number | null) => (v === null ? 'n/a' : Math.abs(v) < SAME_DB
 /** The check in words for the assistant (only `sections` when given). */
 export function checkText(r: CheckResult, sections?: readonly string[]): string {
   const rows = r.check.sections.filter((s) => !sections || sections.includes(s.section));
+  const verse = r.check.againstVerse;
   const lines = [
-    'Loudness per section (LUFS; mix = mastered, as exported; groups alone, before mastering):',
-    ...rows.map(
-      (s) =>
+    'Loudness per section (LUFS; mix = mastered, as exported; groups alone, before mastering), then its sound in bands (dB of the whole section, before mastering: sub 20-60 Hz, bass 60-250, low-mid 250-1k, mid 1-4k, high 4-12k, air 12-20k; higher high/air = brighter, higher sub/bass/low-mid = fuller low end), and the level and brightness against the first verse:',
+    ...rows.map((s) => {
+      const v = verse.find((x) => x.section === s.section)!;
+      return (
         `${s.section}: mix ${fmt(s.mix.lufs)} LUFS, peak ${fmt(s.mix.peakDb)} dBTP, before mastering ${fmt(s.unmasteredLufs)}` +
-        Object.entries(s.groups).map(([g, v]) => `, ${g} ${fmt(v)}`).join(''),
-    ),
+        Object.entries(s.groups).map(([g, x]) => `, ${g} ${fmt(x)}`).join('') +
+        (s.bands ? `; bands ${BANDS.map(([b]) => `${b} ${s.bands![b].toFixed(1)}`).join(', ')}` : '; silent') +
+        `; against the verse: level ${signed(v.levelDb)}, brightness ${signed(v.brightDb)}`
+      );
+    }),
   ];
   const c = r.comparison;
   if (!c) lines.push('There is no earlier check of this song to compare with.');
@@ -134,6 +239,22 @@ export function checkText(r: CheckResult, sections?: readonly string[]): string 
     }
   }
   return lines.join('\n');
+}
+
+/** How much brighter a section is: its high and air bands together (dB of the whole section). */
+export function brightnessOf(bands: BandShares): number {
+  return 10 * Math.log10(10 ** (bands.high / 10) + 10 ** (bands.air / 10));
+}
+
+/** Each section's level (before mastering) and brightness against the song's first verse (the first section when the
+ *  song has no verse); null where either is silent. */
+export function againstVerse(sections: readonly SectionLoudness[]): { section: string; levelDb: number | null; brightDb: number | null }[] {
+  const ref = sections.find((s) => /^verse/iu.test(s.section)) ?? sections[0];
+  return sections.map((s) => ({
+    section: s.section,
+    levelDb: ref === undefined ? null : diff(s.unmasteredLufs, ref.unmasteredLufs),
+    brightDb: ref?.bands && s.bands ? Math.round((brightnessOf(s.bands) - brightnessOf(ref.bands)) * 10) / 10 : null,
+  }));
 }
 
 export interface LoudnessChecksDeps {
@@ -167,19 +288,26 @@ export class LoudnessChecks {
       const alone: [CheckGroup, string][] = [];
       for (const g of groups) alone.push([g, await renders.renderMix(join(dir, `group-${g}`), canonical, mixConfig, g)]);
       const sections: SectionLoudness[] = [];
+      const buf = readFileSync(unmastered);
+      const mono = monoSamples(buf, 'the unmastered mix');
       for (const w of sectionWindows(song)) {
         const [mix, before, ...groupLevels] = await Promise.all([
           measureWindow(ffmpegBin, mastered, w.startSec, w.endSec),
           measureWindow(ffmpegBin, unmastered, w.startSec, w.endSec),
           ...alone.map(([, wav]) => measureWindow(ffmpegBin, wav, w.startSec, w.endSec)),
         ]);
-        sections.push({ ...w, mix: mix!, unmasteredLufs: before!.lufs, groups: Object.fromEntries(alone.map(([g], i) => [g, groupLevels[i]!.lufs])) });
+        sections.push({
+          ...w,
+          mix: mix!,
+          unmasteredLufs: before!.lufs,
+          groups: Object.fromEntries(alone.map(([g], i) => [g, groupLevels[i]!.lufs])),
+          bands: bandShares(mono.samples, mono.sampleRate, w.startSec, w.endSec),
+        });
       }
       // The samples only (the header stays out of the comparison).
-      const buf = readFileSync(unmastered);
       const { dataStart, dataSize } = parseWavHeader(buf);
       const audioHash = createHash('sha256').update(buf.subarray(dataStart, dataStart + dataSize)).digest('hex');
-      const check: LoudnessCheck = { checkedAt: this.deps.clock(), groups: [...groups], sections, audioHash };
+      const check: LoudnessCheck = { checkedAt: this.deps.clock(), groups: [...groups], sections, againstVerse: againstVerse(sections), audioHash };
       const before = this.last.get(project);
       this.last.set(project, check);
       return before ? { check, comparison: compareChecks(before, check) } : { check };

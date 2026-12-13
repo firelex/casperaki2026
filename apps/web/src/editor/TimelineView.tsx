@@ -72,7 +72,7 @@ import { ReverbPanel } from './devices/ReverbPanel';
 import { DEVICES } from './devices/deviceDefs';
 import { ProParams } from './devices/ProParams';
 import { changeBusParam, currentProMix, openProMix, resetProMix, useProMix } from '../audio/proMix';
-import { loudnessApi } from '../api/loudness';
+import { loudnessApi, sectionBadge, verseOf, type LoudnessCheckResult } from '../api/loudness';
 import { LoudnessWindow } from './sequencer/LoudnessWindow';
 import { TrackCanvas } from './sequencer/TrackCanvas';
 import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
@@ -792,6 +792,15 @@ export function TimelineView() {
    *  autosave held until the task has started (a save in flight is waited for; the ids as the saver knows them). */
   /** Check loudness (the Pro bar). */
   const [checkingLoudness, setCheckingLoudness] = useState(false);
+  /** The last Check loudness of the open song and the song it measured (its badges grey once the song changes). */
+  const [lastCheck, setLastCheck] = useState<{ songId: string; song: Song; result: LoudnessCheckResult } | undefined>(undefined);
+  const checkBadges = useMemo(() => {
+    if (!lastCheck || !activeSong || lastCheck.songId !== activeSong.id || !viewSong) return undefined;
+    const verse = verseOf(lastCheck.result.check.againstVerse);
+    const text = Object.fromEntries(lastCheck.result.check.againstVerse.map((v) => [v.section, sectionBadge(v, v.section === verse)]));
+    const same = (a: Song, b: Song) => a === b || (JSON.stringify(a.arrangement) === JSON.stringify(b.arrangement) && JSON.stringify(a.songStructure) === JSON.stringify(b.songStructure) && JSON.stringify(a.aiArtifacts) === JSON.stringify(b.aiArtifacts) && a.bpm === b.bpm);
+    return { text, stale: !same(lastCheck.song, viewSong) };
+  }, [lastCheck, activeSong, viewSong]);
   const startOnSavedSong = useStartOnSaved();
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
@@ -1349,6 +1358,7 @@ export function TimelineView() {
                 onSelectSection={setActiveSegment}
                 onRangeChange={setRange}
                 onMoveSection={(name, targetIndex) => applyEdit({ kind: 'moveSegment', segmentName: name, targetIndex })}
+                {...(checkBadges ? { badges: checkBadges } : {})}
                 onSectionAction={(action, name, index) => {
                   const sec = model.sections[index]!;
                   if (action === 'play') seek(sec.startBar * secondsPerBar);
@@ -1659,7 +1669,16 @@ export function TimelineView() {
       </div>
 
       {checkingLoudness && activeSong && viewSong ? (
-        <LoudnessWindow onCheck={(groups) => loudnessApi.check(activeSong.id, viewSong, currentProMix(), groups)} onClose={() => setCheckingLoudness(false)} />
+        <LoudnessWindow
+          last={lastCheck?.songId === activeSong.id ? lastCheck.result : undefined}
+          onCheck={async (groups) => {
+            const song = viewSong;
+            const result = await loudnessApi.check(activeSong.id, song, currentProMix(), groups);
+            setLastCheck({ songId: activeSong.id, song, result });
+            return result;
+          }}
+          onClose={() => setCheckingLoudness(false)}
+        />
       ) : null}
 
       {mixerOpen ? (

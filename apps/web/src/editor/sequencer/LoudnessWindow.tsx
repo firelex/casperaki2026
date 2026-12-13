@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
-import { CHECK_GROUPS, GROUP_LABELS, MAX_CHECK_GROUPS, type CheckGroup, type LoudnessCheckResult } from '../../api/loudness';
+import { BANDS, CHECK_GROUPS, GROUP_LABELS, MAX_CHECK_GROUPS, type CheckGroup, type LoudnessCheckResult } from '../../api/loudness';
 
 const CONTENT = 'w-[min(760px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -13,6 +13,8 @@ const delta = (v: number | null | undefined) => (v === null || v === undefined ?
 export function LoudnessTable({ result }: { result: LoudnessCheckResult }) {
   const { check, comparison } = result;
   const change = (section: string) => comparison?.sections.find((s) => s.section === section);
+  const verse = (section: string) => check.againstVerse.find((v) => v.section === section);
+  const signed = (v: number | null | undefined) => (v === null || v === undefined ? '–' : Math.abs(v) < 0.05 ? '±0' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`);
   return (
     <div className="flex flex-col gap-3">
       {comparison ? (
@@ -24,6 +26,9 @@ export function LoudnessTable({ result }: { result: LoudnessCheckResult }) {
       ) : (
         <p className="text-[12px] text-white/55">The first check of this song: check again after a change to see what it did.</p>
       )}
+      <p className="text-[12px] text-white/55">
+        Vs verse and Brighter: each section against the first verse, in dB. The bands: how much of the section's sound lies in each, in dB of all of it (more High and Air: brighter; more Sub, Bass and Low-mid: a fuller low end).
+      </p>
       <table className="w-full text-[13px] tabular-nums">
         <thead className="text-left text-[11px] uppercase tracking-wide text-white/45">
           <tr>
@@ -33,6 +38,11 @@ export function LoudnessTable({ result }: { result: LoudnessCheckResult }) {
             <th className="py-1 pr-3 font-medium">Before mastering</th>
             {check.groups.map((g) => (
               <th key={g} className="py-1 pr-3 font-medium">{GROUP_LABELS[g]}</th>
+            ))}
+            <th className="border-l border-white/10 py-1 pl-3 pr-3 font-medium" title="Level before mastering, against the first verse">Vs verse</th>
+            <th className="py-1 pr-3 font-medium" title="High and air bands together, against the first verse">Brighter</th>
+            {BANDS.map(([b, label, hz]) => (
+              <th key={b} className="py-1 pr-2 font-medium" title={`${hz}: its share of the section's sound, dB`}>{label}</th>
             ))}
           </tr>
         </thead>
@@ -57,6 +67,11 @@ export function LoudnessTable({ result }: { result: LoudnessCheckResult }) {
                     {c ? <span className="ml-1 text-[11px] text-white/50">{delta(c.groups[g])}</span> : null}
                   </td>
                 ))}
+                <td className="border-l border-white/10 py-1 pl-3 pr-3">{signed(verse(s.section)?.levelDb)}</td>
+                <td className="py-1 pr-3">{signed(verse(s.section)?.brightDb)}</td>
+                {BANDS.map(([b]) => (
+                  <td key={b} className="py-1 pr-2 text-white/80">{s.bands ? s.bands[b].toFixed(0) : '–'}</td>
+                ))}
               </tr>
             );
           })}
@@ -67,10 +82,19 @@ export function LoudnessTable({ result }: { result: LoudnessCheckResult }) {
 }
 
 /** Check loudness… (the Pro bar): renders the song as exported and shows the table; up to three groups alone. */
-export function LoudnessWindow({ onCheck, onClose }: { onCheck(groups: readonly CheckGroup[]): Promise<LoudnessCheckResult>; onClose(): void }) {
+export function LoudnessWindow({
+  onCheck,
+  onClose,
+  last,
+}: {
+  onCheck(groups: readonly CheckGroup[]): Promise<LoudnessCheckResult>;
+  onClose(): void;
+  /** The song's last check, shown until a new one (it may be out of date: the badges say so). */
+  last?: LoudnessCheckResult;
+}) {
   const [groups, setGroups] = useState<CheckGroup[]>([]);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<LoudnessCheckResult | undefined>(undefined);
+  const [result, setResult] = useState<LoudnessCheckResult | undefined>(last);
   const [error, setError] = useState<string | undefined>(undefined);
   const toggle = (g: CheckGroup, on: boolean) => setGroups((gs) => (on ? [...gs, g] : gs.filter((x) => x !== g)));
   const run = async () => {

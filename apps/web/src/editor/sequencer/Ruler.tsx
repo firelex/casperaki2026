@@ -43,6 +43,7 @@ export function Ruler({
   onRangeChange,
   onMoveSection,
   onSectionAction,
+  badges,
 }: {
   model: SequencerModel;
   px: number;
@@ -57,6 +58,9 @@ export function Ruler({
   onMoveSection(name: string, targetIndex: number): void;
   /** The section's right-click menu. */
   onSectionAction(action: SectionAction, name: string, index: number): void;
+  /** After Check loudness: each section's badge (level and brightness against the verse), greyed when the song
+   *  changed since (owner 2026-12-13). */
+  badges?: { readonly text: Readonly<Record<string, string>>; readonly stale: boolean };
 }) {
   const width = model.totalBars * px;
   const loopRef = useRef<HTMLDivElement>(null);
@@ -211,6 +215,14 @@ export function Ruler({
             title={`${s.name}: bars ${s.startBar + 1}–${s.startBar + s.bars} (click to play from here, drag to move the section)`}
           >
             {s.bars * px > 40 ? <span className="truncate text-[11px] font-semibold text-white">{s.name}</span> : null}
+            {badges?.text[s.name] !== undefined && s.bars * px > 110 ? (
+              <span
+                className={`ml-1.5 truncate text-[10px] tabular-nums ${badges.stale ? 'text-white/30 line-through' : 'text-white/70'}`}
+                title={badges.stale ? 'From the last Check loudness; the song changed since: check again' : 'From the last Check loudness: level and brightness against the verse'}
+              >
+                {badges.text[s.name]}
+              </span>
+            ) : null}
           </button>
           </ContextMenuTrigger>
           <ContextMenuContent className={MENU} onContextMenu={(e) => e.preventDefault()}>

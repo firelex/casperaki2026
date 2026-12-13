@@ -312,8 +312,10 @@ export function parseWavHeader(buf: Buffer): ParsedWavHeader {
     const size = buf.readUInt32LE(offset + 4);
     const body = offset + 8;
     if (tag === 'fmt ') {
+      // WAVE_FORMAT_EXTENSIBLE (0xFFFE) names the real format in its sub-format GUID's first two bytes.
+      const tagged = buf.readUInt16LE(body);
       fmt = {
-        audioFormat: buf.readUInt16LE(body),
+        audioFormat: tagged === 0xfffe && size >= 40 ? buf.readUInt16LE(body + 24) : tagged,
         channels: buf.readUInt16LE(body + 2),
         sampleRate: buf.readUInt32LE(body + 4),
         bitsPerSample: buf.readUInt16LE(body + 14),
@@ -344,7 +346,7 @@ export function parseWavHeader(buf: Buffer): ParsedWavHeader {
 
 /** Returns a normalised [-1, 1] sample reader for the given format, or
  *  `undefined` if the format isn't supported. */
-function readerFor(audioFormat: number, bitsPerSample: number): ((buf: Buffer, offset: number) => number) | undefined {
+export function readerFor(audioFormat: number, bitsPerSample: number): ((buf: Buffer, offset: number) => number) | undefined {
   if (audioFormat === 1 && bitsPerSample === 16) {
     const scale = 1 << 15;
     return (buf, o) => buf.readInt16LE(o) / scale;

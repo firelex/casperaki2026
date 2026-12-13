@@ -16,6 +16,7 @@ import { runTool, type ToolContext } from '../src/assistant/tools.js';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { checkText, LoudnessChecks, measureWindow, sectionWindows } from '../src/render/loudnessCheck.js';
+import { againstVerse, bandShares } from '../src/render/loudnessCheck.js';
 import type { RenderService } from '../src/render/renderService.js';
 import { openSongsStore } from '../src/store.js';
 
@@ -123,5 +124,31 @@ describe('the loudness check', () => {
     expect(res.status).toBe(404);
     await new Promise<void>((resolve) => server.close(() => resolve()));
     store.close();
+  });
+});
+
+describe('bands: how bright and how full each section is (owner 2026-12-13)', () => {
+  const sr = 44100;
+  const tone = (hz: number, sec: number, amp = 0.5) => Float32Array.from({ length: sr * sec }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / sr));
+  it('a 100 Hz tone is all bass, a 6 kHz tone all high; silence has no bands', () => {
+    const low = bandShares(tone(100, 2), sr, 0, 2)!;
+    expect(low.bass).toBeGreaterThan(-0.5);
+    expect(low.high).toBeLessThan(-40);
+    const high = bandShares(tone(6000, 2), sr, 0, 2)!;
+    expect(high.high).toBeGreaterThan(-0.5);
+    expect(high.bass).toBeLessThan(-40);
+    expect(bandShares(new Float32Array(sr * 2), sr, 0, 2)).toBeNull();
+  });
+  it('level and brightness against the first verse', () => {
+    const base = { startSec: 0, endSec: 1, mix: { lufs: -14, peakDb: -1 }, groups: {} };
+    const rows = againstVerse([
+      { ...base, section: 'intro1', unmasteredLufs: -20, bands: { sub: -20, bass: -3, lowMid: -6, mid: -10, high: -20, air: -30 } },
+      { ...base, section: 'verse1', unmasteredLufs: -18, bands: { sub: -20, bass: -3, lowMid: -6, mid: -10, high: -20, air: -30 } },
+      { ...base, section: 'chorus1', unmasteredLufs: -15.5, bands: { sub: -20, bass: -3, lowMid: -6, mid: -10, high: -17, air: -30 } },
+      { ...base, section: 'break1', unmasteredLufs: null, bands: null },
+    ]);
+    expect(rows.map((r) => [r.section, r.levelDb])).toEqual([['intro1', -2], ['verse1', 0], ['chorus1', 2.5], ['break1', null]]);
+    expect(rows[2]!.brightDb).toBeGreaterThan(2.5);
+    expect(rows[3]!.brightDb).toBeNull();
   });
 });
