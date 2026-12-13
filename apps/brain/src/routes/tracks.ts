@@ -67,6 +67,8 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 
+import { TaskError } from '../tasks/tasks.js';
+
 import {
   addSection,
   setTransition,
@@ -90,6 +92,8 @@ import {
   setDrumPattern,
   removeAdlibs,
   writeAdlibs,
+  type AdlibRange,
+  applyAdlibTakes,
   moveLeadNotes,
   setLeadPitch,
   setLeadTiming,
@@ -185,7 +189,10 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setUserAudioTake'), track: z.string().min(1), sha256: z.string().min(1), durationSeconds: z.number().positive(), lufs: z.number().finite() }).strict(),
   // Ad-libs (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md): written on the Ad-libs lane, or taken away.
   z.object({ kind: z.literal('setAdlibs'), settings: AdlibsSettingsSchema }).strict(),
-  z.object({ kind: z.literal('removeAdlibs') }).strict(),
+  // Remove ad-libs, or the Ad-libs track deleted (in `sections` only, when given)
+  z.object({ kind: z.literal('removeAdlibs'), sections: z.array(z.string().min(1)).min(1).optional() }).strict(),
+  // A finished Sing ad-libs result put into the editor's working song (its unsaved edits kept).
+  z.object({ kind: z.literal('applyAdlibTakes'), result: SingResultSchema }).strict(),
   z.object({ kind: z.literal('setTrackOrder'), order: z.array(z.string().min(1)) }).strict(),
   z
     .object({
@@ -223,6 +230,8 @@ export interface TracksRouterDeps {
   /** The sections a sing on the owner's saved song is singing or waits to put in, or null: an edit may change any
    *  other part of the song, never these (their takes could not go in). */
   readonly sectionsBeingSung: (ownerId: string, songId: string) => readonly string[] | null;
+  /** The range (MIDI) a singer sings ad-libs in (a TaskError for an unknown singer or no singing set up). */
+  readonly adlibRange: (ownerId: string, singerId: string) => AdlibRange;
 }
 
 /** Refuses (409) an edit that changes a section being sung (`sung`): its tempo, chords or vocal lanes, as the sing's
@@ -235,7 +244,7 @@ function keepSung(before: Song, after: Song, sung: readonly string[]): void {
   if (changed.length > 0) throw new TrackEditError(409, 'already_singing', `Sing is singing ${changed.join(', ')}: this change would alter ${changed.length === 1 ? 'it' : 'them'}. Change it once Sing is in, or change another part.`);
 }
 
-export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Router {
+export function createTracksRouter({ sectionsBeingSung, adlibRange }: TracksRouterDeps): Router {
   const router = Router();
 
   router.post('/api/tracks/options', (req, res) => {
@@ -298,8 +307,18 @@ export function createTracksRouter({ sectionsBeingSung }: TracksRouterDeps): Rou
         return { song: refitted, track: 'Vocal', dropped, spare };
       });
     }
-    if (op.kind === 'setAdlibs') return run(res, () => ({ ...writeAdlibs(song, op.settings), track: ADLIBS_TRACK }));
-    if (op.kind === 'removeAdlibs') return run(res, () => ({ song: removeAdlibs(song), track: ADLIBS_TRACK }));
+    if (op.kind === 'setAdlibs') {
+      let range: AdlibRange;
+      try {
+        range = adlibRange(ownerOf(req), op.settings.singerId);
+      } catch (err) {
+        if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+        throw err;
+      }
+      return run(res, () => ({ ...writeAdlibs(song, op.settings, range), track: ADLIBS_TRACK }));
+    }
+    if (op.kind === 'applyAdlibTakes') return run(res, () => ({ song: applyAdlibTakes(song, op.result.takes), track: ADLIBS_TRACK }));
+    if (op.kind === 'removeAdlibs') return run(res, () => ({ song: removeAdlibs(song, op.sections), track: ADLIBS_TRACK }));
     if (op.kind === 'setSectionChords') return run(res, () => ({ song: setSectionChords(song, op.sections, op.bars), track: 'Vocal' }));
     if (op.kind === 'addUserAudio') {
       const { kind: _k, ...upload } = op;

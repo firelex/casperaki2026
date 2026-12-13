@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -38,6 +38,7 @@ import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, LinesRefusal, planLines, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import { adlibSections, runAdlibs } from '../sing/adlibsTask.js';
+import { adlibRangeOf } from '../sing/adlibLines.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
@@ -567,6 +568,19 @@ export class BackgroundTasks {
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** The range (MIDI) the singer `singerId` sings ad-libs in, measured on their voice reference (adlibRangeOf). A
+   *  TaskError when singing is not set up or there is no such singer. */
+  adlibRange(ownerId: string, singerId: string): AdlibRange {
+    if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', 'Ad-libs are not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+    let voice: SingerVoiceFiles;
+    try {
+      voice = this.deps.sing.singerVoice(ownerId, singerId);
+    } catch (err) {
+      throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
+    }
+    return adlibRangeOf(voice.meta);
   }
 
   /** Starts Sing ad-libs: the song's Ad-libs lane sung by the singer its ad-libs settings name. */

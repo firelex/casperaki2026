@@ -24,6 +24,7 @@
 // `exports` field, so this is a supported entry point.
 import { parseSong } from '@casperaki/song-schema/parse';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
+import { withAdlibSections } from '@casperaki/song-schema/adlibs';
 
 /** Where the rap's words live in the generator params (as @casperaki/arrangement's RAP_LYRICS_PARAM). */
 const RAP_LYRICS_PARAM = 'rapLyrics';
@@ -459,12 +460,8 @@ function deleteSegment(song: Song, name: string): Song {
   const newAiArtifacts = (song.aiArtifacts ?? []).filter(
     (a) => a.attachedTo.scope !== 'segment' || a.attachedTo.segment !== name,
   );
-  return {
-    ...song,
-    songStructure: newStructure,
-    arrangement: newArrangement,
-    aiArtifacts: newAiArtifacts,
-  };
+  // its ad-libs (the sections they were written for) lose it too
+  return withAdlibSections({ ...song, songStructure: newStructure, arrangement: newArrangement, aiArtifacts: newAiArtifacts }, (xs) => xs.filter((x) => x !== name));
 }
 
 function reorderSegment(song: Song, name: string, direction: 'left' | 'right'): Song {
@@ -546,12 +543,8 @@ function renameSegment(song: Song, name: string, newName: string): Song {
     }
     return a;
   });
-  return {
-    ...song,
-    songStructure: newStructure,
-    arrangement: newArrangement,
-    aiArtifacts: newAiArtifacts,
-  };
+  // the ad-libs written for it keep it, under its new name
+  return withAdlibSections({ ...song, songStructure: newStructure, arrangement: newArrangement, aiArtifacts: newAiArtifacts }, (xs) => xs.map((x) => (x === name ? newName : x)));
 }
 
 /** Append the next available numeric suffix to produce a unique

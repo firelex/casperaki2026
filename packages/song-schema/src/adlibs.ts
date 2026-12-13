@@ -27,3 +27,16 @@ export function adlibsOf(song: { readonly generator?: { readonly params?: unknow
   const raw = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params?.[ADLIBS_PARAM];
   return raw === undefined ? undefined : AdlibsSettingsSchema.parse(raw);
 }
+
+/** The song with its ad-libs' sections changed by `change` (a section renamed or deleted), the settings dropped when
+ *  none are left; the song itself when it has no ad-libs. */
+export function withAdlibSections<S extends { readonly generator?: { readonly params?: unknown } | undefined }>(song: S, change: (sections: readonly string[]) => string[]): S {
+  const settings = adlibsOf(song);
+  if (settings === undefined) return song;
+  const sections = change(settings.sections);
+  const block = song.generator!.params as Record<string, unknown> & { params: Record<string, unknown> };
+  const inner = { ...block.params };
+  if (sections.length === 0) delete inner[ADLIBS_PARAM];
+  else inner[ADLIBS_PARAM] = { ...settings, sections };
+  return { ...song, generator: { ...song.generator!, params: { ...block, params: inner } } };
+}

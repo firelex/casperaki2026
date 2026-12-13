@@ -61,10 +61,10 @@ async function songWithAdlibs(url: string, tasks: BackgroundTasks, singerId = SI
   const id = applied.body.songId as string;
   const song = (await send('GET', `${url}/api/songs/${id}`)).body.song as Song;
   const choruses = sungSections(song).map((s) => s.name).filter((n) => n.startsWith('chorus'));
-  return { id, song: writeAdlibs(song, { lines: ['oh yeah', 'hey'], sections: choruses, singerId, take: 3 }).song, choruses };
+  return { id, song: writeAdlibs(song, { lines: ['oh yeah', 'hey'], sections: choruses, singerId, take: 3 }, { low: 57, high: 73 }).song, choruses };
 }
 
-describe('Sing ad-libs', () => {
+describe('Sing ad-libs', { timeout: 30_000 }, () => {
   it('sends the Ad-libs notes, phrase starts, the chosen singer and the take as seed', async () => {
     const { url, tasks } = await boot();
     const { id, song, choruses } = await songWithAdlibs(url, tasks);

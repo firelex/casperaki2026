@@ -80,3 +80,11 @@ describe('POST /api/adlibs/suggest', () => {
     }
   });
 });
+
+describe("the ad-lib singer's range", () => {
+  it("is measured on the singer's voice reference: its median sung pitch, 7 semitones under to 9 over", async () => {
+    const { adlibRangeOf } = await import('../src/sing/adlibLines.js');
+    const meta = new URL('../../models/services/vocals/voices/yue2_female_dry2.json', import.meta.url).pathname;
+    expect(adlibRangeOf(meta)).toEqual({ low: 57, high: 73 });
+  });
+});

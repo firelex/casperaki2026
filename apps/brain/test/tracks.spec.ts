@@ -48,7 +48,17 @@ describe('track editing routes', () => {
       bridge: ['Turn the corner lose the map', 'I do not want it back', 'Maybe it is nothing', 'But I like it like that'],
     });
     const choruses = sungSections(base).map((x) => x.name).filter((n) => n.startsWith('chorus'));
-    const settings = { lines: ['oh yeah', 'hey'], sections: choruses, singerId: 'u-1', take: 1 };
+    const settings = { lines: ['oh yeah', 'hey'], sections: choruses, singerId: 'yue2_female_dry2', take: 1 };
+    // the ad-libs' range is measured on the singer's voice: a brain set up to sing
+    await h.stop();
+    const store: SongsStore = openSongsStore({ path: ':memory:' });
+    const app = createApp(loadConfig({ VOCALS_SERVICE_URL: 'http://127.0.0.1:9', BRAIN_TASK_FILES_DIR: '/tmp/claude-1000/adlibs-files', BRAIN_VOCAL_TAKES_DIR: '/tmp/claude-1000/adlibs-takes' } as NodeJS.ProcessEnv), { store });
+    const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    h = { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, stop: () => new Promise<void>((resolve) => server.close(() => { store.close(); resolve(); })) };
+    const unknown = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'setAdlibs', settings: { ...settings, singerId: 'nobody' } } });
+    expect(unknown.status).toBe(400);
     const set = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'setAdlibs', settings } });
     expect(set.status).toBe(200);
     const a = (await set.json()) as { song: Song; track: string; empty: string[] };
@@ -59,6 +69,14 @@ describe('track editing routes', () => {
     const bad = await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'setAdlibs', settings: { ...settings, lines: ['oh zorblax'] } } });
     expect(bad.status).toBe(400);
     expect(((await bad.json()) as { message: string }).message).toMatch(/zorblax/u);
+    const take = { segment: choruses[0]!, track: ADLIBS_TRACK, kind: 'soulx-vocal', sha256: 'e'.repeat(64), durationSeconds: 8, modelId: 'soulx', modelVersion: 'v1', seed: 1 };
+    const put = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'applyAdlibTakes', result: { melody: {}, takes: [take] } } });
+    expect(put.status).toBe(200);
+    expect(((await put.json()) as { song: Song }).song.aiArtifacts.filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.instrument === ADLIBS_TRACK)).toHaveLength(1);
+    // deleting the Ad-libs track in one section: the others keep theirs
+    const some = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'removeAdlibs', sections: [choruses[0]!] } });
+    expect(some.status).toBe(200);
+    expect(adlibsOf(((await some.json()) as { song: Song }).song)!.sections).toEqual(choruses.slice(1));
     const removed = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'removeAdlibs' } });
     expect(removed.status).toBe(200);
     const r = (await removed.json()) as { song: Song };

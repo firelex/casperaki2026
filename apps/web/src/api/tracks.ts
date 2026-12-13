@@ -109,7 +109,9 @@ export type TrackEdit =
   | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }
   /** Ad-libs written on the Ad-libs lane (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md), or taken away. */
   | { readonly kind: 'setAdlibs'; readonly settings: AdlibsSettings }
-  | { readonly kind: 'removeAdlibs' }
+  | { readonly kind: 'removeAdlibs'; readonly sections?: readonly string[] }
+  /** A finished Sing ad-libs result put into the working song. */
+  | { readonly kind: 'applyAdlibTakes'; readonly result: unknown }
   /** The track list in the order the user dragged it. */
   | { readonly kind: 'setTrackOrder'; readonly order: readonly string[] }
   /** A finished Sing task's result (the apply response's `result`) put into the working copy. */

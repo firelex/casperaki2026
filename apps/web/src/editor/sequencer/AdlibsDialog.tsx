@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import type { AdlibsSettings, Song } from '@casperaki/song-schema';
-import { ADLIBS_TRACK } from '@casperaki/song-schema/adlibs';
+import { ADLIBS_TRACK, adlibsOf } from '@casperaki/song-schema/adlibs';
+import { vocalTakeCanonical } from '@casperaki/song-schema/vocal-take-input';
 import { singersApi, singersQueryKey } from '../../api/singers';
-import { suggestAdlibLines } from '../../api/tracks';
+import { suggestAdlibLines, type TrackEdit } from '../../api/tracks';
 import { takeKey } from '../singing';
 import { AllNone } from './AllNone';
 
@@ -21,8 +22,9 @@ export function defaultAdlibSinger(singers: readonly { readonly id: string }[], 
 }
 
 /** The dialog's first values: the stored settings when editing, else no lines, the final choruses and take 1. */
-export function initialAdlibChoice(stored: AdlibsSettings | undefined, finals: readonly string[]): { lines: string; sections: string[]; singerId: string | undefined; take: number } {
-  if (stored) return { lines: stored.lines.join('\n'), sections: [...stored.sections], singerId: stored.singerId, take: stored.take };
+export function initialAdlibChoice(stored: AdlibsSettings | undefined, finals: readonly string[], offered: readonly string[]): { lines: string; sections: string[]; singerId: string | undefined; take: number } {
+  // a stored section no longer offered (renamed or deleted before they were kept in step) has no box: not ticked
+  if (stored) return { lines: stored.lines.join('\n'), sections: stored.sections.filter((x) => offered.includes(x)), singerId: stored.singerId, take: stored.take };
   return { lines: '', sections: [...finals], singerId: undefined, take: 1 };
 }
 
@@ -45,6 +47,20 @@ export interface AdlibsMenuItem {
 
 /** The Vocal track's ad-lib entries: Add ad-libs… (none yet); else Edit ad-libs…, Sing ad-libs again (a section's
  *  take missing, or stale: the keys of `staleTakes`) and Remove ad-libs. */
+/** The song's ad-libs as written: their settings and the Ad-libs lane of every section (to tell when a rewrite is on
+ *  the page). */
+export function adlibLanes(song: Song): string {
+  // the canonical (key-ordered) text a take is fingerprinted from: the same lanes read the same whatever their key order
+  return JSON.stringify([adlibsOf(song) ?? null, ...song.songStructure.map((s) => vocalTakeCanonical(song, s.name, ADLIBS_TRACK))]);
+}
+
+/** Delete on the Ad-libs track (the whole track, or the sections picked) removes the ad-libs there, settings and sung
+ *  takes too, so nothing of them is left behind; undefined for any other track (deleted as before). */
+export function adlibsDeleteOp(track: string, sections?: readonly string[]): TrackEdit | undefined {
+  if (track !== ADLIBS_TRACK) return undefined;
+  return sections === undefined ? { kind: 'removeAdlibs' } : { kind: 'removeAdlibs', sections: [...sections] };
+}
+
 export function adlibsMenu(o: { has: boolean; sections: readonly string[]; sung: ReadonlySet<string>; stale: ReadonlySet<string> }): AdlibsMenuItem[] {
   if (!o.has) return [{ label: 'Add ad-libs…', action: 'open' }];
   const unsung = o.sections.some((s) => !o.sung.has(s) || o.stale.has(takeKey(ADLIBS_TRACK, s)));
@@ -74,7 +90,7 @@ export function AdlibsDialog({
   onApply(settings: AdlibsSettings): void;
   onClose(): void;
 }) {
-  const first = initialAdlibChoice(stored, finals);
+  const first = initialAdlibChoice(stored, finals, sections);
   const singers = useQuery({ queryKey: singersQueryKey, queryFn: ({ signal }) => singersApi.list(signal), staleTime: 60_000 });
   const list = singers.data?.singers ?? [];
   const [lines, setLines] = useState(first.lines);

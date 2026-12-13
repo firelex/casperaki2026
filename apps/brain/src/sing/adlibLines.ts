@@ -3,7 +3,8 @@
 // chorus's lyrics. Every word must be one the singer knows (the pronunciation dictionary) and a line 1 to 4 words: a
 // wrong answer is sent back once, then refused.
 
-import { pronounceLine, wordsOf, writtenLyricsOf } from '@casperaki/arrangement';
+import { pronounceLine, wordsOf, writtenLyricsOf, type AdlibRange } from '@casperaki/arrangement';
+import { medianSungHz } from '../singers/speakingVoice.js';
 import type { Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
@@ -68,4 +69,15 @@ export async function suggestAdlibLines(chat: ChatModel, song: Song): Promise<st
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: `${got}\nAnswer again with every line, as JSON in the same form.` });
   }
   throw new Error(`the ad-lib lines were still wrong after 2 answers from the language model:\n${wrong}`);
+}
+
+/** Semitones under and over a singer's median sung pitch the ad-libs may go. */
+const RANGE_UNDER = 7;
+const RANGE_OVER = 9;
+
+/** The ad-lib singer's range (MIDI): around the median sung pitch of their voice reference (`metaPath`, SoulX's
+ *  description of it), so a low voice sings its ad-libs low, under the lead, and a high one high. */
+export function adlibRangeOf(metaPath: string): AdlibRange {
+  const median = Math.round(69 + 12 * Math.log2(medianSungHz(metaPath) / 440));
+  return { low: median - RANGE_UNDER, high: median + RANGE_OVER };
 }

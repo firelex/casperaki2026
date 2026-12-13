@@ -83,7 +83,7 @@ function systemPrompt(song: Song, title: string, pro: boolean): string {
 
 /** The job tools' brain side (jobTools.ts): the task manager and the owner's singers. */
 export interface AssistantJobsDeps {
-  readonly tasks: Pick<BackgroundTasks, 'check' | 'cancel'>;
+  readonly tasks: Pick<BackgroundTasks, 'check' | 'cancel' | 'adlibRange'>;
   readonly singers: (ownerId: string) => ReturnType<JobsContext['singers']>;
 }
 

@@ -10,7 +10,7 @@ export interface JobsContext {
   readonly ownerId: string;
   /** The open song's project. */
   readonly songId: string;
-  readonly tasks: Pick<BackgroundTasks, 'check' | 'cancel'>;
+  readonly tasks: Pick<BackgroundTasks, 'check' | 'cancel' | 'adlibRange'>;
   readonly store: Pick<SongsStore, 'listTasks' | 'getTask'>;
   /** The singers the owner can sing with (the Singers page's list). */
   readonly singers: () => readonly { readonly id: string; readonly name: string; readonly description: string; readonly own: boolean }[];

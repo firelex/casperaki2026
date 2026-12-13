@@ -49,7 +49,7 @@ import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
 import { AceLayerDialog } from './sequencer/AceLayerDialog';
 import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/RapDialog';
-import { AdlibsDialog, adlibsMenu, applyAdlibs } from './sequencer/AdlibsDialog';
+import { AdlibsDialog, adlibLanes, adlibsDeleteOp, adlibsMenu, applyAdlibs } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
 import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
@@ -1068,17 +1068,18 @@ export function TimelineView() {
     }
   };
   // Apply writes the ad-libs, then sings them once the editor shows them (the save starts from the page as rendered).
-  const [pendingAdlibs, setPendingAdlibs] = useState<AdlibsSettings | undefined>(undefined);
+  // It waits for the written lanes themselves: the same settings sung again are already on the page before the rewrite.
+  const [pendingAdlibs, setPendingAdlibs] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (!pendingAdlibs || !viewSong) return;
-    const now = adlibsOf(viewSong);
-    if (now === undefined || JSON.stringify(now) !== JSON.stringify(pendingAdlibs)) return;
+    if (adlibLanes(viewSong) !== pendingAdlibs) return;
     setPendingAdlibs(undefined);
     void singAdlibs();
     // singAdlibs reads the page as rendered; the effect runs once the written ad-libs are shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingAdlibs, viewSong]);
   const applyAdlibsDialog = (settings: AdlibsSettings) => {
+    let written: string | undefined;
     setAdlibbing(false);
     setTaskError(undefined);
     void applyAdlibs(settings, {
@@ -1086,18 +1087,30 @@ export function TimelineView() {
         let answer: { empty: readonly string[] } | undefined;
         await edits.runSongEdit('Writing the ad-libs', async (song) => {
           const r = await tracksApi.edit(song, { kind: 'setAdlibs', settings: s });
-          answer = { empty: r.empty ?? [] };
+          if (r.empty === undefined) throw new Error('the ad-libs edit answered without its empty sections');
+          answer = { empty: r.empty };
+          written = adlibLanes(r.song);
           return r.song;
         });
         if (answer === undefined) throw new Error('the ad-libs could not be written');
         return answer;
       },
-      sing: async () => setPendingAdlibs(settings),
+      sing: async () => {
+        if (written === undefined) throw new Error('the ad-libs were not written');
+        setPendingAdlibs(written);
+      },
     })
       .then(({ empty }) => {
         if (empty.length > 0) setTaskError(`No ad-lib fitted in ${empty.join(', ')}: the others are being sung.`);
       })
       .catch((err: unknown) => setTaskError(`Ad-libs failed: ${err instanceof Error ? err.message : String(err)}`));
+  };
+  /** Delete on the Ad-libs track removes the ad-libs (settings and sung takes too); false for any other track. */
+  const deleteAdlibs = (track: string, sections?: readonly string[]): boolean => {
+    const op = adlibsDeleteOp(track, sections);
+    if (op === undefined) return false;
+    void edits.runSongEdit('Removing the ad-libs', async (song) => (await tracksApi.edit(song, op)).song);
+    return true;
   };
   const adlibItems: (AceLayerItem & { label: string; hint: string })[] = adlibsMenu({
     has: adlibStored !== undefined,
@@ -1110,7 +1123,8 @@ export function TimelineView() {
     hint: i.action !== 'remove' && adlibTask !== undefined ? (adlibTask.state === 'running' ? 'being sung' : 'sung, being put in') : '',
     onSelect: () => {
       if (i.action === 'open') setAdlibbing(true);
-      else if (i.action === 'sing') void singAdlibs();
+      // rewritten first (the same settings and take), so notes made before a lead change fit the lead as it is now
+      else if (i.action === 'sing') applyAdlibsDialog(adlibStored!);
       else void edits.runSongEdit('Removing the ad-libs', async (song) => (await tracksApi.edit(song, { kind: 'removeAdlibs' })).song);
     },
   }));
@@ -1877,11 +1891,11 @@ export function TimelineView() {
             return t !== undefined && clipSections(t).has(n);
           })}
           onPick={(segments) => {
-            applyEdit({ kind: 'removeClip', track: deleting.track, segments: [...segments] });
+            if (!deleteAdlibs(deleting.track, segments)) applyEdit({ kind: 'removeClip', track: deleting.track, segments: [...segments] });
             setDeleting(undefined);
           }}
           onTrack={() => {
-            edits.removeTrack(deleting.track);
+            if (!deleteAdlibs(deleting.track)) edits.removeTrack(deleting.track);
             setDeleting(undefined);
           }}
           danger
@@ -1892,11 +1906,11 @@ export function TimelineView() {
           track={deleting.track}
           section={deleting.section}
           onClip={() => {
-            applyEdit({ kind: 'removeClip', track: deleting.track, segments: [deleting.section!] });
+            if (!deleteAdlibs(deleting.track, [deleting.section!])) applyEdit({ kind: 'removeClip', track: deleting.track, segments: [deleting.section!] });
             setDeleting(undefined);
           }}
           onTrack={() => {
-            edits.removeTrack(deleting.track);
+            if (!deleteAdlibs(deleting.track)) edits.removeTrack(deleting.track);
             setDeleting(undefined);
           }}
           onClose={() => setDeleting(undefined)}

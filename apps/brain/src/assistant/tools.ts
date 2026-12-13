@@ -584,7 +584,7 @@ export const TOOLS = [
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
       requireSinger(jobsOf(ctx), a.singerId);
-      const song = arrangementEdit(() => writeAdlibs(ctx.song, { lines: a.lines, sections: a.sections, singerId: a.singerId, take: a.take ?? 1 }).song);
+      const song = arrangementEdit(() => writeAdlibs(ctx.song, { lines: a.lines, sections: a.sections, singerId: a.singerId, take: a.take ?? 1 }, jobsOf(ctx).tasks.adlibRange(jobsOf(ctx).ownerId, a.singerId)).song);
       const job = startJob({ ...ctx, song }, { kind: 'adlibs' }, `ad-libs in ${a.sections.join(', ')}`);
       ctx.song = song;
       outdate(ctx, 'mix', 'levels', 'notes');

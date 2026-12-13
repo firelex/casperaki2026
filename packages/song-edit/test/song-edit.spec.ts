@@ -8,7 +8,29 @@ import {
   initEditState,
   nextUniqueSegmentName,
 } from '../src/index.js';
+import { adlibsOf } from '@casperaki/song-schema';
 import { makeValidSong } from './song-fixture-valid.js';
+
+/** The fixture with ad-libs written in verse1 and chorus1 (their settings in the generator params). */
+function withAdlibs() {
+  const song = makeValidSong();
+  const adlibs = { lines: ['oh yeah'], sections: ['verse1', 'chorus1'], singerId: 's', take: 1 };
+  return { ...song, generator: { ...song.generator!, params: { ...(song.generator!.params as object), params: { adlibs } } } };
+}
+
+describe('sections with ad-libs', () => {
+  it('a renamed section keeps its ad-libs, under its new name', () => {
+    const state = applyCommand(initEditState(withAdlibs()), { kind: 'renameSegment', segmentName: 'chorus1', newName: 'finale' });
+    expect(adlibsOf(state.working)!.sections).toEqual(['verse1', 'finale']);
+  });
+
+  it('a deleted section leaves the ad-libs; the last one deleted takes their settings with it', () => {
+    const one = applyCommand(initEditState(withAdlibs()), { kind: 'deleteSegment', segmentName: 'chorus1' });
+    expect(adlibsOf(one.working)!.sections).toEqual(['verse1']);
+    const both = applyCommand(one, { kind: 'deleteSegment', segmentName: 'verse1' });
+    expect(adlibsOf(both.working)).toBeUndefined();
+  });
+});
 
 describe('initEditState', () => {
   it('starts with working === original and clean flags', () => {
