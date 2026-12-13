@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "vocals"
-STAGES = ("sing", "transcribe", "add_singer", "clean", "fx", "fx_loose")
+STAGES = ("sing", "adlibs", "transcribe", "add_singer", "clean", "fx", "fx_loose")
 
 MANIFEST = {
     "id": "vocals",
@@ -63,6 +63,8 @@ def generate(handle, params, out_dir, job):
     # Imported per stage so each stage's heavy imports load only when it runs.
     if stage == "sing":
         from pipeline import sing as module
+    elif stage == "adlibs":
+        from pipeline import adlibs as module
     elif stage == "add_singer":
         from pipeline import add_singer as module
     elif stage == "clean":
