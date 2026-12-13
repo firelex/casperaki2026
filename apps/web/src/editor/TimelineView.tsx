@@ -447,6 +447,8 @@ export function TimelineView() {
   };
 
   const detailOpen = dialog?.kind === 'detail' ? dialog : undefined;
+  /** Learn is open in the detail window (its part plays on the grand piano: see below). */
+  const [learnMode, setLearnMode] = useState(false);
   /** Learn's practice tempo (owner 2026-11-29: "the ability to change the tempo in the learn function for practice"):
    *  the preview plays at it; undefined: the song's. */
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
@@ -464,16 +466,21 @@ export function TimelineView() {
           bars: 1,
           overrideBars: [drumBarNotes(drumBarPattern(clip.notes.map((n) => ({ ...n, start: n.start - clip.startBar * BEATS_PER_BAR })), clip.bars))],
         })
-      : patternSong(viewSong, sec.name, t.name);
+      : patternSong(viewSong, sec.name, t.name, { takes: t.isVocal && !learnMode && practiceBpm === undefined });
     const played = practiceBpm === undefined ? song : { ...song, bpm: practiceBpm as typeof song.bpm };
-    return { song: played, track: t.name, isVocal: t.isVocal, key: `preview:${fnv1a(JSON.stringify(played))}` };
-  }, [viewSong, model, detailOpen, practiceBpm]);
+    // A vocal part plays its takes where it has some in the section, else on a piano (the engine does not sing).
+    const sung = t.isVocal && played.aiArtifacts.length > 0;
+    return { song: played, track: t.name, isVocal: t.isVocal, sung, key: `preview:${fnv1a(JSON.stringify(played))}` };
+  }, [viewSong, model, detailOpen, practiceBpm, learnMode]);
   // Sung parts play on a piano (the engine does not sing yet).
   const [previewPiano, setPreviewPiano] = useState<string | undefined>(undefined);
   const fetchPreview = useCallback(
     async (signal: AbortSignal) => {
       if (!preview) throw new Error('No section is open.');
-      if (!preview.isVocal) return playbackApi.forSong(preview.song, signal);
+      if (!preview.isVocal || preview.sung) {
+        setPreviewPiano(undefined);
+        return playbackApi.forSong(preview.song, signal);
+      }
       const piano = await tracksApi.vocalAsPiano(preview.song, preview.track, signal);
       setPreviewPiano(piano.pianoName);
       return playbackApi.forSong(piano.song, signal);
@@ -486,7 +493,6 @@ export function TimelineView() {
   // Solo off (Task 9): the detail view plays the whole song on the song's player instead, the section from the cursor.
   /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
    *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
-  const [learnMode, setLearnMode] = useState(false);
   const [solo, setSolo] = useSolo();
   const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
   const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });

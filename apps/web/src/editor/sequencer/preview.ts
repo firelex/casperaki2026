@@ -11,7 +11,7 @@ export function patternSong(
   song: Song,
   sectionName: string,
   track: string,
-  opts: { bars?: number; overrideBars?: NonNullable<Song['arrangement'][string]['overrides'][string]['bars']> } = {},
+  opts: { bars?: number; overrideBars?: NonNullable<Song['arrangement'][string]['overrides'][string]['bars']>; takes?: boolean } = {},
 ): Song {
   const { bars } = opts;
   const seg = song.songStructure.find((s) => s.name === sectionName);
@@ -49,8 +49,15 @@ export function patternSong(
       },
     },
     instrumentDefinitions: [def],
-    aiArtifacts: [],
+    // With `takes`: what was sung or recorded for the track in the section plays too (owner 2026-12-13: Solo on a
+    // sung part plays its singing, the piano only where nothing was sung).
+    aiArtifacts: opts.takes ? sectionTakes(song, sectionName, track) : [],
   };
+}
+
+/** The takes (sung, recorded, their vocal effects) of `track` in the section `sectionName`. */
+export function sectionTakes(song: Song, sectionName: string, track: string): Song['aiArtifacts'] {
+  return song.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === sectionName && a.attachedTo.instrument === track);
 }
 
 type SongBar = NonNullable<Song['arrangement'][string]['overrides'][string]['bars']>[number];

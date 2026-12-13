@@ -88,6 +88,20 @@ export function groupTimeShift(notes: readonly { readonly start: number; readonl
   return Math.min(latest - (b.start + b.length), Math.max(earliest - a.start, snapped));
 }
 
+/** The pitch a lead note is being dragged to (up or down), or a note being drawn is on; undefined otherwise. A released
+ *  drag or drawing held until the edit comes back (`held`) marks nothing. */
+export function dragTargetPitch(
+  notes: readonly { readonly pitch?: number | null }[],
+  drag: { readonly i: number; readonly axis?: 'pitch' | 'time'; readonly rows: number; readonly held?: string } | undefined,
+  drawn: { readonly pitch: number; readonly held?: string } | undefined,
+): number | undefined {
+  if (drawn !== undefined && drawn.held === undefined) return drawn.pitch;
+  if (drag === undefined || drag.held !== undefined || drag.axis !== 'pitch') return undefined;
+  const pitch = notes[drag.i]?.pitch;
+  if (pitch === undefined || pitch === null) throw new Error(`dragTargetPitch: the dragged note ${drag.i} has no pitch`);
+  return pitch + drag.rows;
+}
+
 /** A press this close to a lead note's start or end edge drags its length (pixels). */
 const EDGE_PX = 5;
 /** A drag this long decides whether a lead note moves in pitch or in time (pixels). */
@@ -1800,6 +1814,9 @@ export function PianoRoll({
     const near = Math.min(EDGE_PX, box.width / 3);
     return !retimable ? 'move' : box.right - clientX <= near ? 'end' : clientX - box.left <= near ? 'start' : 'move';
   };
+  /** The row a note is being dragged up or down to, or drawn on: marked across the roll and on its key (owner
+   *  2026-12-13: the keys are far from the note dragged). */
+  const targetPitch = dragTargetPitch(notes, drag, drawn);
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} {...selection}>
       {above}
@@ -1808,10 +1825,11 @@ export function PianoRoll({
           {Array.from({ length: rows }, (_, i) => high - i).map((p) => (
             <div
               key={p}
-              className={`flex items-center justify-end border-b border-black/40 pr-2 font-mono text-[9px] ${isBlack(p) ? 'bg-black/60 text-white/30' : 'bg-white/[0.07] text-white/55'}`}
+              {...(p === targetPitch ? { 'data-target-key': '' } : {})}
+              className={`flex items-center justify-end border-b border-black/40 pr-2 font-mono text-[9px] ${p === targetPitch ? 'bg-amber-300 font-semibold text-black' : isBlack(p) ? 'bg-black/60 text-white/30' : 'bg-white/[0.07] text-white/55'}`}
               style={{ height: KEY_ROW_H }}
             >
-              {isBlack(p) ? '' : midiName(p)}
+              {p === targetPitch || !isBlack(p) ? midiName(p) : ''}
             </div>
           ))}
         </div>
@@ -1906,6 +1924,9 @@ export function PianoRoll({
             <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
           ))}
           <GridColumns beats={beats} grid={grid} pxPerBeat={pxPerBeat} height={height} />
+          {targetPitch !== undefined ? (
+            <span data-target-row="" className="pointer-events-none absolute left-0 right-0 border-y border-amber-300/80 bg-amber-300/15" style={{ top: (high - targetPitch) * KEY_ROW_H, height: KEY_ROW_H }} />
+          ) : null}
           {(ghosts ?? []).map((n, i) => (
             <span
               key={`ghost-${i}`}
