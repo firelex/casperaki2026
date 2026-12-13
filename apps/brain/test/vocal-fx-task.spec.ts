@@ -1009,14 +1009,21 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await songWithCopies(h);
-      const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
-      const fx = vocalFxOf(once);
-      const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');
-      const groupOf = (a: (typeof fx)[number]) => fx.filter((b) => seg(b) === seg(a) && b.vocalFx!.group === a.vocalFx!.group);
-      // an alternative (muted) whose effect on its words is in another section of its type too
-      const alt = fx.find((a) => a.muted === true && groupOf(a).length > 1 && fx.some((b) => seg(b) !== seg(a) && b.vocalFx!.effect === a.vocalFx!.effect && b.vocalFx!.words === a.vocalFx!.words) && !a.vocalFx!.reason.startsWith('Like the one in '));
-      expect(alt).toBeDefined();
+      type Fx = ReturnType<typeof vocalFxOf>[number];
+      const seg = (a: Fx) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');
+      // a song with an alternative (muted) whose group was copied into another section of its type: the first of the
+      // seeds that has one (which songs do depends on their melodies and words)
+      let found: { once: Song; fx: Fx[]; alt: Fx } | undefined;
+      for (let i = 0; i < 12 && found === undefined; i++) {
+        const { song } = await sungSong(h, i === 0 ? 'vocal-fx-copy' : `vocal-fx-copy-${i}`);
+        const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
+        const fx = vocalFxOf(once);
+        const alt = fx.find((a) => a.muted === true && !a.vocalFx!.reason.startsWith('Like the one in ') && fx.filter((b) => seg(b) === seg(a) && b.vocalFx!.group === a.vocalFx!.group).length > 1 && fx.some((b) => seg(b) !== seg(a) && b.vocalFx!.effect === a.vocalFx!.effect && b.vocalFx!.words === a.vocalFx!.words && b.vocalFx!.reason.startsWith('Like the one in ')));
+        if (alt) found = { once, fx, alt };
+      }
+      if (!found) throw new Error('none of 12 seeds gives a song with an alternative copied into another section');
+      const { once, fx, alt } = found;
+      const groupOf = (a: Fx) => fx.filter((b) => seg(b) === seg(a) && b.vocalFx!.group === a.vocalFx!.group);
       const others = fx.filter((b) => seg(b) !== seg(alt!) && b.vocalFx!.effect === alt!.vocalFx!.effect && b.vocalFx!.words === alt!.vocalFx!.words && b.vocalFx!.reason.startsWith('Like the one in '));
       expect(others.length).toBeGreaterThan(0);
       // each copy group has the same effects as the origin's, or fewer (one that does not fit there is left out)

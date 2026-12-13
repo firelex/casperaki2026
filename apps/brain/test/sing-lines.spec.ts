@@ -95,6 +95,11 @@ async function singFresh(h: Harness): Promise<{ id: string; song: Song }> {
   return { id, song: await songOf(h, id) };
 }
 
+/** The least own rest over the sections sung alike with `segment` (one take shared: every chorus of this song), the
+ *  room Sing fits their last line to (takeRestAfter). */
+const leastRestAlike = (song: Song, segment: string): number =>
+  Math.min(...song.songStructure.filter((x) => x.name.replace(/\d+$/u, '') === segment.replace(/\d+$/u, '') && sungSection(song, x.name).key === sungSection(song, segment).key).map((x) => restAfterOf(song, x.name) ?? Infinity));
+
 const leadTake = (song: Song, segment: string): AIArtifact => {
   const found = song.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === 'Vocal');
   expect(found).toHaveLength(1);
@@ -286,7 +291,7 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(take.output.sha256).not.toBe(leadTake(saved, untouched).output.sha256);
     expect(take.lines!.length).toBe(currentLines(saved, edited).length);
     // the kept last line keeps the room it was sung with (the least rest after either chorus)
-    const least = Math.min(...(['chorus1', 'chorus2'] as const).map((c) => restAfterOf(song, c) ?? Infinity));
+    const least = leastRestAlike(song, edited);
     expect(take.lines!.at(-1)!.fitTo).toBe(song.songStructure.find((x) => x.name === edited)!.bars.length * 4 + least);
     expect(staleLines(saved, take).stale).toEqual([]);
     expect(staleLines(saved, leadTake(saved, untouched)).stale).toEqual([]);
@@ -394,7 +399,7 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(sungSection(song, 'chorus2').key).toBe(sungSection(song, 'chorus1').key);
     // the choruses' own rests differ: the least of the two is the one both are fitted to
     expect(restAfterOf(song, 'chorus2')).not.toBe(restAfterOf(song, 'chorus1'));
-    const least = Math.min(restAfterOf(song, 'chorus1') ?? Infinity, restAfterOf(song, 'chorus2') ?? Infinity);
+    const least = leastRestAlike(song, 'chorus2');
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2', sections: ['chorus2'] });
     expect(r.status).toBe(201);
     await h.tasks.idle();
