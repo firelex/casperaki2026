@@ -3,9 +3,9 @@
 // breaks. The melody needs to work with the main melody of course."
 import { describe, expect, it } from 'vitest';
 import { parseChord } from '@casperaki/music-theory';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, leadSungNotes, parseSong, type AdlibsSettings, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, isTakeFresh, laneSungNotes, leadSungNotes, parseSong, type AdlibsSettings, type Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, orchestrate, removeAdlibs, sungSections, TrackEditError, writeAdlibs } from '../src/index.js';
+import { applyAdlibTakes, applyLyricsFirst, applySungVocals, orchestrate, removeAdlibs, sungSections, TrackEditError, writeAdlibs, type SungTake } from '../src/index.js';
 
 const LYRICS = {
   verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
@@ -101,5 +101,31 @@ describe('writeAdlibs', () => {
     expect(removed.instrumentDefinitions.some((d) => d.name === ADLIBS_TRACK)).toBe(false);
     expect(Object.values(removed.arrangement).some((a) => a.overrides[ADLIBS_TRACK] !== undefined || a.instruments[ADLIBS_TRACK] !== undefined)).toBe(false);
     expect(removed.arrangement).toEqual(song.arrangement);
+  });
+});
+
+const take = (segment: string, track: string, n: string): SungTake => ({
+  segment, track, kind: 'soulx-vocal', sha256: n.repeat(64), durationSeconds: 8, modelId: 'soulx-singer', modelVersion: 'v1', seed: 1,
+});
+const adlibTakes = (s: Song) => s.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK);
+
+describe('ad-lib takes', () => {
+  const sung = applyAdlibTakes(written.song, choruses.map((c) => take(c, ADLIBS_TRACK, 'a')));
+
+  it('applyAdlibTakes replaces only Ad-libs takes and they are fresh', () => {
+    expect(adlibTakes(sung).length).toBe(choruses.length);
+    for (const a of adlibTakes(sung)) expect(isTakeFresh(sung, a)).toBe(true);
+    const again = applyAdlibTakes(sung, [take(choruses[0]!, ADLIBS_TRACK, 'b')]);
+    expect(adlibTakes(again).length).toBe(choruses.length);
+    expect(adlibTakes(again).find((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === choruses[0])!.output.sha256).toBe('b'.repeat(64));
+    expect(() => applyAdlibTakes(sung, [take(choruses[0]!, 'Vocal', 'c')])).toThrow(/Ad-libs/u);
+  });
+
+  it("Sing's result (partial or full) leaves the Ad-libs takes in place", () => {
+    const melody = Object.fromEntries(choruses.map((c) => [c, lead(sung, c).map((n) => ({ start: n.start, duration: n.duration, midi: n.midi }))]));
+    const full = applySungVocals(sung, { melody, takes: choruses.map((c) => take(c, 'Vocal', 'd')) });
+    expect(adlibTakes(full).length).toBe(choruses.length);
+    const partial = applySungVocals(sung, { melody: { [choruses[0]!]: melody[choruses[0]!]! }, takes: [take(choruses[0]!, 'Vocal', 'e')] }, { partial: true });
+    expect(adlibTakes(partial).length).toBe(choruses.length);
   });
 });

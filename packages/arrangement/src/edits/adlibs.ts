@@ -8,9 +8,10 @@
 // and the range bind it.
 
 import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
-import { ADLIBS_PARAM, ADLIBS_TRACK, AdlibsSettingsSchema, currentLines, leadSungNotes, parseSong, SUNG_TAKE_KINDS, type AdlibsSettings, type Song } from '@casperaki/song-schema';
+import { ADLIBS_PARAM, ADLIBS_TRACK, AdlibsSettingsSchema, currentLines, leadSungNotes, parseSong, SUNG_TAKE_KINDS, type AdlibsSettings, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { TrackEditError } from './track-edits.js';
+import { takeArtifact, type SungTake } from './vocal-edits.js';
 import { beatKey, pronounceLine, syllablesForNotes, wordsOf } from '../vocals/written-lyrics.js';
 
 /** Semitones above a lead note an ad-lib note may sound: thirds, fifths, sixths, octaves and compound thirds. */
@@ -214,4 +215,16 @@ export function removeAdlibs(song: Song): Song {
     aiArtifacts: song.aiArtifacts.filter((a) => !((SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK)),
     ...(song.generator && block ? { generator: { ...song.generator, params: { ...block, params: inner } } } : {}),
   };
+}
+
+/** The song with these ad-lib takes (sung by "Sing ad-libs") replacing the Ad-libs takes of their sections; the other
+ *  takes stay. A take for another track is refused. */
+export function applyAdlibTakes(song: Song, takes: readonly SungTake[]): Song {
+  for (const t of takes) {
+    if (t.track !== ADLIBS_TRACK) throw new Error(`applyAdlibTakes: a take of ${t.track} in ${t.segment}: only ${ADLIBS_TRACK} takes go here`);
+  }
+  const segments = new Set(takes.map((t) => t.segment));
+  const replaced = (a: AIArtifact) =>
+    (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK && segments.has(a.attachedTo.segment);
+  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => !replaced(a)), ...takes.map((t) => takeArtifact(song, t))] });
 }

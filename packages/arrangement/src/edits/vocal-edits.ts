@@ -5,7 +5,7 @@
 // The brain writes the words (a language model); this module is pure: it says which lines the melody has, checks
 // nothing itself (see vocals/written-lyrics.ts) and splices regenerated sections into the working song.
 
-import { baseGenre, generationRecipe, genreRecipe, OWN_WORDS_TYPES, parseSong, sectionFingerprintForLines, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, TakeLineSchema, type AIArtifact, type Song, type TakeLine } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, baseGenre, generationRecipe, genreRecipe, OWN_WORDS_TYPES, parseSong, sectionFingerprintForLines, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, TakeLineSchema, type AIArtifact, type Song, type TakeLine } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { generatorContext, RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
@@ -436,8 +436,10 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
   else delete inner[PLAYED_MELODY_PARAM];
   const names = new Set(Object.keys(melody));
   let song = spliceVocalSections(working, withInner(base, inner), (name) => names.has(name));
+  // The ad-libs are sung apart ("Sing ad-libs", edits/adlibs.ts): Sing leaves their takes alone.
   const replaced = (a: AIArtifact) =>
     (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) &&
+    !(a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK) &&
     (!opts.partial || (a.attachedTo.scope === 'segment' && parsedMelody[a.attachedTo.segment] !== undefined));
   if (opts.partial) {
     for (const t of sung.takes) {
@@ -445,40 +447,43 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
     }
   }
   const kept = song.aiArtifacts.filter((a) => !replaced(a));
-  const artifacts: AIArtifact[] = sung.takes.map((t) => {
-    if (!SUNG_TAKE_KINDS.includes(t.kind)) throw new Error(`applySungVocals: unknown take kind "${t.kind}"`);
-    const sha256 = Sha256Schema.parse(t.sha256);
-    if (t.lines !== undefined) {
-      if (t.track !== 'Vocal') throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has lines, but only a lead (Vocal) take records lines`);
-      if (t.gainDb === undefined) throw new Error(`applySungVocals: the lead take of ${t.segment} has lines but no gainDb`);
-      if (t.singerId === undefined) throw new Error(`applySungVocals: the lead take of ${t.segment} has lines but no singerId`);
-    } else if (t.gainDb !== undefined || t.singerId !== undefined) {
-      throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has a ${t.gainDb !== undefined ? 'gainDb' : 'singerId'} but no lines`);
-    }
-    const fingerprint = t.lines !== undefined ? sectionFingerprintForLines(song, t.segment, t.track) : vocalTakeFingerprint(song, t.segment, t.track);
-    return {
-      id: `${t.kind}:${t.segment}:${t.track}:${t.sha256.slice(0, 8)}`,
-      kind: t.kind,
-      modelId: t.modelId,
-      modelVersion: t.modelVersion,
-      ...(t.seed !== undefined ? { seed: t.seed } : {}),
-      conditioning: { hashes: [Sha256Schema.parse(fingerprint)] },
-      output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
-      ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb, singerId: t.singerId } : {}),
-      ...(t.variants !== undefined
-        ? {
-            variants: Object.fromEntries(
-              Object.entries(t.variants).map(([k, v]) => [k, { uri: `vocal-take:${v.sha256}.ogg`, sha256: Sha256Schema.parse(v.sha256), durationSeconds: v.durationSeconds }]),
-            ),
-          }
-        : {}),
-      attachedTo: { scope: 'segment', segment: t.segment, instrument: t.track },
-    };
-  });
+  const artifacts = sung.takes.map((t) => takeArtifact(song, t));
   // New takes in a section with rap are muted (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md).
   const rapped = new Set(rapSections(song));
   const placed = artifacts.map((a) => (a.attachedTo.scope === 'segment' && rapped.has(a.attachedTo.segment) ? { ...a, muted: true } : a));
   return parseSong({ ...song, aiArtifacts: [...kept, ...placed] });
+}
+
+/** A sung take as the song's artifact, fingerprinted over what it was sung from (`song`). */
+export function takeArtifact(song: Song, t: SungTake): AIArtifact {
+  if (!SUNG_TAKE_KINDS.includes(t.kind)) throw new Error(`takeArtifact: unknown take kind "${t.kind}"`);
+  const sha256 = Sha256Schema.parse(t.sha256);
+  if (t.lines !== undefined) {
+    if (t.track !== 'Vocal') throw new Error(`takeArtifact: the take of ${t.track} in ${t.segment} has lines, but only a lead (Vocal) take records lines`);
+    if (t.gainDb === undefined) throw new Error(`takeArtifact: the lead take of ${t.segment} has lines but no gainDb`);
+    if (t.singerId === undefined) throw new Error(`takeArtifact: the lead take of ${t.segment} has lines but no singerId`);
+  } else if (t.gainDb !== undefined || t.singerId !== undefined) {
+    throw new Error(`takeArtifact: the take of ${t.track} in ${t.segment} has a ${t.gainDb !== undefined ? 'gainDb' : 'singerId'} but no lines`);
+  }
+  const fingerprint = t.lines !== undefined ? sectionFingerprintForLines(song, t.segment, t.track) : vocalTakeFingerprint(song, t.segment, t.track);
+  return {
+    id: `${t.kind}:${t.segment}:${t.track}:${t.sha256.slice(0, 8)}`,
+    kind: t.kind,
+    modelId: t.modelId,
+    modelVersion: t.modelVersion,
+    ...(t.seed !== undefined ? { seed: t.seed } : {}),
+    conditioning: { hashes: [Sha256Schema.parse(fingerprint)] },
+    output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
+    ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb, singerId: t.singerId } : {}),
+    ...(t.variants !== undefined
+      ? {
+          variants: Object.fromEntries(
+            Object.entries(t.variants).map(([k, v]) => [k, { uri: `vocal-take:${v.sha256}.ogg`, sha256: Sha256Schema.parse(v.sha256), durationSeconds: v.durationSeconds }]),
+          ),
+        }
+      : {}),
+    attachedTo: { scope: 'segment', segment: t.segment, instrument: t.track },
+  };
 }
 
 /**
