@@ -71,6 +71,9 @@ interface Syllable {
   readonly lengthSec: number;
   readonly midi: number;
   readonly word: string;
+  /** Of it, the lead-in before the word's beat (seconds in the take; withConsonants): the chop is placed that much
+   *  before its beat, so the word lands on it. */
+  readonly preSec?: number;
 }
 
 /** The playing lead takes of the song's sections (segment → take). */
@@ -210,7 +213,7 @@ export function withConsonants(s: Syllable & { readonly prevEndSec?: number; rea
   const nextSound = s.nextStartSec === undefined ? undefined : s.nextStartSec - (s.nextLeadSec ?? CHOP_PRE_SEC);
   const post = Math.max(0, Math.min(CHOP_POST_SEC, nextSound === undefined ? Infinity : nextSound - end));
   const cut = nextSound === undefined ? 0 : Math.max(0, end - nextSound);
-  return { fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + post - cut, midi: s.midi, word: s.word };
+  return { fromSec: s.fromSec - pre, lengthSec: s.lengthSec + pre + post - cut, midi: s.midi, word: s.word, preSec: pre };
 }
 
 /** A 16-bit PCM WAV's samples as floats (first channel). */
@@ -519,7 +522,14 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
           const b = syl[(i + 1) % syl.length]!;
           place(`${key}:blip`, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);
         }
-        place(key, s, 2 ** ((target - s.midi) / 12), Math.max(0, at + o * step - CHOP_PRE_SEC), (next - o) * step + CHOP_PRE_SEC);
+        // the word on its beat (owner 2026-12-13: after a rebuild every chop was early, the first late): the chop starts
+        // its lead-in before the beat, as played at its pitch; at the riff's start the lead-in is cut short instead
+        const ratio = 2 ** ((target - s.midi) / 12);
+        const lead = (s.preSec ?? 0) / ratio;
+        const from = at + o * step - lead;
+        const early = Math.max(0, -from);
+        const trimmed = early > 0 ? { ...s, fromSec: s.fromSec + early * ratio, lengthSec: s.lengthSec - early * ratio, preSec: (s.preSec ?? 0) - early * ratio } : s;
+        place(key, trimmed, ratio, from + early, (next - o) * step + lead - early);
       });
     }
   }

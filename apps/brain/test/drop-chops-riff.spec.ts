@@ -58,6 +58,21 @@ describe('a section turned into vocal chops', () => {
     return out;
   };
 
+  it("every word lands on its beat, however much lead-in its chop has (owner 2026-12-13: after a rebuild every chop was early)", () => {
+    // a take silent but for a burst where each word starts: in the chops each burst must start on a beat (a chop's tail
+    // may touch the next burst's first sample, so onsets closer than 0.35 s are one)
+    const bursts = new Float32Array(44100 * 240);
+    for (const h of held) for (let i = 0; i < 0.03 * 44100; i++) bursts[Math.round(h.fromSec * 44100) + i] = 0.5 * Math.sin((2 * Math.PI * 440 * i) / 44100);
+    const r = renderChops(song, bursts, chorus.name, [chorus], createRng('t'), opts({ stutter: false, blips: 'none', rhythm: 'beats', delay: null, lowpassHz: null, overlap: false }));
+    if (typeof r === 'string') throw new Error(r);
+    const x = samples(r.wav);
+    const beat = 60 / song.bpm;
+    const onsets: number[] = [];
+    for (let i = 1; i < x.length; i++) if (Math.abs(x[i]!) > 0.02 && (onsets.length === 0 || i / 44100 - onsets.at(-1)! > 0.35)) onsets.push(i / 44100);
+    expect(onsets.length).toBeGreaterThan(8);
+    for (const t of onsets) expect(Math.abs(t - Math.round(t / beat) * beat), `a word at ${t.toFixed(3)} s`).toBeLessThan(0.008);
+  });
+
   it('plays over the section alone, from its start to its end, and is not silent', () => {
     const r = render();
     expect(r.startSec).toBeCloseTo(sectionStartSec(song, chorus.name), 6);
