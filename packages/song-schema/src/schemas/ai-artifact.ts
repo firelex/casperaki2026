@@ -54,9 +54,25 @@ export const ChopOptionsSchema = z
      *  `<section>:<bar>:<onset>`, a blip `…:blip`): muted ones stay listed on the track, removed ones are gone. */
     muted: z.array(z.string().min(1)).max(4096).optional(),
     removed: z.array(z.string().min(1)).max(4096).optional(),
+    /** Each chop runs into the start of the next sung word, at the chop's pitch (owner 2026-12-13: the overlap "was
+     *  actually quite nice" on Every beat), or is cut clean before it. Absent: on for the 'beats' and 'halves'
+     *  rhythms, off for the riff (chopOverlaps). */
+    overlap: z.boolean().optional(),
+    /** Single chops cut the other way from `overlap`, by key (owner 2026-12-13: "switch this individually on each chop"). */
+    overlapFlip: z.array(z.string().min(1)).max(4096).optional(),
   })
   .strict();
 export type ChopOptions = z.infer<typeof ChopOptionsSchema>;
+
+/** The section's overlap setting: as chosen, else on for the simple rhythms and off for the riff. */
+export function chopsOverlap(options: Pick<ChopOptions, 'overlap' | 'rhythm'>): boolean {
+  return options.overlap ?? (options.rhythm === 'beats' || options.rhythm === 'halves');
+}
+
+/** Whether the chop `key` runs into the next sung word (ChopOptions.overlap, overlapFlip). */
+export function chopOverlaps(options: Pick<ChopOptions, 'overlap' | 'rhythm' | 'overlapFlip'>, key: string): boolean {
+  return chopsOverlap(options) !== (options.overlapFlip ?? []).includes(key);
+}
 
 /** One chop on a vocal chops clip: its key (as in ChopOptions.muted), where it starts in the clip and how long it is
  *  (seconds), its word. */

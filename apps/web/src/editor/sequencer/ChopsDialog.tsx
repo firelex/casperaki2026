@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import type { Song } from '@casperaki/song-schema';
+import { chopsOverlap } from '@casperaki/song-schema/schemas';
 
 import { sectionSyllables, type ChopOptions, type SectionSyllables } from '../../api/tracks';
 
@@ -146,13 +147,15 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
   const [pick, setPick] = useState<readonly number[]>(kept?.pick ?? held.presets.line);
   const [sound, setSound] = useState<Remembered>(() => (kept ? { stutter: kept.stutter, blips: kept.blips, lowpassHz: kept.lowpassHz, delay: kept.delay, fifth: kept.fifth ?? 0, notes: kept.notes ?? 'scale', rhythm: kept.rhythm ?? 'riff' } : remembered()));
   const [variation, setVariation] = useState(kept?.variation ?? 0);
+  // running into the next word (owner 2026-12-13): on for the simple rhythms, off for the riff, until chosen
+  const [overlap, setOverlap] = useState(() => chopsOverlap(kept ?? { rhythm: sound.rhythm }));
   const [place, setPlace] = useState<ChopsPlace>(kept?.gapsOnly ? 'gaps' : startPlace);
   const toggle = (i: number) => setPick((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)));
   const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
   const lines = [...new Set(held.syllables.map((s) => s.line))];
   const make = (v: number) => {
     localStorage.setItem(REMEMBER_KEY, JSON.stringify(sound));
-    onMake({ pick: [...pick], variation: v, ...sound, gapsOnly: place === 'gaps' }, place);
+    onMake({ pick: [...pick], variation: v, ...sound, overlap, gapsOnly: place === 'gaps' }, place);
   };
   return (
     <>
@@ -195,7 +198,16 @@ function ChopsForm({ held, made, startPlace, changing, onMake, onClose }: { held
           ))}
         </div>
         <Choices label="Pitch" items={FIFTHS} value={sound.fifth} onPick={(fifth) => setSound({ ...sound, fifth })} />
-        <Choices label="Rhythm" items={RHYTHMS} value={sound.rhythm} onPick={(rhythm) => setSound({ ...sound, rhythm })} />
+        <Choices
+          label="Rhythm"
+          items={RHYTHMS}
+          value={sound.rhythm}
+          onPick={(rhythm) => {
+            setSound({ ...sound, rhythm });
+            setOverlap(chopsOverlap({ rhythm }));
+          }}
+        />
+        <Choices label="Into next word" items={[{ id: true, label: 'On' }, { id: false, label: 'Off' }]} value={overlap} onPick={setOverlap} />
         <Choices label="Notes" items={NOTES} value={sound.notes} onPick={(notes) => setSound({ ...sound, notes })} />
         <div className="flex items-center gap-3">
           <span className="w-[92px] shrink-0 text-[13px] text-white/60">Riff</span>

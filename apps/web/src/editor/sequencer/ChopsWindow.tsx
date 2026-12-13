@@ -14,6 +14,8 @@ export interface WindowChop {
   readonly lengthSec: number;
   readonly word: string;
   readonly muted: boolean;
+  /** It runs into the start of the next sung word (else cut clean before it). */
+  readonly overlap: boolean;
 }
 
 /** The part of the file the clip plays (it may be trimmed). */
@@ -49,11 +51,18 @@ export function selectChop(selected: readonly string[], key: string, adding: boo
   return selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key];
 }
 
-/** What can be done to the chosen chops: Mute while any of them sounds, Unmute while any is muted, Delete. */
+/** What can be done to the chosen chops: Mute while any of them sounds, Unmute while any is muted, Into next word
+ *  while any is cut clean, Clean cut while any runs into the next word, Delete. */
 export function chopsActions(chops: readonly WindowChop[], selected: readonly string[]): ChopAction[] {
   const chosen = chops.filter((c) => selected.includes(c.key));
   if (chosen.length === 0) return [];
-  return [...(chosen.some((c) => !c.muted) ? (['mute'] as const) : []), ...(chosen.some((c) => c.muted) ? (['unmute'] as const) : []), 'delete'];
+  return [
+    ...(chosen.some((c) => !c.muted) ? (['mute'] as const) : []),
+    ...(chosen.some((c) => c.muted) ? (['unmute'] as const) : []),
+    ...(chosen.some((c) => !c.overlap) ? (['overlap'] as const) : []),
+    ...(chosen.some((c) => c.overlap) ? (['clean'] as const) : []),
+    'delete',
+  ];
 }
 
 const BEATS_PER_BAR = 4;
@@ -111,15 +120,17 @@ export function ChopsTimeline({
             key={c.key}
             type="button"
             data-muted={c.muted}
+            data-overlap={c.overlap}
             data-selected={on}
             className={`absolute top-[28%] bottom-[16%] overflow-hidden rounded-[4px] border px-1 text-left text-[11px] leading-tight ${
               on ? 'border-accent ring-2 ring-accent' : 'border-white/50'
             } ${c.muted ? 'border-dashed bg-transparent text-white/45' : 'bg-white/30 text-white hover:bg-white/45'}`}
             style={{ left: c.x, width: Math.max(4, c.w - 1) }}
-            title={`"${c.word}"${c.muted ? ' (muted)' : ''}: click to choose it, Shift- or Ctrl-click to choose more`}
+            title={`"${c.word}"${c.muted ? ' (muted)' : ''}${c.overlap ? ', runs into the next word' : ', cut clean'}: click to choose it, Shift- or Ctrl-click to choose more`}
             onClick={(e) => onSelect(c.key, e.shiftKey || e.ctrlKey || e.metaKey)}
           >
             {c.word}
+            {c.overlap ? <span className="ml-0.5 text-amber-200">›</span> : null}
           </button>
         );
       })}
@@ -169,7 +180,7 @@ export function ChopsWindow({
       if (action === 'delete') setSelected([]);
     });
   };
-  const label: Record<ChopAction, string> = { mute: 'Mute', unmute: 'Unmute', delete: 'Delete' };
+  const label: Record<ChopAction, string> = { mute: 'Mute', unmute: 'Unmute', overlap: 'Into next word', clean: 'Clean cut', delete: 'Delete' };
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
@@ -178,12 +189,13 @@ export function ChopsWindow({
           if (busy || selected.length === 0) return;
           if (e.key === 'Delete' || e.key === 'Backspace') run('delete');
           else if (e.key === 'm' || e.key === 'M') run(actions.includes('mute') ? 'mute' : 'unmute');
+          else if (e.key === 'o' || e.key === 'O') run(actions.includes('overlap') ? 'overlap' : 'clean');
         }}
       >
         <div className="border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Vocal chops · {section}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">
-            Click a chop to choose it, Shift- or Ctrl-click to choose more; M mutes or unmutes them, Delete takes them out. Each change cuts the chops again
+            Click a chop to choose it, Shift- or Ctrl-click to choose more; M mutes or unmutes them, O lets them run into the next word or cuts them clean (marked ›), Delete takes them out. Each change cuts the chops again
             (Ctrl+Z undoes it).
           </DialogDescription>
         </div>
@@ -198,7 +210,7 @@ export function ChopsWindow({
           <button type="button" className={`${BUTTON} min-w-[110px]`} onClick={onPlay} title={playing ? 'Stop' : `Play ${section} again and again`}>
             {playing ? '■ Stop' : `▶ Play ${section}`}
           </button>
-          {(['mute', 'unmute', 'delete'] as const).map((a) => (
+          {(['mute', 'unmute', 'overlap', 'clean', 'delete'] as const).map((a) => (
             <button key={a} type="button" className={`${BUTTON} ${a === 'delete' ? 'text-red-300' : ''}`} disabled={busy || !actions.includes(a)} onClick={() => run(a)}>
               {label[a]}
             </button>

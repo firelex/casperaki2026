@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
 import { createRng, parseChord, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
-import { CHOP_ECHO_BEATS, ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { CHOP_ECHO_BEATS, chopOverlaps, ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudness } from '../audio/loudness.js';
@@ -462,6 +462,11 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   const missing = opts.pick.find((i) => i >= held.length);
   if (missing !== undefined) throw new Error(`renderChops: ${chorus} has ${held.length} held syllables, no syllable ${missing}`);
   const syl: Syllable[] = opts.pick.map((i) => withConsonants(held[i]!));
+  // the same syllables running into the next sung word (their margins whole, past the neighbours: ChopOptions.overlap)
+  const sylInto: Syllable[] = opts.pick.map((i) => {
+    const { prevEndSec: _p, nextStartSec: _n, nextLeadSec: _l, ...alone } = held[i]!;
+    return withConsonants(alone);
+  });
   const spb = 60 / song.bpm;
   const step = spb / 4;
   const startSec = sectionStartSec(song, drops[0]!.name);
@@ -508,8 +513,8 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
         const onChord = notes_ === 'chord' || o % 4 === 0;
         if (onChord && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
         const target = (onChord ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
-        const s = syl[i % syl.length]!;
         const key = `${d.name}:${bar}:${i}`;
+        const s = (chopOverlaps(opts, key) ? sylInto : syl)[i % syl.length]!;
         if (i === blipBefore) {
           const b = syl[(i + 1) % syl.length]!;
           place(`${key}:blip`, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);

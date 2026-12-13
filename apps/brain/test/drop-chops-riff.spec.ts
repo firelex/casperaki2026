@@ -106,6 +106,28 @@ describe('a section turned into vocal chops', () => {
     });
   });
 
+  // owner 2026-12-13: the overlap into the next word "was actually quite nice"; "switch this individually on each chop"
+  it('a chop switched to run into the next word is cut differently; the chops before it play as they did', () => {
+    // a take that differs everywhere (a noise), so a different cut sounds different
+    let seed = 1;
+    const noise = new Float32Array(44100 * 240).map(() => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.6);
+    const cut = (over: Partial<ChopOptions>) => {
+      const r = renderChops(song, noise, chorus.name, [chorus], createRng('t'), opts({ stutter: false, blips: 'none', rhythm: 'beats', ...over }));
+      if (typeof r === 'string') throw new Error(r);
+      return { ...r, x: samples(r.wav) };
+    };
+    const clean = cut({ overlap: false });
+    const c = clean.chops[5]!;
+    const one = cut({ overlap: false, overlapFlip: [c.key] });
+    const span = (r: typeof clean, from: number, to: number) => Array.from(r.x.slice(Math.round(from * 44100), Math.round(to * 44100)));
+    expect(span(one, 0, clean.chops[4]!.atSec)).toEqual(span(clean, 0, clean.chops[4]!.atSec));
+    expect(span(one, c.atSec, c.atSec + c.lengthSec)).not.toEqual(span(clean, c.atSec, c.atSec + c.lengthSec));
+    // the whole section running into the next word, but that chop clean: the same as before for it alone
+    const all = cut({ overlap: true });
+    const allButOne = cut({ overlap: true, overlapFlip: [c.key] });
+    expect(span(all, c.atSec, c.atSec + c.lengthSec)).not.toEqual(span(allButOne, c.atSec, c.atSec + c.lengthSec));
+  });
+
   it("'line': one line's held syllables in the order sung, the line with the title's words; 'pair': two held words", () => {
     const line = chopSyllables(song, chorus.name, 'line');
     expect(line.length).toBeGreaterThan(1);

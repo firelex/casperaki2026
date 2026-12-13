@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { ChopsTimeline, chopBlocks, chopEchoes, chopsActions, selectChop } from '../src/editor/sequencer/ChopsWindow';
 
 const chops = [
-  { key: 'c:0:0', atSec: 1, lengthSec: 0.5, word: 'home', muted: false },
-  { key: 'c:0:1', atSec: 2, lengthSec: 0.25, word: 'night', muted: true },
-  { key: 'c:1:0', atSec: 9, lengthSec: 0.5, word: 'gone', muted: false },
+  { key: 'c:0:0', atSec: 1, lengthSec: 0.5, word: 'home', muted: false, overlap: true },
+  { key: 'c:0:1', atSec: 2, lengthSec: 0.25, word: 'night', muted: true, overlap: false },
+  { key: 'c:1:0', atSec: 9, lengthSec: 0.5, word: 'gone', muted: false, overlap: false },
 ];
 
 describe('the vocal chops window', () => {
@@ -39,9 +39,9 @@ describe('the vocal chops window', () => {
   });
 
   it('offers Mute while any chosen chop sounds, Unmute while any is muted, always Delete', () => {
-    expect(chopsActions(chops, ['c:0:0'])).toEqual(['mute', 'delete']);
-    expect(chopsActions(chops, ['c:0:1'])).toEqual(['unmute', 'delete']);
-    expect(chopsActions(chops, ['c:0:0', 'c:0:1'])).toEqual(['mute', 'unmute', 'delete']);
+    expect(chopsActions(chops, ['c:0:0'])).toEqual(['mute', 'clean', 'delete']);
+    expect(chopsActions(chops, ['c:0:1'])).toEqual(['unmute', 'overlap', 'delete']);
+    expect(chopsActions(chops, ['c:0:0', 'c:0:1'])).toEqual(['mute', 'unmute', 'overlap', 'clean', 'delete']);
     expect(chopsActions(chops, [])).toEqual([]);
   });
 
@@ -56,5 +56,7 @@ describe('the vocal chops window', () => {
     // four bars, one line a beat
     expect(html.match(/data-beat=/g)).toHaveLength(16);
     expect(html.match(/data-echo=/g)).toHaveLength(2);
+    // a chop running into the next word is marked
+    expect(html.match(/data-overlap="true"/g)).toHaveLength(1);
   });
 });

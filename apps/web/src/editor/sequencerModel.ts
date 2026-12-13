@@ -8,6 +8,7 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { VOCAL_FX_KIND } from '@casperaki/song-schema/vocal-fx';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
+import { chopOverlaps } from '@casperaki/song-schema/schemas';
 import { choppedSections, isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
 import { LEAD_VOCAL_NAME } from '../types/song';
@@ -84,7 +85,7 @@ export interface SeqTrack {
     /** A section's vocal chops track: the section, and its single chops (where each starts in the file and how long it
      *  is, seconds; its word; muted or not), absent on chops made before they were listed. */
     readonly chopsOf?: string;
-    readonly chops?: readonly { readonly key: string; readonly atSec: number; readonly lengthSec: number; readonly word: string; readonly muted: boolean }[];
+    readonly chops?: readonly { readonly key: string; readonly atSec: number; readonly lengthSec: number; readonly word: string; readonly muted: boolean; readonly overlap: boolean }[];
   };
   /** No audio at all yet (the Rap track after Write rap lyrics, before Rap): no mixer strip. */
   readonly wordsOnly?: boolean;
@@ -355,7 +356,8 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     ]);
     // a vocal chops track: its single chops (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md), muted ones marked
     const muted = new Set(at.chopsOptions?.muted ?? []);
-    const chops = at.chopList?.map((c) => ({ ...c, muted: muted.has(c.key) }));
+    const chopsOptions = at.chopsOptions;
+    const chops = at.chopList?.map((c) => ({ ...c, muted: muted.has(c.key), overlap: chopsOptions !== undefined && chopOverlaps(chopsOptions, c.key) }));
     userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec, stale, ...(at.chopsOf !== undefined ? { chopsOf: at.chopsOf } : {}), ...(chops !== undefined ? { chops } : {}) });
     audioOnly.add(at.instrument);
   }

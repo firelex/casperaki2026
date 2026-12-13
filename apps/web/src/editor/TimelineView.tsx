@@ -1148,8 +1148,8 @@ export function TimelineView() {
   const changeChops = (section: string, keys: readonly string[], action: ChopAction): Promise<void> => {
     const stored = viewSong ? sectionChopsOf(viewSong, section) : undefined;
     if (stored?.options === undefined) throw new Error(`The vocal chops of ${section} have no options to cut them again with`);
-    const verb = action === 'mute' ? 'Muting' : action === 'unmute' ? 'Unmuting' : 'Deleting';
-    return cutChops(section, chopEdit(stored.options, keys, action), stored.withSinging, stored.track, `${verb} ${keys.length === 1 ? 'a chop' : `${keys.length} chops`} in ${section}`);
+    const verb: Record<ChopAction, string> = { mute: 'Muting', unmute: 'Unmuting', delete: 'Deleting', overlap: 'Running into the next word:', clean: 'Cutting clean:' };
+    return cutChops(section, chopEdit(stored.options, keys, action), stored.withSinging, stored.track, `${verb[action]} ${keys.length === 1 ? 'a chop' : `${keys.length} chops`} in ${section}`);
   };
   /** Delete on the Ad-libs track removes the ad-libs (settings and sung takes too); false for any other track. */
   const deleteAdlibs = (track: string, sections?: readonly string[]): boolean => {
