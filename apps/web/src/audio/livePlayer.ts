@@ -224,7 +224,9 @@ export class LivePlayer {
    * ready (the song player). Off, the player keeps the stand-in (the pattern
    * player: a lone pattern is not a song to match).
    */
-  constructor(private readonly opts: { readonly matchedMastering: boolean }) {}
+  constructor(private readonly opts: { readonly matchedMastering: boolean }) {
+    players.add(this);
+  }
 
   private ctx: AudioContext | undefined;
   private node: AudioWorkletNode | undefined;
@@ -496,6 +498,8 @@ export class LivePlayer {
     // Seamless: keep the current version playing while the new one loads,
     // then switch at the same position (an edit while listening).
     const seamless = Boolean(opts.seamless) && this.node !== undefined && this.state.status === 'playing';
+    // The engine this load builds, until it plays: disposed if the load fails, so it never renders on unheard.
+    let made: AudioWorkletNode | undefined;
     if (!seamless) {
       this.teardown();
       this.resetLoudness();
@@ -516,7 +520,7 @@ export class LivePlayer {
       const preparedAt = performance.now();
       if (!seamless) this.set({ step: 'Starting the engine…' });
 
-      const node = new AudioWorkletNode(ctx, 'casperaki-render-processor', {
+      const node = (made = new AudioWorkletNode(ctx, 'casperaki-render-processor', {
         numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [2],
@@ -538,7 +542,7 @@ export class LivePlayer {
           samples: stubs,
           realSamples: realSamples.map((r) => ({ ...r, key: utf8.encode(r.key) })),
         },
-      });
+      }));
       let laneNames: string[] = [];
       const ready = new Promise<number>((resolve, reject) => {
         node.port.onmessage = (ev: MessageEvent) => {
@@ -632,6 +636,7 @@ export class LivePlayer {
       console.info(`[live] ${key}: ${loadReport}`);
       this.set({ status: pausedMeanwhile ? 'paused' : 'playing', step: '', loadReport });
     } catch (err) {
+      if (made !== undefined && made !== this.node) dispose(made);
       if (token !== this.loadToken) return;
       this.teardown();
       this.set({ status: 'error', step: '', error: err instanceof Error ? err.message : String(err) });
@@ -1411,7 +1416,9 @@ export class LivePlayer {
   }
 
   private set(patch: Partial<LiveState>): void {
+    const starts = patch.status === 'playing' && this.state.status !== 'playing';
     this.state = { ...this.state, ...patch };
+    if (starts) onlyOnePlays(this);
     for (const fn of this.listeners) fn(this.state);
   }
 }
@@ -1451,6 +1458,27 @@ class ProfileCancelled extends Error {
   constructor(key: string) {
     super(`mastering profile for ${key} cancelled`);
   }
+}
+
+/** Every player of this page. */
+const players = new Set<LivePlayer>();
+/** This page among the open Casperaki pages. */
+const PAGE_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+let soundChannel: BroadcastChannel | undefined;
+
+/** One engine plays at a time (owner 2026-12-13: two engines playing at once stutter): a player that starts playing
+ *  pauses every other player of this page, and tells the other Casperaki pages (tabs, windows) to pause theirs. */
+function onlyOnePlays(playing: LivePlayer): void {
+  for (const p of players) if (p !== playing && p.getState().status === 'playing') void p.pause();
+  if (soundChannel === undefined) {
+    soundChannel = new BroadcastChannel('casperaki-sound');
+    soundChannel.onmessage = (ev: MessageEvent) => {
+      const d = ev.data as { type?: string; page?: string };
+      if (d.type !== 'playing' || d.page === PAGE_ID) return;
+      for (const p of players) if (p.getState().status === 'playing') void p.pause();
+    };
+  }
+  soundChannel.postMessage({ type: 'playing', page: PAGE_ID });
 }
 
 /** The song's player: the play bar, songs list and sequencer. */

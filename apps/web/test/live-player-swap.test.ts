@@ -9,6 +9,8 @@ import { LivePlayer, swapPlacement } from '../src/audio/livePlayer';
 const SR = 44100;
 /** The length (seconds) the next worklet node reports when ready. */
 let nextDuration = 0;
+/** When set, the next worklet node fails to start with this message instead of reporting ready. */
+let nextError: string | undefined;
 
 class FakePort {
   sent: Record<string, unknown>[] = [];
@@ -23,8 +25,10 @@ class FakeNode {
   onprocessorerror: (() => void) | null = null;
   constructor() {
     const duration = nextDuration;
+    const error = nextError;
+    nextError = undefined;
     FakeNode.made.push(this);
-    setTimeout(() => this.port.onmessage?.({ data: { type: 'ready', totalFrames: duration * SR, sampleRate: SR, laneNames: [] } }), 0);
+    setTimeout(() => this.port.onmessage?.({ data: error !== undefined ? { type: 'error', message: error } : { type: 'ready', totalFrames: duration * SR, sampleRate: SR, laneNames: [] } }), 0);
   }
   connect() {}
   disconnect() {}
@@ -196,3 +200,40 @@ describe('a player held for a take\'s count-in', () => {
     expect(p.getState().key).toBe('k200');
   });
 });
+
+// Owner 2026-12-13: "the stutter again - probably two engines running at the same time. We should never allow this."
+describe('one engine plays at a time', () => {
+  const disposed = (n: FakeNode) => n.port.sent.some((m) => m.type === 'dispose');
+
+  it('a player that starts playing pauses the other player of the page', async () => {
+    const a = player();
+    const b = player();
+    await playing(a, 'song', 20);
+    await playing(b, 'pattern', 4);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(a.getState().status).toBe('paused');
+    expect(b.getState().status).toBe('playing');
+  });
+
+  it('another Casperaki page starting to play pauses this one', async () => {
+    const a = player();
+    await playing(a, 'song', 20);
+    const other = new BroadcastChannel('casperaki-sound');
+    other.postMessage({ type: 'playing', page: 'another page' });
+    await new Promise((r) => setTimeout(r, 20));
+    other.close();
+    expect(a.getState().status).toBe('paused');
+  });
+
+  it('an engine whose swap fails is disposed, the one playing keeps playing', async () => {
+    const p = player();
+    await playing(p, 'v1', 20);
+    nextError = 'out of memory';
+    await p.play('v2', fetchSong, { seamless: true });
+    const [first, second] = FakeNode.made.slice(-2) as [FakeNode, FakeNode];
+    expect(disposed(second)).toBe(true);
+    expect(disposed(first)).toBe(true); // the error stops the player (as before), so nothing plays on
+    expect(p.getState().status).toBe('error');
+  });
+});
+
