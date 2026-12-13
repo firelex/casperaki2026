@@ -54,7 +54,7 @@ import { useSession } from '../state/session';
 import { firstTicked, LyricsDialog, lyricsPartOf, lyricsPartsOf, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { LyricsWindow } from './sequencer/LyricsWindow';
 import { scopeChoice, type ScopeChoice } from './sectionScope';
-import { ChopsDialog } from './sequencer/ChopsDialog';
+import { ChopsDialog, type ChopsPlace } from './sequencer/ChopsDialog';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
@@ -244,7 +244,7 @@ export function TimelineView() {
   /** Where a per-section edit goes (owner 2026-12-13): the scope dialog while it asks. */
   const [scopeAsk, setScopeAsk] = useState<ScopeAsk | undefined>(undefined);
   /** The Vocal chops dialog: which syllables, then make them (owner 2026-12-13). */
-  const [chopsAsk, setChopsAsk] = useState<{ section: string; withSinging: boolean } | undefined>(undefined);
+  const [chopsAsk, setChopsAsk] = useState<{ section: string; place: ChopsPlace; changing?: string } | undefined>(undefined);
   const [menuAt, setMenuAt] = useState<{ track: string; section: number | undefined; empty?: number; inSelection: boolean } | undefined>(undefined);
   /** Drum pattern… or New fill… asking what and where (owner 2026-12-13). */
   const [drumAsk, setDrumAsk] = useState<{ kind: 'pattern' | 'fill'; section: string } | undefined>(undefined);
@@ -1208,6 +1208,7 @@ export function TimelineView() {
         onSelect: () => edits.runShown({ kind: 'setChopsWithSinging', section: name, withSinging }, withSinging ? `Singing ${name} over its chops` : `${name}: chops only`, activeSong?.id),
       });
       return [
+        { label: 'Change vocal chops…', hint: 'words, riff, sound', onSelect: () => setChopsAsk({ section: name, place: has.withSinging ? 'under' : 'replace', changing: has.track }) },
         mode(false),
         mode(true),
         { label: 'Remove vocal chops', hint: '', onSelect: () => edits.runShown({ kind: 'deleteUserAudio', track: has.track }, `Removing the vocal chops of ${name}`, activeSong?.id) },
@@ -1218,7 +1219,7 @@ export function TimelineView() {
       label: withSinging ? 'Add vocal chops' : 'Turn into vocal chops',
       hint: why ?? (withSinging ? 'under its singing' : 'replaces its singing'),
       disabled: why !== undefined,
-      onSelect: () => setChopsAsk({ section: name, withSinging }),
+      onSelect: () => setChopsAsk({ section: name, place: withSinging ? 'under' : 'replace' }),
     });
     return [make(false), make(true)];
   };
@@ -1770,17 +1771,23 @@ export function TimelineView() {
           onClose={() => setDrumAsk(undefined)}
         />
       ) : null}
-      {chopsAsk ? (
+      {chopsAsk && viewSong ? (
         <ChopsDialog
+          song={viewSong}
           section={chopsAsk.section}
-          withSinging={chopsAsk.withSinging}
+          place={chopsAsk.place}
+          changing={chopsAsk.changing !== undefined}
           onClose={() => setChopsAsk(undefined)}
-          onMake={(syllables) => {
-            const { section: name, withSinging } = chopsAsk;
+          onMake={(options, place) => {
+            const { section: name, changing } = chopsAsk;
             setChopsAsk(undefined);
-            void edits.runSongEdit(withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`, async (song) => {
-              const chops = await makeSectionChops(song, name, syllables);
-              return (await tracksApi.edit(song, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}) })).song;
+            const withSinging = place !== 'replace';
+            const label = changing !== undefined ? `Remaking the vocal chops of ${name}` : withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`;
+            void edits.runSongEdit(label, async (song) => {
+              const chops = await makeSectionChops(song, name, options);
+              // changing: the old chops go in the same edit (one undo)
+              const base = changing !== undefined ? (await tracksApi.edit(song, { kind: 'deleteUserAudio', track: changing })).song : song;
+              return (await tracksApi.edit(base, { kind: 'addSectionChops', section: name, ...chops, ...(withSinging ? { withSinging } : {}) })).song;
             });
           }}
         />

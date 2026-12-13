@@ -7,7 +7,10 @@
 //   400 for an unknown group, a file ffmpeg cannot read or one longer than 10 minutes; 413 above the size limit;
 //   503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
 //
-//   POST /api/uploads/section-chops   body: { song, section, syllables: 'line' | 'pair' }
+//   POST /api/uploads/section-chops/syllables   body: { song, section }
+//     -> { syllables: [{ word, line, beats }], presets: { line: number[], pair: number[] } }: the section's held
+//        syllables (the ones vocal chops can sing), in sung order, and the two ready-made picks of them.
+//   POST /api/uploads/section-chops   body: { song, section, options: ChopOptions (sing/dropChops.ts) }
 //     -> { sha256, durationSeconds, lufs, startSec }: the section's vocal chops (Turn into vocal chops, owner 2026-12-13),
 //        cut from its own sung take (sing/dropChops.ts makeSectionChops) and stored like an upload. The web then adds
 //        them to the song (edit op addSectionChops), which silences the section's singing.
@@ -26,7 +29,7 @@ import { parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema'
 
 import { ACE_LAYER_LUFS } from '../ace/aceLayerTask.js';
 import { storeLevelledTake } from '../audio/levelledTake.js';
-import { CHOP_SYLLABLES, makeSectionChops } from '../sing/dropChops.js';
+import { chopPreset, ChopOptionsSchema, heldSyllables, makeSectionChops } from '../sing/dropChops.js';
 import { decodeMonoWav, encodePatch, LEAD_TAKE_LUFS } from '../sing/singTask.js';
 
 export const MAX_TRACK_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -41,7 +44,8 @@ export interface UploadsRouterDeps {
 }
 
 const Query = z.object({ group: z.enum(USER_AUDIO_GROUPS) }).strict();
-const ChopsBody = z.object({ song: z.unknown(), section: z.string().min(1), syllables: z.enum(CHOP_SYLLABLES) }).strict();
+const ChopsBody = z.object({ song: z.unknown(), section: z.string().min(1), options: ChopOptionsSchema }).strict();
+const SyllablesBody = z.object({ song: z.unknown(), section: z.string().min(1) }).strict();
 
 class UploadError extends Error {
   constructor(
@@ -92,6 +96,24 @@ export function createUploadsRouter(deps: UploadsRouterDeps): Router {
     }
   });
 
+  router.post('/api/uploads/section-chops/syllables', (req, res) => {
+    const body = SyllablesBody.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message ?? 'invalid body' });
+    let song: Song;
+    try {
+      song = parseSong(body.data.song);
+    } catch (err) {
+      return res.status(400).json({ error: 'invalid_song', message: err instanceof Error ? err.message : String(err) });
+    }
+    if (!song.songStructure.some((s) => s.name === body.data.section)) return res.status(400).json({ error: 'unknown_section', message: `The song has no section ${body.data.section}.` });
+    const held = heldSyllables(song, body.data.section);
+    if (held.length === 0) return res.status(400).json({ error: 'cannot_chop', message: `${body.data.section} has no held syllable to chop (is it sung?).` });
+    return res.json({
+      syllables: held.map(({ word, line, beats }) => ({ word, line, beats })),
+      presets: { line: chopPreset(song, held, 'line'), pair: chopPreset(song, held, 'pair') },
+    });
+  });
+
   router.post('/api/uploads/section-chops', async (req, res) => {
     const body = ChopsBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message ?? 'invalid body' });
@@ -110,7 +132,7 @@ export function createUploadsRouter(deps: UploadsRouterDeps): Router {
         { ffmpegBin: bin, takesDir: deps.takesDir, filesDir: work, encode: (src, dest) => encodePatch(bin, src, dest), decodeMono: (src, dest) => decodeMonoWav(bin, src, dest) },
         song,
         body.data.section,
-        body.data.syllables,
+        body.data.options,
       );
       if (typeof made === 'string') return res.status(400).json({ error: 'cannot_chop', message: `${body.data.section} cannot be turned into vocal chops: ${made}.` });
       return res.json(made);

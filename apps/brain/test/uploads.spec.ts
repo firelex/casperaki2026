@@ -113,7 +113,7 @@ describe('POST /api/uploads/section-chops', () => {
   afterEach(async () => { await h.stop(); });
   const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'chops-route' });
   const chop = (section: string) =>
-    fetch(`${h.url}/api/uploads/section-chops`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ song, section, syllables: 'line' }) });
+    fetch(`${h.url}/api/uploads/section-chops`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ song, section, options: { pick: [0], variation: 0, stutter: true, blips: 'some', lowpassHz: null, gapsOnly: false } }) });
 
   it('refuses an unknown section, and a section that is not sung, saying why', async () => {
     const unknown = await chop('nowhere');

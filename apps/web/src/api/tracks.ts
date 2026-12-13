@@ -176,12 +176,35 @@ export interface SectionChops {
   readonly startSec: number;
 }
 
-/** Which syllables vocal chops sing: a line's held syllables in order, or two held words taking turns. */
-export type ChopSyllables = 'line' | 'pair';
+/** How a section's vocal chops are made (the brain's ChopOptions, sing/dropChops.ts). */
+export interface ChopOptions {
+  /** The held syllables sung (indexes into SectionSyllables.syllables), in the order they take turns. */
+  readonly pick: readonly number[];
+  /** Which riff: 0 the song's own, each other number another. */
+  readonly variation: number;
+  /** The beat gate (stutter) on. */
+  readonly stutter: boolean;
+  /** Octave-up blips before a held note: in no riff, some, or every one. */
+  readonly blips: 'none' | 'some' | 'every';
+  /** A low-pass filter (Hz), or none. */
+  readonly lowpassHz: 4000 | 2000 | 1000 | null;
+  /** Only where the lead does not sing: the chops fill the gaps. */
+  readonly gapsOnly: boolean;
+}
+
+/** A sung section's held syllables (the ones chops can sing), in sung order, and the two ready-made picks. */
+export interface SectionSyllables {
+  readonly syllables: readonly { readonly word: string; readonly line: number; readonly beats: number }[];
+  readonly presets: { readonly line: readonly number[]; readonly pair: readonly number[] };
+}
+
+export function sectionSyllables(song: Song, section: string): Promise<SectionSyllables> {
+  return defaultBrainClient.post<SectionSyllables>('/api/uploads/section-chops/syllables', { song, section });
+}
 
 /** Has the brain make a sung section's vocal chops; then add them with addSectionChops. */
-export function makeSectionChops(song: Song, section: string, syllables: ChopSyllables): Promise<SectionChops> {
-  return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section, syllables });
+export function makeSectionChops(song: Song, section: string, options: ChopOptions): Promise<SectionChops> {
+  return defaultBrainClient.post<SectionChops>('/api/uploads/section-chops', { song, section, options });
 }
 
 export const tracksApi = {

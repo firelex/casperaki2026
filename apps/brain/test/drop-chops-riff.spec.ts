@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createRng } from '@casperaki/music-theory';
 import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
+import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
 
-import { chopSyllables, gate, renderChops, riffNotes } from '../src/sing/dropChops.js';
+import { chopPreset, chopSyllables, gate, heldSyllables, lowpass, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -36,10 +37,22 @@ describe('a section turned into vocal chops', () => {
   const song = { ...written, generator: { ...gen, params: { ...gen.params, params: { ...gen.params.params, [SUNG_MELODY_PARAM]: { [chorus.name]: leadSungNotes(written, chorus.name).notes } } } } } as unknown as typeof written;
   // a stand-in take: a tone over the whole song
   const take = new Float32Array(44100 * 240).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / 44100));
+  const held = heldSyllables(song, chorus.name);
+  const opts = (over: Partial<ChopOptions> = {}): ChopOptions => ({ pick: chopPreset(song, held, 'line'), variation: 0, stutter: true, blips: 'some', lowpassHz: null, gapsOnly: false, ...over });
+  const render = (over: Partial<ChopOptions> = {}) => {
+    const r = renderChops(song, take, chorus.name, [chorus], createRng('t'), opts(over));
+    if (typeof r === 'string') throw new Error(r);
+    return r;
+  };
+  /** The rendered chops' samples (left channel) as floats. */
+  const samples = (wav: Buffer) => {
+    const out = new Float32Array((wav.length - 44) / 4);
+    for (let i = 0; i < out.length; i++) out[i] = wav.readInt16LE(44 + i * 4) / 32768;
+    return out;
+  };
 
   it('plays over the section alone, from its start to its end, and is not silent', () => {
-    const r = renderChops(song, take, chorus.name, [chorus], createRng('t'), 'line');
-    if (typeof r === 'string') throw new Error(r);
+    const r = render();
     expect(r.startSec).toBeCloseTo(sectionStartSec(song, chorus.name), 6);
     expect(r.frames / 44100).toBeCloseTo((chorus.bars.length * 4 * 60) / song.bpm, 3);
     expect(r.wav.length).toBeGreaterThan(44 + r.frames * 4 - 1);
@@ -61,9 +74,41 @@ describe('a section turned into vocal chops', () => {
     expect(chopSyllables({ ...song, title: lastWord }, chorus.name, 'line').some((x) => x.word === lastWord)).toBe(true);
   });
 
-  it('says why when the section has no held syllable to chop (not sung)', () => {
-    const intro = song.songStructure.find((s) => s.name.startsWith('verse'))!;
-    expect(renderChops(song, take, intro.name, [intro], createRng('t'), 'line')).toMatch(/no held syllable/u);
+  it('a verse that is not sung has no held syllable to chop', () => {
+    const verse = song.songStructure.find((s) => s.name.startsWith('verse'))!;
+    expect(heldSyllables(song, verse.name)).toEqual([]);
+  });
+
+  // Owner 2026-12-13: "more creative control" over the chops.
+  it('sings the syllables picked, refusing one the section does not hold', () => {
+    expect(() => render({ pick: [held.length] })).toThrow(/no syllable/u);
+    expect(samples(render({ pick: [0] }).wav).some((v) => v !== 0)).toBe(true);
+  });
+
+  it('another variation is another riff; the same options make the same chops', () => {
+    expect(render().wav.equals(render().wav)).toBe(true);
+    const r = (variation: number) => renderChops(song, take, chorus.name, [chorus], createRng(`t:${variation}`), opts({ variation }));
+    expect((r(1) as { wav: Buffer }).wav.equals((r(2) as { wav: Buffer }).wav)).toBe(false);
+  });
+
+  it('the stutter off leaves the beats uncut; the gaps only version is silent where the lead sings', () => {
+    expect(render({ stutter: false }).wav.equals(render().wav)).toBe(false);
+    const gaps = samples(render({ gapsOnly: true, stutter: false }).wav);
+    const line = linesOf(song).find((l) => l.segment === chorus.name)!;
+    const spb = 60 / song.bpm;
+    const mid = Math.round(((line.notes[0]!.start + line.sungEnds.at(-1)!) / 2) * spb * 44100);
+    expect(gaps.slice(mid - 2000, mid + 2000).every((v) => v === 0)).toBe(true);
+  });
+
+  it('the low-pass filter takes the highs away and keeps the lows', () => {
+    const tone = (hz: number) => new Float32Array(44100).map((_, i) => Math.sin((2 * Math.PI * hz * i) / 44100));
+    const rms = (x: Float32Array) => Math.sqrt(x.slice(4410).reduce((a, v) => a + v * v, 0) / (x.length - 4410));
+    const high = tone(8000);
+    const low = tone(200);
+    lowpass(high, 1000);
+    lowpass(low, 1000);
+    expect(20 * Math.log10(rms(high) / Math.SQRT1_2)).toBeLessThan(-30);
+    expect(20 * Math.log10(rms(low) / Math.SQRT1_2)).toBeGreaterThan(-0.5);
   });
 });
 
