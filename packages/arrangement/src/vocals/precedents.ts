@@ -78,6 +78,7 @@ import { parseChord } from '@casperaki/music-theory';
 
 import { DataAssetError, type DataAssetMeta } from '../data/loader.js';
 import { buildContour } from './contour.js';
+import { lyricLines } from './lyric-lines.js';
 import { melodyStats } from './hook-text.js';
 import { MIN_NOTE } from './range.js';
 
@@ -1437,10 +1438,14 @@ export function expandMergedToSegment(
   // Legacy `_getPattern` (lines 1814-1845) tiles the remaining bars by
   // copying the tail of the last full iteration in chunks of 4/2/1 bars.
   // For 8-bar precedents the tail is always 0 when `desiredPatternLength`
-  // is a multiple of 8, which covers every brightPop case today. We
-  // replicate the legacy copy faithfully for the general case.
+  // is a multiple of 8. A 12-bar section (the real songs' forms, 2026-12-13)
+  // copies bars 4-7 into 8-11.
+  // The copy goes by lyric line: a copied line brings the notes that lead into it from the bar before the copied bars
+  // (its pickup, lyricLines), placed before the copy and cutting short a note they run into, so the copied line has as
+  // many notes as the line it copies and sings the same words (edits/vocal-edits.ts patternLineOf).
   const remaining = desiredPatternLength % patternLength;
-  if (remaining > 0) {
+  if (remaining > 0 && iterations > 0) {
+    const pattern = out.filter((n) => n.barIndex < patternLength);
     const firstBarToFill = desiredPatternLength - remaining;
     for (let i = firstBarToFill; i < desiredPatternLength; i += 2) {
       const remainingFromHere = desiredPatternLength - i;
@@ -1457,17 +1462,73 @@ export function expandMergedToSegment(
         copyCount = 1;
       }
       // Lift any beats from `out` whose barIndex falls into the source
-      // window and re-emit them shifted by (i - copyFrom).
+      // window and re-emit them shifted by (i - copyFrom), with the lead-in of the line the window starts.
       const shift = i - copyFrom;
-      for (const beat of out.slice()) {
-        if (beat.barIndex >= copyFrom && beat.barIndex < copyFrom + copyCount) {
-          out.push({ ...beat, barIndex: beat.barIndex + shift });
-        }
-      }
+      const patternBar = ((copyFrom % patternLength) + patternLength) % patternLength;
+      const leadIn = leadInto(pattern, patternLength, patternBar).map((n) => ({ ...n, barIndex: n.barIndex - patternBar + i }));
+      // the copy is taken before the lead-in cuts a note short (the copied bars keep their notes as they were)
+      const copied = out.filter((beat) => beat.barIndex >= copyFrom && beat.barIndex < copyFrom + copyCount).map((beat) => ({ ...beat, barIndex: beat.barIndex + shift }));
+      const placed = leadIn.length > 0 ? placeLeadIn(out, leadIn, copied, i, desiredPatternLength) : [];
+      out.push(...copied, ...placed);
       i += copyCount - 2; // advance loop by 2/4/(or stay) to mirror legacy step
     }
   }
   return out;
+}
+
+/** Places the lead-in of a line copied to `bar` (its notes already shifted there) after the notes of the line before,
+ *  in `out`, which keep their count (the words must fit; owner's rule via the coordinator, 2026-12-13):
+ *  1. A lead-in note that starts after the last note of the line before stays where it is; that note, and any other
+ *     that runs into the lead-in, is cut short.
+ *  2. A lead-in note that would start at or before the start of a note of the line before moves later: each moved note
+ *     starts a sixteenth after the note before it (on the sixteenth grid), in order.
+ *  3. Every lead-in note must still start before the copied line's first note (which stays where it is), else an
+ *     error. Lead-in notes are shortened to end where the next note starts. */
+function placeLeadIn(out: MergedSegmentBeat[], leadIn: readonly MergedSegmentBeat[], copied: readonly MergedSegmentBeat[], bar: number, sectionBars: number): MergedSegmentBeat[] {
+  const EPS = 1e-6;
+  const abs = (n: MergedSegmentBeat) => n.barIndex * 4 + n.beat;
+  const at = (beats: number, n: MergedSegmentBeat): MergedSegmentBeat => {
+    const barIndex = Math.floor(beats / 4 + EPS);
+    return { ...n, barIndex, beat: beats - barIndex * 4 };
+  };
+  const before = out.filter((n) => abs(n) < bar * 4 - EPS);
+  let last = before.reduce((m, n) => Math.max(m, abs(n)), -Infinity);
+  const starts: number[] = [];
+  for (const n of leadIn) {
+    const start = abs(n) > last + EPS ? abs(n) : Math.ceil((last + 0.25) * 4 - EPS) / 4;
+    starts.push(start);
+    last = start;
+  }
+  const lineStart = copied.reduce((m, n) => Math.min(m, abs(n)), Infinity);
+  if (starts[starts.length - 1]! >= lineStart - EPS)
+    throw new Error(
+      `expandMergedToSegment: in a ${sectionBars}-bar section, the ${leadIn.length}-note lead-in of the line copied to bar ${bar} does not fit between the line before (its last note at beat ${abs(before.reduce((m, n) => (abs(n) > abs(m) ? n : m)))}) and the line's first note at beat ${lineStart} (beats from the section start)`,
+    );
+  // the line before: notes running into the lead-in end where it starts
+  const first = starts[0]!;
+  for (let k = 0; k < out.length; k++) {
+    const n = out[k]!;
+    if (abs(n) < bar * 4 - EPS && abs(n) + n.duration > first + EPS) out[k] = { ...n, duration: first - abs(n) };
+  }
+  return leadIn.map((n, k) => {
+    const end = k + 1 < starts.length ? starts[k + 1]! : lineStart;
+    return { ...at(starts[k]!, n), duration: Math.min(n.duration, end - starts[k]!) };
+  });
+}
+
+/** The notes of one pattern laid from bar 0 (`pattern`) before `bar` that lead into the lyric line sung from `bar`
+ *  (lyricLines: the pickup of the line holding the first note at or after the bar), in order. */
+function leadInto(pattern: readonly MergedSegmentBeat[], patternBars: number, bar: number): MergedSegmentBeat[] {
+  const bars = Array.from({ length: patternBars }, () => ({ notes: {} as Record<string, { type: 'vocalNote'; duration: number }[]> }));
+  for (const n of pattern) bars[n.barIndex]!.notes[String(n.beat)] = [{ type: 'vocalNote', duration: n.duration }];
+  const lines = lyricLines(bars);
+  const first = lines.flat().filter((slot) => slot.start >= bar * 4 - 1e-6).sort((a, b) => a.start - b.start)[0];
+  if (!first) return [];
+  const own = lines.find((l) => l.includes(first))!;
+  return own
+    .filter((slot) => slot.start < bar * 4 - 1e-6)
+    .map((slot) => pattern.find((n) => n.barIndex === slot.barIndex && Math.abs(n.beat - slot.beat) < 1e-6)!)
+    .sort((a, b) => a.barIndex * 4 + a.beat - (b.barIndex * 4 + b.beat));
 }
 
 // ---- a rhythm on its own (lyrics first) ----

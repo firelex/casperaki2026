@@ -7,7 +7,7 @@ export type { GenerateParams, GeneratorContext, Seeded } from './context.js';
 export { freshGenerateParams, RECIPE_LESSONS_PARAM } from './context.js';
 export { DataAssetError } from './data/loader.js';
 export type { DataAssetMeta } from './data/loader.js';
-export { generateSongStructure, SECTION_TYPES } from './structure/index.js';
+export { generateSongStructure, REAL_FORMS_MARK, SECTION_TYPES, STRUCTURE_PARAM } from './structure/index.js';
 export { generateChords } from './chords/index.js';
 export {
   loadChordBank,

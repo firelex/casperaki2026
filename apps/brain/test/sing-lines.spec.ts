@@ -23,6 +23,7 @@ import { fixedMoment, linesOf } from '../src/vocalFx/moments.js';
 import { effectsAfterResing, VocalFxOptionsSchema } from '../src/vocalFx/vocalFxTask.js';
 import type { ChatMessage } from '../src/llm/chatModel.js';
 import { fakeLyricModel, withStream } from './fakeLyricModel.js';
+import { generateWithHandForms } from './handFormSong.js';
 import { madeSongs } from './madeSongs.js';
 import { startFakeVocalsService, type FakeVocalsService } from './fakeVocalsService.js';
 
@@ -79,9 +80,10 @@ const once = madeSongs('sing-lines');
 const sungSong = (h: Harness) => once('sing-a2', h.store, join(dir, 'takes'), () => singFresh(h));
 
 async function singFresh(h: Harness): Promise<{ id: string; song: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-a2', title: 'Test Song' });
-  const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
-  const lyrics = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.body.id, song: edited.body.song })).body.task as TaskJson;
+  // the hand-written forms: this song's two choruses in a row (chorus2's longer own rest) are what the tests check
+  const made = await generateWithHandForms(h.store, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-a2' }, 'Test Song');
+  const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.song, op: { kind: 'writeMelody' } });
+  const lyrics = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.id, song: edited.body.song })).body.task as TaskJson;
   await h.tasks.idle();
   const withLyrics = await apply(h, lyrics.id);
   const sing = (await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: withLyrics, song: await songOf(h, withLyrics), singerId: 'yue2_female_dry2' })).body.task as TaskJson;

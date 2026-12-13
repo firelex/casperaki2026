@@ -20,6 +20,7 @@ import { openSongsStore, type SongsStore, type StoredSong, type TaskJobs, type T
 import { DEV_OWNER_ID } from '../src/routes/songs.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
+import { generateWithHandForms } from './handFormSong.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, vocalFxLimits } from '../src/vocalFx/moments.js';
 import { approveVocalFx, generatorParams, rejectVocalFx, setTakesMuted, setVocalFxOn, vocalFxRejectedOf } from '@casperaki/arrangement';
@@ -72,10 +73,12 @@ const send = async (method: string, url: string, body?: unknown) => {
 
 /** A saved project whose song has a melody and written lyrics. */
 async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; song: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed, title: 'Test Song' });
-  const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
+  // the hand-written forms: the seeds below were chosen for the songs they made with them (a singable chorus1, effects
+  // copied into other sections)
+  const made = await generateWithHandForms(h.store, { genre: 'brightPop', key: 'C', bpm: 110, seed }, 'Test Song');
+  const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.song, op: { kind: 'writeMelody' } });
   expect(edited.status).toBe(200);
-  const task = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.body.id, song: edited.body.song })).body.task as TaskJson;
+  const task = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.id, song: edited.body.song })).body.task as TaskJson;
   await h.tasks.idle();
   const applied = await send('POST', `${h.url}/api/tasks/${task.id}/apply`);
   expect(applied.status).toBe(200);
