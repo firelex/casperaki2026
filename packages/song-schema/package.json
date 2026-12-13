@@ -51,6 +51,10 @@
       "types": "./dist/user-audio.d.ts",
       "import": "./dist/user-audio.js"
     },
+    "./pickup": {
+      "types": "./dist/pickup.d.ts",
+      "import": "./dist/pickup.js"
+    },
     "./note-levels": {
       "types": "./dist/note-levels.d.ts",
       "import": "./dist/note-levels.js"

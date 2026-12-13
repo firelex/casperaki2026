@@ -5,13 +5,14 @@
 import { z } from 'zod';
 
 import { lyricSlots, type VocalBarsLike } from './lyric-lines.js';
+import { PICKUP_MAX_BEATS } from './pickup.js';
 import type { Song } from './schemas/song.js';
 
 /** Generator params key: section name → its marked notes (start, beats from the section start) and their level. */
 export const NOTE_LEVELS_PARAM = 'noteLevels';
 /** The quietest a note can be made (dB). */
 export const NOTE_LEVEL_MIN_DB = -24;
-export const NoteLevelSchema = z.object({ start: z.number().finite().min(0), gainDb: z.number().min(NOTE_LEVEL_MIN_DB).lt(0) }).strict();
+export const NoteLevelSchema = z.object({ start: z.number().finite().min(-PICKUP_MAX_BEATS), gainDb: z.number().min(NOTE_LEVEL_MIN_DB).lt(0) }).strict();
 export const NoteLevelsSchema = z.record(z.string().min(1), z.array(NoteLevelSchema));
 export type NoteLevel = z.infer<typeof NoteLevelSchema>;
 export type NoteLevels = z.infer<typeof NoteLevelsSchema>;

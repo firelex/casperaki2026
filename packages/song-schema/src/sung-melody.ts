@@ -6,12 +6,14 @@
 
 import { z } from 'zod';
 
+import { PICKUP_MAX_BEATS } from './pickup.js';
+
 export const SUNG_MELODY_PARAM = 'sungMelody';
 
 export const SungNoteSchema = z
   .object({
-    /** Beats from the section start. */
-    start: z.number().min(0),
+    /** Beats from the section start (a pickup: up to a bar before it, pickup.ts). */
+    start: z.number().min(-PICKUP_MAX_BEATS),
     duration: z.number().positive(),
     midi: z.number().int().min(0).max(127),
     /** fullWord convention: "Un-" continues into the next syllable. Absent before lyrics are written. */

@@ -12,6 +12,7 @@ import { lyricLines } from './lyric-lines.js';
 import { SMALL_WORDS } from './small-words.js';
 import { timingGroups } from './sung-ends.js';
 import { normalizeBarBeatKey } from './canonical/normalize.js';
+import { barAndBeat } from './pickup.js';
 import type { Song } from './schemas/index.js';
 
 // Where a sung line starts and ends, and the notes the singer gets: the one rule the brain (what to sing), the web (the
@@ -175,16 +176,13 @@ export function stressGetsTheLength<T extends WordNote>(notes: readonly T[]): T[
 /** The indices of the lines' last notes, the lines as lyric-lines.ts reads them. */
 function lineEndsOf(notes: readonly WordNote[]): Set<number> {
   if (notes.length === 0) return new Set();
-  const bars = Array.from({ length: Math.floor(notes.at(-1)!.start / BEATS_PER_BAR + EPS) + 1 }, () => ({ notes: {} as Record<string, unknown[]> }));
+  const bars = Array.from({ length: barAndBeat(notes.at(-1)!.start).bar + 1 }, () => ({ notes: {} as Record<string, unknown[]> }));
   for (const n of notes) {
-    const b = Math.floor(n.start / BEATS_PER_BAR + EPS);
-    (bars[b]!.notes[beatKey(n.start)] ??= []).push({ type: 'vocalNote', duration: n.duration });
+    const { bar, beat } = barAndBeat(n.start);
+    (bars[bar]!.notes[normalizeBarBeatKey(String(beat))] ??= []).push({ type: 'vocalNote', duration: n.duration });
   }
   const index = new Map(notes.map((n, i) => [Math.round(n.start * 1e6), i]));
   return new Set(lyricLines(bars).map((line) => index.get(Math.round(line.at(-1)!.start * 1e6))!));
 }
 
-const beatKey = (start: number) => {
-  const inBar = start - Math.floor(start / BEATS_PER_BAR + EPS) * BEATS_PER_BAR;
-  return normalizeBarBeatKey(String(Math.round(inBar * 1e6) / 1e6));
-};
+

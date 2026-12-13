@@ -96,6 +96,7 @@ def _timing_groups(notes) -> list[list[int]]:
     span = LINE_BARS * 4
     starts = [float(n["start"]) for n in notes]
     ends = [_end(n) for n in notes]
+    # int() rounds towards zero: a pickup before the section (start in [-4, 0), song-schema pickup.ts) is in block 0.
     block = [int(int(s / 4 + eps) // LINE_BARS) for s in starts]
     for i in range(len(notes) - 2, -1, -1):
         if block[i + 1] <= block[i] or starts[i + 1] - block[i + 1] * span > PICKUP_LEAD + eps:

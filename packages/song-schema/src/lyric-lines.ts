@@ -110,7 +110,8 @@ export function lyricLines(bars: VocalBarsLike): LyricLine[] {
   }
   // 1. Cut every LINE_BARS bars, pickups going to the line they lead into.
   const span = LINE_BARS * BEATS_PER_BAR;
-  const lineOf = slots.map((s) => Math.floor((s.start + EPS) / span));
+  // A pickup before the section (a negative start) is in the first line.
+  const lineOf = slots.map((s) => Math.max(0, Math.floor((s.start + EPS) / span)));
   for (let i = slots.length - 1; i >= 0; i--) {
     const next = slots[i + 1];
     // Slot i is the last note of its line's bars, and the next line starts within its first beat.

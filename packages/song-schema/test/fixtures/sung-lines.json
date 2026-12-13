@@ -644,5 +644,51 @@
         5
       ]
     ]
+  },
+  {
+    "name": "a pickup before the section goes with the first block",
+    "notes": [
+      {
+        "start": -1.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "and"
+      },
+      {
+        "start": -1,
+        "duration": 1,
+        "midi": 62,
+        "word": "if"
+      },
+      {
+        "start": 0,
+        "duration": 2,
+        "midi": 64,
+        "word": "I"
+      },
+      {
+        "start": 2,
+        "duration": 2,
+        "midi": 62,
+        "word": "call"
+      },
+      {
+        "start": 16,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        4
+      ]
+    ]
   }
 ]

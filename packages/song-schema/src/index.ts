@@ -24,6 +24,7 @@ export * from './vocal-lanes.js';
 export * from './stress.js';
 export * from './lyric-lines.js';
 export * from './note-levels.js';
+export * from './pickup.js';
 export * from './small-words.js';
 export * from './sung-lines.js';
 export * from './line-takes.js';

@@ -35,7 +35,8 @@ const EPS = 1e-9;
  */
 export function timingGroups(notes: readonly { readonly start: number; readonly end: number }[]): number[][] {
   const span = LINE_BARS * BEATS_PER_BAR;
-  const blockOf = notes.map((n) => Math.floor(Math.floor(n.start / BEATS_PER_BAR + EPS) / LINE_BARS));
+  // A pickup before the section (a negative start) is in the first block.
+  const blockOf = notes.map((n) => Math.max(0, Math.floor(Math.floor(n.start / BEATS_PER_BAR + EPS) / LINE_BARS)));
   for (let i = notes.length - 2; i >= 0; i--) {
     const next = notes[i + 1]!;
     if (blockOf[i + 1]! <= blockOf[i]! || next.start - blockOf[i + 1]! * span > PICKUP_LEAD + EPS) continue;
