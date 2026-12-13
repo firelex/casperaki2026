@@ -1,4 +1,20 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+// Two test sets (owner 2026-12-13: "two test suites, fast and slow, depending on what kind of feature we're changing"):
+// `pnpm test:fast` leaves out these slow files (whole Sing, vocal FX, casting and transcribe jobs; each over 40 s,
+// timed 2026-12-13); `pnpm test:slow` runs only them; `pnpm test` runs everything. When to run which: AGENTS.md.
+const SLOW = [
+  'test/vocal-fx-task.spec.ts',
+  'test/sing-lines.spec.ts',
+  'test/sing-task.spec.ts',
+  'test/casting-performance.spec.ts',
+  'test/casting-soundtrack.spec.ts',
+  'test/transcribe-task.spec.ts',
+  'test/drop-lead.spec.ts',
+];
+const ALL = ['test/**/*.spec.ts', 'test/**/*.test.ts'];
+const set = process.env.TEST_SET;
+if (set !== undefined && set !== 'fast' && set !== 'slow') throw new Error(`TEST_SET must be fast or slow, not "${set}"`);
 
 export default defineConfig({
   // The video engine is a git dependency whose real pnpm folder name holds a
@@ -8,7 +24,8 @@ export default defineConfig({
     preserveSymlinks: true,
   },
   test: {
-    include: ['test/**/*.spec.ts', 'test/**/*.test.ts'],
+    include: set === 'slow' ? SLOW : ALL,
+    exclude: set === 'fast' ? [...configDefaults.exclude, ...SLOW] : configDefaults.exclude,
     server: {
       deps: {
         // A git dependency: pnpm's folder name holds a "#", which vite-node reads

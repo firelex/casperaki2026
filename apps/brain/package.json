@@ -9,7 +9,9 @@
     "start": "tsx src/index.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:fast": "TEST_SET=fast vitest run",
+    "test:slow": "TEST_SET=slow vitest run"
   },
   "dependencies": {
     "@casperaki/arrangement": "workspace:*",
