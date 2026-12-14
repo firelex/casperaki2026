@@ -28,6 +28,7 @@ const LAST_CHUNK_TIMEOUT_MS = 5000;
 const recorded = new WeakSet<object>();
 
 const pad = (n: number) => String(n).padStart(6, '0');
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /**
  * Starts recording the Studio's screen and audio into `segmentDir` (made if missing; it must be empty): frames/*.jpg
@@ -36,9 +37,9 @@ const pad = (n: number) => String(n).padStart(6, '0');
 export async function startRecording(studio: Studio, segmentDir: string): Promise<Recording> {
   const { page } = studio;
   if (recorded.has(page)) throw new Error('startRecording: this Studio has already recorded (its audio tap runs once per page)');
-  recorded.add(page);
   mkdirSync(segmentDir, { recursive: true });
   if (readdirSync(segmentDir).length > 0) throw new Error(`startRecording: ${segmentDir} is not empty`);
+  recorded.add(page);
   const framesDir = join(segmentDir, 'frames');
   const audioDir = join(segmentDir, 'audio');
   mkdirSync(framesDir);
@@ -53,12 +54,18 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
 
   const cdp = await page.createCDPSession();
   cdp.on('Page.screencastFrame', (e: Protocol.Page.ScreencastFrameEvent) => {
+    if (stopped) return;
     if (e.metadata.timestamp === undefined) {
       failure ??= new Error('the screencast sent a frame without a timestamp');
     } else {
       const file = join(framesDir, `${pad(frames.length + 1)}.jpg`);
-      writeFileSync(file, Buffer.from(e.data, 'base64'));
-      frames.push({ file, atMs: e.metadata.timestamp * 1000 });
+      // An event handler's throw would go nowhere: a failed write is the recording's failure, which stop() throws.
+      try {
+        writeFileSync(file, Buffer.from(e.data, 'base64'));
+        frames.push({ file, atMs: e.metadata.timestamp * 1000 });
+      } catch (err) {
+        failure ??= new Error(`writing frame ${file} failed: ${messageOf(err)}`, { cause: err });
+      }
     }
     // Chrome sends the next frame only after this one is acknowledged.
     cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch((err: unknown) => {
@@ -75,35 +82,61 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
     onChunk?.();
   });
 
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
-  await page.evaluate(() => {
-    const bridge = window.__casperakiProducer;
-    if (!bridge) throw new Error('The Studio has no producer bridge (was the casperakiProducer session flag set before it loaded?)');
-    bridge.startAudioTap();
-  });
+  // Ends the screencast for good (detaching ends it too, should stopping have failed), whatever the outcome; an error
+  // of the caller's is rethrown, with a failed detach added to its message.
+  const finish = async (err: unknown): Promise<void> => {
+    stopped = true;
+    onChunk = undefined;
+    let detachError: unknown;
+    try {
+      await cdp.detach();
+    } catch (e) {
+      detachError = e;
+    }
+    if (err !== undefined) {
+      if (detachError === undefined) throw err;
+      throw new Error(`${messageOf(err)} (and closing the screencast session failed: ${messageOf(detachError)})`, { cause: err });
+    }
+    if (detachError !== undefined) throw detachError;
+  };
+
+  try {
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+    await page.evaluate(() => {
+      const bridge = window.__casperakiProducer;
+      if (!bridge) throw new Error('The Studio has no producer bridge (was the casperakiProducer session flag set before it loaded?)');
+      bridge.startAudioTap();
+    });
+  } catch (err) {
+    await finish(err);
+  }
 
   return {
     async stop() {
-      // The end is read after the screencast stopped, so no frame is after it.
-      await cdp.send('Page.stopScreencast');
-      const endMs = await page.evaluate(() => performance.timeOrigin + performance.now());
-      // The chunk that covers endMs is complete once the chunk after it (starting after endMs) has arrived.
-      await new Promise<void>((resolve, reject) => {
-        const done = () => audio.length > 0 && audio[audio.length - 1]!.atMs > endMs;
-        if (done()) return resolve();
-        const timer = setTimeout(() => {
-          onChunk = undefined;
-          reject(new Error(`stop: no audio chunk starting after the recording's end arrived within ${LAST_CHUNK_TIMEOUT_MS} ms (${audio.length} chunks in all)`));
-        }, LAST_CHUNK_TIMEOUT_MS);
-        onChunk = () => {
-          if (!done()) return;
-          clearTimeout(timer);
-          onChunk = undefined;
-          resolve();
-        };
-      });
-      stopped = true;
-      await cdp.detach();
+      let endMs = 0;
+      try {
+        // The end is read after the screencast stopped, so no frame is after it.
+        await cdp.send('Page.stopScreencast');
+        endMs = await page.evaluate(() => performance.timeOrigin + performance.now());
+        // The chunk that covers endMs is complete once the chunk after it (starting after endMs) has arrived.
+        await new Promise<void>((resolve, reject) => {
+          const done = () => audio.length > 0 && audio[audio.length - 1]!.atMs > endMs;
+          if (done()) return resolve();
+          const timer = setTimeout(() => {
+            onChunk = undefined;
+            reject(new Error(`stop: no audio chunk starting after the recording's end arrived within ${LAST_CHUNK_TIMEOUT_MS} ms (${audio.length} chunks in all)`));
+          }, LAST_CHUNK_TIMEOUT_MS);
+          onChunk = () => {
+            if (!done()) return;
+            clearTimeout(timer);
+            onChunk = undefined;
+            resolve();
+          };
+        });
+      } catch (err) {
+        await finish(err);
+      }
+      await finish(undefined);
       if (failure) throw new Error(`The recording failed: ${failure.message}`, { cause: failure });
       // A failed audio tap makes every bridge call throw: this surfaces it.
       await studio.snapshot();

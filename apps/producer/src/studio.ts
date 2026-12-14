@@ -25,6 +25,7 @@ const GATEWAY_HEADER = { 'x-gateway-login': 'producer' };
 const PRODUCER_FLAG = 'casperakiProducer';
 const OPEN_SONG_TIMEOUT_MS = 60_000;
 const POLL_MS = 200;
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 const CHROME_ARGS = [
   // The Studio's player starts its AudioContext without a click from a person.
@@ -71,45 +72,56 @@ export async function openStudio(cfg: ProducerConfig, opts: { songId?: string; h
     args: CHROME_ARGS,
     defaultViewport: { width: 1920, height: 1080 },
   });
-  const page = await browser.newPage();
-  // The page's own errors go to the producer's log, so a failing Studio is visible.
-  page.on('pageerror', (err) => console.error(`[studio page error] ${err instanceof Error ? err.message : String(err)}`));
-  await page.setViewport({ width: 1920, height: 1080 });
-  await page.setExtraHTTPHeaders(GATEWAY_HEADER);
-  await page.evaluateOnNewDocument((flag) => window.sessionStorage.setItem(flag, '1'), PRODUCER_FLAG);
-  await signIn(page, cfg.brainUrl);
+  // Any failure while setting up closes the browser (a headless Chrome left running would keep the process alive) and
+  // is rethrown.
+  try {
+    const page = await browser.newPage();
+    // The page's own errors go to the producer's log, so a failing Studio is visible.
+    page.on('pageerror', (err) => console.error(`[studio page error] ${err instanceof Error ? err.message : String(err)}`));
+    await page.setViewport({ width: 1920, height: 1080 });
+    await page.setExtraHTTPHeaders(GATEWAY_HEADER);
+    await page.evaluateOnNewDocument((flag) => window.sessionStorage.setItem(flag, '1'), PRODUCER_FLAG);
+    await signIn(page, cfg.brainUrl);
 
-  const studio: Studio = {
-    page,
-    snapshot: () => readSnapshot(page),
-    async waitSettled(timeoutMs) {
-      const deadline = Date.now() + timeoutMs;
-      for (;;) {
-        if (!(await readSnapshot(page)).settling) return;
-        if (Date.now() > deadline) throw new Error(`The Studio did not settle within ${timeoutMs} ms`);
-        await new Promise((r) => setTimeout(r, POLL_MS));
-      }
-    },
-    async openSong(songId) {
-      await page.goto(new URL(`/editor/${encodeURIComponent(songId)}/timeline`, cfg.brainUrl).href, { waitUntil: 'domcontentloaded' });
-      const deadline = Date.now() + OPEN_SONG_TIMEOUT_MS;
-      for (;;) {
-        let waiting: string;
-        try {
-          const snap = await readSnapshot(page);
-          if (snap.songId === songId) return;
-          waiting = `the Studio has song ${snap.songId} open`;
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          if (!LOADING.some((re) => re.test(msg))) throw err;
-          waiting = msg;
+    const studio: Studio = {
+      page,
+      snapshot: () => readSnapshot(page),
+      async waitSettled(timeoutMs) {
+        const deadline = Date.now() + timeoutMs;
+        for (;;) {
+          if (!(await readSnapshot(page)).settling) return;
+          if (Date.now() > deadline) throw new Error(`The Studio did not settle within ${timeoutMs} ms`);
+          await new Promise((r) => setTimeout(r, POLL_MS));
         }
-        if (Date.now() > deadline) throw new Error(`Song ${songId} did not open within ${OPEN_SONG_TIMEOUT_MS} ms (last: ${waiting})`);
-        await new Promise((r) => setTimeout(r, POLL_MS));
-      }
-    },
-    close: () => browser.close(),
-  };
-  if (opts.songId !== undefined) await studio.openSong(opts.songId);
-  return studio;
+      },
+      async openSong(songId) {
+        await page.goto(new URL(`/editor/${encodeURIComponent(songId)}/timeline`, cfg.brainUrl).href, { waitUntil: 'domcontentloaded' });
+        const deadline = Date.now() + OPEN_SONG_TIMEOUT_MS;
+        for (;;) {
+          let waiting: string;
+          try {
+            const snap = await readSnapshot(page);
+            if (snap.songId === songId) return;
+            waiting = `the Studio has song ${snap.songId} open`;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (!LOADING.some((re) => re.test(msg))) throw err;
+            waiting = msg;
+          }
+          if (Date.now() > deadline) throw new Error(`Song ${songId} did not open within ${OPEN_SONG_TIMEOUT_MS} ms (last: ${waiting})`);
+          await new Promise((r) => setTimeout(r, POLL_MS));
+        }
+      },
+      close: () => browser.close(),
+    };
+    if (opts.songId !== undefined) await studio.openSong(opts.songId);
+    return studio;
+  } catch (err) {
+    try {
+      await browser.close();
+    } catch (closeError) {
+      throw new Error(`${messageOf(err)} (and closing the browser failed: ${messageOf(closeError)})`, { cause: err });
+    }
+    throw err;
+  }
 }
