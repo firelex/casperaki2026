@@ -147,3 +147,29 @@ API keys are kept with the brain's other secrets in `~/.config/casperaki`, outsi
 - Which Claude model, prompt caching, and how the persona prompt is worded (plain English; the guide topics in
   `apps/brain/data/guide/` are its knowledge).
 - Which existing tools need "look" paths and which need nothing on screen.
+
+## Addendum 2026-12-14: episodes rebuild approved songs
+
+Owner, 2026-12-14: episodes rebuild the owner's approved songs (Nobody Knows, Hold Me Now, Casper Pop), so every
+episode ends on a song known to be good. The path is charted backwards from the finished song to a starting point and
+then retraced forwards on screen: "This is about education. By explaining every step we tell people how to do it."
+Nothing is faked: every step is a real Studio action a student can repeat.
+
+- **Starting point: the generated template** (what New song gives for the song's style, key, tempo and seed), not a
+  blank song.
+- **The route** is planned by comparing the template with the finished song (route analysis:
+  `.superpowers/sdd/.../route-analysis.md` on branch feat/ai-producer). Each difference becomes a step whose control
+  lands exactly on the finished state (deterministic controls only: a random draw cannot be retraced). Steps are told
+  in a producer's order: melody choices, tracks and sounds, drums and transitions, vocals, mix.
+- **Batching:** where the same change repeats over sections, one is shown fully and the rest are done for real and cut
+  short in the edit ("I did the same for the other sections").
+- **Vocals are approved material.** Sing differs on every run, so the episode shows the Write lyrics / Sing step and
+  then brings in the approved lyrics, takes and effect choices with a Studio control ("the take I kept").
+- **Episode 1 is Nobody Knows:** today's New song with its seed gives its form, chords and sounds; about 30 steps,
+  about 16 shown.
+- **Hold Me Now and Casper Pop** were generated with an older generator, so today's template differs (Hold Me Now: pad
+  and drum fills; Casper Pop: most of the backing). Owner: the producer makes the needed changes by hand on screen.
+  They come after Nobody Knows; their missing hand-editing controls are planned then.
+- **Exactness check:** after the route, the page song is compared lane by lane with the finished song; differences left
+  by generator drift that no control can reproduce are listed for the owner to approve by ear before the episode is
+  cut.
