@@ -94,7 +94,6 @@ async function checked(tool: string, before: ProducerSnapshot, args: unknown, ms
   return until(`${tool}'s check`, (s) => check(before, s, args), ms);
 }
 
-const songText = (s: Song) => JSON.stringify(s);
 const soundOf = (s: Song, track: string) => {
   const def = s.instrumentDefinitions.find((d) => d.name === track);
   if (!def) throw new Error(`The song has no track ${track}`);
@@ -160,15 +159,11 @@ describe('the click paths on the Studio (live)', () => {
   });
 
   it('mute, unmute, solo and unsolo change the mixer only', async () => {
-    const before = await run('mute_track', { track });
-    await until('muted', (s) => (s.mixer.muted.includes(track) ? null : `muted: ${s.mixer.muted.join(', ') || 'none'}`));
-    await run('unmute_track', { track });
-    await until('unmuted', (s) => (s.mixer.muted.includes(track) ? `${track} is still muted` : null));
-    await run('solo_track', { track });
-    await until('soloed', (s) => (s.mixer.soloed.includes(track) ? null : `soloed: ${s.mixer.soloed.join(', ') || 'none'}`));
-    await run('unsolo_track', { track });
-    const after = await until('unsoloed', (s) => (s.mixer.soloed.includes(track) ? `${track} is still soloed` : null));
-    expect(songText(after.song)).toBe(songText(before.song));
+    for (const tool of ['mute_track', 'unmute_track', 'solo_track', 'unsolo_track']) {
+      const args = { track };
+      const before = await run(tool, args);
+      await checked(tool, before, args);
+    }
   });
 
   it('change_sound puts the sound on the track', async () => {
@@ -207,9 +202,19 @@ describe('the click paths on the Studio (live)', () => {
 
   it('save saves the edits (clicked before the autosave)', async () => {
     await run('new_pattern', { track });
-    // No wait for the edit: Save shows once it is in, and the autosave comes 2 s later.
-    await performShown('save', CLICK_PATHS.save!.steps({}, (await studio.snapshot()).song));
-    await until('saved', (s) => (s.unsaved ? 'the song has unsaved edits' : null));
+    // No wait for the edit: Save shows once it is in, and the autosave comes 2 s later. The check's "before" is the
+    // page as Save is clicked, so the song it compares is the edited one.
+    // The page once the edit is in and not saved yet (the autosave is due: the Studio counts as settling, so `until`
+    // cannot be used here).
+    const deadline = Date.now() + 10_000;
+    let before = await studio.snapshot();
+    while (!before.unsaved) {
+      if (Date.now() > deadline) throw new Error('The new pattern did not leave unsaved edits within 10 s');
+      await new Promise((r) => setTimeout(r, 50));
+      before = await studio.snapshot();
+    }
+    await performShown('save', CLICK_PATHS.save!.steps({}, before.song));
+    await checked('save', before, {});
   });
 
   it('write_lyrics queues the job (then it is cancelled)', async () => {

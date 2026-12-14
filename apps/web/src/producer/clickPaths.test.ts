@@ -107,6 +107,24 @@ describe('the click paths', () => {
     ]);
   });
 
+  it('change_sound on a song with no style skips the "Suits this song" filter (it only shows for a styled song)', () => {
+    const { genre: _genre, ...unstyled } = song as unknown as Record<string, unknown>;
+    expect(targets(CLICK_PATHS.change_sound!.steps({ track: 'Keys', soundId: 'k2', soundName: 'Grand Piano' }, unstyled as unknown as Song))).toEqual([
+      'rightClick track-header[Keys]',
+      'click track-menu-change-sound',
+      'type sound-search "Grand Piano"',
+      'click sound-use[k2]',
+      'clickIfShown sound-use-anyway',
+    ]);
+  });
+
+  it('write_lyrics refuses a sung section whose type cannot be told from its name', () => {
+    const odd = structuredClone(song) as unknown as { songStructure: { name: string }[]; arrangement: Record<string, unknown> };
+    odd.songStructure[0]!.name = 'Hook A';
+    odd.arrangement['Hook A'] = odd.arrangement.verse1;
+    expect(() => CLICK_PATHS.write_lyrics!.steps({}, odd as unknown as Song)).toThrow(/Hook A/u);
+  });
+
   it('mute and solo click the button that does it (a track already muted has an Unmute button instead)', () => {
     expect(targets(CLICK_PATHS.mute_track!.steps({ track: 'Keys' }, song))).toEqual(['click track-mute[Keys]']);
     expect(targets(CLICK_PATHS.unmute_track!.steps({ track: 'Keys' }, song))).toEqual(['click track-unmute[Keys]']);
@@ -212,8 +230,38 @@ describe('the click paths', () => {
   });
 
   it('the kinds of check the brief asks for', () => {
-    for (const t of ['change_sound', 'remove_track', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save']) expect(CLICK_PATHS[t]!.check).toBe('exact');
+    for (const t of ['change_sound', 'remove_track']) expect(CLICK_PATHS[t]!.check).toBe('exact');
     for (const t of ['play', 'stop', 'loop_section', 'export_audio']) expect(CLICK_PATHS[t]!.check).toBe('none');
-    for (const t of ['new_pattern', 'add_track', 'new_song', 'write_lyrics', 'sing']) expect(typeof CLICK_PATHS[t]!.check).toBe('function');
+    for (const t of ['new_pattern', 'add_track', 'new_song', 'write_lyrics', 'sing', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save']) {
+      expect(typeof CLICK_PATHS[t]!.check).toBe('function');
+    }
+  });
+
+  it('the checks: mute, unmute, solo and unsolo read the mixer and leave the song as it was', () => {
+    const fn = (tool: string) => {
+      const c = CLICK_PATHS[tool]!.check;
+      if (typeof c !== 'function') throw new Error(`${tool} has no check function`);
+      return c;
+    };
+    const plain = snap(song);
+    const muted = snap(song, { mixer: { muted: ['Keys'], soloed: [] } });
+    const soloed = snap(song, { mixer: { muted: [], soloed: ['Keys'] } });
+    expect(fn('mute_track')(plain, muted, { track: 'Keys' })).toBeNull();
+    expect(fn('mute_track')(plain, plain, { track: 'Keys' })).toMatch(/Keys is not muted/u);
+    expect(fn('unmute_track')(muted, plain, { track: 'Keys' })).toBeNull();
+    expect(fn('unmute_track')(muted, muted, { track: 'Keys' })).toMatch(/Keys is still muted/u);
+    expect(fn('solo_track')(plain, soloed, { track: 'Keys' })).toBeNull();
+    expect(fn('solo_track')(plain, plain, { track: 'Keys' })).toMatch(/not soloed/u);
+    expect(fn('unsolo_track')(soloed, plain, { track: 'Keys' })).toBeNull();
+    expect(fn('unsolo_track')(soloed, soloed, { track: 'Keys' })).toMatch(/still soloed/u);
+    expect(fn('mute_track')(plain, snap({ ...song, bpm: 99 } as Song, { mixer: { muted: ['Keys'], soloed: [] } }), { track: 'Keys' })).toMatch(/changed the song/u);
+  });
+
+  it('the save check: no unsaved edits, the song unchanged', () => {
+    const c = CLICK_PATHS.save!.check;
+    if (typeof c !== 'function') throw new Error('save has no check function');
+    expect(c(snap(song, { unsaved: true }), snap(song), {})).toBeNull();
+    expect(c(snap(song, { unsaved: true }), snap(song, { unsaved: true }), {})).toMatch(/unsaved/u);
+    expect(c(snap(song, { unsaved: true }), snap({ ...song, bpm: 99 } as Song), {})).toMatch(/changed the song/u);
   });
 });

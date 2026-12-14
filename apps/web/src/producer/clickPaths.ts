@@ -81,7 +81,11 @@ function playsIn(song: Song, track: string): string[] {
 }
 
 /** A section's type from its name ("verse2" → "verse"), as the Write lyrics dialog tells it (MelodyDialog.tsx). */
-const typeOfName = (name: string) => /^([A-Za-z]+?)\d*$/u.exec(name)?.[1] ?? name;
+function typeOfName(name: string): string {
+  const type = /^([A-Za-z]+?)\d*$/u.exec(name)?.[1];
+  if (type === undefined) throw new Error(`The section "${name}" has no type the Write lyrics dialog can tell from its name`);
+  return type;
+}
 /** Write lyrics' entry for a section: a verse by its own name (each verse has its own words), others by type. */
 const lyricsPartOf = (name: string) => (OWN_WORDS_TYPES.has(typeOfName(name)) ? name : typeOfName(name));
 
@@ -119,11 +123,16 @@ function jobQueued(kind: string): Check<unknown> {
 type TrackArgs = { readonly track: string };
 type NoArgs = Record<string, never>;
 
-const trackButton = (tool: string, label: string): ClickPath<TrackArgs> => ({
+/** A mixer button: page state only (the song must not change); the mixer must show the track in or out of the list. */
+const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: boolean): ClickPath<TrackArgs> => ({
   tool,
   steps: (a) => [click(label, a.track)],
-  // Page state only: the song does not change.
-  check: 'exact',
+  check: ((before, after, a) => {
+    const now = after.mixer[list];
+    if (now.includes(a.track) !== on) return `${a.track} is ${on ? 'not' : 'still'} ${list} (${list}: ${now.join(', ') || 'none'})`;
+    if (JSON.stringify(after.song) !== JSON.stringify(before.song)) return `${tool} changed the song`;
+    return null;
+  }) satisfies Check<TrackArgs>,
 });
 
 export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
@@ -157,21 +166,22 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     steps: (a: { section: string }) => [rightClick('section', a.section), click('section-loop')],
     check: 'none',
   } satisfies ClickPath<{ section: string }>,
-  mute_track: trackButton('mute_track', 'track-mute'),
-  unmute_track: trackButton('unmute_track', 'track-unmute'),
-  solo_track: trackButton('solo_track', 'track-solo'),
-  unsolo_track: trackButton('unsolo_track', 'track-unsolo'),
+  mute_track: mixerButton('mute_track', 'track-mute', 'muted', true),
+  unmute_track: mixerButton('unmute_track', 'track-unmute', 'muted', false),
+  solo_track: mixerButton('solo_track', 'track-solo', 'soloed', true),
+  unsolo_track: mixerButton('unsolo_track', 'track-unsolo', 'soloed', false),
   /** `soundName` is the sound's name (search_sounds / get_track_options give it with the id): the dialog's search finds
    *  sounds by name, then the sound is picked by its id. The list starts with the sounds that suit the song's style:
    *  that filter is switched off so any sound of the kind can be found. */
   change_sound: {
     tool: 'change_sound',
-    steps: (a: { track: string; soundId: string; soundName: string }) => {
+    steps: (a: { track: string; soundId: string; soundName: string }, song) => {
       if (!a.soundName) throw new Error(`change_sound on ${a.track}: the sound's name is needed to search for ${a.soundId}`);
       return [
         rightClick('track-header', a.track),
         click('track-menu-change-sound'),
-        click('sounds-suit-song'),
+        // The filter shows only for a song with a style (SoundBrowser's songStyle).
+        ...(song.genre !== undefined ? [click('sounds-suit-song')] : []),
         { do: 'type', target: t('sound-search'), text: a.soundName },
         click('sound-use', a.soundId),
         { do: 'clickIfShown', target: t('sound-use-anyway'), withinMs: ASK_MS },
@@ -260,8 +270,16 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     ],
     check: jobQueued('sing'),
   } satisfies ClickPath<{ sections: readonly string[]; singerId: string }>,
-  /** The Save button shows while the song has unsaved edits. */
-  save: { tool: 'save', steps: () => [click('save')], check: 'exact' } satisfies ClickPath<NoArgs>,
+  /** The Save button shows while the song has unsaved edits. Saving leaves none and does not change the song. */
+  save: {
+    tool: 'save',
+    steps: () => [click('save')],
+    check: ((before, after) => {
+      if (after.unsaved) return 'The song still has unsaved edits';
+      if (JSON.stringify(after.song) !== JSON.stringify(before.song)) return 'Saving changed the song';
+      return null;
+    }) satisfies Check<NoArgs>,
+  } satisfies ClickPath<NoArgs>,
   /** Opens the export window, as the tool says. */
   export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
 };
