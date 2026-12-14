@@ -1,0 +1,178 @@
+// Renders an episode from its edit plan (edit.ts) and the session's one recording (recorder.ts): each clip is made on
+// its own (video: the recording's frames in that stretch, sped up and with the last frame held; audio: the page's
+// sound, ducked or off, mixed with the narration lines), then the clips are joined: 1920×1080, 30 fps, H.264 + AAC.
+// Also voices the narration through the brain (voiceNarration), downloading each line's file.
+
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import type { BrainClient, VoiceLine } from './brainClient.js';
+import type { ProducerConfig } from './config.js';
+import { clipSeconds, DUCK_DB, type Clip, type EditPlan } from './edit.js';
+import { framesToConcatList, type SegmentFiles } from './recorder.js';
+
+export const WIDTH = 1920;
+export const HEIGHT = 1080;
+export const FPS = 30;
+const RATE = 48_000;
+
+function ffmpeg(args: string[]): void {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { encoding: 'utf8' });
+  if (r.error) throw new Error(`ffmpeg could not run: ${r.error.message}`, { cause: r.error });
+  if (r.status !== 0) throw new Error(`ffmpeg failed (${String(r.status)}): ffmpeg ${args.join(' ')}\n${r.stderr}`);
+}
+
+/**
+ * Voices the say lines in Deejay One's voice through the brain and downloads each line's file into `dir` as
+ * `<id>.<ext>` (through the brain's URL, so it works when the brain runs elsewhere). Returns each id's file and length.
+ * Throws when a line comes back missing or a download answers other than 200.
+ */
+export async function voiceNarration(
+  brain: BrainClient,
+  cfg: ProducerConfig,
+  cookie: string,
+  lines: readonly VoiceLine[],
+  dir: string,
+): Promise<Map<string, { file: string; seconds: number }>> {
+  for (const l of lines) if (!/^[\w-]+$/u.test(l.id)) throw new Error(`voiceNarration: the line id "${l.id}" is not made of letters, digits, _ and - only`);
+  mkdirSync(dir, { recursive: true });
+  const answer = await brain.voice(lines);
+  const voices = new Map<string, { file: string; seconds: number }>();
+  for (const l of lines) {
+    const v = answer.lines.find((a) => a.id === l.id);
+    if (!v) throw new Error(`voiceNarration: the brain did not voice the line ${l.id}`);
+    const url = new URL(v.url, cfg.brainUrl);
+    const res = await fetch(url, { headers: { cookie, 'x-gateway-login': 'producer' } });
+    if (res.status !== 200) throw new Error(`voiceNarration: GET ${url.href} answered ${res.status}: ${await res.text()}`);
+    const ext = /\.(\w+)$/u.exec(v.file)?.[1];
+    if (!ext) throw new Error(`voiceNarration: the voiced file ${v.file} of line ${l.id} has no extension`);
+    const file = join(dir, `${l.id}.${ext}`);
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    voices.set(l.id, { file, seconds: v.seconds });
+  }
+  return voices;
+}
+
+/** atempo filters for a speed (each step at most 2×). */
+function atempo(speed: number): string[] {
+  const steps: string[] = [];
+  let s = speed;
+  while (s > 2) {
+    steps.push('atempo=2');
+    s /= 2;
+  }
+  if (s !== 1) steps.push(`atempo=${s}`);
+  return steps;
+}
+
+/** The frames that show [fromMs, toMs): the frame on screen at fromMs (moved to start there), then every later one. */
+function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { file: string; atMs: number }[] {
+  let firstIdx = -1;
+  seg.frames.forEach((f, k) => {
+    if (f.atMs <= clip.fromMs) firstIdx = k;
+  });
+  if (firstIdx < 0) throw new Error(`renderEpisode: clip ${index} starts at ${clip.fromMs}, before the recording's first frame (${seg.frames[0]?.atMs})`);
+  if (clip.toMs > seg.endMs) throw new Error(`renderEpisode: clip ${index} ends at ${clip.toMs}, after the recording's end (${seg.endMs})`);
+  const later = seg.frames.slice(firstIdx + 1).filter((f) => f.atMs < clip.toMs);
+  return [{ file: seg.frames[firstIdx]!.file, atMs: clip.fromMs }, ...later];
+}
+
+/**
+ * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
+ * (removed once the episode is made).
+ */
+export function renderEpisode(plan: EditPlan, segments: SegmentFiles, outFile: string): void {
+  if (plan.clips.length === 0) throw new Error('renderEpisode: the plan has no clips');
+  if (segments.audio.length === 0) throw new Error('renderEpisode: the recording has no audio');
+  const work = `${outFile}.parts`;
+  rmSync(work, { recursive: true, force: true });
+  mkdirSync(work, { recursive: true });
+
+  // The audio chunks are one WebM stream cut in pieces (only the first has the header): joined, then decoded once.
+  const webm = join(work, 'page.webm');
+  writeFileSync(webm, Buffer.concat(segments.audio.map((a) => readFileSync(a.file))));
+  const pageWav = join(work, 'page.wav');
+  ffmpeg(['-i', webm, '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', pageWav]);
+  const audioStartMs = segments.audio[0]!.atMs;
+
+  const videoParts: string[] = [];
+  const audioParts: string[] = [];
+  plan.clips.forEach((clip, i) => {
+    const frames = Math.round(clipSeconds(clip) * FPS);
+    if (frames < 1) throw new Error(`renderEpisode: clip ${i} is shorter than one frame (${clipSeconds(clip)} s)`);
+    const seconds = frames / FPS;
+
+    const list = join(work, `clip-${i}.ffconcat`);
+    writeFileSync(list, framesToConcatList(clipFrames(segments, clip, i), clip.toMs));
+    const video = join(work, `clip-${i}.mp4`);
+    ffmpeg([
+      '-f', 'concat', '-safe', '0', '-i', list,
+      '-vf', [
+        `setpts=(PTS-STARTPTS)/${clip.speed}`,
+        `fps=${FPS}`,
+        `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease`,
+        `pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2`,
+        'setsar=1',
+        // Held past the end by more than needed; -frames:v cuts it to the clip's length.
+        `tpad=stop_mode=clone:stop_duration=${(clip.holdS + 1).toFixed(3)}`,
+      ].join(','),
+      '-frames:v', String(frames), '-r', String(FPS),
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-an',
+      video,
+    ]);
+    videoParts.push(video);
+
+    // Audio: the page's sound for the stretch (at its speed and level, or none), with the narration lines at their times.
+    const inputs: string[] = [];
+    const chains: string[] = [];
+    const mixed: string[] = [];
+    if (clip.music !== 'off') {
+      const startS = (clip.fromMs - audioStartMs) / 1000;
+      const lenS = (clip.toMs - clip.fromMs) / 1000;
+      // Page audio before the tap started is silence: the stretch is delayed by that much.
+      const lead = startS < 0 ? [`adelay=${Math.round(-startS * 1000)}:all=1`] : [];
+      inputs.push('-i', pageWav);
+      chains.push(
+        `[0:a]${[
+          `atrim=start=${Math.max(0, startS).toFixed(4)}:end=${(startS + lenS).toFixed(4)}`,
+          'asetpts=PTS-STARTPTS',
+          ...lead,
+          ...atempo(clip.speed),
+          `volume=${clip.music === 'ducked' ? `-${DUCK_DB}dB` : '0dB'}`,
+        ].join(',')}[page]`,
+      );
+      mixed.push('[page]');
+    }
+    for (const n of clip.narration ?? []) {
+      const k = inputs.length / 2;
+      inputs.push('-i', n.file);
+      chains.push(`[${k}:a]aresample=${RATE},aformat=channel_layouts=stereo,adelay=${Math.round(n.atS * 1000)}:all=1[n${k}]`);
+      mixed.push(`[n${k}]`);
+    }
+    const audio = join(work, `clip-${i}.wav`);
+    const end = `apad,atrim=end_sample=${Math.round(seconds * RATE)}`;
+    if (mixed.length === 0) {
+      ffmpeg(['-f', 'lavfi', '-i', `anullsrc=r=${RATE}:cl=stereo`, '-af', `atrim=end_sample=${Math.round(seconds * RATE)}`, '-c:a', 'pcm_s16le', audio]);
+    } else {
+      const graph = [...chains, `${mixed.join('')}amix=inputs=${mixed.length}:normalize=0:duration=longest,aresample=${RATE},aformat=channel_layouts=stereo,${end}[out]`].join(';');
+      ffmpeg([...inputs, '-filter_complex', graph, '-map', '[out]', '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', audio]);
+    }
+    audioParts.push(audio);
+  });
+
+  const quote = (p: string) => `'${p.replaceAll("'", "'\\''")}'`;
+  const concatList = (name: string, files: string[]) => {
+    const f = join(work, name);
+    writeFileSync(f, `ffconcat version 1.0\n${files.map((p) => `file ${quote(p)}`).join('\n')}\n`);
+    return f;
+  };
+  const video = join(work, 'video.mp4');
+  ffmpeg(['-f', 'concat', '-safe', '0', '-i', concatList('video.ffconcat', videoParts), '-c', 'copy', video]);
+  const audio = join(work, 'audio.wav');
+  ffmpeg(['-f', 'concat', '-safe', '0', '-i', concatList('audio.ffconcat', audioParts), '-c', 'copy', audio]);
+  mkdirSync(dirname(outFile), { recursive: true });
+  ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile]);
+  writeFileSync(join(dirname(outFile), 'edit.json'), `${JSON.stringify(plan, null, 2)}\n`);
+  rmSync(work, { recursive: true });
+}
