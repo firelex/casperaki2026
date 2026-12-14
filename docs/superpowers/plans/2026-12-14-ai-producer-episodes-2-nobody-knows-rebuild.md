@@ -259,3 +259,37 @@ rebuild approved songs". Facts about the song: `.superpowers/sdd/2026-12-14-ai-p
   report: the episode folder under `~/casperaki-data/producer/`, its length (300–600 s), the narration word count, and an
   scp line with `*` globs for the owner.
 - [ ] **Step 6: Commit** the code and README (never the episode media).
+
+### Task 6b: The last controls the route needs (added 2026-12-14 after Task 6's check)
+
+Task 6's live check left one difference (bridge2's end fill, `arrangement.bridge2.fills.Drums.patternEndOfSegment`) and
+found two steps whose clicks cannot be exact. This task closes all three so the check leaves nothing.
+
+**Files:** the drum fill edit in packages/song-edit or packages/arrangement (next to `setDrumHit` / `newSectionFill`)
+(+ test), apps/brain tracks route op kind, the Drums clip detail in `ClipDetail.tsx` (a "Fill" view of the section's
+end fill, same grid style as the drum grid), the Pro device panel, `tools.ts`, `clickPaths.ts` (+ tests),
+`apps/producer/src/route/plan.ts` (+ test).
+
+**Interfaces:**
+- `setFillHit(song, { section, pitch, step, on })` (or a whole-pattern `setFill(song, { section, pattern })` — pick the
+  one the grid naturally sends; the tool is `set_fill_hits { section, hits: { pitch, step, on }[] }`): edits the
+  section's drum end-fill pattern (`fills.Drums.patterns.patternEndOfSegment`, x/0 strings per drum part, as stored),
+  creating it when the section has none. Refuses a section without drums, a pitch the kit lacks, a step outside the fill.
+  Click path: open the Drums clip in the section → "Fill" view → click the cells that differ (keys `fill:<pitch>/<step>`).
+- `set_transition` with `soundId` gets a click path (the transitions window's "Sound…" picker for that transition),
+  checked `exact`.
+- A Pro bus setting can be put back to its standard value by a control for everyone ("Back to standard" on a
+  setting that was changed by the starting mix or the user), exact (the standard value from the same table the starting
+  mix uses), plus tool `reset_bus_setting { bus, slot, setting }` and its click path. The planner uses it for the kick-bus
+  values off the 0.005 slider grid instead of `set_bus_setting`.
+- The planner plans the fill edits (group 'drums') and the new steps; the live check (`route.live.test.ts`) leaves no
+  difference.
+
+- [ ] **Step 1: Failing tests:** fill edit sets and clears a hit in bridge2's end fill and creates a fill where none
+  exists; refusals; brain op round-trip; tool dry run equals the edit; click paths for `set_fill_hits`,
+  `set_transition` with soundId and `reset_bus_setting`; planner emits them for fixtures.
+- [ ] **Step 2: Run them to see them fail.**
+- [ ] **Step 3: Implement**, rebuild packages, rebuild the worktree web dist.
+- [ ] **Step 4: Run — PASS**, then the live route check: **0 differences left**, 0 refused steps; put the printed
+  summary in the report.
+- [ ] **Step 5: Commit.**
