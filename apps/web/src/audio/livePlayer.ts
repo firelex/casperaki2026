@@ -1241,10 +1241,16 @@ export class LivePlayer {
   }
 
   private tapDestination: MediaStreamAudioDestinationNode | undefined;
+  /** The recording side of the tap: its own context, which is never suspended (see tapOutput). */
+  private tapRecording: { ctx: AudioContext; stream: MediaStream } | undefined;
 
   /**
    * The player's output as a stream (the AI producer records it): a copy of what the speakers get, after the listening
    * level; the normal output stays connected. Makes the audio context when none exists yet.
+   *
+   * The player suspends its context whenever it pauses or stops, and a suspended context sends no audio at all: a
+   * recording of it would have no audio (not even silence) between plays. So the copy goes through a second context that
+   * always runs and turns the gaps into silence, keeping the recording continuous in time.
    */
   tapOutput(): MediaStream {
     const ctx = this.context();
@@ -1252,9 +1258,25 @@ export class LivePlayer {
     if (!this.tapDestination) {
       this.tapDestination = ctx.createMediaStreamDestination();
       out.connect(this.tapDestination);
+      // A replaced player context (context()) gets a new copy into the same recording side.
+      if (this.tapRecording) this.tapRecording.ctx.createMediaStreamSource(this.tapDestination.stream).connect(this.tapRecordingDestination!);
     }
-    return this.tapDestination.stream;
+    if (!this.tapRecording) {
+      const rec = new AudioContext({ latencyHint: 'playback', sampleRate: SAMPLE_RATE });
+      const dest = rec.createMediaStreamDestination();
+      rec.createMediaStreamSource(this.tapDestination.stream).connect(dest);
+      // A silent source keeps the recording side producing audio while the player's copy sends nothing.
+      const silence = rec.createConstantSource();
+      silence.offset.value = 0;
+      silence.connect(dest);
+      silence.start();
+      if (rec.state !== 'running') void rec.resume();
+      this.tapRecordingDestination = dest;
+      this.tapRecording = { ctx: rec, stream: dest.stream };
+    }
+    return this.tapRecording.stream;
   }
+  private tapRecordingDestination: MediaStreamAudioDestinationNode | undefined;
 
   /** The loudest sample of the output just now, in dBFS (−Infinity when silent or nothing plays). */
   outputPeakDb(): number {
