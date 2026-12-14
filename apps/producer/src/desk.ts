@@ -149,6 +149,10 @@ interface Counts {
   muted: Set<string>;
   soloed: Set<string>;
 }
+/** The press of the mixer's PRO button before a Pro tool, logged as a tool of its own (a shown stretch). */
+const PRO_MODE_TOOL = 'pro_mode';
+/** Clicked tools that do not change the song (an export stays current over them). */
+const NOT_EDITING: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'export_audio']);
 const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolean]>> = {
   mute_track: ['muted', true],
   unmute_track: ['muted', false],
@@ -167,6 +171,8 @@ function countsOf(log: readonly LogEntry[]): Counts {
     else if (e.t === 'route' && e.step !== null) c.routeDone = e.step + 1;
     else if (e.t === 'tool' && e.outcome.kind === 'done') {
       if (e.name === 'export_audio') c.exported = true;
+      // an edit after the export leaves the export behind the song
+      else if (e.name in CLICK_PATHS && !NOT_EDITING.has(e.name)) c.exported = false;
       if (e.name === 'finish') c.finished = true;
       const mixer = MIXER_TOOLS[e.name];
       if (mixer !== undefined) {
@@ -218,6 +224,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       }
     }
     if (counts.songId === undefined) throw new Error(`The log in ${dir} names no song to reopen`);
+    if (route === undefined && earlier.some((e) => e.t === 'route')) throw new Error(`The log in ${dir} shows this session followed a route, but the desk was started without one`);
     if (route !== undefined && counts.routeDone > route.steps.length) throw new Error(`The log in ${dir} has ${counts.routeDone} route steps done, but the route has only ${route.steps.length}`);
     await studio.openSong(counts.songId);
     await studio.waitSettled(SETTLE_MS);
@@ -268,22 +275,33 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
    * logged as the next route step or as off the route.
    */
   async function brainTool(name: string, args: unknown): Promise<DeskOutcome> {
-    const proStartMs = now();
-    const proFirst = PRO_TOOLS.includes(name) && (await proModeOn({ ...performDeps, sleep: deps.sleep }));
-    const performed = await deps.perform(performDeps, name, args);
-    const outcome: ToolOutcome = proFirst && performed.kind === 'done' ? { ...performed, startMs: proStartMs } : performed;
+    if (PRO_TOOLS.includes(name)) {
+      // The press is its own shown stretch: Pro mode stays on even when the tool is then refused.
+      const proStartMs = now();
+      if (await proModeOn({ ...performDeps, sleep: deps.sleep })) {
+        const proEndMs = now();
+        log({ t: 'tool', name: PRO_MODE_TOOL, args: {}, outcome: { kind: 'done', summary: 'Pro mode is on.', startMs: proStartMs, endMs: proEndMs } });
+        log({ t: 'segment', dir: recording.dir, startMs: proStartMs, endMs: proEndMs });
+      }
+    }
+    const outcome = await deps.perform(performDeps, name, args);
     log({ t: 'tool', name, args, outcome });
+    // Only tools that are clicked (and so may change the song) get a route verdict; one that only reads is neither on
+    // nor off the route. Logged before anything below can fail, so a done step is never left unrecorded.
+    let verdict: DeskOutcome['route'];
+    if (route !== undefined && outcome.kind === 'done' && name in CLICK_PATHS) {
+      const next = route.steps[counts.routeDone];
+      const onRoute = next !== undefined && sameStep(next, name, args);
+      const step = counts.routeDone;
+      log({ t: 'route', tool: name, step: onRoute ? step : null });
+      verdict = { onRoute, ...(onRoute ? { step } : {}), next: stepView(counts.routeDone) };
+    }
     if (outcome.kind === 'done' && name in CLICK_PATHS) {
       log({ t: 'segment', dir: recording.dir, startMs: outcome.startMs, endMs: outcome.endMs });
       const songId = (await studio.snapshot()).songId;
       if (songId !== counts.songId) log({ t: 'song', songId });
     }
-    if (route === undefined || outcome.kind !== 'done') return outcome;
-    const next = route.steps[counts.routeDone];
-    const onRoute = next !== undefined && sameStep(next, name, args);
-    const step = counts.routeDone;
-    log({ t: 'route', tool: name, step: onRoute ? step : null });
-    return { ...outcome, route: { onRoute, ...(onRoute ? { step } : {}), next: stepView(counts.routeDone) } };
+    return verdict === undefined ? outcome : { ...outcome, route: verdict };
   }
 
   /** Why finish must wait for the route: steps left, unsaved edits, or a saved song that is not the finished one. */
@@ -428,6 +446,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   }
 
   let busy = false;
+  let pendingNotice: string | undefined = lostOnResume?.note;
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -463,7 +482,11 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
         if (busy) return send(409, { error: 'Another tool is still running at the desk' });
         busy = true;
         try {
-          return send(200, await runCall(call.data.name, call.data.args));
+          const result = await runCall(call.data.name, call.data.args);
+          // The first answer after a resume tells what the reload lost (a producer need not ask for the status).
+          const notice = pendingNotice;
+          pendingNotice = undefined;
+          return send(200, notice === undefined ? result : { ...result, notice });
         } finally {
           busy = false;
         }

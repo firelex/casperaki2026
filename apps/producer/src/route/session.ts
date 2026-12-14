@@ -2,12 +2,14 @@
 // the route CLI), with New song first, as the dress rehearsal does it. The desk checks each tool the producer calls
 // against the next step, and compares the saved song with the finished one before the session may end.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { GENRE_LABELS } from '@casperaki/song-schema/genres';
 
+import { CLICK_PATHS } from '../../../web/src/producer/clickPaths';
+import { logFile, readLog } from '../sessionLog.js';
 import { diffSongs, effectiveMix, sorted, type Difference, type RackChain } from './diff.js';
 import type { Group, RouteStep } from './plan.js';
 
@@ -18,6 +20,15 @@ export interface SessionStep {
   readonly group: Group | 'start';
   readonly show: 'full' | 'batch';
   readonly why: string;
+  /** How a viewer does it in the Studio (its click path's `how`): the controls the producer may name. */
+  readonly how: string;
+}
+
+/** The plain-English "how" of a tool, from its click path. Throws for a tool without one (no step can be shown). */
+function howOf(tool: string): string {
+  const path = CLICK_PATHS[tool];
+  if (path === undefined) throw new Error(`The route step ${tool} has no click path, so there is no way to show it or say how a viewer does it`);
+  return path.how;
 }
 
 export interface DeskRoute {
@@ -43,7 +54,8 @@ export function startStep(final: Song): SessionStep {
     args: { genre: gen.genre, key: gen.key, bpm: gen.bpm, seed: String(seed) },
     group: 'start',
     show: 'full',
-    why: `I start a new ${label} song in ${gen.key} at ${gen.bpm} beats per minute, and type in the seed number ${String(seed)}: the same seed always gives the same starting template, so anyone can follow along from the same place.`,
+    how: howOf('new_song'),
+    why: `I start a new ${label} song in ${gen.key} at ${gen.bpm} beats per minute, and type in the seed ${String(seed)}: the same seed always gives the same starting template, so anyone can follow along from the same place.`,
   };
 }
 
@@ -67,7 +79,7 @@ export function loadRoute(routeFile: string): DeskRoute {
   const finishedFile = join(dirname(routeFile), 'finished-song.json');
   const finished = JSON.parse(readFileSync(finishedFile, 'utf8')) as DeskRoute['finished'];
   if (finished.song === undefined || finished.mix === undefined || !Array.isArray(finished.standard)) throw new Error(`${finishedFile} wants song, mix and standard`);
-  return { projectId: route.projectId, templateProjectId: route.templateProjectId, steps: [startStep(finished.song), ...route.steps], finished };
+  return { projectId: route.projectId, templateProjectId: route.templateProjectId, steps: [startStep(finished.song), ...route.steps.map((s) => ({ ...s, how: howOf(s.tool) }))], finished };
 }
 
 /** Whether a call is this step: the same tool and the same arguments (the order of keys does not matter). */
@@ -77,4 +89,20 @@ export const sameStep = (step: Pick<SessionStep, 'tool' | 'args'>, name: string,
 /** What the saved song and its mix still differ in from the finished song (the route check's comparison). */
 export function routeDifferences(saved: { readonly song: Song; readonly mix: MixOverrides | null }, finished: DeskRoute['finished']): Difference[] {
   return diffSongs(saved.song, finished.song, effectiveMix(saved.mix, finished.standard), effectiveMix(finished.mix, finished.standard));
+}
+
+/** The route file an episode folder keeps (deskCli copies it there, with finished-song.json beside it). */
+export const EPISODE_ROUTE_FILE = 'route.json';
+
+/**
+ * The route a resumed episode follows: its route.json; undefined for an episode that never followed one. Throws, naming
+ * the file, when the log shows the session followed a route but the file is gone.
+ */
+export function episodeRoute(episodeDir: string): DeskRoute | undefined {
+  const file = join(episodeDir, EPISODE_ROUTE_FILE);
+  if (existsSync(file)) return loadRoute(file);
+  if (existsSync(logFile(episodeDir)) && readLog(episodeDir).some((e) => e.t === 'route')) {
+    throw new Error(`${file} is missing, but the session log shows this episode followed a route: put the route back (the route CLI's route.json and finished-song.json) before resuming`);
+  }
+  return undefined;
 }

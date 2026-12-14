@@ -61,11 +61,16 @@ pnpm -C apps/producer desk -- resume <episodeDir>   # after a crash: goes on wit
 - `wait_for_jobs {}` waits for running jobs; `finish {}` ends the session (only after `export_audio`).
 - With `--route`: the route is copied into the episode folder; the test brain's earlier rehearsal and episode projects
   and the route's template are deleted, and the Studio opens an empty song in the finished song's style, key and tempo.
-  The first step is New song with the seed. Each tool that is done is logged as the next route step or as off the route
-  (allowed); its answer names the next step with its exact arguments. `finish` is refused while steps are left, while
+  The first step is New song with the seed. Each clicked tool that is done is logged as the next route step or as off
+  the route (allowed; tools that only read get no verdict); its answer names the next step with its exact arguments and
+  its "how" (the controls a viewer uses, written next to each click path in apps/web/src/producer/clickPaths.ts). An
+  export goes stale when the song is edited after it. A resume refuses to go on without the route when the log followed
+  one. `finish` is refused while steps are left, while
   the song has unsaved edits, or while the saved song differs from the finished song (naming the differences).
-- Pro tools (bus and track mix settings) press the mixer's PRO button first when Pro mode is off.
-- Mutes and solos are page state: after `resume` the desk prints, and `status` shows (`lostOnResume`), which were lost.
+- Pro tools (bus and track mix settings) press the mixer's PRO button first when Pro mode is off (logged and shown as
+  its own stretch, `pro_mode`).
+- Mutes and solos are page state: after `resume` the desk prints, `status` shows (`lostOnResume`), and the first tool
+  answer carries (`notice`) which were lost.
 
 ## The cut
 
@@ -82,8 +87,8 @@ and an `scp` line for the Mac. The cut's rules (`src/edit.ts`):
 - the producer's thinking between steps, refused tools and anything off the recording are left out;
 - a listen keeps at most 20 s; a wait becomes 2 s at 8×, without music;
 - a stretch of clicking with no narration longer than 20 s (one long step, several in a row, or what is left of a step
-  after its line) is sped up to last about 15 s, at most 16×, with no page sound. Every sped-up clip shows its speed
-  (e.g. "8×") in the top left corner while it moves;
+  after its line) is sped up to last about 15 s, with no page sound; a run longer than 16 minutes (more than 64×)
+  throws. Every sped-up clip shows its real speed (e.g. "8×", "50×") in the top left corner while it moves;
 - music under narration is ducked by 12 dB;
 - the episode must last 300–600 s.
 

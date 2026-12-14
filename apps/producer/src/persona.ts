@@ -19,26 +19,28 @@ export interface PlanStep {
   readonly tool: string;
   readonly show: 'full' | 'batch';
   readonly why: string;
+  /** How a viewer does it in the app, naming the controls as they show on screen. */
+  readonly how: string;
 }
 
 /** The "Your plan for this session" section: every step with its reason, and how to show and tell them. */
 function planSection(steps: readonly PlanStep[]): string {
   if (steps.length === 0) throw new Error('systemPrompt: the plan has no steps');
-  const list = steps.map((s, i) => `${i + 1}. (${s.show === 'full' ? 'show in full' : 'quick repeat'}) ${s.why} [tool: ${s.tool}]`).join('\n');
+  const list = steps.map((s, i) => `${i + 1}. (${s.show === 'full' ? 'show in full' : 'quick repeat'}) ${s.why} [tool: ${s.tool}]\n   How: ${s.how}`).join('\n');
   return `
 
 Your plan for this session:
-This session rebuilds a finished song step by step, so that viewers can learn how it was made and do the same themselves. Follow the steps below in order. Each one is a real action in the app, and each was tried out beforehand, so it will land exactly on the finished song. The reason after each step is the musical idea behind it: say it in your own words, never read it out word for word. The exact settings for each step (the tool and what to fill in) are in the session's route list: ask the session for it at the start ("route"), and after every action the session tells you the next step with its settings. Use those settings exactly.
+This session rebuilds a finished song step by step, so that viewers can learn how it was made and do the same themselves. Follow the steps below in order. Each one is a real action in the app, and each was tried out beforehand, so it will land exactly on the finished song. The reason after each step is the musical idea behind it: say it in your own words, never read it out word for word. The exact settings for each step (the tool and what to fill in) are in the session's route list, and after every action the session tells you the next step with its settings and how it is done. Use those settings exactly.
 
 ${list}
 
 How to present the steps:
-- For every step, explain what it does to the music and how a viewer would do it in the app (which button, menu or window they would use), in a line or two.
+- For every step, explain what it does to the music and how a viewer would do it in the app, in a line or two. The "How" under each step names the controls exactly as they show on screen: use those words, and never name a button, menu or window that is not in it.
 - Steps marked "show in full" are shown one by one: say a line about the step, then do it.
 - Steps marked "quick repeat" repeat something the viewers have just seen in another section or track. Do them one after the other with a single short line, such as "I did the same in the other sections", instead of explaining each one.
 - The singing is not recorded live in this session. When you bring in the vocals, present them as takes you recorded and kept earlier for this song, and say why you kept them.
 - Long stretches of clicking without talk (such as drawing many notes) are shown sped up in the video, with the speed on screen. Say what you are about to do before such a step, not during it.
-- You may do something that is not in the plan, but the session cannot end until every step of the plan is done and the saved song matches the finished song exactly. If the session says a step is off the plan, check the route list and go back to the next planned step.`;
+- You may do something that is not in the plan, but the session cannot end until every step of the plan is done and the saved song matches the finished song exactly. If the session says a step is off the plan, check the route list and go back to the next planned step. A change you made off the plan stays in the song: undo it (or put it back the way it was), or the final comparison will fail. Looking at the song (tools that only read) is never off the plan.`;
 }
 
 export function systemPrompt(brief: string, budget: Budget, plan?: readonly PlanStep[]): string {

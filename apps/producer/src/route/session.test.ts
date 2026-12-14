@@ -4,8 +4,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CLICK_PATHS } from '../../../web/src/producer/clickPaths';
+import { appendLog } from '../sessionLog.js';
 import { clone, fixtureSong } from './fixtures.js';
-import { loadRoute, sameStep, startStep } from './session.js';
+import { episodeRoute, loadRoute, sameStep, startStep } from './session.js';
 
 const STEP = { tool: 'remove_track', args: { track: 'Bass' }, group: 'tracks', show: 'full', why: 'The bass fights the kick, so it goes.' };
 
@@ -24,7 +26,10 @@ describe('the route a session follows', () => {
     expect(r.steps.map((s) => s.tool)).toEqual(['new_song', 'remove_track']);
     expect(r.steps[0]).toMatchObject({ args: { genre: 'edm', key: 'C', bpm: 128, seed: 'seed-x' }, group: 'start', show: 'full' });
     expect(r.steps[0]!.why).toMatch(/Dance.*C.*128/);
-    expect(r.steps[1]).toEqual(STEP);
+    expect(r.steps[0]!.why).not.toMatch(/seed number/);
+    expect(r.steps[1]).toEqual({ ...STEP, how: CLICK_PATHS.remove_track!.how });
+    // every step says how a viewer does it, from its click path
+    expect(r.steps[0]!.how).toBe(CLICK_PATHS.new_song!.how);
     expect(r.finished.song).toEqual(fixtureSong());
   });
 
@@ -46,5 +51,23 @@ describe('the route a session follows', () => {
     expect(sameStep(step, 'set_roll', { soundId2: 'b', soundId: 'a', section: 'chorus1' })).toBe(true);
     expect(sameStep(step, 'set_roll', { section: 'chorus2', soundId: 'a', soundId2: 'b' })).toBe(false);
     expect(sameStep(step, 'set_transition', step.args)).toBe(false);
+  });
+
+  it('refuses a route step whose tool has no click path (there is no "how" to tell)', () => {
+    const dir = routeDir({ projectId: 'fin', templateProjectId: 'tpl', steps: [{ ...STEP, tool: 'get_song' }], refused: [], left: [] });
+    expect(() => loadRoute(join(dir, 'route.json'))).toThrow(/get_song.*click path/);
+  });
+
+  it("a resumed episode's route: its route.json, none for an episode without one, and an error naming the file when the log followed a route", () => {
+    const ep = routeDir({ projectId: 'fin', templateProjectId: 'tpl', steps: [STEP], refused: [], left: [] });
+    appendLog(ep, { t: 'song', songId: 's' });
+    expect(episodeRoute(ep)?.steps).toHaveLength(2);
+    const plain = mkdtempSync(join(tmpdir(), 'ep-'));
+    appendLog(plain, { t: 'song', songId: 's' });
+    expect(episodeRoute(plain)).toBeUndefined();
+    const lost = mkdtempSync(join(tmpdir(), 'ep-'));
+    appendLog(lost, { t: 'song', songId: 's' });
+    appendLog(lost, { t: 'route', tool: 'new_song', step: 0 });
+    expect(() => episodeRoute(lost)).toThrow(new RegExp(`${join(lost, 'route.json')}.*missing`));
   });
 });

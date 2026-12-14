@@ -30,13 +30,13 @@ import { performTool } from './perform.js';
 import { perform } from './player.js';
 import { startRecording } from './recorder.js';
 import { pageCall, prepareStart, recordProject, requireTestBrain } from './route/rehearse.js';
-import { loadRoute, type DeskRoute } from './route/session.js';
+import { EPISODE_ROUTE_FILE, episodeRoute, loadRoute, type DeskRoute } from './route/session.js';
 import { lastFinishedStep, logFile } from './sessionLog.js';
 import { openStudio, type Studio } from './studio.js';
 
 const BRIEF_FILE = 'brief.txt';
 /** The route an episode follows, copied into its folder (with the finished song beside it) so a resume has it. */
-const ROUTE_FILE = 'route.json';
+const ROUTE_FILE = EPISODE_ROUTE_FILE;
 const FINISHED_FILE = 'finished-song.json';
 const SETTLE_MS = 60_000;
 const CONNECT_TIMEOUT_MS = 5000;
@@ -176,9 +176,8 @@ async function main(argv: readonly string[]): Promise<void> {
     const brief = readFileSync(join(episodeDir, BRIEF_FILE), 'utf8');
     const last = lastFinishedStep(episodeDir);
     console.log(`resuming after step ${last === undefined ? 'none' : `${last.index + 1} (${JSON.stringify(last.entry)})`}`);
-    const routeFile = join(episodeDir, ROUTE_FILE);
     // The desk reopens the log's song itself.
-    await runDesk(episodeDir, brief, {}, existsSync(routeFile) ? loadRoute(routeFile) : undefined);
+    await runDesk(episodeDir, brief, {}, episodeRoute(episodeDir));
   } else if (command === 'tools' || command === 'persona' || command === 'status' || command === 'route') {
     const { status, text } = await deskRequest('GET', `/${command}`);
     const json = JSON.parse(text) as { prompt?: string };

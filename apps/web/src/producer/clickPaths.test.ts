@@ -152,6 +152,15 @@ const proMix = {
 };
 
 describe('the click paths', () => {
+  it('every click path says in plain English how a person does it, naming the controls as they show on screen', () => {
+    for (const [name, path] of Object.entries(CLICK_PATHS)) {
+      expect(typeof path.how, name).toBe('string');
+      expect(path.how.trim().length, name).toBeGreaterThan(20);
+      // the producer's control labels (data-producer, e.g. "track-menu-open") are not what a viewer sees
+      expect(path.how, name).not.toMatch(/\b[a-z]+-[a-z]+(?:-[a-z]+)*\b/u);
+    }
+  });
+
   it('every label a click path uses exists as data-producer in apps/web/src', () => {
     const labels = labelsInSource();
     const used = new Set<string>();

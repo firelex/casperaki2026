@@ -60,6 +60,9 @@ export interface ClickPath<A> {
   steps(args: A, song: Song): readonly Step[];
   /** What must be true after the steps, compared with the dry run (Task 5). 'exact': page song deep-equals the dry run's song. */
   readonly check: 'exact' | 'none' | Check<A>;
+  /** How a person does it in the Studio, in plain English with the controls' names as they show on screen (the AI
+   *  producer tells viewers this; it must never invent a control). Kept next to the clicks so the two stay together. */
+  readonly how: string;
 }
 
 const t = (label: string, key?: string): Target => (key === undefined ? { label } : { label, key });
@@ -260,6 +263,7 @@ type BusSettingArgs = { readonly bus: string; readonly slot: number; readonly pa
 /** A mixer button: page state only (the song must not change); the mixer must show the track in or out of the list. */
 const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: boolean): ClickPath<TrackArgs> => ({
   tool,
+  how: `Click the ${list === 'muted' ? 'M' : 'S'} button on the track's row on the left (its tooltip says ${list === 'muted' ? (on ? 'Mute' : 'Unmute') : on ? 'Solo' : 'Unsolo'}).`,
   steps: (a) => [click(label, a.track)],
   check: ((before, after, a) => {
     const now = after.mixer[list];
@@ -327,6 +331,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  sits under "More options". */
   new_song: {
     tool: 'new_song',
+    how: 'Click ← Songs at the top left, then New song. Pick the style, open More options and type the seed, choose the key, set the tempo slider, then click Create song.',
     steps: (a: NewSongArgs) => {
       const range = genreTempoRange(a.genre);
       if (a.bpm < range.min || a.bpm > range.max) throw new Error(`new_song: the ${a.genre} tempo slider goes from ${range.min} to ${range.max} bpm, so it cannot be set to ${a.bpm}`);
@@ -357,13 +362,15 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  presses Play/Pause, which is labelled "play" only while the song is stopped. */
   play: {
     tool: 'play',
+    how: 'Right-click the section\'s name in the bar ruler above the tracks and choose Play from here (or press the Play button at the bottom).',
     steps: (a: { fromSection?: string }) =>
       a.fromSection !== undefined ? [rightClick('section', a.fromSection), click('section-play-from-here')] : [click('play')],
     check: 'none',
   } satisfies ClickPath<{ fromSection?: string }>,
-  stop: { tool: 'stop', steps: () => [click('stop')], check: 'none' } satisfies ClickPath<NoArgs>,
+  stop: { tool: 'stop', steps: () => [click('stop')], check: 'none', how: 'Press the Stop button at the bottom of the screen.' } satisfies ClickPath<NoArgs>,
   loop_section: {
     tool: 'loop_section',
+    how: 'Right-click the section\'s name in the bar ruler above the tracks and choose Loop this section.',
     steps: (a: { section: string }) => [rightClick('section', a.section), click('section-loop')],
     check: 'none',
   } satisfies ClickPath<{ section: string }>,
@@ -376,6 +383,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  that filter is switched off so any sound of the kind can be found. */
   change_sound: {
     tool: 'change_sound',
+    how: 'Right-click the track\'s name on the left and choose Change sound…, type the sound\'s name in the search box, then click Use next to it.',
     steps: (a: { track: string; soundId: string; soundName: string }, song) => {
       if (!a.soundName) throw new Error(`change_sound on ${a.track}: the sound's name is needed to search for ${a.soundId}`);
       return [
@@ -392,12 +400,14 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<{ track: string; soundId: string; soundName: string }>,
   new_pattern: {
     tool: 'new_pattern',
+    how: 'Right-click the track\'s name on the left and choose New pattern.',
     steps: (a: TrackArgs) => [rightClick('track-header', a.track), click('track-menu-new-pattern')],
     check: ((before, after, a) => (partOf(before.song, a.track) === partOf(after.song, a.track) ? `The notes of ${a.track} did not change` : null)) satisfies Check<TrackArgs>,
   } satisfies ClickPath<TrackArgs>,
   /** Without a sound the dialog's "Let Casperaki choose" stays chosen (the sound comes from the song's seed). */
   add_track: {
     tool: 'add_track',
+    how: 'Right-click any track\'s name on the left, point at Add track and choose MIDI track…; pick the kind of instrument and its sound, click the sections it should play in, then click Add track.',
     steps: (a: { family: string; sections: readonly string[]; soundId?: string }, song) => {
       const anchor = rowTracks(song)[0];
       if (anchor === undefined) throw new Error('add_track: the song has no track to open the track menu on');
@@ -416,6 +426,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<{ family: string; sections: readonly string[]; soundId?: string }>,
   remove_track: {
     tool: 'remove_track',
+    how: 'Right-click the track\'s name on the left, choose Delete…, then click The whole track.',
     steps: (a: TrackArgs) => [rightClick('track-header', a.track), click('track-menu-delete'), click('delete-whole-track')],
     check: 'exact',
   } satisfies ClickPath<TrackArgs>,
@@ -424,6 +435,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  the end (an episode that wants to show the words coming in can wait before the next tool instead). */
   write_lyrics: {
     tool: 'write_lyrics',
+    how: 'Right-click the Vocal track\'s name on the left and choose Write lyrics; tick the kinds of section, type what the song is about, then start it and click Done.',
     steps: (a: { sectionKinds?: readonly string[]; about?: string }, song) => {
       const sung = song.songStructure.map((s) => s.name).filter((n) => hasNotes(song, n, VOCAL));
       // With nothing sung the Studio starts the task without its dialog, and the writer refuses a song with no melody.
@@ -450,6 +462,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<{ sectionKinds?: readonly string[]; about?: string }>,
   sing: {
     tool: 'sing',
+    how: 'Right-click the Vocal track\'s name on the left and choose Sing; pick a singer, tick the sections to sing, then click Sing.',
     steps: (a: { sections: readonly string[]; singerId: string }) => [
       rightClick('track-header', VOCAL),
       click('track-menu-sing'),
@@ -463,6 +476,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** The Save button shows while the song has unsaved edits. Saving leaves none and does not change the song. */
   save: {
     tool: 'save',
+    how: 'Click Save at the top of the screen (the song also saves by itself two seconds after the last change).',
     /** Save shows only while there are unsaved edits: once the autosave (2 s after an edit) has saved them, there is
      *  nothing to click, and the check sees the song saved either way. */
     steps: () => [{ do: 'clickIfShown', target: t('save'), withinMs: ASK_MS }],
@@ -476,6 +490,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  which kinds of section first: new_melody changes one kind). */
   write_melody: {
     tool: 'write_melody',
+    how: 'Right-click the Vocal track\'s name on the left and choose Write melody.',
     steps: (_a: NoArgs, song) => {
       if (!vocalMelodyHidden(song) && song.songStructure.some((s) => hasNotes(song, s.name, VOCAL))) {
         throw new Error('write_melody: the song shows a melody already, so Write melody would ask which kinds of section to rewrite');
@@ -487,6 +502,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** The Vocal clip's menu in the section: "Change melody" (a new melody for every section of its kind). */
   new_melody: {
     tool: 'new_melody',
+    how: 'Right-click the Vocal track\'s clip in the section and choose Change melody: every section of that kind gets the new tune.',
     steps: (a: { section: string }, song) => {
       kindOf(song, a.section);
       return [rightClick('clip', `${VOCAL}/${a.section}`), click('track-menu-change-melody')];
@@ -498,6 +514,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  turns its hit on when it is off and off when it is on, so a cell already as asked throws (checkDrumCells). */
   set_drum_hits: {
     tool: 'set_drum_hits',
+    how: 'Right-click the Drums clip in the section and choose Open; in the drum grid, click the cells to add or remove hits (the first click asks whether it is for this section only or all sections of its kind), then press Escape to close.',
     steps: (a: DrumHitArgs, song) => {
       const pitch = DRUM_PITCH[a.drum];
       if (pitch === undefined) throw new Error(`set_drum_hits: no drum part "${a.drum}" (parts: ${Object.keys(DRUM_PITCH).join(', ')})`);
@@ -532,6 +549,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  + Add where it is not there yet): the "Suits this song" filter off, the sound searched by `soundName` and used. */
   set_transition: {
     tool: 'set_transition',
+    how: 'Right-click the section\'s name in the bar ruler above the tracks and choose Transitions…; there, + Add puts a transition in, Remove takes one out and Sound… picks its sound; click Done.',
     steps: (a: TransitionArgs, song) => {
       if (a.soundId !== undefined) {
         if (!a.on) throw new Error('set_transition: a sound is given only to a transition switched on');
@@ -577,6 +595,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  order first asked), it is chosen in the Paint list and its cells clicked. The fill is the section's own. */
   set_fill_hits: {
     tool: 'set_fill_hits',
+    how: 'Right-click the Drums clip in the section and choose Open, switch View to Fill, choose what a click puts in from the Paint list, click the cells of the fill, then press Escape to close.',
     steps: (a: FillHitArgs, song) => {
       kindOf(song, a.section);
       const payload = (song.arrangement as unknown as Record<string, { instruments?: Record<string, boolean | undefined>; fills?: Record<string, { patterns?: Record<string, Record<string, string>> } | undefined> } | undefined>)[a.section];
@@ -611,6 +630,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** Tight/Loose on the first vocal track's header (it switches between the two). */
   set_tightening: {
     tool: 'set_tightening',
+    how: 'Click the Tightening button on the Vocal track\'s row on the left.',
     steps: (a: { on: boolean }, song) => {
       if (isTighteningOn(song) === a.on) throw new Error(`set_tightening: the vocals are ${a.on ? 'Tight' : 'Loose'} already`);
       return [click('vocal-tightening')];
@@ -622,6 +642,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  cannot do with these (apps/brain/src/assistant/tools.ts vocalFxDecision); so does this path. */
   set_vocal_fx: {
     tool: 'set_vocal_fx',
+    how: 'Right-click the Vocal track\'s name on the left and choose Vocal FX…; in the list, make an effect active, choose another one or delete it, then click Done.',
     steps: (a: VocalFxArgs, song) => {
       const { fx, members, playing } = vocalFxPosition(song, a.id);
       const on = fx.muted !== true;
@@ -661,6 +682,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  setting lands on the step nearest the value: the check allows half a step. */
   set_bus_setting: {
     tool: 'set_bus_setting',
+    how: 'In the mixer, with Pro mode on (the PRO button), click the plugin on the bus\'s strip, move the setting\'s slider, then close the window.',
     steps: (a: BusSettingArgs) => [click('mixer-insert', `${a.bus}/${a.slot}`), slideTo('pro-param', a.value, String(a.param)), click('device-close')],
     check: ((before, after, a) => {
       if (after.mix === undefined) return `The page has no mix${after.problems.mix !== undefined ? ` (${after.problems.mix})` : ''}`;
@@ -674,6 +696,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  standard mix's value back exactly, also where it lies between the slider's steps), the window closed. */
   reset_bus_setting: {
     tool: 'reset_bus_setting',
+    how: 'In the mixer, with Pro mode on (the PRO button), click the plugin on the bus\'s strip, click Back to standard next to the setting, then close the window.',
     steps: (a: ResetBusSettingArgs) => [click('mixer-insert', `${a.bus}/${a.slot}`), click('pro-param-standard', String(a.setting)), click('device-close')],
     check: ((before, after, a) => {
       if (after.mix === undefined) return `The page has no mix${after.problems.mix !== undefined ? ` (${after.problems.mix})` : ''}`;
@@ -689,6 +712,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   // start and length is on the 16ths, 1/32 otherwise.
   draw_notes: {
     tool: 'draw_notes',
+    how: 'Right-click the track\'s clip in the section and choose Open (or Draw notes here in an empty section); pick the grid, then drag in the piano roll to draw each note; for a note between the grid lines, click it and type its exact Start and Length in the note fields; press Escape to close.',
     /** A note on the roll's grid is drawn with one drag. A note whose start or length is off every grid is drawn on the
      *  grid (from the grid step its start falls in, about as long), selected, and its exact start and length typed in the
      *  note properties (one movePartNote, as a drag of it makes). */
@@ -743,6 +767,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  pattern asked for, the two snare lists and the rise fields that differ, then Apply. */
   set_roll: {
     tool: 'set_roll',
+    how: 'Right-click the section\'s name in the bar ruler above the tracks and choose Transitions…, then Edit roll… on the snare roll; set its length and steps, click the steps, choose the two snare sounds and the rise, click Apply, then Done.',
     steps: (a: RollArgs, song) => {
       const roll = snareRollAt(song, a.section, a.atBar);
       const length = a.lengthInBars ?? roll.lengthInBars;
@@ -782,6 +807,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<RollArgs>,
   copy_part: {
     tool: 'copy_part',
+    how: 'Right-click the track\'s clip in the section to copy from and choose Copy part to…; tick the sections to copy into, then click Copy.',
     steps: (a: CopyPartArgs, song) => {
       const refusal = partTrackRefusal(song, a.track);
       if (refusal) throw new Error(`copy_part: ${refusal.message}`);
@@ -809,6 +835,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   // Each note clicked in its middle (it is selected) and Delete pressed, one note at a time.
   delete_notes: {
     tool: 'delete_notes',
+    how: 'Right-click the track\'s clip in the section and choose Open; in the piano roll, click each note and press Delete; press Escape to close.',
     steps: (a: DeleteNotesArgs, song) => {
       if (a.notes.length === 0) throw new Error('delete_notes: no notes given');
       const roll = rollPart('delete_notes', song, a.track, a.section);
@@ -831,12 +858,13 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     },
     check: 'exact',
   } satisfies ClickPath<DeleteNotesArgs>,
-  export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
+  export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none', how: 'Click Export… at the top right of the screen.' } satisfies ClickPath<NoArgs>,
   /** "+ Add track" → Bring in from another song…: the song picked in the dialog's list by its project id (`project`
    *  must be the id: the list picks by it, and a title is refused before any click), then the Vocals tick and one tick per uploaded track, shown once that song
    *  is read. */
   bring_in_from_song: {
     tool: 'bring_in_from_song',
+    how: 'Click + Add track above the tracks and choose Bring in from another song…; choose the song in the From list, tick its vocals and the uploaded tracks to bring in, then click Bring in.',
     steps: (a: BringInArgs) => {
       if (!a.vocals && a.userAudio.length === 0) throw new Error('bring_in_from_song: nothing to bring in (no vocals, no uploaded track)');
       if (!PROJECT_ID.test(a.project)) throw new Error(`bring_in_from_song: "${a.project}" is not a project id (16 hex digits): the dialog's song list is picked by id, so give the id, not the title`);

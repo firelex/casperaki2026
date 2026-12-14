@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { BUDGET, systemPrompt } from './persona.js';
 
 const STEPS = [
-  { tool: 'new_song', args: { genre: 'edm' }, show: 'full', why: 'I start from New song with the seed of the finished song.' },
-  { tool: 'new_melody', args: { section: 'verse1' }, show: 'full', why: 'The first tune for the verses does not catch me yet.' },
-  { tool: 'new_melody', args: { section: 'verse1' }, show: 'batch', why: 'Still not the one for the verses: another try.' },
-  { tool: 'bring_in_from_song', args: { project: 'p' }, show: 'full', why: 'The singing was already made, so I bring it in.' },
+  { tool: 'new_song', args: { genre: 'edm' }, show: 'full', why: 'I start from New song with the seed of the finished song.', how: 'Click New song and type the seed.' },
+  { tool: 'new_melody', args: { section: 'verse1' }, show: 'full', why: 'The first tune for the verses does not catch me yet.', how: 'Right-click the Vocal clip and choose Change melody.' },
+  { tool: 'new_melody', args: { section: 'verse1' }, show: 'batch', why: 'Still not the one for the verses: another try.', how: 'Right-click the Vocal clip and choose Change melody.' },
+  { tool: 'bring_in_from_song', args: { project: 'p' }, show: 'full', why: 'The singing was already made, so I bring it in.', how: 'Click + Add track and choose Bring in from another song.' },
 ] as const;
 
 describe('the persona', () => {
@@ -22,8 +22,13 @@ describe('the persona', () => {
     expect(text).toMatch(/1\. \(show in full\) .*New song/);
     expect(text).toMatch(/3\. \(quick repeat\) Still not the one/);
     expect(text).toMatch(/I did the same in the other sections/);
-    expect(text).toMatch(/how a viewer would do it/);
     expect(text).toMatch(/takes you recorded and kept earlier/);
+    // each step says how a viewer does it, and the producer is told to use only those control names
+    for (const s of STEPS) expect(text).toContain(`How: ${s.how}`);
+    expect(text).toMatch(/never name a button, menu or window that is not in it/);
+    expect(text).not.toMatch(/ask the session for it at the start \("route"\)/);
+    // an off-plan change stays in the song
+    expect(text).toMatch(/stays in the song/);
   });
 
   it('has no plan section without a route', () => {

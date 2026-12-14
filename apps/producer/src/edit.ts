@@ -5,7 +5,8 @@
 // - when the narration is longer than its action, the action's last frame is held until it ends;
 // - a wait becomes 2 s at speed 8 (its first 16 s), music off;
 // - a stretch of clicking with no narration longer than 20 s (one tool or several in a row, or what is left of a tool
-//   after its lines have been said) is sped up, as much as needed to last about 15 s but at most 16 times, with no
+//   after its lines have been said) is sped up, as much as needed to last about 15 s (at most 64 times: a longer run
+//   throws), with no
 //   page sound (never sped-up music); every sped-up clip shows its speed on screen ("8×"), so nothing is passed off as
 //   real time;
 // - a refused tool's stretch is cut;
@@ -52,7 +53,7 @@ export const DUCK_DB = 12;
 export const SILENT_RUN_S = 20;
 /** How long a sped-up stretch should last at most, and the fastest it may go. */
 export const FAST_TARGET_S = 15;
-export const FAST_MAX_SPEED = 16;
+export const FAST_MAX_SPEED = 64;
 /** The speed label shown on a clip faster than real time. */
 export const speedLabel = (speed: number) => `${speed}×`;
 const DEFAULT_MIN_S = 300;
@@ -162,8 +163,8 @@ function splitSilentTails(shown: readonly Shown[]): Shown[] {
 
 /**
  * Runs of click clips with no line before them (closing lines come after the clicks, over the held frame), one after
- * the other, lasting more than SILENT_RUN_S together, are sped up to last about FAST_TARGET_S, at most FAST_MAX_SPEED
- * times, without the page's sound.
+ * the other, lasting more than SILENT_RUN_S together, are sped up to last about FAST_TARGET_S, without the page's
+ * sound. A run that would need more than FAST_MAX_SPEED times throws with its length.
  */
 function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
   const out = [...shown];
@@ -176,8 +177,11 @@ function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
     let j = i;
     while (j < out.length && silent(out[j]!)) j++;
     const runS = out.slice(i, j).reduce((sum, s) => sum + (s.toMs - s.fromMs) / 1000, 0);
+    if (runS > FAST_TARGET_S * FAST_MAX_SPEED) {
+      throw new Error(`planEdit: a stretch of clicking with no narration lasts ${runS.toFixed(1)} s, more than the ${FAST_TARGET_S * FAST_MAX_SPEED} s that ${FAST_TARGET_S} s at ${FAST_MAX_SPEED}× can show (from ${out[i]!.fromMs} in ${out[i]!.dir}): say a line during it or split the work`);
+    }
     if (runS > SILENT_RUN_S) {
-      const speed = Math.min(FAST_MAX_SPEED, Math.ceil(runS / FAST_TARGET_S));
+      const speed = Math.ceil(runS / FAST_TARGET_S);
       for (let k = i; k < j; k++) out[k] = { ...out[k]!, speed, music: 'off' };
     }
     i = j;

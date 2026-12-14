@@ -71,9 +71,9 @@ const ROUTE: DeskRoute = {
   projectId: 'fin',
   templateProjectId: 'tpl',
   steps: [
-    { tool: 'new_song', args: { genre: 'edm', key: 'C', bpm: 128, seed: 'seed-x' }, group: 'start', show: 'full', why: 'I start from New song.' },
-    { tool: 'remove_track', args: { track: 'Bass' }, group: 'tracks', show: 'full', why: 'The bass fights the kick.' },
-    { tool: 'save', args: {}, group: 'finish', show: 'full', why: 'Done, so I save.' },
+    { tool: 'new_song', args: { genre: 'edm', key: 'C', bpm: 128, seed: 'seed-x' }, group: 'start', show: 'full', why: 'I start from New song.', how: 'Click New song.' },
+    { tool: 'remove_track', args: { track: 'Bass' }, group: 'tracks', show: 'full', why: 'The bass fights the kick.', how: 'Right-click the track and choose Delete.' },
+    { tool: 'save', args: {}, group: 'finish', show: 'full', why: 'Done, so I save.', how: 'Click Save.' },
   ],
   finished: { song: fixtureSong(), mix: null, standard: [] },
 };
@@ -265,7 +265,11 @@ describe('the producer desk', () => {
     const off = await tool(d, 'mute_track', { track: 'Drums' });
     expect(off.json).toMatchObject({ kind: 'done', route: { onRoute: false, next: { index: 0, tool: 'new_song' } } });
     const first = await tool(d, 'new_song', { seed: 'seed-x', bpm: 128, key: 'C', genre: 'edm' });
-    expect(first.json).toMatchObject({ kind: 'done', route: { onRoute: true, step: 0, next: { index: 1, tool: 'remove_track', args: { track: 'Bass' }, show: 'full', why: 'The bass fights the kick.' } } });
+    expect(first.json).toMatchObject({ kind: 'done', route: { onRoute: true, step: 0, next: { index: 1, tool: 'remove_track', args: { track: 'Bass' }, show: 'full', why: 'The bass fights the kick.', how: 'Right-click the track and choose Delete.' } } });
+    // A tool that only reads gets no route verdict (it is neither on nor off the route).
+    const look = await tool(d, 'get_song', {});
+    expect(look.json.kind).toBe('done');
+    expect(look.json.route).toBeUndefined();
     // The right tool with other arguments is off the route.
     expect((await tool(d, 'remove_track', { track: 'Keys' })).json.route).toMatchObject({ onRoute: false, next: { index: 1 } });
     // The persona carries the plan: every step's reason and how it is shown.
@@ -303,12 +307,13 @@ describe('the producer desk', () => {
     changed.arrangement.bridge1.overrides.Synths.bars[0].notes['0'][0].note = 67;
     const f = fakes({ saved: () => saved });
     const { desk } = await open(f.deps, fresh(), ROUTE);
-    expect((await tool(desk, 'export_audio')).json.kind).toBe('done');
     await tool(desk, 'new_song', ROUTE.steps[0]!.args);
+    expect((await tool(desk, 'export_audio')).json.kind).toBe('done');
     const early = await tool(desk, 'finish');
     expect(early.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/2 steps of the route are left.*remove_track/s) });
     await tool(desk, 'remove_track', { track: 'Bass' });
     await tool(desk, 'save', {});
+    await tool(desk, 'export_audio');
     saved = { projectId: 'p-episode', song: changed, mix: null };
     const differs = await tool(desk, 'finish');
     expect(differs.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/bridge1 \/ Synths \(part\)/) });
@@ -325,18 +330,55 @@ describe('the producer desk', () => {
     const f = fakes({ snaps: [snap()], saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }) });
     const route: DeskRoute = { ...ROUTE, steps: [ROUTE.steps[0]!] };
     const { desk } = await open(f.deps, fresh(), route);
-    await tool(desk, 'export_audio');
     await tool(desk, 'new_song', route.steps[0]!.args);
+    await tool(desk, 'export_audio');
     f.studio.snapshot.mockImplementation(async () => snap({ unsaved: true }));
     expect((await tool(desk, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/unsaved/) });
   });
 
-  it('a Pro tool turns Pro mode on first, by the mixer\'s PRO button', async () => {
-    const f = fakes({ snaps: [snap({ pro: false }), snap({ pro: false }), snap({ pro: true })] });
-    const { desk } = await open(f.deps);
-    expect((await tool(desk, 'reset_bus_setting', { bus: 'kicks', slot: 1, setting: 0 })).json.kind).toBe('done');
+  it('a Pro tool turns Pro mode on first, by the mixer\'s PRO button, shown as its own stretch', async () => {
+    const f = fakes({ snaps: [snap({ pro: false }), snap({ pro: false }), snap({ pro: true })], perform: async () => ({ kind: 'refused', error: 'no such bus', startMs: 5000, endMs: 5001 }) });
+    const { desk, episodeDir } = await open(f.deps);
+    expect((await tool(desk, 'reset_bus_setting', { bus: 'nope', slot: 1, setting: 0 })).json.kind).toBe('refused');
     expect(f.deps.player).toHaveBeenCalledWith(f.studio, PRO_MODE_ON, expect.any(Function), 'pro_mode');
     expect(f.perform).toHaveBeenCalledOnce();
+    // The press is kept in the cut even when the tool is then refused: Pro mode stays on in what follows.
+    const log = readLog(episodeDir);
+    const press = log.find((e) => e.t === 'tool' && e.name === 'pro_mode');
+    expect(press).toMatchObject({ outcome: { kind: 'done' } });
+    expect(log.filter((e) => e.t === 'segment')).toHaveLength(1);
+  });
+
+  it('the route verdict is logged before anything else can fail', async () => {
+    const f = fakes();
+    const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
+    // the snapshot read after the clicks (for the song id) fails
+    f.studio.snapshot.mockImplementationOnce(async () => {
+      throw new Error('the page crashed');
+    });
+    expect((await tool(d, 'new_song', ROUTE.steps[0]!.args)).status).toBe(500);
+    expect(readLog(episodeDir).filter((e) => e.t === 'route')).toEqual([{ t: 'route', tool: 'new_song', step: 0 }]);
+    expect((await call(d, 'GET', '/route')).json.done).toBe(1);
+  });
+
+  it('an edit after the export makes the export stale: finish asks for it again', async () => {
+    const f = fakes();
+    const { desk: d } = await open(f.deps);
+    await tool(d, 'export_audio');
+    await tool(d, 'remove_track', { track: 'Bass' });
+    expect((await tool(d, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/export/) });
+    // playing and muting change nothing in the song
+    await tool(d, 'export_audio');
+    await tool(d, 'play', {});
+    await tool(d, 'mute_track', { track: 'Bass' });
+    expect((await tool(d, 'finish')).json.kind).toBe('done');
+  });
+
+  it('a desk resumed on a log that followed a route refuses to start without the route', async () => {
+    const episodeDir = fresh();
+    appendLog(episodeDir, { t: 'song', songId: 'song-1' });
+    appendLog(episodeDir, { t: 'route', tool: 'new_song', step: 0 });
+    await expect(startDesk(fakes().deps, { episodeDir, brief: 'b', port: 0 })).rejects.toThrow(/followed a route/);
   });
 
   it('a resumed desk tells which mutes and solos the reload lost', async () => {
@@ -351,6 +393,9 @@ describe('the producer desk', () => {
     const { desk: d } = await open(f.deps, episodeDir);
     const status = (await call(d, 'GET', '/status')).json;
     expect(status.lostOnResume).toMatchObject({ muted: ['Bass'], soloed: ['Synths'], note: expect.stringMatching(/Bass.*Synths/s) });
+    // The first tool answer after the resume carries the note too (a producer need not ask for status), once.
+    expect((await tool(d, 'say', { text: 'Back again.' })).json.notice).toMatch(/Bass.*Synths/s);
+    expect((await tool(d, 'say', { text: 'Go on.' })).json.notice).toBeUndefined();
     // A fresh session has nothing lost.
     await d.close();
     desk = undefined;

@@ -86,10 +86,12 @@ describe('planEdit', () => {
     expect(plan.totalS).toBeCloseTo(15);
   });
 
-  it('a sped-up run is at most 16 times as fast', () => {
-    const plan = planEdit([SEG, done('draw', 0, 750_000)], voices, NO_MIN);
-    expect(plan.clips[0]).toMatchObject({ speed: 16, label: '16×', music: 'off' });
-    expect(plan.totalS).toBeCloseTo(46.875);
+  it('a long run still lasts about 15 s, up to 64 times as fast; past 16 minutes it throws with the run length', () => {
+    const long = planEdit([SEG, done('draw', 0, 750_000)], voices, NO_MIN);
+    expect(long.clips[0]).toMatchObject({ speed: 50, label: '50×', music: 'off' });
+    expect(long.totalS).toBeCloseTo(15);
+    expect(planEdit([SEG, done('draw', 0, 960_000)], voices, NO_MIN).clips[0]).toMatchObject({ speed: 64, label: '64×' });
+    expect(() => planEdit([SEG, done('draw', 0, 961_000)], voices, NO_MIN)).toThrow(/961\.0 s.*64/);
   });
 
   it('a click run of 20 s or less plays at real speed', () => {
