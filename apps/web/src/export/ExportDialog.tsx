@@ -193,6 +193,8 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
                 key={f.id}
                 type="button"
                 role="radio"
+                data-producer="export-format"
+                data-producer-key={f.id}
                 aria-checked={format === f.id}
                 onClick={() => setFormat(f.id)}
                 className={`rounded-[8px] px-3 py-2.5 text-left ${format === f.id ? 'bg-white/12 ring-1 ring-white/40' : 'hover:bg-white/6'}`}
@@ -224,7 +226,7 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
                   <>
                     <p className="text-white/75">The mix of the version on screen is ready.</p>
                     <div className="flex gap-2">
-                      <button type="button" className="h-10 rounded-full bg-white px-5 text-[14px] font-semibold text-black hover:bg-white/85" onClick={() => (format === 'mp3' ? downloadBytes(mixFiles.masteredMp3, `${stem}.mp3`, 'audio/mpeg') : downloadBytes(mixFiles.masteredWav, `${stem}.wav`, 'audio/wav'))}>
+                      <button type="button" data-producer="export-download-mastered" className="h-10 rounded-full bg-white px-5 text-[14px] font-semibold text-black hover:bg-white/85" onClick={() => (format === 'mp3' ? downloadBytes(mixFiles.masteredMp3, `${stem}.mp3`, 'audio/mpeg') : downloadBytes(mixFiles.masteredWav, `${stem}.wav`, 'audio/wav'))}>
                         Download mastered {format.toUpperCase()}
                       </button>
                       <button type="button" className="h-10 rounded-full border border-white/40 px-5 text-[14px] font-semibold text-white hover:border-white" onClick={() => (format === 'mp3' ? downloadBytes(mixFiles.unmasteredMp3, `${stem} (unmastered).mp3`, 'audio/mpeg') : downloadBytes(mixFiles.unmasteredWav, `${stem} (unmastered).wav`, 'audio/wav'))}>
@@ -250,6 +252,7 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
                     </p>
                     <button
                       type="button"
+                      data-producer="export-make"
                       disabled={!liveKey}
                       onClick={() => void makeMix()}
                       className="h-10 w-fit rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"

@@ -37,7 +37,7 @@ function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOu
   // A recording folder as the recorder leaves it while running: its index of frame times.
   const recDir = mkdtempSync(join(tmpdir(), 'desk-rec-'));
   writeFileSync(join(recDir, 'index.jsonl'), `${JSON.stringify({ kind: 'frame', file: join(recDir, 'frames', '000001.jpg'), atMs: 1 })}\n`);
-  const recording = { dir: recDir, stop: vi.fn(async () => ({ frames: [{ file: '/rec/f.jpg', atMs: 1 }], audio: [], endMs: 2 })) };
+  const recording = { dir: recDir, stop: vi.fn(async () => ({ frames: [{ file: '/rec/f.jpg', atMs: 1 }], audio: [], endMs: 2 })), audioProblem: vi.fn((): string | null => null) };
   const deps = {
     studio,
     brain,
@@ -46,6 +46,7 @@ function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOu
     now,
     sleep: vi.fn(async (ms: number) => void (t += ms)),
     startRecording: vi.fn(async () => recording),
+    exportedFile: vi.fn(async () => '/ep/export/Nobody-knows.mp3'),
     savedSong: vi.fn(async () => {
       if (!opts.saved) throw new Error('this test gives no saved song');
       return opts.saved();
@@ -401,5 +402,36 @@ describe('the producer desk', () => {
     desk = undefined;
     const { desk: d2 } = await open(fakes().deps);
     expect((await call(d2, 'GET', '/status')).json.lostOnResume).toBeNull();
+  });
+
+  it('refuses every call once the recording has lost its audio, saying why, and does nothing', async () => {
+    const f = fakes();
+    const { desk: d } = await open(f.deps);
+    expect((await tool(d, 'say', { text: 'All good.' })).json.kind).toBe('done');
+    f.recording.audioProblem.mockReturnValue('no audio chunk has arrived for 12 s');
+    for (const [name, args] of [['say', { text: 'Hello.' }], ['remove_track', { track: 'Bass' }], ['finish', {}]] as const) {
+      const r = await tool(d, name, args);
+      expect(r.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/lost its audio.*12 s.*desk resume/s) });
+    }
+    expect(f.perform).not.toHaveBeenCalled();
+  });
+
+  it('export_audio is done only once the exported file is there, and says where it is', async () => {
+    const f = fakes();
+    const { desk: d, episodeDir } = await open(f.deps);
+    const r = await tool(d, 'export_audio');
+    expect(r.json).toMatchObject({ kind: 'done', summary: expect.stringMatching(/Nobody-knows\.mp3/) });
+    expect(f.deps.exportedFile).toHaveBeenCalledWith(r.json.startMs);
+    expect(readLog(episodeDir).find((e) => e.t === 'tool' && e.name === 'export_audio')).toMatchObject({ outcome: { summary: expect.stringMatching(/Nobody-knows\.mp3/) } });
+
+    const g = fakes();
+    (g.deps.exportedFile as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('no exported MP3 arrived in /ep/export within 60 s'));
+    await d.close();
+    desk = undefined;
+    const { desk: d2, episodeDir: ep2 } = await open(g.deps);
+    const failed = await tool(d2, 'export_audio');
+    expect(failed).toMatchObject({ status: 500, json: { error: expect.stringMatching(/no exported MP3/) } });
+    expect((await tool(d2, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/export/) });
+    expect(readLog(ep2).filter((e) => e.t === 'tool' && e.name === 'export_audio')).toEqual([]);
   });
 });

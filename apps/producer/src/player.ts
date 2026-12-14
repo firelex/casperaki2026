@@ -248,7 +248,7 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
     const label = step.target.label;
     // A hover opens a submenu (clickPaths.ts): the next control is in it.
     const intoSubmenu = steps[i - 1]?.do === 'hover';
-    const within = step.do === 'clickIfShown' ? step.withinMs : TARGET_TIMEOUT_MS;
+    const within = step.do === 'clickIfShown' ? step.withinMs : step.do === 'waitFor' ? (step.withinMs ?? TARGET_TIMEOUT_MS) : TARGET_TIMEOUT_MS;
     let found: Awaited<ReturnType<typeof waitForTarget>>;
     try {
       found = await waitForTarget(page, step.target, within, step.do === 'dragInRoll' || step.do === 'clickInRoll');

@@ -132,6 +132,23 @@ export function clipVideoFilter(clip: Clip): string {
   ].join(',');
 }
 
+/** A recording's audio chunks split into their WebM streams (one per tap, bridge.ts), in order, each starting at its
+ *  first chunk. Throws for no audio, or a stream that comes back after a later one began. */
+export function audioStreams(audio: SegmentFiles['audio']): { startMs: number; files: string[] }[] {
+  if (audio.length === 0) throw new Error('audioStreams: the recording has no audio');
+  const out: { stream: number; startMs: number; files: string[] }[] = [];
+  for (const a of audio) {
+    const last = out[out.length - 1];
+    if (last?.stream === a.stream) {
+      last.files.push(a.file);
+      continue;
+    }
+    if (out.some((o) => o.stream === a.stream)) throw new Error(`audioStreams: audio stream ${a.stream} comes back at ${a.atMs} after stream ${last!.stream} began`);
+    out.push({ stream: a.stream, startMs: a.atMs, files: [a.file] });
+  }
+  return out.map(({ startMs, files }) => ({ startMs, files }));
+}
+
 /**
  * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
  * (removed once the episode is made).
@@ -151,18 +168,29 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
 
-  // Each recording's audio chunks are one WebM stream cut in pieces (only the first has the header): joined, then
-  // decoded once, when a clip first needs it.
+  // A recording's audio is one WebM stream per tap, cut in pieces (only a stream's first chunk has the header); a reload
+  // of the page starts a new tap. Each stream is joined and decoded, and put at its own time on the recording's one
+  // time line (from its first stream's start), once, when a clip first needs it.
   const pageAudio = new Map<string, { wav: string; startMs: number }>();
   const pageAudioOf = (dir: string, rec: SegmentFiles) => {
     const known = pageAudio.get(dir);
     if (known) return known;
     const n = pageAudio.size + 1;
-    const webm = join(work, `page-${n}.webm`);
-    writeFileSync(webm, Buffer.concat(rec.audio.map((a) => readFileSync(a.file))));
+    const streams = audioStreams(rec.audio);
+    const startMs = streams[0]!.startMs;
+    const inputs: string[] = [];
+    streams.forEach((st, k) => {
+      const webm = join(work, `page-${n}-${k + 1}.webm`);
+      writeFileSync(webm, Buffer.concat(st.files.map((f) => readFileSync(f))));
+      inputs.push('-i', webm);
+    });
     const wav = join(work, `page-${n}.wav`);
-    ffmpeg(['-i', webm, '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', wav]);
-    const made = { wav, startMs: rec.audio[0]!.atMs };
+    if (streams.length === 1) ffmpeg([...inputs, '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', wav]);
+    else {
+      const graph = `${streams.map((st, k) => `[${k}:a]aresample=${RATE},adelay=${Math.round(st.startMs - startMs)}:all=1[s${k}]`).join(';')};${streams.map((_, k) => `[s${k}]`).join('')}amix=inputs=${streams.length}:normalize=0:duration=longest[out]`;
+      ffmpeg([...inputs, '-filter_complex', graph, '-map', '[out]', '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', wav]);
+    }
+    const made = { wav, startMs };
     pageAudio.set(dir, made);
     return made;
   };

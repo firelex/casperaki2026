@@ -12,7 +12,7 @@ import type { SegmentFiles } from './recorder.js';
 import type { LogEntry } from './sessionLog.js';
 
 const Timed = z.object({ file: z.string(), atMs: z.number() }).strict();
-const Recording = z.object({ frames: z.array(Timed), audio: z.array(Timed), endMs: z.number() }).strict();
+const Recording = z.object({ frames: z.array(Timed), audio: z.array(Timed.extend({ stream: z.number().int().min(1) })), endMs: z.number() }).strict();
 
 /**
  * Every recording the log's segments are cut from (one per desk run: a resumed session has several), read from its

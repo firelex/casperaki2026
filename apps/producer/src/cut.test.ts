@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { narrationLines, readRecordings, scpLine } from './cut.js';
 import type { LogEntry } from './sessionLog.js';
 
-const files = (n: number) => ({ frames: [{ file: `/f${n}.jpg`, atMs: n }], audio: [{ file: `/a${n}.webm`, atMs: n }], endMs: n + 1000 });
+const files = (n: number) => ({ frames: [{ file: `/f${n}.jpg`, atMs: n }], audio: [{ file: `/a${n}.webm`, atMs: n, stream: 1 }], endMs: n + 1000 });
 
 describe('the cut', () => {
   it('reads every recording the log cuts from (one per desk run) from its recording.json', () => {

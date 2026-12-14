@@ -61,8 +61,12 @@ export interface RollPoint {
 
 export interface ProducerBridge {
   snapshot(): ProducerSnapshot;
-  /** Starts sending the player's output as 1-second WebM/Opus chunks to window.__producerAudioChunk(base64, startedAtMs). */
+  /** Starts sending the player's output as 1-second WebM/Opus chunks to window.__producerAudioChunk(base64, startedAtMs,
+   *  tapId). The tap belongs to the page, not to this bridge: it goes on when the editor is left and opened again (New
+   *  song), and only a new document (a reload) ends it. */
   startAudioTap(): void;
+  /** Whether the page's audio tap is running (a reload ends it: the producer's recorder starts it again). */
+  audioTapRunning(): boolean;
   /** Where these places of the open piano roll are on the page (viewport pixels), the roll scrolled first so they all
    *  show. Throws when no piano roll is open or a place is not on it. */
   pianoRollPoints(points: readonly RollPoint[]): { x: number; y: number }[];
@@ -84,7 +88,7 @@ declare global {
   interface Window {
     __casperakiProducer?: ProducerBridge;
     /** Provided by the producer's browser driver: receives each audio chunk (startedAtMs is epoch milliseconds). */
-    __producerAudioChunk?: (base64: string, startedAtMs: number) => void;
+    __producerAudioChunk?: (base64: string, startedAtMs: number, tapId: string) => void;
   }
 }
 
@@ -223,39 +227,65 @@ async function toBase64(blob: Blob): Promise<string> {
  * Puts the bridge on `window.__casperakiProducer` when the session flag is set. Returns the function that takes it off
  * again, or undefined when the flag is not set (nothing installed).
  */
+/**
+ * The page's audio tap: one per document, outliving the editor (and so the bridge) it was started from. Leaving the
+ * editor (← Songs, New song) unmounts the editor and takes its bridge off; the recording goes on.
+ */
+let tap: { recorder: MediaRecorder; closeTap: () => void; closed: boolean } | undefined;
+/** The first failure of the audio tap: every bridge call throws it from then on, so the runner sees it. */
+let tapFailure: Error | undefined;
+
+function closePageTap(): void {
+  if (!tap || tap.closed) return;
+  if (tap.recorder.state !== 'inactive') tap.recorder.stop();
+  tap.closed = true;
+  tap.closeTap();
+}
+
+/** Stops the page's audio tap and forgets it (and its failure): the page is done recording. */
+export function stopAudioTap(): void {
+  closePageTap();
+  tap = undefined;
+  tapFailure = undefined;
+}
+
+const failTap = (err: unknown) => {
+  tapFailure ??= err instanceof Error ? err : new Error(String(err));
+  closePageTap();
+};
+
+const throwIfTapFailed = () => {
+  if (tapFailure) throw new Error(`Producer bridge: the audio tap failed: ${tapFailure.message}`, { cause: tapFailure });
+};
+
+/**
+ * Puts the bridge on `window.__casperakiProducer` when the session flag is set. Returns the function that takes it off
+ * again, or undefined when the flag is not set (nothing installed).
+ */
 export function installProducerBridge(env: ProducerEnv): (() => void) | undefined {
   if (env.storage.getItem(PRODUCER_FLAG) !== '1') return undefined;
-  let recorder: MediaRecorder | undefined;
-  // The first failure of the audio tap: every later bridge call throws it, so the runner sees it.
-  let failure: Error | undefined;
-  // Stops the recorder, then closes what the tap made; once only.
-  let tapClosed = false;
-  const stopTap = () => {
-    if (!recorder || tapClosed) return;
-    if (recorder.state !== 'inactive') recorder.stop();
-    tapClosed = true;
-    env.closeTap();
-  };
-  const fail = (err: unknown) => {
-    failure ??= err instanceof Error ? err : new Error(String(err));
-    stopTap();
-  };
   const bridge: ProducerBridge = {
     pianoRollPoints: (points) => {
       if (!rollAim) throw new Error('Producer bridge: no piano roll is open');
       return rollAim(points);
     },
     snapshot: () => {
-      if (failure) throw new Error(`Producer bridge: the audio tap failed: ${failure.message}`, { cause: failure });
+      throwIfTapFailed();
       return buildSnapshot(env.read());
     },
+    audioTapRunning: () => {
+      throwIfTapFailed();
+      return tap !== undefined && !tap.closed;
+    },
     startAudioTap() {
-      if (failure) throw new Error(`Producer bridge: the audio tap failed: ${failure.message}`, { cause: failure });
-      if (recorder) throw new Error('Producer bridge: the audio tap is already running');
+      throwIfTapFailed();
+      if (tap) throw new Error('Producer bridge: the audio tap is already running');
       const send = env.window.__producerAudioChunk;
       if (typeof send !== 'function') throw new Error('Producer bridge: window.__producerAudioChunk is not set, so the audio has nowhere to go');
       if (!MediaRecorder.isTypeSupported(AUDIO_TYPE)) throw new Error(`Producer bridge: this browser cannot record ${AUDIO_TYPE}`);
       const rec = new MediaRecorder(env.tapOutput(), { mimeType: AUDIO_TYPE });
+      // One recorder is one WebM stream (only its first chunk has the header): its chunks carry its id.
+      const tapId = `tap-${Math.round(env.now())}-${Math.random().toString(36).slice(2, 8)}`;
       // Each chunk starts when the period it records started: when recording began, then when the chunk before it was cut.
       let periodStart = env.now();
       // Chunks go out in the order they were cut, whatever order the encoding finishes in; a failed send stops them all.
@@ -264,18 +294,18 @@ export function installProducerBridge(env: ProducerEnv): (() => void) | undefine
         const startedAtMs = periodStart;
         periodStart = env.now();
         queue = queue.then(async () => {
-          if (failure) return;
-          send(await toBase64(e.data), startedAtMs);
-        }).catch(fail);
+          if (tapFailure) return;
+          send(await toBase64(e.data), startedAtMs, tapId);
+        }).catch(failTap);
       };
-      rec.onerror = (e) => fail(new Error(`the audio recorder failed: ${String((e as Event & { error?: unknown }).error)}`));
+      rec.onerror = (e) => failTap(new Error(`the audio recorder failed: ${String((e as Event & { error?: unknown }).error)}`));
       rec.start(CHUNK_MS);
-      recorder = rec;
+      tap = { recorder: rec, closeTap: () => env.closeTap(), closed: false };
     },
   };
   env.window.__casperakiProducer = bridge;
+  // Taken off with the editor; the page's audio tap goes on (stopAudioTap ends it).
   return () => {
-    stopTap();
-    delete env.window.__casperakiProducer;
+    if (env.window.__casperakiProducer === bridge) delete env.window.__casperakiProducer;
   };
 }

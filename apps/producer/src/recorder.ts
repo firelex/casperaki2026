@@ -11,15 +11,24 @@ import type { Studio } from './studio.js';
 
 export interface SegmentFiles {
   readonly frames: { file: string; atMs: number }[];
-  /** In order; only together are they one WebM file (the first chunk holds the header). */
-  readonly audio: { file: string; atMs: number }[];
+  /** In order. The chunks of one stream (one tap: 1, 2, … in the order the taps began) are one WebM file together (its
+   *  first chunk holds the header); a reload of the page starts a new tap, so a new stream, on the same time line. */
+  readonly audio: { file: string; atMs: number; stream: number }[];
   /** When the recording stopped (the last frame lasts until then). */
   readonly endMs: number;
 }
 
 export interface Recording {
   stop(): Promise<SegmentFiles>;
+  /** What is wrong with the recording's audio now (`nowMs`, this machine's clock): no chunk for more than
+   *  AUDIO_SILENCE_MS while recording, or a failed tap restart. Null when the audio is coming in. */
+  audioProblem(nowMs?: number): string | null;
 }
+
+/** A chunk comes every second: this long without one while recording means the page's audio tap has stopped. */
+export const AUDIO_SILENCE_MS = 10_000;
+/** After the page navigates, how long the new document may take to show its bridge before the tap is started on it. */
+const REARM_TIMEOUT_MS = 120_000;
 
 /** How long stop() waits for the audio chunk that covers the recording's end. */
 const LAST_CHUNK_TIMEOUT_MS = 5000;
@@ -30,7 +39,7 @@ const recorded = new WeakSet<object>();
 /** Each frame's and audio chunk's file and time, one JSON line as each arrives: a recording that was never stopped
  *  (the process died) is rebuilt from it (recoverRecording). */
 const INDEX_FILE = 'index.jsonl';
-type IndexLine = { kind: 'frame' | 'audio'; file: string; atMs: number };
+type IndexLine = { kind: 'frame'; file: string; atMs: number } | { kind: 'audio'; file: string; atMs: number; stream: number };
 
 const pad = (n: number) => String(n).padStart(6, '0');
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -39,7 +48,8 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
  * Starts recording the Studio's screen and audio into `segmentDir` (made if missing; it must be empty): frames/*.jpg
  * and audio/*.webm.
  */
-export async function startRecording(studio: Studio, segmentDir: string): Promise<Recording> {
+export async function startRecording(studio: Studio, segmentDir: string, opts: { readonly rearmPollMs?: number } = {}): Promise<Recording> {
+  const rearmPollMs = opts.rearmPollMs ?? 500;
   const { page } = studio;
   if (recorded.has(page)) throw new Error('startRecording: this Studio has already recorded (its audio tap runs once per page)');
   mkdirSync(segmentDir, { recursive: true });
@@ -53,7 +63,13 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
   mkdirSync(audioDir);
 
   const frames: { file: string; atMs: number }[] = [];
-  const audio: { file: string; atMs: number }[] = [];
+  const audio: { file: string; atMs: number; stream: number }[] = [];
+  /** Each tap's stream number, in the order the taps began. */
+  const streams = new Map<string, number>();
+  /** When the last chunk arrived (this machine's clock), or the recording started. */
+  let lastChunkArrivedMs = Date.now();
+  /** A tap restart after a navigation that failed (the audio check reports it). */
+  let rearmFailure: string | undefined;
   // The first thing that went wrong while recording: stop() throws it.
   let failure: Error | undefined;
   let stopped = false;
@@ -82,14 +98,56 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
     });
   });
 
-  await page.exposeFunction('__producerAudioChunk', (base64: string, startedAtMs: number) => {
+  await page.exposeFunction('__producerAudioChunk', (base64: string, startedAtMs: number, tapId: string) => {
     // The tap cannot be stopped (it runs as long as the page): what it sends after the recording is not part of it.
     if (stopped) return;
+    if (typeof tapId !== 'string' || tapId === '') {
+      failure ??= new Error('an audio chunk came without its tap id');
+      return;
+    }
+    if (!streams.has(tapId)) streams.set(tapId, streams.size + 1);
+    const stream = streams.get(tapId)!;
     const file = join(audioDir, `${pad(audio.length + 1)}.webm`);
     writeFileSync(file, Buffer.from(base64, 'base64'));
-    index({ kind: 'audio', file, atMs: startedAtMs });
-    audio.push({ file, atMs: startedAtMs });
+    index({ kind: 'audio', file, atMs: startedAtMs, stream });
+    audio.push({ file, atMs: startedAtMs, stream });
+    lastChunkArrivedMs = Date.now();
     onChunk?.();
+  });
+
+  /** Starts the page's audio tap when it is not running: 'none' while the document has no bridge yet. */
+  const ensureTap = () =>
+    page.evaluate(() => {
+      const bridge = window.__casperakiProducer;
+      if (!bridge) return 'none';
+      if (bridge.audioTapRunning()) return 'running';
+      bridge.startAudioTap();
+      return 'started';
+    });
+
+  // A new document (a reload, or the Studio opened at another address) has no tap: it is started again once the new
+  // document's bridge is up. A navigation inside the page keeps its tap (bridge.ts), and nothing is started.
+  let rearming = false;
+  page.on('framenavigated', (frame) => {
+    if (stopped || frame !== page.mainFrame() || rearming) return;
+    rearming = true;
+    void (async () => {
+      const deadline = Date.now() + REARM_TIMEOUT_MS;
+      let last = 'none';
+      while (!stopped && Date.now() < deadline) {
+        try {
+          last = await ensureTap();
+          if (last !== 'none') return;
+        } catch (err) {
+          // the document is still being replaced: asked again
+          last = messageOf(err);
+        }
+        await new Promise((r) => setTimeout(r, rearmPollMs));
+      }
+      if (!stopped) rearmFailure = `the audio tap was not started again after the page navigated: no bridge within ${REARM_TIMEOUT_MS / 1000} s (last: ${last})`;
+    })().finally(() => {
+      rearming = false;
+    });
   });
 
   // Ends the screencast for good (detaching ends it too, should stopping have failed), whatever the outcome; an error
@@ -112,16 +170,22 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
 
   try {
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
-    await page.evaluate(() => {
-      const bridge = window.__casperakiProducer;
-      if (!bridge) throw new Error('The Studio has no producer bridge (was the casperakiProducer session flag set before it loaded?)');
-      bridge.startAudioTap();
-    });
+    const started = await ensureTap();
+    if (started === 'none') throw new Error('The Studio has no producer bridge (was the casperakiProducer session flag set before it loaded?)');
+    if (started === 'running') throw new Error('The page already has an audio tap running: a recording is made on a freshly opened Studio');
   } catch (err) {
     await finish(err);
   }
 
   return {
+    audioProblem(nowMs = Date.now()) {
+      if (stopped) return null;
+      if (rearmFailure !== undefined) return rearmFailure;
+      if (failure) return failure.message;
+      const silentMs = nowMs - lastChunkArrivedMs;
+      if (silentMs <= AUDIO_SILENCE_MS) return null;
+      return `no audio chunk has arrived for ${Math.round(silentMs / 1000)} s (${audio.length} chunk${audio.length === 1 ? '' : 's'} in all, the last starting at ${audio[audio.length - 1]?.atMs ?? 'none'}): the page's audio tap has stopped`;
+    },
     async stop() {
       let endMs = 0;
       try {
@@ -179,6 +243,7 @@ export function recoverRecording(segmentDir: string, loggedEndMs: number | null)
     if ((line.kind !== 'frame' && line.kind !== 'audio') || typeof line.file !== 'string' || typeof line.atMs !== 'number') {
       throw new Error(`recoverRecording: ${file} line ${n} is not a frame or audio entry: ${l}`);
     }
+    if (line.kind === 'audio' && typeof line.stream !== 'number') throw new Error(`recoverRecording: ${file} line ${n} is an audio chunk without its stream number: ${l}`);
     return line;
   };
   const entries = lines.map((l, i) => parse(l, i + 1));
@@ -191,8 +256,11 @@ export function recoverRecording(segmentDir: string, loggedEndMs: number | null)
     }
   }
   const frames: { file: string; atMs: number }[] = [];
-  const audio: { file: string; atMs: number }[] = [];
-  for (const e of entries) (e.kind === 'frame' ? frames : audio).push({ file: e.file, atMs: e.atMs });
+  const audio: { file: string; atMs: number; stream: number }[] = [];
+  for (const e of entries) {
+    if (e.kind === 'frame') frames.push({ file: e.file, atMs: e.atMs });
+    else audio.push({ file: e.file, atMs: e.atMs, stream: e.stream });
+  }
   if (frames.length === 0) throw new Error(`recoverRecording: ${file} lists no frames`);
   const endMs = Math.max(frames[frames.length - 1]!.atMs, audio.length > 0 ? audio[audio.length - 1]!.atMs : -Infinity, loggedEndMs ?? -Infinity);
   return { frames, audio, endMs };

@@ -59,6 +59,10 @@ pnpm -C apps/producer desk -- resume <episodeDir>   # after a crash: goes on wit
   thing shown.
 - `listen {question, seconds, fromSection?}` plays part of the song on screen and asks a music-listening model.
 - `wait_for_jobs {}` waits for running jobs; `finish {}` ends the session (only after `export_audio`).
+- `export_audio {}` makes the mastered MP3 in the Export window and downloads it into `<episode>/export/`; it is done
+  only once that file is there.
+- The page's audio is recorded in 1 s chunks all through the run, across New song; if no chunk comes for 10 s, every
+  later call is refused saying so: stop the desk and `desk resume` (a new recording starts).
 - With `--route`: the route is copied into the episode folder; the test brain's earlier rehearsal and episode projects
   and the route's template are deleted, and the Studio opens an empty song in the finished song's style, key and tempo.
   The first step is New song with the seed. Each clicked tool that is done is logged as the next route step or as off

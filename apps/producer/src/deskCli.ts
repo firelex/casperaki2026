@@ -15,7 +15,7 @@
 //   pnpm -C apps/producer do <tool> '<json args>'
 //       carries out one tool at the running desk and prints its outcome as JSON; exit 1 when the desk answers an error
 
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { dirname, join } from 'node:path';
 
@@ -28,6 +28,7 @@ import { DESK_PORT, startDesk } from './desk.js';
 import { newEpisodeDir } from './episode.js';
 import { performTool } from './perform.js';
 import { perform } from './player.js';
+import { allowDownloads, EXPORT_DIR, waitForExport } from './exportFile.js';
 import { startRecording } from './recorder.js';
 import { pageCall, prepareStart, recordProject, requireTestBrain } from './route/rehearse.js';
 import { EPISODE_ROUTE_FILE, episodeRoute, loadRoute, type DeskRoute } from './route/session.js';
@@ -118,6 +119,10 @@ async function runDesk(episodeDir: string, brief: string, start: { songId?: stri
     }
     const brain = brainClient(cfg, await cookieOf(studio, cfg));
     const recordingDir = nextRecordingDir(episodeDir);
+    // export_audio downloads the mix here (the episode's media, never committed).
+    const exportDir = join(episodeDir, EXPORT_DIR);
+    mkdirSync(exportDir, { recursive: true });
+    await allowDownloads(studio, exportDir);
     const desk = await startDesk(
       {
         studio,
@@ -129,12 +134,13 @@ async function runDesk(episodeDir: string, brief: string, start: { songId?: stri
           return outcome;
         },
         savedSong: () => savedSong(studio),
+        exportedFile: (sinceMs) => waitForExport(exportDir, sinceMs),
         player: perform,
         now: () => Date.now(),
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         startRecording: async () => {
           const rec = await startRecording(studio, recordingDir);
-          return { dir: recordingDir, stop: () => rec.stop() };
+          return { dir: recordingDir, stop: () => rec.stop(), audioProblem: () => rec.audioProblem() };
         },
       },
       { episodeDir, brief, port: DESK_PORT, ...(route === undefined ? {} : { route }) },

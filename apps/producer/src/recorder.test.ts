@@ -65,15 +65,25 @@ describe('a recording that was never stopped', () => {
       send: async () => ({}),
       detach: async () => {},
     };
+    const pageHandlers = new Map<string, (e: unknown) => void>();
+    const mainFrame = {};
+    // What the page answers when the recorder asks it to start the tap (after a load: 'none' until the bridge is up).
+    const tapAnswers: string[] = [];
+    const evaluate = vi.fn(async () => tapAnswers.shift() ?? 'started');
     const page = {
       createCDPSession: async () => cdp,
       exposeFunction: async (name: string, fn: (...a: unknown[]) => void) => void exposed.set(name, fn),
-      evaluate: async () => {},
+      evaluate,
+      on: (event: string, fn: (e: unknown) => void) => void pageHandlers.set(event, fn),
+      mainFrame: () => mainFrame,
     };
     return {
       studio: { page, snapshot: async () => ({}) } as never,
+      evaluate,
+      tapAnswers,
+      navigate: () => pageHandlers.get('framenavigated')!(mainFrame),
       frame: (atS: number) => handlers.get('Page.screencastFrame')!({ data: Buffer.from('jpeg').toString('base64'), sessionId: 1, metadata: { timestamp: atS } }),
-      chunk: (atMs: number) => exposed.get('__producerAudioChunk')!(Buffer.from('webm').toString('base64'), atMs),
+      chunk: (atMs: number, tapId = 'tap-a') => exposed.get('__producerAudioChunk')!(Buffer.from('webm').toString('base64'), atMs, tapId),
     };
   }
 
@@ -95,8 +105,8 @@ describe('a recording that was never stopped', () => {
       { file: join(dir, 'frames', '000003.jpg'), atMs: 1_001_250 },
     ]);
     expect(got.audio).toEqual([
-      { file: join(dir, 'audio', '000001.webm'), atMs: 1_000_000 },
-      { file: join(dir, 'audio', '000002.webm'), atMs: 1_001_000 },
+      { file: join(dir, 'audio', '000001.webm'), atMs: 1_000_000, stream: 1 },
+      { file: join(dir, 'audio', '000002.webm'), atMs: 1_001_000, stream: 1 },
     ]);
     expect(got.endMs).toBe(1_001_250);
     expect(existsSync(got.frames[2]!.file)).toBe(true);
@@ -134,5 +144,80 @@ describe('a recording that was never stopped', () => {
     } finally {
       errors.mockRestore();
     }
+  });
+});
+
+describe('the audio of a recording', () => {
+  function fakeStudio() {
+    const handlers = new Map<string, (e: unknown) => void>();
+    const exposed = new Map<string, (...a: unknown[]) => void>();
+    const pageHandlers = new Map<string, (e: unknown) => void>();
+    const mainFrame = {};
+    const tapAnswers: string[] = [];
+    const evaluate = vi.fn(async () => tapAnswers.shift() ?? 'started');
+    const cdp = { on: (event: string, fn: (e: unknown) => void) => void handlers.set(event, fn), send: async () => ({}), detach: async () => {} };
+    const page = {
+      createCDPSession: async () => cdp,
+      exposeFunction: async (name: string, fn: (...a: unknown[]) => void) => void exposed.set(name, fn),
+      evaluate,
+      on: (event: string, fn: (e: unknown) => void) => void pageHandlers.set(event, fn),
+      mainFrame: () => mainFrame,
+    };
+    return {
+      studio: { page, snapshot: async () => ({}) } as never,
+      evaluate,
+      tapAnswers,
+      navigate: (frame: unknown = mainFrame) => pageHandlers.get('framenavigated')!(frame),
+      frame: (atS: number) => handlers.get('Page.screencastFrame')!({ data: Buffer.from('jpeg').toString('base64'), sessionId: 1, metadata: { timestamp: atS } }),
+      chunk: (atMs: number, tapId: string) => exposed.get('__producerAudioChunk')!(Buffer.from('webm').toString('base64'), atMs, tapId),
+    };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+
+  it('keeps one time line across a reload: each tap (one WebM stream) gets its own stream number in the index', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    await startRecording(f.studio, dir, { rearmPollMs: 1 });
+    f.frame(1000);
+    f.chunk(1_000_000, 'tap-a');
+    f.chunk(1_001_000, 'tap-a');
+    f.chunk(1_005_000, 'tap-b');
+    expect(recoverRecording(dir, 1_006_000).audio.map((a) => [a.atMs, a.stream])).toEqual([
+      [1_000_000, 1],
+      [1_001_000, 1],
+      [1_005_000, 2],
+    ]);
+  });
+
+  it('starts the tap again on the new document after a navigation, once the bridge is there', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    await startRecording(f.studio, dir, { rearmPollMs: 1 });
+    const before = f.evaluate.mock.calls.length;
+    // the new document: no bridge yet, then the bridge with no tap running (the recorder starts it)
+    f.tapAnswers.push('none', 'none', 'started');
+    f.navigate();
+    await settle();
+    expect(f.evaluate.mock.calls.length - before).toBe(3);
+    // a navigation inside the page (the tap still runs): asked once, nothing started
+    f.tapAnswers.push('running');
+    f.navigate();
+    await settle();
+    expect(f.evaluate.mock.calls.length - before).toBe(4);
+    // a child frame's navigation is not the page's
+    f.navigate({});
+    await settle();
+    expect(f.evaluate.mock.calls.length - before).toBe(4);
+  });
+
+  it('says when the audio has stopped coming: no chunk for more than 10 s while recording', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    const rec = await startRecording(f.studio, dir, { rearmPollMs: 1 });
+    const t0 = Date.now();
+    expect(rec.audioProblem(t0 + 5_000)).toBeNull();
+    f.chunk(1_000_000, 'tap-a');
+    expect(rec.audioProblem(Date.now() + 9_000)).toBeNull();
+    expect(rec.audioProblem(Date.now() + 11_000)).toMatch(/no audio chunk has arrived for 11 s .*1 chunk/);
   });
 });

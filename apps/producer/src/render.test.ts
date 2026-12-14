@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { clipSeconds, type Clip } from './edit.js';
-import { clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
+import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -18,7 +18,7 @@ describe('clipFrameCounts', () => {
 describe('renderEpisode', () => {
   it('throws naming a clip whose recording it was not given, before any work', () => {
     const plan = { clips: [{ fromMs: 0, toMs: 1000, speed: 1, holdS: 0, music: 'full' as const, dir: '/ep/recording-2' }], totalS: 1, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const };
-    const rec = { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0 }], endMs: 1000 };
+    const rec = { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 };
     expect(() => renderEpisode(plan, new Map([['/ep/recording-1', rec]]), '/nonexistent/out.mp4')).toThrow(/clip 0.*\/ep\/recording-2/);
   });
 });
@@ -41,7 +41,7 @@ describe('the speed label', () => {
 
   it('refuses a sped-up clip with page sound (never sped-up music) or without its label, before any work', () => {
     const plan = (clip: Clip) => ({ clips: [clip], totalS: 18, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const });
-    const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0 }], endMs: 60_000 }]]);
+    const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 60_000 }]]);
     expect(() => renderEpisode(plan({ ...base, music: 'full' }), rec, '/nonexistent/out.mp4')).toThrow(/clip 0.*4×.*page sound/);
     const { label: _, ...unlabelled } = base;
     expect(() => renderEpisode(plan(unlabelled), rec, '/nonexistent/out.mp4')).toThrow(/clip 0.*label/);
@@ -52,7 +52,7 @@ describe('a joined clip', () => {
   const clip: Clip = { dir: '/rec', fromMs: 1000, toMs: 3000, joined: [{ fromMs: 10_000, toMs: 10_500 }, { fromMs: 20_000, toMs: 22_000 }], speed: 4, holdS: 0, music: 'off', label: '4×' };
   const seg = {
     frames: [500, 2000, 9000, 10_200, 21_000].map((atMs) => ({ file: `/f${atMs}.jpg`, atMs })),
-    audio: [{ file: '/a.webm', atMs: 0 }],
+    audio: [{ file: '/a.webm', atMs: 0, stream: 1 }],
     endMs: 30_000,
   };
 
@@ -76,5 +76,21 @@ describe('a joined clip', () => {
     const tiny: Clip = { dir: '/rec', fromMs: 0, toMs: 900_000, joined: [{ fromMs: 905_000, toMs: 906_000 }, { fromMs: 910_000, toMs: 910_200 }], speed: 61, holdS: 3, music: 'off', label: '61×' };
     expect(clipFrameCounts([tiny])[0]).toBeGreaterThan(400);
     expect(clipVideoFilter(tiny)).toContain(`lt(t\\,${(901.2 / 61).toFixed(3)})`);
+  });
+});
+
+describe('audioStreams', () => {
+  it('splits a recording\'s chunks into its WebM streams (one per tap), each starting at its first chunk', () => {
+    const a = (atMs: number, stream: number) => ({ file: `/a${atMs}.webm`, atMs, stream });
+    expect(audioStreams([a(1000, 1), a(2000, 1), a(9000, 2), a(10_000, 2)])).toEqual([
+      { startMs: 1000, files: ['/a1000.webm', '/a2000.webm'] },
+      { startMs: 9000, files: ['/a9000.webm', '/a10000.webm'] },
+    ]);
+  });
+
+  it('throws when a stream comes back after another began, or there is no audio', () => {
+    const a = (atMs: number, stream: number) => ({ file: `/a${atMs}.webm`, atMs, stream });
+    expect(() => audioStreams([a(1000, 1), a(2000, 2), a(3000, 1)])).toThrow(/stream 1.*after stream 2/);
+    expect(() => audioStreams([])).toThrow(/no audio/);
   });
 });

@@ -49,6 +49,8 @@ export const RECORDING_FILE = 'recording.json';
 export interface DeskRecording {
   readonly dir: string;
   stop(): Promise<SegmentFiles>;
+  /** What is wrong with the recording's audio (recorder.ts Recording.audioProblem), or null. */
+  audioProblem(): string | null;
 }
 
 export interface DeskDeps {
@@ -63,6 +65,8 @@ export interface DeskDeps {
   /** The song open in the Studio as it is saved (its project, song and mix): what finish compares with the route's
    *  finished song. */
   readonly savedSong: () => Promise<{ readonly projectId: string; readonly song: Song; readonly mix: MixOverrides | null }>;
+  /** The mix export_audio downloaded (its file), once it is there; throws when none came. `sinceMs`: when the export began. */
+  readonly exportedFile: (sinceMs: number) => Promise<string>;
 }
 
 export interface DeskOpts {
@@ -284,7 +288,12 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
         log({ t: 'segment', dir: recording.dir, startMs: proStartMs, endMs: proEndMs });
       }
     }
-    const outcome = await deps.perform(performDeps, name, args);
+    let outcome = await deps.perform(performDeps, name, args);
+    // An export is done when its file is there: the clicks alone do not prove it (a failed render shows no download).
+    if (name === 'export_audio' && outcome.kind === 'done') {
+      const file = await deps.exportedFile(outcome.startMs);
+      outcome = { ...outcome, summary: `Exported the mastered MP3: ${file}.` };
+    }
     log({ t: 'tool', name, args, outcome });
     // Only tools that are clicked (and so may change the song) get a route verdict; one that only reads is neither on
     // nor off the route. Logged before anything below can fail, so a done step is never left unrecorded.
@@ -415,7 +424,13 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   }
 
   async function runCall(name: string, args: unknown): Promise<DeskOutcome> {
-    const refusal = refusalOf(name, args) ?? (name === 'finish' && route !== undefined ? await routeRefusal(route) : null);
+    // A recording that has lost its audio is no use: every call is refused at once, not 40 minutes later at finish.
+    const audioProblem = recording.audioProblem();
+    const refusal =
+      (audioProblem === null
+        ? null
+        : `The recording has lost its audio: ${audioProblem}. Nothing more can be recorded in this run: stop the desk and start it again with desk resume (a new recording starts, and what was recorded so far is kept).`) ??
+      refusalOf(name, args) ?? (name === 'finish' && route !== undefined ? await routeRefusal(route) : null);
     if (refusal !== null) {
       const at = now();
       const outcome: ToolOutcome = { kind: 'refused', error: refusal, startMs: at, endMs: at };

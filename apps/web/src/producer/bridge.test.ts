@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema/schemas';
 
-import { busSettingOf, installProducerBridge, clearPianoRollAim, setPianoRollAim, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
+import { busSettingOf, installProducerBridge, stopAudioTap, clearPianoRollAim, setPianoRollAim, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
@@ -181,9 +181,13 @@ class FakeRecorder {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe('the audio tap', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // The tap belongs to the page, not to one bridge: each test ends it.
+    stopAudioTap();
+    vi.unstubAllGlobals();
+  });
 
-  function tapped(send: (b: string, at: number) => void) {
+  function tapped(send: (b: string, at: number, tapId: string) => void) {
     vi.stubGlobal('MediaRecorder', FakeRecorder);
     FakeRecorder.supported = true;
     let clock = 1000;
@@ -198,29 +202,55 @@ describe('the audio tap', () => {
     return { win, stream, closeTap, uninstall, advance: (ms: number) => (clock += ms) };
   }
 
-  it("closes the tap's audio context when the tap stops: the bridge is taken off, or the recorder fails", () => {
+  it("closes the tap's audio context when the tap stops (stopped, or the recorder fails), not when the bridge is taken off", () => {
     const off = tapped(() => undefined);
     off.win.__casperakiProducer!.startAudioTap();
-    expect(off.closeTap).not.toHaveBeenCalled();
     off.uninstall();
+    expect(off.closeTap).not.toHaveBeenCalled();
+    stopAudioTap();
     expect(off.closeTap).toHaveBeenCalledOnce();
 
     const failing = tapped(() => undefined);
     failing.win.__casperakiProducer!.startAudioTap();
     FakeRecorder.last.onerror!({ error: 'device lost' });
     expect(failing.closeTap).toHaveBeenCalledOnce();
-    failing.uninstall();
+    stopAudioTap();
     expect(failing.closeTap).toHaveBeenCalledOnce();
+  });
 
-    // No tap started: nothing to close.
-    const idleTap = tapped(() => undefined);
-    idleTap.uninstall();
-    expect(idleTap.closeTap).not.toHaveBeenCalled();
+  it('goes on when the editor is left and opened again (New song): the next bridge sees it running and its chunks keep coming', async () => {
+    const sent: [string, number, string][] = [];
+    const first = tapped((b, at, id) => sent.push([b, at, id]));
+    first.win.__casperakiProducer!.startAudioTap();
+    const rec = FakeRecorder.last;
+    // The editor unmounts (← Songs): its bridge is taken off.
+    first.uninstall();
+    expect(rec.state).toBe('recording');
+    expect(first.closeTap).not.toHaveBeenCalled();
+    rec.chunk('between pages');
+    // The new song's editor installs a new bridge on the same page.
+    const again = installProducerBridge({ ...envWith('1').env, window: first.win, tapOutput: () => ({}) as MediaStream, closeTap: () => undefined })!;
+    expect(first.win.__casperakiProducer!.audioTapRunning()).toBe(true);
+    expect(() => first.win.__casperakiProducer!.startAudioTap()).toThrow('already running');
+    rec.chunk('on the new song');
+    await flush();
+    expect(sent.map(([b]) => b)).toEqual([btoa('between pages'), btoa('on the new song')]);
+    // every chunk names its tap (one MediaRecorder: one WebM stream)
+    expect(new Set(sent.map(([, , id]) => id)).size).toBe(1);
+    expect(sent[0]![2]).toMatch(/^tap-/);
+    again();
+  });
+
+  it('says whether it is running', () => {
+    const t = tapped(() => undefined);
+    expect(t.win.__casperakiProducer!.audioTapRunning()).toBe(false);
+    t.win.__casperakiProducer!.startAudioTap();
+    expect(t.win.__casperakiProducer!.audioTapRunning()).toBe(true);
   });
 
   it('records the player output as 1 s WebM/Opus chunks and sends them in order, base64, from the page clock', async () => {
     const sent: [string, number][] = [];
-    const { win, stream, advance } = tapped((b, at) => sent.push([b, at]));
+    const { win, stream, advance } = tapped((b, at) => void sent.push([b, at]));
     win.__casperakiProducer!.startAudioTap();
     const rec = FakeRecorder.last;
     expect(rec.stream).toBe(stream);
@@ -231,7 +261,7 @@ describe('the audio tap', () => {
     advance(997);
     rec.chunk('two');
     await flush();
-    expect(sent).toEqual([
+    expect(sent.map(([b, at]) => [b, at])).toEqual([
       [btoa('one'), 1000],
       [btoa('two'), 2003],
     ]);
@@ -266,6 +296,7 @@ describe('the audio tap', () => {
     const { win } = tapped(() => undefined);
     win.__casperakiProducer!.startAudioTap();
     expect(() => win.__casperakiProducer!.startAudioTap()).toThrow('already running');
+    stopAudioTap();
     const other = tapped(() => undefined);
     FakeRecorder.supported = false;
     expect(() => other.win.__casperakiProducer!.startAudioTap()).toThrow('cannot record');

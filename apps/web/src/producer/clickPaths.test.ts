@@ -650,6 +650,17 @@ describe('the click paths', () => {
     expect(newSong(snap(song), snap({ ...song, genre: 'edm' } as Song, { songId: 'y' }), { genre: 'brightPop', key: 'C', bpm: 120 })).toMatch(/brightPop/u);
   });
 
+  it('export_audio makes the mastered MP3 and downloads it, waiting as long as the mix takes to render', () => {
+    expect(CLICK_PATHS.export_audio!.steps({}, {} as Song)).toEqual([
+      { do: 'click', target: { label: 'export' } },
+      { do: 'click', target: { label: 'export-format', key: 'mp3' } },
+      { do: 'click', target: { label: 'export-make' } },
+      { do: 'waitFor', target: { label: 'export-download-mastered' }, withinMs: 600_000 },
+      { do: 'click', target: { label: 'export-download-mastered' } },
+      { do: 'press', target: { label: 'export-download-mastered' }, key: 'Escape' },
+    ]);
+  });
+
   it('the kinds of check the brief asks for', () => {
     for (const t of ['change_sound', 'remove_track', 'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'add_track', 'set_tightening', 'set_vocal_fx', 'set_fill_hits']) expect(CLICK_PATHS[t]!.check).toBe('exact');
     for (const t of ['play', 'stop', 'loop_section', 'export_audio']) expect(CLICK_PATHS[t]!.check).toBe('none');

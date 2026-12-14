@@ -32,7 +32,8 @@ export type Step =
   | { readonly do: 'rightClick'; readonly target: Target }
   /** Click into the field, select what is in it and type the text over it. */
   | { readonly do: 'type'; readonly target: Target; readonly text: string }
-  | { readonly do: 'waitFor'; readonly target: Target }
+  /** Waits for the control to show: within 10 s, or `withinMs` for something that takes long (a mix rendering). */
+  | { readonly do: 'waitFor'; readonly target: Target; readonly withinMs?: number }
   | { readonly do: 'hover'; readonly target: Target; readonly ms: number }
   /** A question the Studio asks only in some cases (e.g. a sound that plays the part in another octave): clicked when
    *  it shows within `withinMs`, otherwise the path goes on. */
@@ -64,6 +65,9 @@ export interface ClickPath<A> {
    *  producer tells viewers this; it must never invent a control). Kept next to the clicks so the two stay together. */
   readonly how: string;
 }
+
+/** How long Export may take to render the mix in the browser (a long song with many tracks takes minutes). */
+export const EXPORT_MIX_MS = 600_000;
 
 const t = (label: string, key?: string): Target => (key === undefined ? { label } : { label, key });
 const click = (label: string, key?: string): Step => ({ do: 'click', target: t(label, key) });
@@ -858,7 +862,21 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     },
     check: 'exact',
   } satisfies ClickPath<DeleteNotesArgs>,
-  export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none', how: 'Click Export… at the top right of the screen.' } satisfies ClickPath<NoArgs>,
+  /** Export… → MP3 → Make MP3 (the mix renders in the browser, mastered and unmastered) → Download mastered MP3, then
+   *  the window is closed. The producer's desk takes the downloaded file as the proof of the export. */
+  export_audio: {
+    tool: 'export_audio',
+    steps: () => [
+      click('export'),
+      click('export-format', 'mp3'),
+      click('export-make'),
+      { do: 'waitFor', target: { label: 'export-download-mastered' }, withinMs: EXPORT_MIX_MS },
+      click('export-download-mastered'),
+      { do: 'press', target: { label: 'export-download-mastered' }, key: 'Escape' },
+    ],
+    check: 'none',
+    how: 'Click Export… at the top right of the screen, choose MP3, click Make MP3, wait for the mix, then click Download mastered MP3.',
+  } satisfies ClickPath<NoArgs>,
   /** "+ Add track" → Bring in from another song…: the song picked in the dialog's list by its project id (`project`
    *  must be the id: the list picks by it, and a title is refused before any click), then the Vocals tick and one tick per uploaded track, shown once that song
    *  is read. */
