@@ -1,9 +1,9 @@
 // The Studio's producer bridge (docs/superpowers/specs/2026-12-14-ai-producer-episodes-design.md): installed only with
 // the session flag; reads the editor's song facts, whether an edit is settling and the Tasks menu's jobs.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema/schemas';
 
-import { installProducerBridge, jobsOf, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
+import { installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
@@ -95,5 +95,111 @@ describe('the producer bridge', () => {
     const { win, env } = envWith('1');
     installProducerBridge(env);
     expect(() => win.__casperakiProducer!.startAudioTap()).toThrow('__producerAudioChunk');
+  });
+});
+
+describe('tasks on the open song', () => {
+  it('keeps only the tasks of the open song, by the saver\'s version ids', () => {
+    const tasks = [
+      { id: 'a', kind: 'sing', title: 't', state: 'running', songId: 'v1' },
+      { id: 'b', kind: 'sing', title: 't', state: 'running', songId: 'other' },
+      { id: 'c', kind: 'addSinger', title: 't', state: 'done', songId: null },
+      { id: 'd', kind: 'sing', title: 't', state: 'done', songId: 'v0' },
+    ];
+    const versionOf = (id: string) => (id === 'v0' ? 'v1' : id);
+    expect(tasksOnSong(tasks, 'v1', versionOf).map((t) => t.id)).toEqual(['a', 'd']);
+  });
+});
+
+class FakeRecorder {
+  static last: FakeRecorder;
+  static supported = true;
+  static isTypeSupported = () => FakeRecorder.supported;
+  state: 'inactive' | 'recording' = 'inactive';
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  timeslice: number | undefined;
+  constructor(readonly stream: unknown, readonly opts: { mimeType: string }) {
+    FakeRecorder.last = this;
+  }
+  start(ms: number) {
+    this.timeslice = ms;
+    this.state = 'recording';
+  }
+  stop() {
+    this.state = 'inactive';
+  }
+  chunk(text: string) {
+    this.ondataavailable!({ data: new Blob([text]) });
+  }
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('the audio tap', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function tapped(send: (b: string, at: number) => void) {
+    vi.stubGlobal('MediaRecorder', FakeRecorder);
+    FakeRecorder.supported = true;
+    let clock = 1000;
+    const { win, env } = envWith('1');
+    win.__producerAudioChunk = send;
+    const stream = {} as MediaStream;
+    installProducerBridge({ ...env, now: () => clock, tapOutput: () => stream });
+    return { win, stream, advance: (ms: number) => (clock += ms) };
+  }
+
+  it('records the player output as 1 s WebM/Opus chunks and sends them in order, base64, from the page clock', async () => {
+    const sent: [string, number][] = [];
+    const { win, stream, advance } = tapped((b, at) => sent.push([b, at]));
+    win.__casperakiProducer!.startAudioTap();
+    const rec = FakeRecorder.last;
+    expect(rec.stream).toBe(stream);
+    expect(rec.opts.mimeType).toBe('audio/webm;codecs=opus');
+    expect(rec.timeslice).toBe(1000);
+    advance(1003);
+    rec.chunk('one');
+    advance(997);
+    rec.chunk('two');
+    await flush();
+    expect(sent).toEqual([
+      [btoa('one'), 1000],
+      [btoa('two'), 2003],
+    ]);
+  });
+
+  it('a recorder error makes the bridge throw it from then on', async () => {
+    const { win } = tapped(() => undefined);
+    win.__casperakiProducer!.startAudioTap();
+    FakeRecorder.last.onerror!({ error: 'device lost' });
+    expect(FakeRecorder.last.state).toBe('inactive');
+    expect(() => win.__casperakiProducer!.snapshot()).toThrow('device lost');
+    expect(() => win.__casperakiProducer!.startAudioTap()).toThrow('device lost');
+  });
+
+  it('a failed send stops the later chunks and the bridge throws why', async () => {
+    const sent: string[] = [];
+    const { win } = tapped((b) => {
+      if (sent.length === 1) throw new Error('page callback broke');
+      sent.push(b);
+    });
+    win.__casperakiProducer!.startAudioTap();
+    const rec = FakeRecorder.last;
+    rec.chunk('a');
+    rec.chunk('b');
+    rec.chunk('c');
+    await flush();
+    expect(sent).toEqual([btoa('a')]);
+    expect(() => win.__casperakiProducer!.snapshot()).toThrow('page callback broke');
+  });
+
+  it('refuses a second start and an unsupported recording type', () => {
+    const { win } = tapped(() => undefined);
+    win.__casperakiProducer!.startAudioTap();
+    expect(() => win.__casperakiProducer!.startAudioTap()).toThrow('already running');
+    const other = tapped(() => undefined);
+    FakeRecorder.supported = false;
+    expect(() => other.win.__casperakiProducer!.startAudioTap()).toThrow('cannot record');
   });
 });

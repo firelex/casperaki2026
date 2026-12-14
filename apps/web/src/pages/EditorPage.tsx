@@ -9,7 +9,8 @@ import { MusicVideoView } from '../editor/MusicVideoView';
 import { AssistantPanel } from '../editor/AssistantPanel';
 import { useSongFacts } from '../editor/useSongFacts';
 import { PRODUCER_FLAG } from '../producer/bridge';
-import { useProducerBridge, useProducerState } from '../producer/useProducerBridge';
+import { useProducerBridge } from '../producer/useProducerBridge';
+import { useProducerState } from '../producer/useProducerState';
 import { TimelineView } from '../editor/TimelineView';
 import { HistoryView } from '../editor/HistoryView';
 import { songsApi, songsQueryKeys } from '../api/songs';
@@ -94,6 +95,7 @@ export function EditorPage({ tab }: { tab: EditorTab }) {
       </div>
 
       <StatusBar />
+      {window.sessionStorage.getItem(PRODUCER_FLAG) === '1' ? <ProducerBridgeMount /> : null}
     </div>
   );
 }
@@ -108,12 +110,11 @@ function TabBody({ tab }: { tab: EditorTab }) {
         <TimelineView />
       </div>
       <AssistantPanel />
-      {window.sessionStorage.getItem(PRODUCER_FLAG) === '1' ? <ProducerBridgeMount /> : null}
     </div>
   );
 }
 
-/** The AI producer's bridge on the Song tab (only with the producer's session flag): the song facts the assistant
+/** The AI producer's bridge, for as long as the editor page is open on any tab (only with the producer's session flag): the song facts the assistant
  *  gets, whether an edit is settling and the Tasks menu's jobs. */
 function ProducerBridgeMount() {
   const { songId } = useParams<{ songId: string }>();

@@ -28,7 +28,7 @@ export interface SongFacts {
 export interface ProducerJob {
   readonly id: string;
   readonly label: string;
-  readonly state: 'queued' | 'running' | 'done' | 'failed';
+  readonly state: 'running' | 'done' | 'failed';
 }
 
 export interface ProducerSnapshot {
@@ -85,6 +85,13 @@ export interface TaskLike {
   readonly kind: string;
   readonly title: string;
   readonly state: string;
+  /** The song's version the task is on; null for a task on no song. */
+  readonly songId?: string | null;
+}
+
+/** The tasks on the open song only (`openId` and each task's song id as the saver knows them: `versionOf`). */
+export function tasksOnSong<T extends TaskLike>(tasks: readonly T[], openId: string, versionOf: (id: string) => string): T[] {
+  return tasks.filter((t) => t.songId !== undefined && t.songId !== null && versionOf(t.songId) === openId);
 }
 
 /**
@@ -168,26 +175,37 @@ async function toBase64(blob: Blob): Promise<string> {
 export function installProducerBridge(env: ProducerEnv): (() => void) | undefined {
   if (env.storage.getItem(PRODUCER_FLAG) !== '1') return undefined;
   let recorder: MediaRecorder | undefined;
+  // The first failure of the audio tap: every later bridge call throws it, so the runner sees it.
+  let failure: Error | undefined;
+  const fail = (err: unknown) => {
+    failure ??= err instanceof Error ? err : new Error(String(err));
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  };
   const bridge: ProducerBridge = {
-    snapshot: () => buildSnapshot(env.read()),
+    snapshot: () => {
+      if (failure) throw new Error(`Producer bridge: the audio tap failed: ${failure.message}`, { cause: failure });
+      return buildSnapshot(env.read());
+    },
     startAudioTap() {
+      if (failure) throw new Error(`Producer bridge: the audio tap failed: ${failure.message}`, { cause: failure });
       if (recorder) throw new Error('Producer bridge: the audio tap is already running');
       const send = env.window.__producerAudioChunk;
       if (typeof send !== 'function') throw new Error('Producer bridge: window.__producerAudioChunk is not set, so the audio has nowhere to go');
       if (!MediaRecorder.isTypeSupported(AUDIO_TYPE)) throw new Error(`Producer bridge: this browser cannot record ${AUDIO_TYPE}`);
       const rec = new MediaRecorder(env.tapOutput(), { mimeType: AUDIO_TYPE });
-      const t0 = env.now();
-      let index = 0;
-      // Chunks go out in the order they were cut, whatever order the encoding finishes in.
+      // Each chunk starts when the period it records started: when recording began, then when the chunk before it was cut.
+      let periodStart = env.now();
+      // Chunks go out in the order they were cut, whatever order the encoding finishes in; a failed send stops them all.
       let queue: Promise<void> = Promise.resolve();
       rec.ondataavailable = (e) => {
-        const startedAtMs = t0 + index * CHUNK_MS;
-        index += 1;
-        queue = queue.then(async () => send(await toBase64(e.data), startedAtMs));
+        const startedAtMs = periodStart;
+        periodStart = env.now();
+        queue = queue.then(async () => {
+          if (failure) return;
+          send(await toBase64(e.data), startedAtMs);
+        }).catch(fail);
       };
-      rec.onerror = (e) => {
-        throw new Error(`Producer bridge: the audio recorder failed: ${String((e as Event & { error?: unknown }).error)}`);
-      };
+      rec.onerror = (e) => fail(new Error(`the audio recorder failed: ${String((e as Event & { error?: unknown }).error)}`));
       rec.start(CHUNK_MS);
       recorder = rec;
     },
