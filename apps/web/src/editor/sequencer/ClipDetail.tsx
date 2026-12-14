@@ -198,8 +198,9 @@ export function ClipDetail({
   onClose(): void;
   onNewPattern(): void;
   onChangeSound(): void;
-  /** Add or remove a drum hit (step in 32nds of the bar) in the sections named. */
-  onSetDrumHit(segments: string[], pitch: number, step: number, on: boolean): void;
+  /** Add or remove a drum hit (step in 32nds of the bar) in the sections named: in every bar, or in `bars` only
+   *  (1-based; the bar choice, Plan 2 Task 5). */
+  onSetDrumHit(segments: string[], pitch: number, step: number, on: boolean, bars?: number[]): void;
   /** Whether this window's Play is looping. */
   previewPlaying: boolean;
   /** Learn opened or closed (an instrument's part then plays on the concert grand). */
@@ -322,6 +323,9 @@ export function ClipDetail({
   // Which sections a drum edit changes; asked on the first edit when there is a choice.
   const [scope, setScope] = useState<DrumScope | undefined>(sameKind.length > 1 ? undefined : 'this');
   const [pending, setPending] = useState<{ pitch: number; step: number; on: boolean } | undefined>(undefined);
+  /** Drums: the bar the grid shows and edits (1-based), or undefined for every bar (the bar the engine repeats). */
+  const [drumBar, setDrumBar] = useState<number | undefined>(undefined);
+  const gridNotes = useMemo(() => (drumBar === undefined ? notes : notesOfBar(notes, drumBar)), [notes, drumBar]);
   /** Selection in beats from the start of what's shown (the bar for drums, the section otherwise). */
   const [sel, setSel] = useState<BarRange | undefined>(undefined);
   /** Pitched tracks: the cursor, in beats from the section start (where Play starts and, later, where played notes go). */
@@ -740,7 +744,7 @@ export function ClipDetail({
           : undefined;
 
   const apply = (edit: { pitch: number; step: number; on: boolean }, s: DrumScope) =>
-    onSetDrumHit(s === 'all' ? [...sameKind] : [section.name], edit.pitch, edit.step, edit.on);
+    onSetDrumHit(s === 'all' ? [...sameKind] : [section.name], edit.pitch, edit.step, edit.on, ...(drumBar !== undefined ? [[drumBar]] : []));
   const onCell = (pitch: number, step: number, on: boolean) => {
     if (scope === undefined) setPending({ pitch, step, on });
     else apply({ pitch, step, on }, scope);
@@ -770,7 +774,9 @@ export function ClipDetail({
             <DialogDescription className="text-[12px] text-white/50">
               Bars {section.startBar + 1}–{section.startBar + section.bars}
               {track.isDrums
-                ? ' · the bar below repeats through the section'
+                ? drumBar === undefined
+                  ? ' · the bar below repeats through the section'
+                  : ` · bar ${drumBar} of the section: edits change this bar only`
                 : engineNotes && 'notes' in engineNotes
                   ? notesFromSong
                     ? ` · ${engineNotes.notes.length} sung notes with their words · Play uses a piano`
@@ -902,6 +908,25 @@ export function ClipDetail({
               onChange={setScope}
             />
           ) : null}
+          {track.isDrums && clip.bars > 1 && !showLearn && !drumScore ? (
+            <label className="flex items-center gap-2 text-[12px] text-white/55">
+              Bars
+              <select
+                data-producer="drum-bar"
+                aria-label="The bars drum edits change"
+                className="h-7 rounded-[6px] border border-line bg-panel px-2 text-[12px] text-white"
+                value={drumBar === undefined ? 'all' : String(drumBar)}
+                onChange={(e) => setDrumBar(e.target.value === 'all' ? undefined : Number(e.target.value))}
+              >
+                <option value="all">Every bar</option>
+                {Array.from({ length: clip.bars }, (_, i) => (
+                  <option key={i + 1} value={String(i + 1)}>
+                    Bar {i + 1} only
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
 
         {leadOn && !showLearn ? (
@@ -980,8 +1005,8 @@ export function ClipDetail({
             <DrumScore pattern={drumPattern} bpm={bpm} beat={playBeat} />
           ) : track.isDrums ? (
             <DrumBar
-              notes={notes}
-              barCount={clip.bars}
+              notes={gridNotes}
+              barCount={drumBar === undefined ? clip.bars : 1}
               grid={grid}
               pxPerBeat={pxPerBeat}
               color={color}
@@ -1662,6 +1687,12 @@ function BeatMarks({ beats, pxPerBeat }: { beats: number; pxPerBeat: number }) {
 function Playhead({ head, pxPerBeat }: { head: number | undefined; pxPerBeat: number }) {
   if (head === undefined) return null;
   return <span className="pointer-events-none absolute top-0 bottom-0 z-[5] w-[2px] bg-accent" style={{ left: head * pxPerBeat }} />;
+}
+
+/** One bar's drum notes (bar: 1-based), moved to the start, for the grid's bar choice. */
+export function notesOfBar(notes: readonly SeqNote[], bar: number): SeqNote[] {
+  const from = (bar - 1) * BEATS_PER_BAR;
+  return notes.filter((n) => n.start >= from - 1e-9 && n.start < from + BEATS_PER_BAR - 1e-9).map((n) => ({ ...n, start: n.start - from }));
 }
 
 /**

@@ -539,6 +539,36 @@ describe('setDrumHit', () => {
     const s = applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [name], pitch: 36, step: 0, on: true });
     expect(s.lastError).toMatch(/nothing to change/);
   });
+
+  // Plan 2 Task 5: the owner's verse edit in Nobody knows touched bars 2, 4 and 6 and left the fill bar (8) alone.
+  const eightBars = () => {
+    const song = makeValidSong();
+    const seg = song.songStructure.find((x) => x.lengthInBars === 8)!;
+    song.arrangement[seg.name] = {
+      ...song.arrangement[seg.name]!,
+      overrides: { ...song.arrangement[seg.name]!.overrides, Drums: { bars: Array.from({ length: 8 }, () => ({ notes: { '0.0': [{ note: 36, type: 'note' }] } })) } },
+    };
+    return { song, name: seg.name };
+  };
+
+  it('with bars, changes only those bars (1-based) and leaves bar 8 alone', () => {
+    const { song, name } = eightBars();
+    const s = applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [name], pitch: 36, step: 24, on: true, bars: [2, 4, 6] });
+    expect(s.lastError).toBeUndefined();
+    const out = s.working.arrangement[name]!.overrides.Drums!.bars!;
+    out.forEach((b, i) => {
+      const hit = (b.notes as Record<string, unknown[]>)['3.0'];
+      if ([1, 3, 5].includes(i)) expect(hit).toEqual([{ note: 36, type: 'note' }]);
+      else expect(hit).toBeUndefined();
+    });
+    expect(out[7]).toEqual(song.arrangement[name]!.overrides.Drums!.bars![7]);
+  });
+
+  it('refuses a bar the section does not have, and an empty list of bars', () => {
+    const { song, name } = eightBars();
+    expect(applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [name], pitch: 36, step: 24, on: true, bars: [9] }).lastError).toMatch(/bar 9/);
+    expect(applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [name], pitch: 36, step: 24, on: true, bars: [] }).lastError).toMatch(/no bars/);
+  });
 });
 
 describe('removeClip', () => {

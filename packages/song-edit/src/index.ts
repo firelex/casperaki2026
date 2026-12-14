@@ -63,9 +63,10 @@ export type EditCommand =
   /**
    * Turn one drum hit on or off in the sections named, in every bar (the
    * engine plays a section's drums as one repeating bar). `step` is in 32nd
-   * notes from the start of the bar (0..31); `pitch` the kit piece's note.
+   * notes from the start of the bar (0..31); `pitch` the kit piece's note. With `bars` (1-based), only those bars of
+   * each section change (Plan 2 Task 5: the drum grid's "this bar only").
    */
-  | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean }
+  | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean; bars?: number[] }
   /** Take a track out of every section and drop its instrument. */
   | { kind: 'removeTrack'; track: string }
   /** One track's part in the sections named (and their takes on the track): the clips there (owner 2026-12-13: one
@@ -289,7 +290,7 @@ function mutate(song: Song, command: EditCommand): Song {
       if (command.segments.length === 0) throw new Error('setSectionEffect: no sections named');
       return command.segments.reduce((s, segment) => setSectionEffect(s, segment, command.effect), song);
     case 'setDrumHit':
-      return setDrumHit(song, command.segments, command.pitch, command.step, command.on);
+      return setDrumHit(song, command.segments, command.pitch, command.step, command.on, command.bars);
     case 'replaceSong':
       return command.song;
     default:
@@ -370,9 +371,10 @@ export function beatKey(beat: number): string {
   return Number.isInteger(beat) ? beat.toFixed(1) : String(beat);
 }
 
-function setDrumHit(song: Song, segments: readonly string[], pitch: number, step: number, on: boolean): Song {
+function setDrumHit(song: Song, segments: readonly string[], pitch: number, step: number, on: boolean, only?: readonly number[]): Song {
   if (!Number.isInteger(step) || step < 0 || step >= STEPS_PER_BAR) throw new Error(`drum step ${step} is outside 0..31`);
   if (segments.length === 0) throw new Error('setDrumHit: no sections given');
+  if (only !== undefined && only.length === 0) throw new Error('setDrumHit: no bars given');
   const beat = step / 8;
   const arrangement: Arrangement = { ...song.arrangement };
   let changed = false;
@@ -383,8 +385,13 @@ function setDrumHit(song: Song, segments: readonly string[], pitch: number, step
     if (!payload) throw new Error(`segment '${name}' has no arrangement`);
     const barCount = seg.lengthInBars ?? seg.bars.length;
     const existing = payload.overrides?.[DRUMS];
+    if (only !== undefined) {
+      const outside = only.filter((b) => !Number.isInteger(b) || b < 1 || b > barCount);
+      if (outside.length > 0) throw new Error(`setDrumHit: ${name} has ${barCount} bars, so it has no bar ${outside.join(', ')}`);
+    }
     const bars = Array.from({ length: barCount }, (_, i) => cloneDeep(existing?.bars?.[i] ?? { notes: {} }));
-    for (const bar of bars) {
+    for (const [i, bar] of bars.entries()) {
+      if (only !== undefined && !only.includes(i + 1)) continue;
       const notes = { ...(bar.notes ?? {}) } as Record<string, Array<{ type: string; note?: unknown }>>;
       const key = Object.keys(notes).find((k) => Math.abs(Number.parseFloat(k) - beat) < 1e-6) ?? beatKey(beat);
       const events = [...(notes[key] ?? [])];
