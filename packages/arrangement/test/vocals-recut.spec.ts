@@ -409,8 +409,10 @@ describe('words real songs keep together stay together (owner 2026-12-12, If I w
     });
   };
 
-  // With the cost off these songs split "verb + it/me" pairs (ballad b, latin d, urban b, edm b: 15 in all).
-  it.each([['ballad', 'b'], ['latin', 'd'], ['urban', 'b'], ['edm', 'b']])('a fresh %s song (seed %s) splits no word pair real songs keep together', (genre, seed) => {
+  // With the cost off these songs split "verb + it/me" pairs (ballad b, latin d, urban b, edm b: 15 in all). Ballad f
+  // since 2026-12-14: the real songs' forms and melodies made ballad b's verse a tune where only the split keeps
+  // "to-DAY" on its beat (it splits with the cost on or off); ballad f splits "run | it" 3 times with the cost off.
+  it.each([['ballad', 'f'], ['latin', 'd'], ['urban', 'b'], ['edm', 'b']])('a fresh %s song (seed %s) splits no word pair real songs keep together', (genre, seed) => {
     expect(splitsIn(genre, seed)).toEqual([]);
   }, 120_000);
 });

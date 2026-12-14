@@ -219,11 +219,14 @@ function chosenSegment(segment: Segment, melody: ChosenMelody, chosenOver: (beat
   // A pickup (notes before the pattern: recut.ts sectionPickups) goes before each time the pattern starts: in bar 0 at
   // its negative beat, and at the end of the bar before a repeat, where the note it runs into is cut short.
   const pickup = melody.notes.filter((n) => n.start < 0);
+  // A section shorter than its tune (a verse added at 8 bars to a song of 16-bar verses) sings the tune's first bars.
+  const tuneBars = Math.min(melody.bars, segment.bars.length);
+  const end = tuneBars * 4;
   const body = expandMergedToSegment(
-    { properties: { start: 0, end: melody.bars }, melody: Object.fromEntries(melody.notes.filter((n) => n.start >= 0).map((n) => [key(n.start), [{ midi: n.midi, duration: n.duration }]])) },
+    { properties: { start: 0, end: tuneBars }, melody: Object.fromEntries(melody.notes.filter((n) => n.start >= 0 && n.start < end).map((n) => [key(n.start), [{ midi: n.midi, duration: Math.min(n.duration, end - n.start) }]])) },
     segment.bars.length,
   );
-  const repeats = Array.from({ length: Math.floor(segment.bars.length / melody.bars) }, (_, i) => i * melody.bars);
+  const repeats = Array.from({ length: Math.floor(segment.bars.length / tuneBars) }, (_, i) => i * tuneBars);
   const pickups = repeats.flatMap((at) => pickup.map((n) => (at === 0 ? { barIndex: 0, beat: n.start } : { barIndex: at - 1, beat: 4 + n.start })).map((b, k) => ({ ...b, midi: pickup[k]!.midi, duration: pickup[k]!.duration })));
   const sorted = [...body, ...pickups].sort((a, b) => a.barIndex * 4 + a.beat - (b.barIndex * 4 + b.beat));
   const laid = sorted.map((n, i) => {
