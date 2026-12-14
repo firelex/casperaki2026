@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import type { Song } from '@casperaki/song-schema';
 
 import { tracksApi, type TrackEdit } from '../../api/tracks';
+import { holdEdit } from '../../producer/editsInFlight';
 import { useSaver } from '../../state/autosave';
 import { applyCommand, initEditState } from '../../state/song-edit';
 import { useSession } from '../../state/session';
@@ -42,6 +43,8 @@ export function useTrackEdits(songKey: string | undefined) {
   const { saver } = useSaver();
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  // The producer bridge reads whether an edit is under way (producer/bridge.ts settling).
+  useEffect(() => (busy !== undefined ? holdEdit() : undefined), [busy]);
 
   const options = useQuery({
     queryKey: ['track-options', songKey],

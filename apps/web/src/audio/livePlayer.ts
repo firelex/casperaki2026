@@ -1210,6 +1210,7 @@ export class LivePlayer {
       this.ctx = undefined;
       this.workletAdded = undefined;
       this.tap = undefined;
+      this.tapDestination = undefined;
       this.loudnessNode = undefined;
       this.loudnessAttach = undefined;
       // The listening level's node belonged to the closed context; the next output() makes one with the same level.
@@ -1237,6 +1238,22 @@ export class LivePlayer {
     if (!Number.isFinite(db)) throw new Error(`setOutputGainDb: the level must be a number of dB, got ${db}`);
     this.outGainDb = db;
     if (this.outGain) this.outGain.gain.value = 10 ** (db / 20);
+  }
+
+  private tapDestination: MediaStreamAudioDestinationNode | undefined;
+
+  /**
+   * The player's output as a stream (the AI producer records it): a copy of what the speakers get, after the listening
+   * level; the normal output stays connected. Makes the audio context when none exists yet.
+   */
+  tapOutput(): MediaStream {
+    const ctx = this.context();
+    const out = this.output(ctx);
+    if (!this.tapDestination) {
+      this.tapDestination = ctx.createMediaStreamDestination();
+      out.connect(this.tapDestination);
+    }
+    return this.tapDestination.stream;
   }
 
   /** The loudest sample of the output just now, in dBFS (−Infinity when silent or nothing plays). */

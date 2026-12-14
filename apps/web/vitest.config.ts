@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { dedupe: ['react', 'react-dom'] },
   test: {
     environment: 'node',
-    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    include: ['test/**/*.test.ts', 'test/**/*.test.tsx', 'src/producer/**/*.test.ts'],
     // The site header's menus stand in for the real dropdowns in every test (test/setup-header.ts).
     setupFiles: ['test/setup-header.ts'],
     // The video engine (@casperaki/video/avatar, /live) is a git dependency whose pnpm folder name holds a "#", which

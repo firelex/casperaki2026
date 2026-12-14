@@ -1,0 +1,200 @@
+// The Studio's producer bridge: a small, opt-in object on `window` that lets the AI producer (apps/producer, a separate
+// Node program driving the real Studio in a headless browser) read the Studio's state and record the player's audio
+// (docs/superpowers/specs/2026-12-14-ai-producer-episodes-design.md). It is installed only when the page's session
+// storage says `casperakiProducer` = '1'.
+//
+// This file is imported by apps/producer by relative path: no React and no browser-only imports here (type imports of
+// the song-schema by subpath only). The React side is useProducerBridge.ts.
+
+import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
+
+import type { MixSnapshot } from '../editor/mixSnapshot';
+import type { TrackLevels, TrackPart } from '../editor/songFacts';
+
+/** What the song assistant is told of the open song (editor/useSongFacts.ts sends exactly this with every message). */
+export interface SongFacts {
+  readonly songId: string;
+  readonly song: Song | undefined;
+  readonly title: string | undefined;
+  readonly pro: boolean;
+  readonly mix: MixSnapshot | undefined;
+  readonly levels: readonly TrackLevels[] | undefined;
+  readonly parts: readonly TrackPart[] | undefined;
+  readonly problems: { readonly mix: string | undefined; readonly levels: string | undefined };
+  /** Absent when the song's mix has no overrides. */
+  readonly mixOverrides?: MixOverrides;
+}
+
+export interface ProducerJob {
+  readonly id: string;
+  readonly label: string;
+  readonly state: 'queued' | 'running' | 'done' | 'failed';
+}
+
+export interface ProducerSnapshot {
+  readonly songId: string;
+  readonly song: Song;
+  readonly title: string;
+  readonly pro: boolean;
+  readonly mix?: MixSnapshot;
+  readonly levels?: readonly TrackLevels[];
+  readonly parts?: readonly TrackPart[];
+  readonly problems: { readonly mix?: string; readonly levels?: string };
+  readonly mixOverrides?: MixOverrides;
+  readonly playing: boolean;
+  /** An edit is being applied or rendered: the player waits until false. */
+  readonly settling: boolean;
+  readonly jobs: readonly ProducerJob[];
+}
+
+export interface ProducerBridge {
+  snapshot(): ProducerSnapshot;
+  /** Starts sending the player's output as 1-second WebM/Opus chunks to window.__producerAudioChunk(base64, startedAtMs). */
+  startAudioTap(): void;
+}
+
+declare global {
+  interface Window {
+    __casperakiProducer?: ProducerBridge;
+    /** Provided by the producer's browser driver: receives each audio chunk (startedAtMs is epoch milliseconds). */
+    __producerAudioChunk?: (base64: string, startedAtMs: number) => void;
+  }
+}
+
+/** Where the editor is in applying an edit (state the Studio already keeps for its own indicators). */
+export interface ProducerEditState {
+  readonly playing: boolean;
+  /** A brain-written edit is under way (the editor's edit bar: useTrackEdits busy). */
+  readonly editing: boolean;
+  /** The autosave's status (state/saver.ts SaveStatus.state). */
+  readonly saveState: 'saved' | 'pending' | 'saving' | 'failed';
+  /** A finished task's result is going into the open song (the hourglass). */
+  readonly applying: boolean;
+  /** The live player is preparing (rendering) the song. */
+  readonly loading: boolean;
+}
+
+/** An edit is being applied or rendered. A failed autosave is not in progress: its edits wait unsaved. */
+export function isSettling(s: ProducerEditState): boolean {
+  return s.editing || s.saveState === 'pending' || s.saveState === 'saving' || s.applying || s.loading;
+}
+
+/** A background task as the Tasks menu lists it (api/tasks.ts BackgroundTask, the parts the bridge reads). */
+export interface TaskLike {
+  readonly id: string;
+  readonly kind: string;
+  readonly title: string;
+  readonly state: string;
+}
+
+/**
+ * The tasks as producer jobs. A task whose result is ready is still running as far as the song goes: it is done only
+ * when its result is in the song. A state this does not know throws.
+ */
+export function jobsOf(tasks: readonly TaskLike[]): ProducerJob[] {
+  return tasks.map((t) => {
+    switch (t.state) {
+      case 'running':
+      case 'ready':
+        return { id: t.id, label: `${t.kind}: ${t.title}`, state: 'running' as const };
+      case 'done':
+        return { id: t.id, label: `${t.kind}: ${t.title}`, state: 'done' as const };
+      case 'failed':
+        return { id: t.id, label: `${t.kind}: ${t.title}`, state: 'failed' as const };
+      default:
+        throw new Error(`Producer bridge: task ${t.id} (${t.kind}) is in the state "${t.state}", which has no producer job state`);
+    }
+  });
+}
+
+/** What the bridge reads of the Studio each time it is asked. */
+export interface ProducerInputs {
+  readonly facts: SongFacts;
+  readonly state: ProducerEditState;
+  /** The Tasks menu's list; undefined while it has not loaded. */
+  readonly tasks: readonly TaskLike[] | undefined;
+}
+
+export function buildSnapshot(i: ProducerInputs): ProducerSnapshot {
+  const { facts, state, tasks } = i;
+  if (!facts.song || facts.title === undefined) throw new Error('Producer bridge: no song is open in the Studio');
+  if (!tasks) throw new Error('Producer bridge: the Studio has not loaded its tasks yet');
+  return {
+    songId: facts.songId,
+    song: facts.song,
+    title: facts.title,
+    pro: facts.pro,
+    ...(facts.mix !== undefined ? { mix: facts.mix } : {}),
+    ...(facts.levels !== undefined ? { levels: facts.levels } : {}),
+    ...(facts.parts !== undefined ? { parts: facts.parts } : {}),
+    problems: {
+      ...(facts.problems.mix !== undefined ? { mix: facts.problems.mix } : {}),
+      ...(facts.problems.levels !== undefined ? { levels: facts.problems.levels } : {}),
+    },
+    ...(facts.mixOverrides !== undefined ? { mixOverrides: facts.mixOverrides } : {}),
+    playing: state.playing,
+    settling: isSettling(state),
+    jobs: jobsOf(tasks),
+  };
+}
+
+export const PRODUCER_FLAG = 'casperakiProducer';
+const CHUNK_MS = 1000;
+const AUDIO_TYPE = 'audio/webm;codecs=opus';
+
+/** Everything the bridge touches outside itself, so it can be tested without a browser. */
+export interface ProducerEnv {
+  readonly window: Window;
+  readonly storage: Pick<Storage, 'getItem'>;
+  /** The page's clock: epoch milliseconds (performance.timeOrigin + performance.now()). */
+  now(): number;
+  /** The live player's output as a stream (livePlayer.tapOutput). */
+  tapOutput(): MediaStream;
+  /** The latest Studio state. */
+  read(): ProducerInputs;
+}
+
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/**
+ * Puts the bridge on `window.__casperakiProducer` when the session flag is set. Returns the function that takes it off
+ * again, or undefined when the flag is not set (nothing installed).
+ */
+export function installProducerBridge(env: ProducerEnv): (() => void) | undefined {
+  if (env.storage.getItem(PRODUCER_FLAG) !== '1') return undefined;
+  let recorder: MediaRecorder | undefined;
+  const bridge: ProducerBridge = {
+    snapshot: () => buildSnapshot(env.read()),
+    startAudioTap() {
+      if (recorder) throw new Error('Producer bridge: the audio tap is already running');
+      const send = env.window.__producerAudioChunk;
+      if (typeof send !== 'function') throw new Error('Producer bridge: window.__producerAudioChunk is not set, so the audio has nowhere to go');
+      if (!MediaRecorder.isTypeSupported(AUDIO_TYPE)) throw new Error(`Producer bridge: this browser cannot record ${AUDIO_TYPE}`);
+      const rec = new MediaRecorder(env.tapOutput(), { mimeType: AUDIO_TYPE });
+      const t0 = env.now();
+      let index = 0;
+      // Chunks go out in the order they were cut, whatever order the encoding finishes in.
+      let queue: Promise<void> = Promise.resolve();
+      rec.ondataavailable = (e) => {
+        const startedAtMs = t0 + index * CHUNK_MS;
+        index += 1;
+        queue = queue.then(async () => send(await toBase64(e.data), startedAtMs));
+      };
+      rec.onerror = (e) => {
+        throw new Error(`Producer bridge: the audio recorder failed: ${String((e as Event & { error?: unknown }).error)}`);
+      };
+      rec.start(CHUNK_MS);
+      recorder = rec;
+    },
+  };
+  env.window.__casperakiProducer = bridge;
+  return () => {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    delete env.window.__casperakiProducer;
+  };
+}

@@ -111,7 +111,8 @@ and the click path uses it; the producer never gets an ability the video cannot 
 
 ## Calls made by the designer (the owner may overrule)
 
-- **Where it runs:** on the live brain, in a dedicated producer account, so the songs are real Casperaki songs that are
+- **Where it runs:** on the live brain, in the demo account (`demo-user`: the demo sign-in has one owner, and Deejay One's
+  singer lives there), so the songs are real demo-account Casperaki songs that are
   kept (and can later go to the showcase). Its jobs queue on the shared GPU workers like any user's. The browser
   reaches the Studio on 127.0.0.1:16500 with the `x-gateway-login` header.
 - **AI disclosure:** Deejay One is a Casperaki artist character and never claims to be a human; the uploads carry
