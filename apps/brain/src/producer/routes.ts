@@ -119,7 +119,8 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     if (!body.success) return bad(res, issueText(body.error));
     const owner = deps.ownerOf(req);
     const { snapshot } = body.data;
-    const project = deps.store.getProject(owner, snapshot.songId);
+    // The Studio names the song by its address (the project id), which stays when an edit is saved as a new version.
+    const project = deps.store.findProject(owner, snapshot.songId);
     if (!project) return res.status(404).json({ error: 'not_found', id: snapshot.songId });
     // The same context the assistant route builds (assistant/route.ts), from the Studio's snapshot.
     const song = parseSong(snapshot.song);
@@ -145,11 +146,13 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     if (!body.success) return bad(res, issueText(body.error));
     const owner = deps.ownerOf(req);
     const { songId, question, fromSection, seconds } = body.data;
-    if (!deps.store.getProject(owner, songId)) return res.status(404).json({ error: 'not_found', id: songId });
-    const stored = deps.store.get(songId);
-    if (!stored) throw new Error(`song ${songId} is not in the store`);
+    // The song's address (the project id) names the project; it is listened to as saved now (its current version).
+    const project = deps.store.findProject(owner, songId);
+    if (!project) return res.status(404).json({ error: 'not_found', id: songId });
+    const stored = deps.store.get(project.songId);
+    if (!stored) throw new Error(`song ${project.songId} (the current version of ${songId}) is not in the store`);
     const fromS = fromSection === undefined ? 0 : sectionStartSec(stored.song, fromSection);
-    const exported = await listening.exportSong(owner, songId);
+    const exported = await listening.exportSong(owner, project.songId);
     if (fromS >= exported.seconds) return bad(res, `fromSection: "${fromSection}" starts at ${fromS.toFixed(1)} s, after the song's end (${exported.seconds.toFixed(1)} s)`);
     const toS = Math.min(fromS + seconds, exported.seconds);
     mkdirSync(listening.clipsDir, { recursive: true });

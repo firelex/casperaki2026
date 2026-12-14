@@ -219,3 +219,36 @@ describe('POST /api/producer/voice', () => {
     expect(existsSync(join(dir, 'producer', 'secret.wav'))).toBe(true);
   });
 });
+
+describe('a song saved under a new version keeps its address', () => {
+  // The Studio's snapshot names the song by its address (the project id), which stays the same when an edit is saved
+  // under a new version (store.moveProject); the routes must find the project by it and use the version it is on now.
+  function moveToNewVersion(): string {
+    const now = new Date().toISOString();
+    const canonical = canonicalStringifySong({ ...song, title: 'Saved again' }, 2);
+    store.put({ id: 's2', song: { ...song, title: 'Saved again' }, canonical, hash: hashCanonical(canonical), createdAt: now });
+    expect(store.moveProject({ ownerId: OWNER, fromSongId: 's1', toSongId: 's2', updatedAt: now })).toBe(true);
+    const address = store.findProject(OWNER, 's2')!.id;
+    expect(address).not.toBe('s2');
+    return address;
+  }
+
+  it('dry-runs a tool on the song named by its address', async () => {
+    const address = moveToNewVersion();
+    await boot({});
+    const res = await post('/api/producer/tool', { name: 'play', args: {}, snapshot: { ...snapshot(song), songId: address } });
+    expect(res.status).toBe(200);
+  });
+
+  it('listens to the version the song is on now', async () => {
+    const address = moveToNewVersion();
+    const exported: string[] = [];
+    const wav = join(dir, 'song.wav');
+    execFileSync(ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=30', wav]);
+    const listener: MusicListener = { describe: async () => 'fine' };
+    await boot({ listening: { listener, exportSong: async (_owner, id) => (exported.push(id), { path: wav, seconds: 30 }), ffmpegBin: ffmpeg, clipsDir: join(dir, 'clips') } });
+    const res = await post('/api/producer/listen', { songId: address, question: 'q', seconds: 10 });
+    expect(res.status).toBe(200);
+    expect(exported).toEqual(['s2']);
+  });
+});
