@@ -707,6 +707,7 @@ export function ClipDetail({
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
         data-owns-space
+        data-producer="clip-detail"
         // Esc while a word is open closes the word, not the window.
         onEscapeKeyDown={(e) => {
           if (lyric?.editing !== undefined) e.preventDefault();
@@ -1152,10 +1153,10 @@ function ScopeQuestion({
           </DialogDescription>
         </div>
         <div className="flex justify-end gap-2 px-5 pb-5 pt-4">
-          <button type="button" onClick={() => onChoose('this')} className="h-10 rounded-full border border-white/30 px-4 text-[14px] font-semibold text-white hover:border-white/60">
+          <button type="button" data-producer="drum-scope-this" onClick={() => onChoose('this')} className="h-10 rounded-full border border-white/30 px-4 text-[14px] font-semibold text-white hover:border-white/60">
             Only {section.name}
           </button>
-          <button type="button" onClick={() => onChoose('all')} className="h-10 rounded-full bg-accent px-4 text-[14px] font-semibold text-white hover:bg-[#e00000]">
+          <button type="button" data-producer="drum-scope-all" onClick={() => onChoose('all')} className="h-10 rounded-full bg-accent px-4 text-[14px] font-semibold text-white hover:bg-[#e00000]">
             All {kindLabel}
           </button>
         </div>
@@ -1715,6 +1716,8 @@ function DrumBar({
                     <button
                       key={c}
                       type="button"
+                      data-producer="drum-cell"
+                      data-producer-key={`${p}/${step}`}
                       onClick={() => onCell(p, step, !on)}
                       aria-label={`${drumName(p)}, ${fmtStep(step)}: ${on ? 'remove hit' : 'add hit'}`}
                       className="absolute top-0 h-full hover:bg-white/[0.08]"

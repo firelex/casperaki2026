@@ -251,7 +251,7 @@ export function Ruler({
             <ContextMenuItem className={ITEM} data-producer="section-play-from-here" onSelect={() => onSectionAction('play', s.name, i)}>Play from here</ContextMenuItem>
             <ContextMenuItem className={ITEM} data-producer="section-loop" onSelect={() => onSectionAction('loop', s.name, i)}>Loop this section</ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
-            <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('transitions', s.name, i)}>Transitions…</ContextMenuItem>
+            <ContextMenuItem className={ITEM} data-producer="section-transitions" onSelect={() => onSectionAction('transitions', s.name, i)}>Transitions…</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('rename', s.name, i)}>Rename…</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('duplicate', s.name, i)}>Duplicate</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('addBar', s.name, i)}>Add a bar</ContextMenuItem>

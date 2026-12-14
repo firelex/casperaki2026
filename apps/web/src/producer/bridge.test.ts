@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema/schemas';
 
-import { installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
+import { busSettingOf, installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
@@ -242,5 +242,20 @@ describe('the audio tap', () => {
     const other = tapped(() => undefined);
     FakeRecorder.supported = false;
     expect(() => other.win.__casperakiProducer!.startAudioTap()).toThrow('cannot record');
+  });
+});
+
+describe('busSettingOf', () => {
+  const mix = {
+    tracks: [],
+    buses: [{ bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', role: 'Glue.', params: [{ index: 0, name: 'Threshold', value: 0.42, shown: '-12 dB', standard: 0.3 }] }] }],
+  };
+  it('reads a bus plugin setting from the snapshot mix', () => {
+    expect(busSettingOf(mix, 'leadSynths', 1, 0)).toEqual({ name: 'Threshold', value: 0.42, standard: 0.3 });
+  });
+  it('names the bus, slot or setting the mix does not have', () => {
+    expect(() => busSettingOf(mix, 'drums', 1, 0)).toThrow(/no bus "drums"/u);
+    expect(() => busSettingOf(mix, 'leadSynths', 2, 0)).toThrow(/no plugin in slot 2/u);
+    expect(() => busSettingOf(mix, 'leadSynths', 1, 5)).toThrow(/no setting 5/u);
   });
 });

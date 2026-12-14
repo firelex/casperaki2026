@@ -1,13 +1,14 @@
 // Live: the click paths performed on a real Studio in headless Chromium against a running test brain
 // (scripts/test-brain.sh start), on a copy of a demo song so the original stays as it was. For each path with a check
-// it clicks through the path and asserts the result on the page: for the 'exact' paths the field they promise (the
-// brain's dry run comes in a later task), for the others their check function. The jobs (Write lyrics, Sing) are only
+// it clicks through the path and asserts the result on the page: for the 'exact' paths the fields they promise (the
+// brain's dry run is compared in performTool), for the others their check function. The jobs (Write lyrics, Sing) are only
 // checked to be queued, then cancelled so the test brain's GPU queue is not used.
 // Needs PRODUCER_BRAIN_URL, PRODUCER_CHROME and PRODUCER_OUT_DIR.
 
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { genreTempoRange } from '@casperaki/song-schema/genres';
 import type { Song } from '@casperaki/song-schema/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -82,7 +83,7 @@ async function run(tool: string, args: unknown): Promise<ProducerSnapshot> {
   await studio.waitSettled(SETTLE_MS);
   const before = await studio.snapshot();
   const t0 = Date.now();
-  await performShown(tool, path.steps(args, before.song));
+  await performShown(tool, path.steps(args, before.song, before));
   console.log(`[live] ${tool}: clicked through in ${Date.now() - t0} ms`);
   return before;
 }
@@ -189,12 +190,22 @@ describe('the click paths on the Studio (live)', () => {
     const family = options.families.find((f) => f.family !== 'drums' && f.family !== options.tracks[track]!.family)?.family;
     if (!family) throw new Error('No other kind of track to add');
     const sections = song.songStructure.slice(0, 2).map((s) => s.name);
-    const args = { family, sections };
+    // A named sound, picked in the dialog's Sound list (its check is the dry run's song, in performTool: here the track,
+    // its sound and its sections are checked).
+    const sound = options.families.find((f) => f.family === family)?.sounds[1];
+    if (!sound) throw new Error(`No second ${family} sound to pick`);
+    const args = { family, sections, soundId: sound.id };
     const before = await run('add_track', args);
-    const after = await checked('add_track', before, args);
     const had = new Set(before.song.instrumentDefinitions.map((d) => d.name));
+    const after = await until('the new track', (s) => (s.song.instrumentDefinitions.some((d) => !had.has(d.name)) ? null : 'no new track yet'));
     added = after.song.instrumentDefinitions.map((d) => d.name).find((n) => !had.has(n))!;
-    console.log(`[live] add_track: added ${added} (${family}) in ${sections.join(', ')}`);
+    expect(soundOf(after.song, added)).toBe(sound.id);
+    const plays = after.song.songStructure.map((x) => x.name).filter((n) => {
+      const sec = (after.song.arrangement as Record<string, { instruments?: Record<string, boolean>; overrides?: Record<string, unknown> }>)[n];
+      return sec?.instruments?.[added] === true || sec?.overrides?.[added] !== undefined;
+    });
+    expect(plays).toEqual(sections);
+    console.log(`[live] add_track: added ${added} (${family}, ${sound.name}) in ${sections.join(', ')}`);
 
     await run('remove_track', { track: added });
     await until('the track gone', (s) => (s.song.instrumentDefinitions.some((d) => d.name === added) ? `${added} is still there` : null));
@@ -241,14 +252,26 @@ describe('the click paths on the Studio (live)', () => {
     console.log(`[live] sing: ${singer.name} on ${sung[0]}`);
   });
 
-  it('new_song writes a song of the genre and opens it', async () => {
+  it('new_song writes a song of the genre, key and tempo and opens it (the tempo slider moved by arrow keys)', async () => {
     const before = await studio.snapshot();
     const genre = before.song.genre === 'ballad' ? 'edm' : 'ballad';
-    const args = { genre, key: 'C', bpm: 100 };
+    // Two bpm above the genre's own tempo: the slider is moved two steps.
+    const args = { genre, key: 'Bbm', bpm: genreTempoRange(genre).defaultBpm + 2 };
     await run('new_song', args);
     const after = await checked('new_song', before, args, SETTLE_MS);
     console.log(`[live] new_song: opened ${after.songId} (${String(after.song.genre)}, ${after.song.key}, ${after.song.bpm} bpm) "${after.title}"`);
     // The cursor survives the route change.
     expect(await studio.page.evaluate(() => document.getElementById('__producer-cursor') !== null)).toBe(true);
+  });
+
+  it('new_song with a seed writes Nobody knows\' starting song: Dance, E flat, 128 bpm, seed-ieawq1', async () => {
+    const before = await studio.snapshot();
+    const args = { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' };
+    await run('new_song', args);
+    const after = await checked('new_song', before, args, SETTLE_MS);
+    expect(after.song.key).toBe('Eb');
+    expect(after.song.bpm).toBe(128);
+    expect(after.song.generator?.seed).toBe('seed-ieawq1');
+    console.log(`[live] new_song: opened ${after.songId} (${String(after.song.genre)}, ${after.song.key}, ${after.song.bpm} bpm, seed ${String(after.song.generator?.seed)}) "${after.title}"`);
   });
 });

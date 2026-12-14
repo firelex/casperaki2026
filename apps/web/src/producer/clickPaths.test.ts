@@ -9,7 +9,7 @@ import type { Song } from '@casperaki/song-schema/schemas';
 
 import assistantTools from './assistantTools.json';
 import type { ProducerSnapshot } from './bridge';
-import { CLICK_PATHS, OFF_SCREEN_TOOLS, type Step } from './clickPaths';
+import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_STEP, sliderPresses, type Step } from './clickPaths';
 
 const SRC = fileURLToPath(new URL('..', import.meta.url));
 
@@ -53,14 +53,44 @@ const song = {
 const snap = (s: Song, more: Partial<ProducerSnapshot> = {}): ProducerSnapshot =>
   ({ songId: 'x', song: s, title: 't', pro: false, problems: {}, playing: false, settling: false, jobs: [], mixer: { muted: [], soloed: [] }, unsaved: false, ...more }) as ProducerSnapshot;
 
-const targets = (steps: readonly Step[]) => steps.map((s) => `${s.do} ${s.target.label}${s.target.key !== undefined ? `[${s.target.key}]` : ''}${'text' in s ? ` "${s.text}"` : ''}`);
+const targets = (steps: readonly Step[]) =>
+  steps.map(
+    (s) =>
+      `${s.do} ${s.target.label}${s.target.key !== undefined ? `[${s.target.key}]` : ''}${'text' in s ? ` "${s.text}"` : ''}${'value' in s ? ` = ${s.value}` : ''}${s.do === 'press' ? ` ${s.key} x${s.times ?? 1}` : ''}`,
+  );
+
+// A song with drums, transitions and two vocal effects at one position (alternatives), one at another, for the new paths.
+const fxArtifact = (id: string, segment: string, more: Record<string, unknown> = {}, fx: Record<string, unknown> = {}) => ({
+  id,
+  kind: 'vocal-fx',
+  attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
+  vocalFx: { effect: 'hardTune', words: 'la', startSec: 1, ...fx },
+  ...more,
+});
+const studioSong = {
+  ...song,
+  genre: 'edm',
+  songStructure: [{ name: 'verse1' }, { name: 'verse2' }, { name: 'chorus1' }, { name: 'bridge1' }],
+  instrumentDefinitions: [...song.instrumentDefinitions, { id: 'drums-1', name: 'Drums' }],
+  arrangement: { ...(song.arrangement as object), bridge1: { instruments: { Keys: true } } },
+  aiArtifacts: [
+    fxArtifact('fx-a', 'chorus1', {}, { group: 'g1' }),
+    fxArtifact('fx-b', 'chorus1', { muted: true }, { group: 'g1' }),
+    fxArtifact('fx-c', 'verse1', { muted: true }),
+    fxArtifact('fx-d', 'verse2', {}, { approved: true }),
+  ],
+} as unknown as Song;
+const proMix = {
+  tracks: [],
+  buses: [{ bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', role: 'Glue.', params: [{ index: 0, name: 'Threshold', value: 0.3, shown: '-12 dB', standard: 0.3 }] }] }],
+};
 
 describe('the click paths', () => {
   it('every label a click path uses exists as data-producer in apps/web/src', () => {
     const labels = labelsInSource();
     const used = new Set<string>();
     const args: Record<string, unknown> = {
-      new_song: { genre: 'brightPop', key: 'C', bpm: 120 },
+      new_song: { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' },
       play: { fromSection: 'verse1' },
       stop: {},
       loop_section: { section: 'verse1' },
@@ -70,16 +100,39 @@ describe('the click paths', () => {
       unsolo_track: { track: 'Keys' },
       change_sound: { track: 'Keys', soundId: 'k2', soundName: 'Grand' },
       new_pattern: { track: 'Keys' },
-      add_track: { family: 'pad', sections: ['verse1'] },
+      add_track: { family: 'pad', sections: ['verse1'], soundId: 'pad-9' },
       remove_track: { track: 'Keys' },
       write_lyrics: { sectionKinds: ['verse'], about: 'rain' },
       sing: { sections: ['verse1'], singerId: 'singer-1' },
       save: {},
       export_audio: {},
+      write_melody: {},
+      new_melody: { section: 'verse1' },
+      set_drum_hits: { sections: ['verse1'], drum: 'clap', steps: [24, 26], on: false },
+      set_transition: { sections: ['verse1', 'verse2'], type: 'percussionFill', placement: 'endOfSegment', on: false },
+      set_tightening: { on: false },
+      set_vocal_fx: { id: 'fx-c', decision: 'approve' },
+      set_bus_setting: { bus: 'leadSynths', slot: 1, param: 0, value: 0.4 },
     };
+    // Paths on the plain song (no melody to write over), the rest on the Studio song.
+    const onPlain = new Set(['write_melody']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
-      for (const step of path.steps(args[tool], song)) used.add(step.target.label);
+      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : studioSong;
+      for (const step of path.steps(args[tool], s, snap(s, { mix: proMix }))) used.add(step.target.label);
+    }
+    // The other branches of the paths that have them.
+    for (const step of [
+      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1', 'verse2'], drum: 'clap', steps: [24], on: true }, studioSong),
+      ...CLICK_PATHS.set_transition!.steps({ sections: ['chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
+      ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-a', decision: 'reject' }, studioSong),
+      ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-b', decision: 'unmute' }, studioSong),
+      ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-a', decision: 'mute' }, studioSong),
+      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true }, studioSong),
+      ...CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129 }, studioSong),
+      ...CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
+    ]) {
+      used.add(step.target.label);
     }
     expect([...used].filter((l) => !labels.has(l))).toEqual([]);
   });
@@ -90,9 +143,12 @@ describe('the click paths', () => {
     for (const [tool, path] of Object.entries(CLICK_PATHS)) expect(path.tool).toBe(tool);
   });
 
-  it('covers the first episode’s tools', () => {
+  it('covers the first episode’s tools and the controls the Nobody knows rebuild uses', () => {
     expect(Object.keys(CLICK_PATHS).sort()).toEqual(
-      ['add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics'].sort(),
+      [
+        'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
+        'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
+      ].sort(),
     );
   });
 
@@ -135,6 +191,19 @@ describe('the click paths', () => {
   it('play from a section uses the section menu, which starts the playback there', () => {
     expect(targets(CLICK_PATHS.play!.steps({ fromSection: 'chorus1' }, song))).toEqual(['rightClick section[chorus1]', 'click section-play-from-here']);
     expect(targets(CLICK_PATHS.play!.steps({}, song))).toEqual(['click play']);
+  });
+
+  it('add_track picks a named sound in the Sound list, and leaves "Let Casperaki choose" without one', () => {
+    expect(targets(CLICK_PATHS.add_track!.steps({ family: 'pad', sections: ['verse1'], soundId: 'pad-9' }, song))).toEqual([
+      'rightClick track-header[Keys]',
+      'hover track-menu-add-track',
+      'click track-menu-add-midi-track',
+      'click add-track-family[pad]',
+      'select add-track-sound = pad-9',
+      'click add-track-none',
+      'click add-track-section[verse1]',
+      'click add-track-confirm',
+    ]);
   });
 
   it('add_track opens Add track from a track that has a row, picks the kind and exactly the named sections', () => {
@@ -181,16 +250,148 @@ describe('the click paths', () => {
     ]);
   });
 
-  it('new_song goes to the song list, opens New song, picks the genre and creates it', () => {
-    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'techno', key: 'Am', bpm: 128 }, song))).toEqual([
+  it('new_song types the seed under More options, picks the key and moves the tempo slider from the genre\'s own tempo', () => {
+    // Dance (edm) starts at 128 bpm (song-schema GENRE_TEMPO_RANGES: 115-150): no press for 128, one right for 129.
+    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' }, song))).toEqual([
       'click songs',
       'click new-song',
-      'click new-song-genre[techno]',
+      'click new-song-genre[edm]',
+      'click new-song-more-options',
+      'type new-song-seed "seed-ieawq1"',
+      'select new-song-key = Eb',
       'click new-song-create',
     ]);
+    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129, seed: 'seed-ieawq1' }, song))).toContain('press new-song-tempo ArrowRight x1');
+    // Techno starts at 127 (its recipe's range 125-138): 128 is one press right, 125 two left; no seed keeps More options shut.
+    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'Eb', bpm: 128 }, song))).toEqual([
+      'click songs',
+      'click new-song',
+      'click new-song-genre[casperakiTechno]',
+      'select new-song-key = Eb',
+      'press new-song-tempo ArrowRight x1',
+      'click new-song-create',
+    ]);
+    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'C', bpm: 125 }, song))).toContain('press new-song-tempo ArrowLeft x2');
   });
 
-  it('the checks: new_pattern needs changed notes, add_track one more track of the kind in exactly the named sections', () => {
+  it('new_song refuses a tempo the genre\'s slider cannot reach, naming its range', () => {
+    expect(() => CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'Eb', bpm: 124 }, song)).toThrow(/125 to 138/u);
+    expect(() => CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 151 }, song)).toThrow(/115 to 150/u);
+  });
+
+  it('write_melody uses the Vocal track menu, and refuses a song that shows a melody', () => {
+    const empty = { ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song;
+    expect(targets(CLICK_PATHS.write_melody!.steps({}, empty))).toEqual(['rightClick track-header[Vocal]', 'click track-menu-write-melody']);
+    expect(() => CLICK_PATHS.write_melody!.steps({}, song)).toThrow(/melody already/u);
+    // A new song's hidden melody counts as none.
+    const hidden = { ...song, generator: { params: { params: { vocalMelody: false } } } } as unknown as Song;
+    expect(targets(CLICK_PATHS.write_melody!.steps({}, hidden))).toHaveLength(2);
+  });
+
+  it('new_melody right-clicks the Vocal clip in the section and picks Change melody', () => {
+    expect(targets(CLICK_PATHS.new_melody!.steps({ section: 'chorus1' }, song))).toEqual(['rightClick clip[Vocal/chorus1]', 'click track-menu-change-melody']);
+    expect(() => CLICK_PATHS.new_melody!.steps({ section: 'nowhere' }, song)).toThrow(/nowhere/u);
+  });
+
+  it('set_drum_hits opens the Drums clip, clicks the cells and answers which sections the edit is for', () => {
+    // One verse of two: this one only, asked after the first cell.
+    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [26, 28], on: false }, studioSong))).toEqual([
+      'rightClick clip[Drums/verse1]',
+      'click track-menu-open',
+      'click drum-cell[39/26]',
+      'click drum-scope-this',
+      'click drum-cell[39/28]',
+      'press clip-detail Escape x1',
+    ]);
+    // Both verses: all of them at once; the bridge (the only one of its kind) is not asked.
+    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1', 'verse2', 'bridge1'], drum: 'shaker', steps: [0], on: true }, studioSong))).toEqual([
+      'rightClick clip[Drums/verse1]',
+      'click track-menu-open',
+      'click drum-cell[70/0]',
+      'click drum-scope-all',
+      'press clip-detail Escape x1',
+      'rightClick clip[Drums/bridge1]',
+      'click track-menu-open',
+      'click drum-cell[70/0]',
+      'press clip-detail Escape x1',
+    ]);
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'cowbell', steps: [0], on: true }, studioSong)).toThrow(/cowbell/u);
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [0], on: true }, song)).toThrow(/no Drums track/u);
+  });
+
+  it('set_transition removes or adds in the Transitions window, all of a kind together or one section at a time', () => {
+    expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['verse1', 'verse2'], type: 'percussionFill', placement: 'endOfSegment', on: false }, studioSong))).toEqual([
+      'rightClick section[verse1]',
+      'click section-transitions',
+      'click transitions-scope[all]',
+      'click transition-remove[percussionFill]',
+      'click transitions-done',
+    ]);
+    expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong))).toEqual([
+      'rightClick section[verse2]',
+      'click section-transitions',
+      'click transitions-add[endOfSegment]',
+      'click transitions-add-type[riser]',
+      'click transitions-section[chorus1]',
+      'click transitions-add[endOfSegment]',
+      'click transitions-add-type[riser]',
+      'click transitions-done',
+    ]);
+    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'riser', placement: 'endOfSegment', on: true, soundId: 's' }, studioSong)).toThrow(/sound/u);
+  });
+
+  it('set_tightening clicks Tight/Loose, and refuses a switch already as asked', () => {
+    expect(targets(CLICK_PATHS.set_tightening!.steps({ on: false }, studioSong))).toEqual(['click vocal-tightening']);
+    expect(() => CLICK_PATHS.set_tightening!.steps({ on: true }, studioSong)).toThrow(/already/u);
+  });
+
+  it('set_vocal_fx uses the Vocal FX window controls for each decision it can make', () => {
+    const open = ['rightClick track-header[Vocal]', 'click track-menu-vocal-fx'];
+    const run = (id: string, decision: string) => targets(CLICK_PATHS.set_vocal_fx!.steps({ id, decision }, studioSong));
+    expect(run('fx-c', 'approve')).toEqual([...open, 'click vocal-fx-toggle[fx-c]', 'clickIfShown vocal-fx-make-active-here', 'click vocal-fx-done']);
+    expect(run('fx-a', 'mute')).toEqual([...open, 'click vocal-fx-toggle[fx-a]', 'click vocal-fx-done']);
+    expect(run('fx-b', 'unmute')).toEqual([...open, 'click vocal-fx-choose[fx-b]', 'click vocal-fx-done']);
+    expect(run('fx-a', 'reject')).toEqual([...open, 'click vocal-fx-delete[fx-a]', 'click vocal-fx-done']);
+    expect(() => run('fx-a', 'approve')).toThrow(/plays already/u);
+    expect(() => run('fx-b', 'reject')).toThrow(/Delete/u);
+    expect(() => run('fx-c', 'unmute')).toThrow(/alternative/u);
+    expect(() => run('fx-d', 'unapprove')).toThrow(/approval/u);
+    expect(() => run('fx-z', 'approve')).toThrow(/fx-z/u);
+  });
+
+  it('set_bus_setting opens the plugin from the mixer and moves its Pro slider from where the page has it', () => {
+    const page = snap(studioSong, { mix: proMix });
+    expect(targets(CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.32 }, studioSong, page))).toEqual([
+      'click mixer-insert[leadSynths/1]',
+      'press pro-param[0] ArrowRight x4',
+      'click device-close',
+    ]);
+    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.32 }, studioSong)).toThrow(/needs the page/u);
+    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.3 }, studioSong, page)).toThrow(/already/u);
+    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'drums', slot: 1, param: 0, value: 0.5 }, studioSong, page)).toThrow(/no bus "drums"/u);
+  });
+
+  it('sliderPresses lands on the step nearest the value, from on or between steps', () => {
+    expect(sliderPresses(0.3, 0.32, PRO_STEP)).toBe(4);
+    expect(sliderPresses(0.3, 0.28, PRO_STEP)).toBe(-4);
+    // 0.3333 is between steps: the first press goes to 0.335 (up) or 0.33 (down).
+    expect(sliderPresses(0.3333, 0.345, PRO_STEP)).toBe(3);
+    expect(sliderPresses(0.3333, 0.32, PRO_STEP)).toBe(-3);
+    expect(sliderPresses(127, 128, 1)).toBe(1);
+  });
+
+  it('the set_bus_setting check reads the mix: within half a slider step, the song unchanged', () => {
+    const c = CLICK_PATHS.set_bus_setting!.check;
+    if (typeof c !== 'function') throw new Error('set_bus_setting has no check function');
+    const at = (v: number) => ({ ...proMix, buses: [{ ...proMix.buses[0]!, plugins: [{ ...proMix.buses[0]!.plugins[0]!, params: [{ ...proMix.buses[0]!.plugins[0]!.params[0]!, value: v }] }] }] });
+    const args = { bus: 'leadSynths', slot: 1, param: 0, value: 0.3333 };
+    expect(c(snap(song, { mix: proMix }), snap(song, { mix: at(0.335) }), args)).toBeNull();
+    expect(c(snap(song, { mix: proMix }), snap(song, { mix: at(0.34) }), args)).toMatch(/not 0.3333/u);
+    expect(c(snap(song, { mix: proMix }), snap(song), args)).toMatch(/no mix/u);
+    expect(c(snap(song, { mix: proMix }), snap({ ...song, bpm: 99 } as Song, { mix: at(0.335) }), args)).toMatch(/changed the song/u);
+  });
+
+  it('the checks: new_pattern needs changed notes', () => {
     const newPattern = CLICK_PATHS.new_pattern!.check;
     if (typeof newPattern !== 'function') throw new Error('new_pattern has no check function');
     expect(newPattern(snap(song), snap(song), { track: 'Keys' })).toMatch(/Keys/u);
@@ -198,15 +399,6 @@ describe('the click paths', () => {
     changed.arrangement.verse1!.overrides.Keys!.bars = [bar({ '0': [{ note: 62 }] })];
     expect(newPattern(snap(song), snap(changed as unknown as Song), { track: 'Keys' })).toBeNull();
 
-    const addTrack = CLICK_PATHS.add_track!.check;
-    if (typeof addTrack !== 'function') throw new Error('add_track has no check function');
-    const added = structuredClone(song) as unknown as { instrumentDefinitions: { id: string; name: string }[]; arrangement: Record<string, { instruments: Record<string, boolean> }> };
-    added.instrumentDefinitions.push({ id: 'pad-1', name: 'Pad' });
-    added.arrangement.verse1!.instruments.Pad = true;
-    expect(addTrack(snap(song), snap(added as unknown as Song), { family: 'pad', sections: ['verse1'] })).toBeNull();
-    expect(addTrack(snap(song), snap(added as unknown as Song), { family: 'pad', sections: ['verse1', 'chorus1'] })).toMatch(/chorus1/u);
-    expect(addTrack(snap(song), snap(added as unknown as Song), { family: 'keys', sections: ['verse1'] })).toMatch(/keys/u);
-    expect(addTrack(snap(song), snap(song), { family: 'pad', sections: ['verse1'] })).toMatch(/one more track/u);
   });
 
   it('the checks: write_lyrics and sing need a new running job of their kind; new_song a song of the genre', () => {
@@ -221,18 +413,23 @@ describe('the click paths', () => {
     expect(lyrics(snap(song), snap(song, { jobs: [{ id: 'j2', label: 'writeLyrics: Lyrics', state: 'running' }] }), {})).toBeNull();
     const newSong = CLICK_PATHS.new_song!.check;
     if (typeof newSong !== 'function') throw new Error('new_song has no check function');
-    expect(newSong(snap(song), snap({ ...song, genre: 'techno' } as Song, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128 })).toBeNull();
+    const techno = { ...song, genre: 'techno', key: 'Am', bpm: 128, generator: { seed: 'seed-1' } } as unknown as Song;
+    expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128 })).toBeNull();
+    expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128, seed: 'seed-1' })).toBeNull();
+    expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128, seed: 'seed-2' })).toMatch(/seed-2/u);
+    expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Em', bpm: 128 })).toMatch(/Em/u);
+    expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 130 })).toMatch(/130/u);
     expect(newSong(snap(song), snap(song, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128 })).toMatch(/techno/u);
-    expect(newSong(snap(song), snap({ ...song, genre: 'techno' } as Song), { genre: 'techno', key: 'Am', bpm: 128 })).toMatch(/new song/u);
+    expect(newSong(snap(song), snap(techno), { genre: 'techno', key: 'Am', bpm: 128 })).toMatch(/new song/u);
     // Bright pop gives one of its variants by chance.
     expect(newSong(snap(song), snap({ ...song, genre: 'casperakiPopBubblegum' } as Song, { songId: 'y' }), { genre: 'brightPop', key: 'C', bpm: 120 })).toBeNull();
     expect(newSong(snap(song), snap({ ...song, genre: 'edm' } as Song, { songId: 'y' }), { genre: 'brightPop', key: 'C', bpm: 120 })).toMatch(/brightPop/u);
   });
 
   it('the kinds of check the brief asks for', () => {
-    for (const t of ['change_sound', 'remove_track']) expect(CLICK_PATHS[t]!.check).toBe('exact');
+    for (const t of ['change_sound', 'remove_track', 'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'add_track', 'set_tightening', 'set_vocal_fx']) expect(CLICK_PATHS[t]!.check).toBe('exact');
     for (const t of ['play', 'stop', 'loop_section', 'export_audio']) expect(CLICK_PATHS[t]!.check).toBe('none');
-    for (const t of ['new_pattern', 'add_track', 'new_song', 'write_lyrics', 'sing', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save']) {
+    for (const t of ['new_pattern', 'new_song', 'write_lyrics', 'sing', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'set_bus_setting']) {
       expect(typeof CLICK_PATHS[t]!.check).toBe('function');
     }
   });

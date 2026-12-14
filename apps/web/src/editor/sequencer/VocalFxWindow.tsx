@@ -109,7 +109,7 @@ export function VocalFxRow({
           <span className="text-white/70"> on “{row.words}”</span>
         </span>
         <RowPreviews row={row} onPlay={onPlay} onInSong={onInSong} />
-        <RowActions row={row} active={row.on} what={`the ${row.effect.toLowerCase()} on “${row.words}”`} {...actions} />
+        <RowActions row={row} producerKey={row.id} active={row.on} what={`the ${row.effect.toLowerCase()} on “${row.words}”`} {...actions} />
       </div>
       <RowNotes row={row} {...(rerender !== undefined ? { rerender } : {})} busy={buttons.busy ?? false} />
     </li>
@@ -205,9 +205,12 @@ function BinIcon() {
 }
 
 /** An effect's Active or Inactive, and Delete (a bin icon). `row`: the effect they act on (a position's chosen one);
- *  undefined at a position with none chosen. `active`: whether it plays. `what`: it in words, for the labels. */
+ *  undefined at a position with none chosen. `active`: whether it plays. `what`: it in words, for the labels.
+ *  `producerKey`: the id of the effect Active/Inactive acts on (the chosen one, or the first when none is), which the
+ *  producer's click path names the buttons by. */
 function RowActions({
   row,
+  producerKey,
   active,
   what,
   onActivate,
@@ -215,18 +218,20 @@ function RowActions({
   onDelete,
   activateEvery,
   busy = false,
-}: { row: VocalFxRowData | undefined; active: boolean; what: string } & Omit<RowButtons, 'rerender'>) {
+}: { row: VocalFxRowData | undefined; producerKey: string; active: boolean; what: string } & Omit<RowButtons, 'rerender'>) {
   const outOfDate = row?.state === 'outOfDate';
   const toggle = 'h-7 w-[92px] shrink-0 rounded-full px-0 text-[12px]';
   return (
     <>
       {active ? (
-        <Button type="button" size="sm" variant="outline" className={`${toggle} ${ACTIVE}`} disabled={busy} title={ACTIVE_HINT} aria-pressed aria-label={`Make ${what} inactive`} onClick={onDeactivate}>
+        <Button type="button" data-producer="vocal-fx-toggle" data-producer-key={producerKey} size="sm" variant="outline" className={`${toggle} ${ACTIVE}`} disabled={busy} title={ACTIVE_HINT} aria-pressed aria-label={`Make ${what} inactive`} onClick={onDeactivate}>
           ● Active
         </Button>
       ) : activateEvery === undefined ? (
         <Button
           type="button"
+          data-producer="vocal-fx-toggle"
+          data-producer-key={producerKey}
           size="sm"
           variant="outline"
           className={`${toggle} ${SMALL}`}
@@ -243,6 +248,8 @@ function RowActions({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
+              data-producer="vocal-fx-toggle"
+              data-producer-key={producerKey}
               size="sm"
               variant="outline"
               className={`${toggle} ${SMALL}`}
@@ -255,7 +262,7 @@ function RowActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-[220px] rounded-[8px] border border-line bg-[#232429] p-1 text-[13px] text-white">
-            <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={onActivate}>
+            <DropdownMenuItem data-producer="vocal-fx-make-active-here" className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={onActivate}>
               Make active here
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={activateEvery.onSelect}>
@@ -266,6 +273,8 @@ function RowActions({
       )}
       <Button
         type="button"
+        data-producer="vocal-fx-delete"
+        data-producer-key={producerKey}
         size="sm"
         variant="ghost"
         className="size-7 shrink-0 rounded-full p-0 text-white/50 hover:bg-red-500/15 hover:text-red-300"
@@ -337,6 +346,7 @@ export function VocalFxGroupRow({
         ) : null}
         <RowActions
           row={selected}
+          producerKey={(selected ?? group.members[0]!).id}
           active={selected !== undefined}
           what={selected !== undefined ? `the ${selected.effect.toLowerCase()} on ${where}` : `the alternatives on ${where}`}
           {...actions}
@@ -349,6 +359,8 @@ export function VocalFxGroupRow({
             <div key={m.id} data-fx-id={m.id} className="flex min-w-0 items-center gap-3">
               <Button
                 type="button"
+                data-producer="vocal-fx-choose"
+                data-producer-key={m.id}
                 size="sm"
                 variant="ghost"
                 role="radio"
@@ -589,7 +601,7 @@ export function VocalFxWindow({
           <span className={error || (focusMissing && !saving) ? 'text-err' : 'text-white/55'} role={error || (focusMissing && !saving) ? 'alert' : 'status'}>
             {error ?? (sending !== undefined ? sending : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : (notice ?? ''))}
           </span>
-          <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
+          <button type="button" data-producer="vocal-fx-done" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done
           </button>
         </div>

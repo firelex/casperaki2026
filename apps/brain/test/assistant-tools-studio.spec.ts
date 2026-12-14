@@ -1,0 +1,98 @@
+// The assistant tools for Studio controls the producer clicks (Write melody, Change melody, Tight/Loose, the Vocal FX
+// window): each dry run gives exactly the song the Studio control's own edit gives.
+import { describe, expect, it } from 'vitest';
+
+import { applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
+import { applyCommand, initEditState } from '@casperaki/song-edit';
+import { vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
+
+import { runTool, ToolError } from '../src/assistant/tools.js';
+
+const ctxOf = (song: Song) => ({ song, title: 't', pro: false });
+const sha = (c: string) => c.repeat(64);
+
+/** A Dance song with no melody yet (new songs start with an empty Vocal track). */
+const fresh = orchestrate({ genre: 'edm', key: 'Eb', bpm: 128, seed: 'producer-tools', params: { [VOCAL_MELODY_PARAM]: false } });
+const hasVocalNotes = (s: Song) =>
+  Object.values(s.arrangement).some((p) => (p.overrides?.Vocal?.bars ?? []).some((b) => Object.values(b.notes ?? {}).some((e) => (e ?? []).length > 0)));
+
+/** A sung Bright pop song with two vocal effects: one playing, one switched off. */
+function withEffects(): { song: Song; playing: string; off: string } {
+  const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
+  const [s1, s2] = sungSections(base).map((s) => s.name) as [string, string];
+  const take = (segment: string, n: string): SungTake => ({ segment, track: 'Vocal', kind: 'soulx-vocal', sha256: sha(n), durationSeconds: 8, modelId: 'soulx', modelVersion: 'v1', seed: 1 });
+  const sung = applySungVocals(base, { melody: {}, takes: [take(s1, 'a'), take(s2, 'b')] });
+  const patch = (segment: string, takeN: string, n: string, on: boolean) => ({
+    segment, sha256: sha(n), durationSeconds: 1.5, takeSha256: sha(takeN), on,
+    fx: { effect: 'hardTune' as const, mode: 'replace' as const, startSec: 1, endSec: 2, words: 'la', reason: 'because' },
+  });
+  const result: VocalFxResult = { patches: [patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)], dropped: [], kept: [] };
+  const song = applyVocalFx(sung, result);
+  const [playing, off] = vocalFxOf(song).map((a) => a.id) as [string, string];
+  return { song, playing, off };
+}
+
+describe('Studio control tools', () => {
+  it('write_melody on a song with an empty Vocal track gives what Write melody gives', () => {
+    expect(hasVocalNotes(fresh)).toBe(false);
+    const r = runTool('write_melody', {}, ctxOf(fresh));
+    expect(r).not.toBeInstanceOf(Promise);
+    expect((r as { song: Song }).song).toEqual(writeMelody(withLineParts(fresh)));
+  });
+
+  it('write_melody refuses a song that shows a melody (the Studio asks which kinds of section first)', () => {
+    const melody = writeMelody(fresh);
+    expect(() => runTool('write_melody', {}, ctxOf(melody))).toThrow(ToolError);
+  });
+
+  it('new_melody on a verse gives what Change melody gives', () => {
+    const melody = writeMelody(fresh);
+    const verse = melody.songStructure.map((s) => s.name).find((n) => segmentType(n) === 'verse')!;
+    const r = runTool('new_melody', { section: verse }, ctxOf(melody)) as { song: Song };
+    expect(r.song).toEqual(newMelody(withLineParts(melody), 'verse').song);
+    expect(() => runTool('new_melody', { section: 'nowhere' }, ctxOf(melody))).toThrow(/nowhere/u);
+  });
+
+  it('set_tightening false gives what the Tight button gives, and refuses where the switch cannot change anything', () => {
+    const { song } = withEffects();
+    const loose = { ...song, aiArtifacts: song.aiArtifacts.map((a) => (a.kind === 'soulx-vocal' ? { ...a, variants: { dry: a.output, loose: a.output, looseDry: a.output } } : a)) } as Song;
+    const r = runTool('set_tightening', { on: false }, ctxOf(loose)) as { song: Song };
+    const want = applyCommand(initEditState(loose), { kind: 'replaceSong', song: { ...loose, vocals: { tightening: false } } }).working;
+    expect(r.song).toEqual(want);
+    // Already tight; takes with no as-sung version; a style whose vocals are not put on the beat.
+    expect(() => runTool('set_tightening', { on: true }, ctxOf(loose))).toThrow(/already/u);
+    expect(() => runTool('set_tightening', { on: false }, ctxOf(song))).toThrow(/Sing again/u);
+    expect(() => runTool('set_tightening', { on: false }, ctxOf({ ...loose, genre: 'ballad' } as Song))).toThrow(ToolError);
+  });
+
+  it('set_vocal_fx approve on a switched-off effect gives what Make active gives', () => {
+    const { song, off } = withEffects();
+    const r = runTool('set_vocal_fx', { id: off, decision: 'approve' }, ctxOf(song)) as { song: Song };
+    expect(r.song).toEqual(approveVocalFx(withLineParts(song), off));
+  });
+
+  it('set_vocal_fx mute, reject and the decisions the window cannot make alone', () => {
+    const { song, playing, off } = withEffects();
+    expect((runTool('set_vocal_fx', { id: playing, decision: 'mute' }, ctxOf(song)) as { song: Song }).song).toEqual(setVocalFxOn(withLineParts(song), []));
+    expect((runTool('set_vocal_fx', { id: playing, decision: 'reject' }, ctxOf(song)) as { song: Song }).song).toEqual(rejectVocalFx(withLineParts(song), playing));
+    // An approved effect made inactive is un-approved first, as Inactive does.
+    const approved = approveVocalFx(song, playing);
+    expect((runTool('set_vocal_fx', { id: playing, decision: 'mute' }, ctxOf(approved)) as { song: Song }).song).toEqual(
+      setVocalFxOn(unapproveVocalFx(withLineParts(approved), playing), []),
+    );
+    expect(() => runTool('set_vocal_fx', { id: playing, decision: 'approve' }, ctxOf(song))).toThrow(/mute it first/u);
+    expect(() => runTool('set_vocal_fx', { id: off, decision: 'mute' }, ctxOf(song))).toThrow(/already/u);
+    expect(() => runTool('set_vocal_fx', { id: off, decision: 'unmute' }, ctxOf(song))).toThrow(/approve/u);
+    expect(() => runTool('set_vocal_fx', { id: playing, decision: 'unapprove' }, ctxOf(approved))).toThrow(/mute/u);
+  });
+
+  it('set_vocal_fx names an effect the song does not have', () => {
+    const { song } = withEffects();
+    expect(() => runTool('set_vocal_fx', { id: 'vocal-fx:nowhere', decision: 'approve' }, ctxOf(song))).toThrow(/vocal-fx:nowhere/u);
+    expect(() => runTool('set_vocal_fx', { id: 'vocal-fx:nowhere', decision: 'approve' }, ctxOf(song))).toThrow(ToolError);
+  });
+
+  it('new_song passes the seed on to the page', () => {
+    expect(runTool('new_song', { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' }, ctxOf(fresh)).action).toEqual({ kind: 'newSong', genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' });
+  });
+});

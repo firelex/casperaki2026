@@ -67,6 +67,18 @@ declare global {
   }
 }
 
+/** One Pro setting of a bus plugin in the snapshot's mix (the mixer's values, with the song's Pro changes): what
+ *  set_bus_setting's click path and check read. Throws naming the bus, slot or setting the mix does not have. */
+export function busSettingOf(mix: MixSnapshot, bus: string, slot: number, index: number): { readonly name: string; readonly value: number; readonly standard: number } {
+  const b = mix.buses.find((x) => x.bus === bus);
+  if (b === undefined) throw new Error(`The mix has no bus "${bus}" (buses: ${mix.buses.map((x) => x.bus).join(', ')})`);
+  const plugin = b.plugins.find((p) => p.slot === slot);
+  if (plugin === undefined) throw new Error(`The ${bus} bus has no plugin in slot ${slot} (slots: ${b.plugins.map((p) => p.slot).join(', ') || 'none'})`);
+  const param = plugin.params.find((p) => p.index === index);
+  if (param === undefined) throw new Error(`${plugin.name} on the ${bus} bus has no setting ${index}`);
+  return { name: param.name, value: param.value, standard: param.standard };
+}
+
 /** Where the editor is in applying an edit (state the Studio already keeps for its own indicators). */
 export interface ProducerEditState {
   readonly playing: boolean;

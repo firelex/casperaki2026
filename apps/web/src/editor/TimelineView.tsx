@@ -1755,16 +1755,18 @@ export function TimelineView() {
                   {t.name === LEAD_VOCAL_NAME && fxBlocks && fxBlocks.length > 0 ? (
                     <VocalFxBlocks blocks={fxBlocks} px={px} secondsPerBar={secondsPerBar} rowH={rowH} laneW={width} color={t.color} onOpen={openVocalFx} />
                   ) : null}
-                  {t.clips
-                    .filter((c) => c.stale || c.muted)
-                    .map((c) => (
-                      <div
-                        key={c.section}
-                        className="absolute top-0 bottom-0"
-                        style={{ left: c.startBar * px, width: c.bars * px }}
-                        title={c.muted ? 'muted (right-click: Unmute clip)' : 'not sung (changed since it was sung)'}
-                      />
-                    ))}
+                  {/* Each clip's place, clear (the canvas draws it): the producer right-clicks it (a stale or muted one
+                      says so on hover). */}
+                  {t.clips.map((c) => (
+                    <div
+                      key={c.section}
+                      data-producer="clip"
+                      data-producer-key={`${t.name}/${model.sections[c.section]!.name}`}
+                      className="absolute top-0 bottom-0"
+                      style={{ left: c.startBar * px, width: c.bars * px }}
+                      {...(c.stale || c.muted ? { title: c.muted ? 'muted (right-click: Unmute clip)' : 'not sung (changed since it was sung)' } : {})}
+                    />
+                  ))}
                   {t.userAudio
                     ? (() => {
                         const u = t.userAudio;
@@ -2645,7 +2647,7 @@ function TrackMenu({
           <>
             <MenuHeading>This section · {sections[section]!.name}</MenuHeading>
             {hasNotes(track) || track.clips.find((c) => c.section === section)?.text ? (
-              <ContextMenuItem className={ITEM} onSelect={() => onOpen(section)}>
+              <ContextMenuItem className={ITEM} data-producer="track-menu-open" onSelect={() => onOpen(section)}>
                 Open <span className="ml-auto pl-6 text-[12px] text-white/40">Double-click</span>
               </ContextMenuItem>
             ) : null}
@@ -2674,7 +2676,7 @@ function TrackMenu({
             {onNewMelody ? (
               <>
                 <MenuHeading>All {plural(sections[section]!.name)}</MenuHeading>
-                <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onNewMelody(section)}>
+                <ContextMenuItem className={ITEM} data-producer="track-menu-change-melody" disabled={busy} onSelect={() => onNewMelody(section)}>
                   Change melody
                 </ContextMenuItem>
                 {onNewRhythm?.(section) ? (
@@ -2769,7 +2771,7 @@ function TrackMenu({
             <div className="flex min-w-[230px] flex-col border-r border-line pr-1">
             {/* The song's vocals, in the order of the work: write, sing, effects, more voices. */}
             <MenuHeading>Write</MenuHeading>
-            <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.writeMelody.disabled} onSelect={vocal.onWriteMelody}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-write-melody" disabled={busy || vocal.menu.writeMelody.disabled} onSelect={vocal.onWriteMelody}>
               Write melody <MenuHint text={vocal.menu.writeMelody.hint} />
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} data-producer="track-menu-write-lyrics" disabled={busy || vocal.menu.writeLyrics.disabled} onSelect={vocal.onWriteLyrics}>
@@ -2791,7 +2793,7 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={busy || vocal.vocalFx.add.disabled} onSelect={vocal.onAddVocalFx}>
               Add vocal FX <MenuHint text={vocal.vocalFx.add.hint} />
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={vocal.vocalFx.list.disabled} onSelect={vocal.onVocalFx}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-vocal-fx" disabled={vocal.vocalFx.list.disabled} onSelect={vocal.onVocalFx}>
               Vocal FX… <MenuHint text={vocal.vocalFx.list.hint} />
             </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />

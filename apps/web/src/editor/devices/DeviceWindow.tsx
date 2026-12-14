@@ -46,7 +46,7 @@ export function DeviceWindow({ title, subtitle, onClose, children }: { title: st
       >
         <span className="text-[12px] font-semibold text-white">{title}</span>
         <span className="text-[11px] text-[#a9aab1]">{subtitle}</span>
-        <button type="button" onClick={onClose} className="ml-auto h-6 w-6 rounded-[4px] text-[13px] text-[#c4c5cb] hover:bg-white/10 hover:text-white" aria-label="Close">
+        <button type="button" data-producer="device-close" onClick={onClose} className="ml-auto h-6 w-6 rounded-[4px] text-[13px] text-[#c4c5cb] hover:bg-white/10 hover:text-white" aria-label="Close">
           ✕
         </button>
       </div>

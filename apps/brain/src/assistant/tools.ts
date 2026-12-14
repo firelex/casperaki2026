@@ -6,9 +6,9 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addSection, editTrack, rapLyricsOf, writeAdlibs, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addSection, approveVocalFx, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
-import { ACE_INSTRUMENTS, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
+import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -36,7 +36,7 @@ export type ClientAction =
   | { kind: 'openTab'; tab: 'timeline' | 'video' }
   | { kind: 'goTo'; section?: string; bar?: number }
   | { kind: 'revert' }
-  | { kind: 'newSong'; genre: string; key: string; bpm: number }
+  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string }
   // Pro mode (the mixer's own code applies them; tracks of one type move together)
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
@@ -173,6 +173,77 @@ function startJob(ctx: ToolContext, job: JobRequest, what: string): ToolResult {
     summary: `Started ${label}: ${what}. It runs in the background and takes a few minutes; the result goes into the song by itself when playback stops (the Tasks menu shows it).`,
     action: { kind: 'startJob', job, label },
   };
+}
+
+/** The lead vocal's track (the Studio's LEAD_VOCAL_NAME). */
+const VOCAL = 'Vocal';
+
+/** The song as the brain's track-edit route sees it before a vocal edit (routes/tracks.ts: sung lines get their lyric
+ *  line parts first), so a dry run gives exactly what the Studio's own control gives. */
+const asEdited = (song: Song) => withLineParts(song);
+
+/** Whether the Vocal track has notes in any section. */
+const vocalHasNotes = (song: Song) =>
+  Object.values(song.arrangement).some((p) => (p.overrides?.[VOCAL]?.bars ?? []).some((b) => Object.values(b.notes ?? {}).some((e) => (e ?? []).length > 0)));
+
+const VOCAL_FX_DECISIONS = ['approve', 'unapprove', 'mute', 'unmute', 'reject'] as const;
+
+/** The vocal-effect decisions as the Vocal FX window makes them (apps/web/src/editor/sequencer/VocalFxWindow.tsx and
+ *  vocalFxList.ts): each position (a section's alternatives sharing a group, or one effect) shows Active or Inactive
+ *  for its playing alternative (its first when none plays), a Delete button for the same one, and its alternatives as
+ *  choices. Decisions the window cannot make with one control are refused, naming what to do instead. */
+function vocalFxDecision(song: Song, id: string, decision: (typeof VOCAL_FX_DECISIONS)[number]): Song {
+  const all = vocalFxOf(song);
+  const fx = all.find((a) => a.id === id);
+  if (!fx) throw new ToolError(`The song has no vocal effect "${id}". Its vocal effects: ${all.map((a) => a.id).join(', ') || 'none'}.`);
+  if (fx.attachedTo.scope !== 'segment' || fx.vocalFx === undefined) throw new Error(`The vocal effect "${id}" is not an effect on a section`);
+  const segment = fx.attachedTo.segment;
+  const group = fx.vocalFx.group;
+  const members = group === undefined ? [fx] : all.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.vocalFx?.group === group);
+  const on = (a: AIArtifact) => a.muted !== true;
+  const approved = (a: AIArtifact) => a.vocalFx?.approved === true;
+  const playing = members.find(on);
+  const edited = asEdited(song);
+  switch (decision) {
+    case 'approve': {
+      if (on(fx)) throw new ToolError(`"${id}" plays already${approved(fx) ? ' and is approved' : ' as a suggestion'}: the Vocal FX window makes an effect active only from Inactive, so mute it first.`);
+      const byToggle = playing === undefined && members[0]!.id === id;
+      const byChoice = playing !== undefined && approved(playing);
+      if (!byToggle && !byChoice) {
+        throw new ToolError(
+          playing !== undefined
+            ? `Another alternative at its position plays ("${playing.id}", a suggestion): mute that one first.`
+            : `None of the alternatives at its position plays, and the window's Inactive button makes the first of them ("${members[0]!.id}") active: unmute "${id}" (choose it) instead.`,
+        );
+      }
+      return approveVocalFx(edited, id);
+    }
+    case 'mute': {
+      if (!on(fx)) throw new ToolError(`"${id}" is muted already.`);
+      const next = approved(fx) ? unapproveVocalFx(edited, id) : edited;
+      return setVocalFxOn(next, all.filter((a) => on(a) && a.id !== id).map((a) => a.id));
+    }
+    case 'unmute': {
+      if (on(fx)) throw new ToolError(`"${id}" plays already.`);
+      if (members.length === 1) throw new ToolError(`"${id}" has no alternatives: the window turns it on only by making it active, so use approve.`);
+      if (members.some(approved)) throw new ToolError(`An alternative at its position is approved, so choosing "${id}" approves it: use approve.`);
+      const ids = new Set(members.map((m) => m.id));
+      return setVocalFxOn(edited, all.filter((a) => a.id === id || (on(a) && !ids.has(a.id))).map((a) => a.id));
+    }
+    case 'unapprove':
+      throw new ToolError('The Vocal FX window has no control that only takes back an approval (Inactive takes it back and mutes the effect): use mute.');
+    case 'reject': {
+      const target = playing ?? (members.length === 1 ? fx : undefined);
+      if (target?.id !== id) {
+        throw new ToolError(
+          playing !== undefined
+            ? `Delete removes the alternative that plays at its position ("${playing.id}"), not "${id}".`
+            : `None of the alternatives at its position plays, so Delete removes all of them (${members.map((m) => `"${m.id}"`).join(', ')}).`,
+        );
+      }
+      return rejectVocalFx(edited, id);
+    }
+  }
 }
 
 const Placement = z.enum(['beginningOfSegment', 'midSegment', 'endOfSegment']).describe('Where in the section: its start, middle or end.');
@@ -495,6 +566,51 @@ export const TOOLS = [
     },
   }),
 
+  // ---- the lead vocal (the Vocal track's menu, Tight/Loose and the Vocal FX window) ----
+  tool({
+    name: 'write_melody',
+    description: 'Write the melody on a song whose Vocal track is still empty (new songs start without one): the Vocal track gets the melody the generator chose, in every section.',
+    params: z.object({}).strict(),
+    run: (_a, ctx) => {
+      requireTrack(ctx.song, VOCAL);
+      if (vocalMelodyShown(ctx.song) && vocalHasNotes(ctx.song)) {
+        throw new ToolError('The song has a melody already: Write melody would ask which kinds of section to rewrite. Use new_melody on a section instead.');
+      }
+      const song = arrangementEdit(() => writeMelody(asEdited(ctx.song)));
+      return edited(ctx, song, 'Wrote the melody on the Vocal track.');
+    },
+  }),
+  tool({
+    name: 'new_melody',
+    description: 'A new melody for every section of the same kind as this one (a verse changes every verse): the next melody the generator has that changes the lead. The section\'s chords and parts follow it.',
+    params: z.object({ section: z.string() }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      requireTrack(ctx.song, VOCAL);
+      const type = segmentType(a.section);
+      const song = arrangementEdit(() => newMelody(asEdited(ctx.song), type).song);
+      return edited(ctx, song, `Wrote a new melody for every ${type} section.`);
+    },
+  }),
+  tool({
+    name: 'set_tightening',
+    description: 'Tight (on) or Loose (off): whether the sung vocals play put on the beat or as they were sung. Only songs whose style puts vocals on the beat have the switch.',
+    params: z.object({ on: z.boolean() }).strict(),
+    run: (a, ctx) => {
+      if (!tightenedVocals(ctx.song.genre)) throw new ToolError(`${ctx.song.genre === undefined ? 'This song' : `The ${genreLabel(ctx.song.genre)} style`} does not put sung vocals on the beat, so it has no Tight/Loose switch.`);
+      if (!vocalSwitchesAvailable(ctx.song).tightening) throw new ToolError('No lead take has an as-sung version (Sing again to use this).');
+      if (isTighteningOn(ctx.song) === a.on) throw new ToolError(`The vocals are ${a.on ? 'Tight' : 'Loose'} already.`);
+      return edited(ctx, songEdit(ctx.song, { kind: 'replaceSong', song: { ...ctx.song, vocals: { tightening: a.on } } }), `The vocals are now ${a.on ? 'Tight (on the beat)' : 'Loose (as sung)'}.`);
+    },
+  }),
+  tool({
+    name: 'set_vocal_fx',
+    description:
+      'Decide on one vocal effect (id from the song\'s vocal-fx artifacts), as the Vocal FX window does: approve (make an inactive effect active: it plays and later Add vocal FX runs keep it), mute (make it inactive; an approved one loses its approval), unmute (choose a muted alternative at a position with several), reject (delete it, and Add vocal FX never suggests it on those words there again). unapprove alone is not a window control.',
+    params: z.object({ id: z.string().min(1), decision: z.enum(VOCAL_FX_DECISIONS) }).strict(),
+    run: (a, ctx) => edited(ctx, vocalFxDecision(ctx.song, a.id, a.decision), `${a.decision} on the vocal effect ${a.id}: done.`),
+  }),
+
   tool({
     name: 'check_loudness',
     description: `Render the song as it is now, mastered as exported, and measure each section's loudness (LUFS) and peak, compared with the last check of this song (and whether the audio changed at all). groups: up to ${MAX_CHECK_GROUPS} of ${CHECK_GROUPS.join(', ')}, each measured alone (20 seconds more each). sections: only report these.`,
@@ -688,13 +804,23 @@ export const TOOLS = [
     description: `Write a new song and open it (this song stays in the song list). Styles (their names as the user knows them) and their tempo ranges: ${SongGenreSchema.options
       .map((g) => `${g} ("${genreLabel(g)}") ${genreTempoRange(g).min}-${genreTempoRange(g).max}`)
       .join(', ')}.`,
-    params: z.object({ genre: SongGenreSchema, key: z.string().regex(/^[A-G][#b]?m?$/u).describe('e.g. C, F#, Bbm'), bpm: z.number().int() }).strict(),
+    params: z
+      .object({
+        genre: SongGenreSchema,
+        key: z.string().regex(/^[A-G][#b]?m?$/u).describe('e.g. C, F#, Bbm'),
+        bpm: z.number().int(),
+        seed: z.string().min(1).optional().describe('The seed under "More options": the same style, key, tempo and seed always give the same song. Without it the song is new each time.'),
+      })
+      .strict(),
     run: (a) => {
       if (!isBpmInGenreTempoRange(a.genre, a.bpm)) {
         const r = genreTempoRange(a.genre);
         throw new ToolError(`${genreLabel(a.genre)} songs are ${r.min}-${r.max} bpm.`);
       }
-      return { summary: `Writing a new ${genreLabel(a.genre)} song in ${a.key} at ${a.bpm} bpm and opening it.`, action: { kind: 'newSong', genre: a.genre, key: a.key, bpm: a.bpm } };
+      return {
+        summary: `Writing a new ${genreLabel(a.genre)} song in ${a.key} at ${a.bpm} bpm${a.seed !== undefined ? ` with the seed ${a.seed}` : ''} and opening it.`,
+        action: { kind: 'newSong', genre: a.genre, key: a.key, bpm: a.bpm, ...(a.seed !== undefined ? { seed: a.seed } : {}) },
+      };
     },
   }),
 

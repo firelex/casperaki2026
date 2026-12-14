@@ -32,6 +32,8 @@ export function VocalSwitches({
   const button = (label: string, text: string, on: boolean, ok: boolean, set: (on: boolean) => void, lit: string) => (
     <button
       type="button"
+      // The producer clicks the header's Tight/Loose (the mixer strip shows the same buttons).
+      data-producer={inline && label === 'Tightening' ? 'vocal-tightening' : undefined}
       onClick={(e) => {
         e.stopPropagation();
         set(!on);

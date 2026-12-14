@@ -28,6 +28,7 @@
   "loop_section",
   "move_section",
   "mute_track",
+  "new_melody",
   "new_pattern",
   "new_song",
   "open_tab",
@@ -46,8 +47,10 @@
   "set_drum_hits",
   "set_drum_sound",
   "set_section_bars",
+  "set_tightening",
   "set_track_mix",
   "set_transition",
+  "set_vocal_fx",
   "sing",
   "solo_track",
   "stop",
@@ -56,5 +59,6 @@
   "unmute_track",
   "unsolo_track",
   "write_lyrics",
+  "write_melody",
   "write_rap_lyrics"
 ]

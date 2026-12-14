@@ -711,6 +711,8 @@ function Inserts({
           <button
             key={i}
             type="button"
+            data-producer="mixer-insert"
+            data-producer-key={`${bus}/${i}`}
             onClick={() => onOpen({ bus, slot: i, factory: p.factory, params: p.params, ...(sharedBy ? { sharedBy } : {}) })}
             className={`${cls} from-[#4e7aa6] to-[#3a5e83] hover:from-[#5d8bb8] hover:text-white`}
             title={tip}

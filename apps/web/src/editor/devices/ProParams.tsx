@@ -90,6 +90,8 @@ export function ProParams({
             </span>
             <input
               type="range"
+              data-producer="pro-param"
+              data-producer-key={String(i)}
               min={0}
               max={1}
               step={0.005}

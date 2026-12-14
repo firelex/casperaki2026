@@ -61,7 +61,7 @@ export async function performTool(deps: PerformDeps, name: string, args: unknown
   if (!path) throw new Error(`The producer has no click path for the tool ${name}`);
   if (path.check === 'exact' && dry.song === undefined) throw new Error(`The brain's dry run of ${name} returned no song, but its click path is checked exactly against it`);
 
-  const steps = path.steps(args, before.song);
+  const steps = path.steps(args, before.song, before);
   const last = steps[steps.length - 1];
   if (last === undefined) throw new Error(`The click path of ${name} has no steps`);
   await player(studio, steps, deps.log, name);

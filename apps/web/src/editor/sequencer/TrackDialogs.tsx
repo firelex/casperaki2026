@@ -296,6 +296,7 @@ export function AddTrackDialog({
             <label className="flex flex-col gap-2">
               <span className="text-[13px] text-white/60">Sound</span>
               <select
+                data-producer="add-track-sound"
                 value={soundId}
                 onChange={(e) => setSoundId(e.target.value)}
                 className="h-10 rounded-[8px] border border-line bg-bg px-3 text-[14px] text-white"

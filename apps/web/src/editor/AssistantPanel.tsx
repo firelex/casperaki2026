@@ -45,7 +45,7 @@ type ClientAction =
   | { kind: 'openTab'; tab: 'timeline' | 'video' }
   | { kind: 'goTo'; section?: string; bar?: number }
   | { kind: 'revert' }
-  | { kind: 'newSong'; genre: string; key: string; bpm: number }
+  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string }
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
   | { kind: 'resetMix' }
@@ -212,7 +212,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           applyEdit({ kind: 'revertToOriginal' });
           return;
         case 'newSong': {
-          const data = await songsApi.generate({ genre: a.genre as Parameters<typeof songsApi.generate>[0]['genre'], key: a.key, bpm: a.bpm, seed: Math.floor(Math.random() * 1e9) });
+          const data = await songsApi.generate({ genre: a.genre as Parameters<typeof songsApi.generate>[0]['genre'], key: a.key, bpm: a.bpm, seed: a.seed ?? Math.floor(Math.random() * 1e9) });
           setActiveSong(data);
           void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
           queryClient.setQueryData(songsQueryKeys.song(data.id), data);

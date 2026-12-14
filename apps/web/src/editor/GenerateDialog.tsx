@@ -231,6 +231,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
               </span>
               <input
                 type="range"
+                data-producer="new-song-tempo"
                 min={tempoRange.min}
                 max={tempoRange.max}
                 step={1}
@@ -246,6 +247,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             <label className="flex flex-col gap-2">
               <span className="text-[14px] font-semibold text-white">Key</span>
               <select
+                data-producer="new-song-key"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
                 className="h-11 rounded-[8px] border border-line bg-bg px-3 text-[15px] text-white outline-none focus:border-white/50"
@@ -260,7 +262,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
           </div>
 
           <details className="group rounded-[10px] border border-line/70 px-4 py-3">
-            <summary className="cursor-pointer list-none text-[14px] text-white/75 marker:hidden">
+            <summary data-producer="new-song-more-options" className="cursor-pointer list-none text-[14px] text-white/75 marker:hidden">
               More options
             </summary>
             <div className="mt-3 flex flex-col gap-2">
@@ -273,6 +275,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
                   onChange={(e) => setSeed(e.target.value)}
                   spellCheck={false}
                   aria-label="Seed"
+                  data-producer="new-song-seed"
                   className="h-10 flex-1 rounded-[8px] border border-line bg-bg px-3 font-mono text-[14px] text-white outline-none focus:border-white/50"
                 />
                 <button

@@ -6,14 +6,17 @@
 // Pure data and small functions: apps/producer imports this file by relative path from Node, so no React, vite or
 // browser imports here (song-schema by subpath only).
 //
-// Where a tool's argument has no control in the Studio today, the path does what the Studio offers and its check
-// checks only that (new_song's key and tempo, add_track's sound: see the notes on those paths).
+// Where the Studio cannot do what a tool's arguments ask with its controls (a vocal-effect decision the Vocal FX window
+// has no single control for, a bus setting between the Pro slider's steps), the path throws or its check says how near
+// it must land: see the notes on those paths.
 
-import { GENRE_VARIANTS } from '@casperaki/song-schema/genres';
+import { GENRE_VARIANTS, genreTempoRange } from '@casperaki/song-schema/genres';
 import { OWN_WORDS_TYPES } from '@casperaki/song-schema/section-types';
-import type { Song } from '@casperaki/song-schema/schemas';
+import type { AIArtifact, Song } from '@casperaki/song-schema/schemas';
+import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
+import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 
-import type { ProducerSnapshot } from './bridge';
+import { busSettingOf, type ProducerSnapshot } from './bridge';
 
 export type Target = { readonly label: string; readonly key?: string };
 export type Step =
@@ -25,15 +28,20 @@ export type Step =
   | { readonly do: 'hover'; readonly target: Target; readonly ms: number }
   /** A question the Studio asks only in some cases (e.g. a sound that plays the part in another octave): clicked when
    *  it shows within `withinMs`, otherwise the path goes on. */
-  | { readonly do: 'clickIfShown'; readonly target: Target; readonly withinMs: number };
+  | { readonly do: 'clickIfShown'; readonly target: Target; readonly withinMs: number }
+  /** Picks an option of a list box (a native `<select>`) by its value, as choosing it from the list does. */
+  | { readonly do: 'select'; readonly target: Target; readonly value: string }
+  /** Presses a key on the control (focused first), `times` times (once when absent): a slider moves a step per arrow. */
+  | { readonly do: 'press'; readonly target: Target; readonly key: string; readonly times?: number };
 
 /** A check: null when it holds, otherwise what is wrong. It reads the page before and after the steps. */
 export type Check<A> = (before: ProducerSnapshot, after: ProducerSnapshot, args: A) => string | null;
 
 export interface ClickPath<A> {
   readonly tool: string;
-  /** The clicks, for these tool arguments on the page's current song. Throws when the song does not allow them. */
-  steps(args: A, song: Song): readonly Step[];
+  /** The clicks, for these tool arguments on the page's current song (and the page as it is: the paths that set a
+   *  slider read where it stands from it, and throw without it). Throws when the song does not allow them. */
+  steps(args: A, song: Song, page?: ProducerSnapshot): readonly Step[];
   /** What must be true after the steps, compared with the dry run (Task 5). 'exact': page song deep-equals the dry run's song. */
   readonly check: 'exact' | 'none' | Check<A>;
 }
@@ -41,6 +49,10 @@ export interface ClickPath<A> {
 const t = (label: string, key?: string): Target => (key === undefined ? { label } : { label, key });
 const click = (label: string, key?: string): Step => ({ do: 'click', target: t(label, key) });
 const rightClick = (label: string, key?: string): Step => ({ do: 'rightClick', target: t(label, key) });
+const select = (label: string, value: string, key?: string): Step => ({ do: 'select', target: t(label, key), value });
+/** Arrow presses that move a slider `moves` steps (none for 0). */
+const slide = (label: string, moves: number, key?: string): Step[] =>
+  moves === 0 ? [] : [{ do: 'press', target: t(label, key), key: moves > 0 ? 'ArrowRight' : 'ArrowLeft', times: Math.abs(moves) }];
 
 /** The lead vocal's track name (types/song.ts LEAD_VOCAL_NAME). */
 const VOCAL = 'Vocal';
@@ -72,14 +84,6 @@ function partOf(song: Song, track: string): string {
   return JSON.stringify(song.songStructure.map((s) => sectionsOf(song)[s.name]?.overrides?.[track] ?? null));
 }
 
-/** The sections a track plays in (switched on or with a written part). */
-function playsIn(song: Song, track: string): string[] {
-  return song.songStructure.map((s) => s.name).filter((name) => {
-    const sec = sectionsOf(song)[name];
-    return sec !== undefined && (sec.instruments?.[track] === true || sec.overrides?.[track] !== undefined);
-  });
-}
-
 /** A section's type from its name ("verse2" → "verse"), as the Write lyrics dialog tells it (MelodyDialog.tsx). */
 function typeOfName(name: string): string {
   const type = /^([A-Za-z]+?)\d*$/u.exec(name)?.[1];
@@ -89,24 +93,71 @@ function typeOfName(name: string): string {
 /** Write lyrics' entry for a section: a verse by its own name (each verse has its own words), others by type. */
 const lyricsPartOf = (name: string) => (OWN_WORDS_TYPES.has(typeOfName(name)) ? name : typeOfName(name));
 
-/** A track's kind from its name ("Keys 2" → keys), as @casperaki/arrangement's laneFamilyOf tells it from the lane base
- *  names (selection/index.ts LANE_BASE_NAME; the long brass lane "PopBrass Long" is brass too). The web cannot import
- *  the arrangement package, so the base names are listed here. */
-const LANE_BASE_NAME: Readonly<Record<string, string>> = {
-  drums: 'Drums',
-  bass: 'Bass',
-  keys: 'Keys',
-  pad: 'Pad',
-  guitar: 'Guitar',
-  synths: 'Synths',
-  pluckedSynths: 'PluckedSynths',
-  popStrings: 'PopStrings',
-  popBrass: 'PopBrass',
+/** A section's kind, as the Studio's timeline tells it (sequencerModel.ts: its type, or its name without the number). */
+function kindOf(song: Song, name: string): string {
+  const seg = song.songStructure.find((s) => s.name === name) as { readonly name: string; readonly type?: string } | undefined;
+  if (seg === undefined) throw new Error(`The song has no section "${name}" (sections: ${song.songStructure.map((s) => s.name).join(', ')})`);
+  return seg.type ?? seg.name.replace(/\d+$/u, '');
+}
+
+/**
+ * The windows a per-section edit is made in, for sections the Studio edits "this section only" or "all of its kind"
+ * (the drum grid, the Transitions window): every section of a kind at once when the sections asked for are all of that
+ * kind (and there are several), otherwise one section at a time. `scope` is what the window is set to: absent when the
+ * kind has one section (the window does not ask).
+ */
+function windowsFor(song: Song, sections: readonly string[]): { section: string; scope?: 'this' | 'all' }[] {
+  const out: { section: string; scope?: 'this' | 'all' }[] = [];
+  const kinds = [...new Set(sections.map((s) => kindOf(song, s)))];
+  for (const kind of kinds) {
+    const sameKind = song.songStructure.map((s) => s.name).filter((n) => kindOf(song, n) === kind);
+    const asked = sections.filter((s) => kindOf(song, s) === kind);
+    if (sameKind.length === 1) out.push({ section: asked[0]! });
+    else if (sameKind.every((n) => asked.includes(n))) out.push({ section: sameKind[0]!, scope: 'all' });
+    else out.push(...asked.map((section) => ({ section, scope: 'this' as const })));
+  }
+  return out;
+}
+
+/** The drum track's name (the arrangement's drums lane). */
+const DRUMS = 'Drums';
+/** Engine drum parts → General MIDI notes: the same table as the assistant's set_drum_hits (apps/brain/src/assistant/
+ *  tools.ts DRUM_PITCH), which the web cannot import. */
+const DRUM_PITCH: Readonly<Record<string, number>> = {
+  bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
+  hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
+  shaker: 70, tom1: 50, tom2: 47, tom3: 43,
 };
-function familyOfTrack(name: string): string | undefined {
-  const numbered = name.replace(/\s+\d+$/u, '');
-  const base = numbered === 'PopBrass Long' ? 'PopBrass' : numbered;
-  return Object.entries(LANE_BASE_NAME).find(([, b]) => b === base)?.[0];
+
+/** The Pro settings' sliders move in steps of this (devices/ProParams.tsx). */
+export const PRO_STEP = 0.005;
+
+/** Arrow presses that take a slider with steps of `step` from `current` to the step nearest `target`. A value between
+ *  steps (a standard setting) goes to the next step in the direction of the first press, as the browser moves it. */
+export function sliderPresses(current: number, target: number, step: number): number {
+  const at = current / step;
+  const to = Math.round(target / step);
+  if (Math.abs(at - Math.round(at)) < 1e-6) return to - Math.round(at);
+  return to > at ? to - Math.ceil(at) + 1 : -(Math.floor(at) - to + 1);
+}
+
+/** Whether the song's Vocal melody is hidden (a new song's: generator param vocalMelody false), as TimelineView tells it. */
+function vocalMelodyHidden(song: Song): boolean {
+  const inner = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
+  return inner?.vocalMelody === false;
+}
+
+/** A vocal effect's position in the Vocal FX window (vocalFxList.ts vocalFxGroups): its alternatives (its section's
+ *  effects sharing its group, in song order; itself alone without a group) and the one that plays. */
+function vocalFxPosition(song: Song, id: string): { fx: AIArtifact; members: AIArtifact[]; playing: AIArtifact | undefined } {
+  const all = vocalFxOf(song);
+  const fx = all.find((a) => a.id === id);
+  if (fx === undefined) throw new Error(`set_vocal_fx: the song has no vocal effect "${id}" (its effects: ${all.map((a) => a.id).join(', ') || 'none'})`);
+  if (fx.attachedTo.scope !== 'segment' || fx.vocalFx === undefined) throw new Error(`set_vocal_fx: "${id}" is not an effect on a section`);
+  const { segment } = fx.attachedTo;
+  const group = fx.vocalFx.group;
+  const members = group === undefined ? [fx] : all.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.vocalFx?.group === group);
+  return { fx, members, playing: members.find((a) => a.muted !== true) };
 }
 
 /** A new running job whose label starts with the task kind (bridge.ts jobsOf: "<kind>: <title>"). */
@@ -122,6 +173,11 @@ function jobQueued(kind: string): Check<unknown> {
 
 type TrackArgs = { readonly track: string };
 type NoArgs = Record<string, never>;
+type NewSongArgs = { readonly genre: string; readonly key: string; readonly bpm: number; readonly seed?: string };
+type DrumHitArgs = { readonly sections: readonly string[]; readonly drum: string; readonly steps: readonly number[]; readonly on: boolean };
+type TransitionArgs = { readonly sections: readonly string[]; readonly type: string; readonly placement: string; readonly on: boolean; readonly soundId?: string };
+type VocalFxArgs = { readonly id: string; readonly decision: 'approve' | 'unapprove' | 'mute' | 'unmute' | 'reject' };
+type BusSettingArgs = { readonly bus: string; readonly slot: number; readonly param: number; readonly value: number };
 
 /** A mixer button: page state only (the song must not change); the mixer must show the track in or out of the list. */
 const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: boolean): ClickPath<TrackArgs> => ({
@@ -136,11 +192,23 @@ const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: 
 });
 
 export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
-  /** Key and tempo: the New song dialog's key is a list box and its tempo a slider, which the producer cannot set by
-   *  clicking (Plan 2), so the song gets the genre's default tempo and C; the check checks the genre only. */
+  /** The dialog's tempo slider starts at the genre's own tempo when the genre is picked (GenerateDialog pickGenre), and
+   *  moves one bpm per arrow press; the seed sits under "More options". */
   new_song: {
     tool: 'new_song',
-    steps: (a: { genre: string; key: string; bpm: number }) => [click('songs'), click('new-song'), click('new-song-genre', a.genre), click('new-song-create')],
+    steps: (a: NewSongArgs) => {
+      const range = genreTempoRange(a.genre);
+      if (a.bpm < range.min || a.bpm > range.max) throw new Error(`new_song: the ${a.genre} tempo slider goes from ${range.min} to ${range.max} bpm, so it cannot be set to ${a.bpm}`);
+      return [
+        click('songs'),
+        click('new-song'),
+        click('new-song-genre', a.genre),
+        ...(a.seed !== undefined ? [click('new-song-more-options'), { do: 'type', target: t('new-song-seed'), text: a.seed } as const] : []),
+        select('new-song-key', a.key),
+        ...slide('new-song-tempo', a.bpm - range.defaultBpm),
+        click('new-song-create'),
+      ];
+    },
     check: ((before, after, a) => {
       if (after.songId === before.songId) return `No new song is open (still ${after.songId})`;
       // A genre with variants (Bright pop) gives one of them by chance, as it does for a person.
@@ -148,9 +216,12 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       const genre = after.song.genre;
       if (genre === undefined) return 'The new song has no genre';
       if (!allowed.includes(genre)) return `The new song is ${genre}, not ${allowed.join(' or ')}`;
+      if (after.song.key !== a.key) return `The new song is in ${after.song.key}, not ${a.key}`;
+      if (after.song.bpm !== a.bpm) return `The new song is at ${after.song.bpm} bpm, not ${a.bpm}`;
+      if (a.seed !== undefined && after.song.generator?.seed !== a.seed) return `The new song's seed is ${JSON.stringify(after.song.generator?.seed)}, not ${a.seed}`;
       return null;
-    }) satisfies Check<{ genre: string; key: string; bpm: number }>,
-  } satisfies ClickPath<{ genre: string; key: string; bpm: number }>,
+    }) satisfies Check<NewSongArgs>,
+  } satisfies ClickPath<NewSongArgs>,
   /** Play from a section: the section menu's Play from here, which starts the playback there. Play without a section
    *  presses Play/Pause, which is labelled "play" only while the song is stopped. */
   play: {
@@ -193,8 +264,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     steps: (a: TrackArgs) => [rightClick('track-header', a.track), click('track-menu-new-pattern')],
     check: ((before, after, a) => (partOf(before.song, a.track) === partOf(after.song, a.track) ? `The notes of ${a.track} did not change` : null)) satisfies Check<TrackArgs>,
   } satisfies ClickPath<TrackArgs>,
-  /** The sound: the Add a track dialog offers it in a list box the producer cannot click through (Plan 2), so Casperaki
-   *  chooses the sound; the check checks the kind and the sections. */
+  /** Without a sound the dialog's "Let Casperaki choose" stays chosen (the sound comes from the song's seed). */
   add_track: {
     tool: 'add_track',
     steps: (a: { family: string; sections: readonly string[]; soundId?: string }, song) => {
@@ -205,23 +275,13 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
         { do: 'hover', target: t('track-menu-add-track'), ms: SUBMENU_HOVER_MS },
         click('track-menu-add-midi-track'),
         click('add-track-family', a.family),
+        ...(a.soundId !== undefined ? [select('add-track-sound', a.soundId)] : []),
         click('add-track-none'),
         ...a.sections.map((s) => click('add-track-section', s)),
         click('add-track-confirm'),
       ];
     },
-    check: ((before, after, a) => {
-      const had = new Set(before.song.instrumentDefinitions.map((d) => d.name));
-      const added = after.song.instrumentDefinitions.map((d) => d.name).filter((n) => !had.has(n));
-      if (added.length !== 1) return `Expected one more track, found ${added.length} new (${added.join(', ') || 'none'})`;
-      const name = added[0]!;
-      const family = familyOfTrack(name);
-      if (family !== a.family) return `The new track ${name} is ${family ?? 'of no known kind'}, not ${a.family}`;
-      const plays = playsIn(after.song, name);
-      const want = [...a.sections].sort();
-      if (JSON.stringify([...plays].sort()) !== JSON.stringify(want)) return `The new track ${name} plays in ${plays.join(', ') || 'no section'}, not ${a.sections.join(', ')}`;
-      return null;
-    }) satisfies Check<{ family: string; sections: readonly string[]; soundId?: string }>,
+    check: 'exact',
   } satisfies ClickPath<{ family: string; sections: readonly string[]; soundId?: string }>,
   remove_track: {
     tool: 'remove_track',
@@ -279,6 +339,143 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       return null;
     }) satisfies Check<NoArgs>,
   } satisfies ClickPath<NoArgs>,
+  /** The Vocal track's Write melody, on a song whose Vocal track is still empty (with a melody shown the Studio asks
+   *  which kinds of section first: new_melody changes one kind). */
+  write_melody: {
+    tool: 'write_melody',
+    steps: (_a: NoArgs, song) => {
+      if (!vocalMelodyHidden(song) && song.songStructure.some((s) => hasNotes(song, s.name, VOCAL))) {
+        throw new Error('write_melody: the song shows a melody already, so Write melody would ask which kinds of section to rewrite');
+      }
+      return [rightClick('track-header', VOCAL), click('track-menu-write-melody')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<NoArgs>,
+  /** The Vocal clip's menu in the section: "Change melody" (a new melody for every section of its kind). */
+  new_melody: {
+    tool: 'new_melody',
+    steps: (a: { section: string }, song) => {
+      kindOf(song, a.section);
+      return [rightClick('clip', `${VOCAL}/${a.section}`), click('track-menu-change-melody')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<{ section: string }>,
+  /** The drum grid of the Drums clip (its menu's Open): one cell per step, in the bar the section repeats; the first
+   *  click asks whether the edit is for this section only or every section of its kind (when it has several). A cell
+   *  turns its hit on when it is off and off when it is on: a step whose hit already is as asked in the shown bar is
+   *  clicked the wrong way, which the exact check then names. */
+  set_drum_hits: {
+    tool: 'set_drum_hits',
+    steps: (a: DrumHitArgs, song) => {
+      const pitch = DRUM_PITCH[a.drum];
+      if (pitch === undefined) throw new Error(`set_drum_hits: no drum part "${a.drum}" (parts: ${Object.keys(DRUM_PITCH).join(', ')})`);
+      if (!song.instrumentDefinitions.some((d) => d.name === DRUMS)) throw new Error('set_drum_hits: the song has no Drums track');
+      if (a.steps.length === 0) throw new Error('set_drum_hits: no steps given');
+      return windowsFor(song, a.sections).flatMap((w) => {
+        const cells = a.steps.map((step) => click('drum-cell', `${pitch}/${step}`));
+        return [
+          rightClick('clip', `${DRUMS}/${w.section}`),
+          click('track-menu-open'),
+          cells[0]!,
+          ...(w.scope !== undefined ? [click(`drum-scope-${w.scope}`)] : []),
+          ...cells.slice(1),
+          { do: 'press', target: t('clip-detail'), key: 'Escape' } as const,
+        ];
+      });
+    },
+    check: 'exact',
+  } satisfies ClickPath<DrumHitArgs>,
+  /** The section menu's Transitions window: Remove on the transition, or + Add at its place and the type. The sections
+   *  of one kind are done together (All …) when all of them are asked for; others one at a time, picked in the window's
+   *  song list. A new transition gets the sound Casperaki picks: choosing another sound is not a click path yet. */
+  set_transition: {
+    tool: 'set_transition',
+    steps: (a: TransitionArgs, song) => {
+      if (a.soundId !== undefined) throw new Error('set_transition: choosing a transition\'s sound has no click path yet');
+      const windows = windowsFor(song, a.sections);
+      const first = windows[0];
+      if (first === undefined) throw new Error('set_transition: no sections given');
+      return [
+        rightClick('section', first.section),
+        click('section-transitions'),
+        ...windows.flatMap((w, i) => [
+          ...(i > 0 ? [click('transitions-section', w.section)] : []),
+          ...(w.scope === 'all' ? [click('transitions-scope', 'all')] : []),
+          ...(a.on ? [click('transitions-add', a.placement), click('transitions-add-type', a.type)] : [click('transition-remove', a.type)]),
+        ]),
+        click('transitions-done'),
+      ];
+    },
+    check: 'exact',
+  } satisfies ClickPath<TransitionArgs>,
+  /** Tight/Loose on the first vocal track's header (it switches between the two). */
+  set_tightening: {
+    tool: 'set_tightening',
+    steps: (a: { on: boolean }, song) => {
+      if (isTighteningOn(song) === a.on) throw new Error(`set_tightening: the vocals are ${a.on ? 'Tight' : 'Loose'} already`);
+      return [click('vocal-tightening')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<{ on: boolean }>,
+  /** The Vocal FX window (the Vocal track's menu): each position's Active/Inactive button and Delete act on its playing
+   *  alternative (its first when none plays); its alternatives are choices. The assistant tool refuses what the window
+   *  cannot do with these (apps/brain/src/assistant/tools.ts vocalFxDecision); so does this path. */
+  set_vocal_fx: {
+    tool: 'set_vocal_fx',
+    steps: (a: VocalFxArgs, song) => {
+      const { fx, members, playing } = vocalFxPosition(song, a.id);
+      const on = fx.muted !== true;
+      const refuse = (why: string): never => {
+        throw new Error(`set_vocal_fx ${a.decision} on "${a.id}": ${why}`);
+      };
+      let act: Step[];
+      switch (a.decision) {
+        case 'approve':
+          if (on) refuse('it plays already; the window makes an effect active only from Inactive');
+          if (playing === undefined && members[0]!.id === a.id) act = [click('vocal-fx-toggle', a.id), { do: 'clickIfShown', target: t('vocal-fx-make-active-here'), withinMs: ASK_MS }];
+          else if (playing !== undefined && playing.vocalFx?.approved === true) act = [click('vocal-fx-choose', a.id)];
+          else act = refuse('the window cannot make it active with one control at its position');
+          break;
+        case 'mute':
+          if (!on) refuse('it is muted already');
+          act = [click('vocal-fx-toggle', a.id)];
+          break;
+        case 'unmute':
+          if (on || members.length === 1 || members.some((m) => m.vocalFx?.approved === true)) refuse('only a muted alternative at a position with none approved can be chosen');
+          act = [click('vocal-fx-choose', a.id)];
+          break;
+        case 'unapprove':
+          act = refuse('the window has no control that only takes back an approval');
+          break;
+        case 'reject':
+          if ((playing ?? (members.length === 1 ? fx : undefined))?.id !== a.id) refuse('Delete acts on the alternative that plays at its position (all of them when none plays)');
+          act = [click('vocal-fx-delete', a.id)];
+          break;
+      }
+      return [rightClick('track-header', VOCAL), click('track-menu-vocal-fx'), ...act, click('vocal-fx-done')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<VocalFxArgs>,
+  /** Pro mode: the plugin opened from its bus strip in the mixer (the mixer shown), its Pro setting's slider moved by
+   *  arrow presses, the window closed. The slider moves in steps of PRO_STEP, so the setting lands on the step nearest
+   *  the value: the check allows half a step. */
+  set_bus_setting: {
+    tool: 'set_bus_setting',
+    steps: (a: BusSettingArgs, _song, page) => {
+      if (page === undefined) throw new Error('set_bus_setting: the path needs the page (its mix) to know where the slider stands');
+      if (page.mix === undefined) throw new Error(`set_bus_setting: the page has no mix yet${page.problems.mix !== undefined ? ` (${page.problems.mix})` : ''}`);
+      const moves = sliderPresses(busSettingOf(page.mix, a.bus, a.slot, a.param).value, a.value, PRO_STEP);
+      if (moves === 0) throw new Error(`set_bus_setting: ${a.bus} slot ${a.slot} setting ${a.param} is at ${a.value} already (to the slider's step)`);
+      return [click('mixer-insert', `${a.bus}/${a.slot}`), ...slide('pro-param', moves, String(a.param)), click('device-close')];
+    },
+    check: ((before, after, a) => {
+      if (after.mix === undefined) return `The page has no mix${after.problems.mix !== undefined ? ` (${after.problems.mix})` : ''}`;
+      const now = busSettingOf(after.mix, a.bus, a.slot, a.param).value;
+      if (Math.abs(now - a.value) > PRO_STEP / 2 + 1e-9) return `${a.bus} slot ${a.slot} setting ${a.param} is ${now}, not ${a.value} (to within half a slider step, ${PRO_STEP / 2})`;
+      if (JSON.stringify(after.song) !== JSON.stringify(before.song)) return 'set_bus_setting changed the song';
+      return null;
+    }) satisfies Check<BusSettingArgs>,
+  } satisfies ClickPath<BusSettingArgs>,
   /** Opens the export window, as the tool says. */
   export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
 };

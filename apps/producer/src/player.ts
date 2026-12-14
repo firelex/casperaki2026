@@ -1,6 +1,6 @@
 // The player: performs a click path's steps (apps/web/src/producer/clickPaths.ts) on the real Studio with real mouse
 // and keyboard events. For each step it waits for the labelled control, moves the drawn cursor to it along a curved
-// path, then clicks, right-clicks, hovers or types as a person would.
+// path, then clicks, right-clicks, hovers, types, picks from a list box or presses keys as a person would.
 
 import type { Page } from 'puppeteer-core';
 
@@ -11,7 +11,7 @@ import type { Studio } from './studio.js';
 export interface StepEvent {
   /** Epoch milliseconds. */
   readonly atMs: number;
-  readonly kind: 'move' | 'click' | 'type';
+  readonly kind: 'move' | 'click' | 'type' | 'key';
   readonly label: string;
 }
 
@@ -137,6 +137,36 @@ function lastSeen(p: Probe): string {
   }
 }
 
+/** Runs in the page: sets the one visible list box (`<select>`) matching the selector to `value` and fires its input
+ *  and change events, as choosing the option does. Says what is wrong instead when it is not a list box or the value
+ *  is not one of its options. */
+function selectInPage(selector: string, value: string): { readonly ok: true } | { readonly problem: string } {
+  const el = [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  if (!el) return { problem: 'no visible element has this label' };
+  if (el.tagName !== 'SELECT') return { problem: `the control is a ${el.tagName.toLowerCase()}, not a list box` };
+  const select = el as HTMLSelectElement;
+  const options = [...select.options].map((o) => o.value);
+  if (!options.includes(value)) return { problem: `"${value}" is not one of its options: ${options.join(', ')}` };
+  select.value = value;
+  select.dispatchEvent(new Event('input', { bubbles: true }));
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  return { ok: true };
+}
+
+/** Runs in the page: focuses the one visible element matching the selector; whether it has the focus now. */
+function focusInPage(selector: string): boolean {
+  const el = [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  if (!el) return false;
+  el.focus();
+  return document.activeElement === el;
+}
+
 /** Where each page's mouse is (the cursor starts in the middle of the screen). */
 const mouseAt = new WeakMap<Page, Point>();
 
@@ -194,6 +224,28 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       case 'hover':
         await sleep(step.ms);
         break;
+      case 'select': {
+        // The cursor is on the list box; the option is picked without opening its list (a native list does not show
+        // in a headless browser's picture).
+        log({ atMs: Date.now(), kind: 'click', label });
+        const done = await page.evaluate(selectInPage, selectorOf(step.target), step.value);
+        if ('problem' in done) throw new PlayerError(tool, i, step, done.problem);
+        await sleep(AFTER_CLICK_MS);
+        break;
+      }
+      case 'press': {
+        // Focused, not clicked: a click on a slider would move it to where the mouse is.
+        if (!(await page.evaluate(focusInPage, selectorOf(step.target)))) throw new PlayerError(tool, i, step, 'the control could not take the keyboard focus');
+        const times = step.times ?? 1;
+        if (!Number.isInteger(times) || times < 1) throw new PlayerError(tool, i, step, `times must be a whole number from 1, not ${times}`);
+        log({ atMs: Date.now(), kind: 'key', label });
+        for (let n = 0; n < times; n++) {
+          await page.keyboard.press(step.key as Parameters<Page['keyboard']['press']>[0]);
+          await sleep(KEY_MIN_MS + Math.random() * (KEY_MAX_MS - KEY_MIN_MS));
+        }
+        await sleep(AFTER_CLICK_MS);
+        break;
+      }
       case 'type': {
         await page.mouse.click(found.at.x, found.at.y);
         // What the field holds is replaced: select it all, then type over it.

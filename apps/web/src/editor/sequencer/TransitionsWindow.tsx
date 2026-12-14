@@ -91,6 +91,8 @@ export function TransitionsWindow({
                 <button
                   key={v}
                   type="button"
+                  data-producer="transitions-scope"
+                  data-producer-key={v}
                   aria-pressed={scope === v}
                   onClick={() => setScope(v)}
                   className={`h-8 rounded-full border px-3 text-[13px] ${scope === v ? 'border-white bg-white text-black' : 'border-line text-white/80 hover:border-white/50'}`}
@@ -120,7 +122,7 @@ export function TransitionsWindow({
                       <div className="h-px flex-1 bg-line/60" />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild disabled={Boolean(busy) || addable.length === 0}>
-                          <button type="button" className="h-7 rounded-full border border-white/25 px-3 text-[12px] text-white hover:border-white/60 disabled:opacity-30">
+                          <button type="button" data-producer="transitions-add" data-producer-key={place.placement} className="h-7 rounded-full border border-white/25 px-3 text-[12px] text-white hover:border-white/60 disabled:opacity-30">
                             + Add
                           </button>
                         </DropdownMenuTrigger>
@@ -128,6 +130,8 @@ export function TransitionsWindow({
                           {addable.map((t) => (
                             <DropdownMenuItem
                               key={t.type}
+                              data-producer="transitions-add-type"
+                              data-producer-key={t.type}
                               onSelect={() => onSet({ segments, type: t.type, placement: place.placement, on: true })}
                               className="cursor-pointer rounded-[6px] px-3 py-2 text-[13px] outline-none data-[highlighted]:bg-white/10"
                             >
@@ -167,6 +171,8 @@ export function TransitionsWindow({
                           <button
                             type="button"
                             disabled={Boolean(busy)}
+                            data-producer="transition-remove"
+                            data-producer-key={type}
                             onClick={() => onSet({ segments, type, placement: p.placement, on: false })}
                             className="h-7 rounded-full px-3 text-[12px] text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
                             aria-label={`Remove the ${labelOf(type).toLowerCase()}`}
@@ -192,6 +198,8 @@ export function TransitionsWindow({
                 <button
                   key={s.name}
                   type="button"
+                  data-producer="transitions-section"
+                  data-producer-key={s.name}
                   onClick={() => {
                     onSelectSection(s.name);
                     setScope('this');
@@ -213,7 +221,7 @@ export function TransitionsWindow({
           <span className={error ? 'text-err' : 'text-white/55'} role={error ? 'alert' : 'status'}>
             {error ?? (busy ? `${busy}…` : '')}
           </span>
-          <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
+          <button type="button" data-producer="transitions-done" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done
           </button>
         </div>
