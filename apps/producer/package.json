@@ -14,6 +14,7 @@
     "route": "tsx src/routeCli.ts"
   },
   "dependencies": {
+    "@casperaki/song-edit": "workspace:^",
     "@casperaki/song-schema": "workspace:*",
     "puppeteer-core": "^25.19.0",
     "zod": "^3.23.8"

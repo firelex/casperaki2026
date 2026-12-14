@@ -84,7 +84,8 @@ export function ProParams({
       {names.map((n, i) => {
         const changed = Math.abs((params[i] ?? 0) - (standard[i] ?? 0)) > 1e-6;
         return (
-          <label key={n.name} className="flex items-center gap-2 text-[11px]">
+          <div key={n.name} className="flex flex-col gap-0.5">
+          <label className="flex items-center gap-2 text-[11px]">
             <span className={`w-[92px] shrink-0 truncate ${changed ? 'text-[#ffb347]' : 'text-[#c4c5cb]'}`} title={n.name}>
               {n.name}
             </span>
@@ -104,6 +105,24 @@ export function ProParams({
             />
             <span className={`w-[64px] shrink-0 text-right font-mono ${changed ? 'text-[#ffb347]' : 'text-[#dfe0e4]'}`}>{n.show()}</span>
           </label>
+          {changed ? (
+            // The standard value exactly, also where it lies between the slider's steps (Plan 2 Task 6b).
+            <button
+              type="button"
+              data-producer="pro-param-standard"
+              data-producer-key={String(i)}
+              onClick={() => {
+                const std = standard[i];
+                if (std === undefined) throw new Error(`ProParams: ${factory} has no standard value for setting ${i}`);
+                onChange(i, std);
+              }}
+              className="self-end rounded-full px-2 text-[10px] text-[#ffb347] hover:bg-[#ffb347]/15"
+              aria-label={`${n.name}: back to standard`}
+            >
+              Back to standard
+            </button>
+          ) : null}
+          </div>
         );
       })}
       {editable < params.length ? (

@@ -7,7 +7,7 @@
 // ClientAction the page carries out.
 
 import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setRoll, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
-import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
+import { applyCommand, FILL_CELLS, initEditState, type EditCommand, type FillCell } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
@@ -95,6 +95,19 @@ const DRUM_PITCH: Readonly<Record<string, number>> = {
   bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
   hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
   shaker: 70, tom1: 50, tom2: 47, tom3: 43,
+};
+
+/** A Pro setting counts as changed (and gets its "Back to standard" button) when it is this far from its standard value
+ *  (web ProParams). */
+const STANDARD_EPS = 1e-6;
+
+/** The fill cells in words for the model (song-edit FILL_CELLS). */
+const FILL_CELL_WORDS: Readonly<Record<FillCell, string>> = {
+  hit: 'a hit',
+  accent: 'a loud, accented hit',
+  soft: 'a soft ghost hit',
+  silent: "the drum is silent there, its own pattern muted",
+  none: "the fill does nothing there and the drum's own pattern plays",
 };
 
 /** A sound's public name for the model's summaries ("Blasting Stomp"), from the library the search uses. */
@@ -534,10 +547,16 @@ export const TOOLS = [
   // ---- transitions ----
   tool({
     name: 'set_transition',
-    description: `Switch a transition on or off in sections, or give it another sound (soundId from search_sounds with transition set to this type). type is one of ${TRANSITION_TYPES.map((t) => t.type).join(', ')}.`,
-    params: z.object({ sections: z.array(z.string()).min(1), type: z.string(), placement: Placement, on: z.boolean(), soundId: z.string().optional() }).strict(),
+    description: `Switch a transition on or off in sections, or give it another sound (soundId from search_sounds with transition set to this type). type is one of ${TRANSITION_TYPES.map((t) => t.type).join(', ')}. soundName: the sound's name as search_sounds gives it, with soundId (on screen the sound is found by its name in the Sound… picker).`,
+    params: z.object({ sections: z.array(z.string()).min(1), type: z.string(), placement: Placement, on: z.boolean(), soundId: z.string().optional(), soundName: z.string().min(1).optional() }).strict(),
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
+      if (a.soundName !== undefined) {
+        if (a.soundId === undefined) throw new ToolError('soundName names the sound given as soundId: give soundId too.');
+        const item = soundCatalog().byId.get(a.soundId);
+        if (!item) throw new ToolError(`There is no sound "${a.soundId}".`);
+        if (item.name !== a.soundName) throw new ToolError(`The sound ${a.soundId} is called "${item.name}", not "${a.soundName}".`);
+      }
       const song = arrangementEdit(() =>
         setTransition(ctx.song, { segments: a.sections, type: a.type, placement: a.placement, on: a.on, ...(a.soundId ? { soundId: a.soundId } : {}) }),
       );
@@ -590,6 +609,27 @@ export const TOOLS = [
       let song = ctx.song;
       for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on, ...(a.bars !== undefined ? { bars: a.bars } : {}) });
       return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}${a.bars !== undefined ? ` (bars ${a.bars.join(', ')} only)` : ''}.`);
+    },
+  }),
+
+  tool({
+    name: 'set_fill_hits',
+    description: `Set cells of the drum fill that ends a section (played over its last bar), as the Fill view of the drum window does; the fill is made when the section has none. hits: drum is a part name (${Object.keys(DRUM_PITCH).join(', ')}); step is a position in 32nd notes from the start of the bar (0 = beat 1, 8 = beat 2, 16 = beat 3, 24 = beat 4); cell is what the fill does there: ${Object.entries(FILL_CELL_WORDS).map(([k, w]) => `${k} (${w})`).join(', ')}.`,
+    params: z
+      .object({
+        section: z.string(),
+        hits: z.array(z.object({ drum: z.string(), step: z.number().int().min(0).max(31), cell: z.enum(Object.keys(FILL_CELLS) as [FillCell, ...FillCell[]]) }).strict()).min(1),
+      })
+      .strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      let song = ctx.song;
+      for (const h of a.hits) {
+        const pitch = DRUM_PITCH[h.drum];
+        if (pitch === undefined) throw new ToolError(`Unknown drum part "${h.drum}". Parts: ${Object.keys(DRUM_PITCH).join(', ')}.`);
+        song = songEdit(song, { kind: 'setFillCell', segment: a.section, pitch, step: h.step, cell: h.cell });
+      }
+      return edited(ctx, song, `Set ${a.hits.length} cell${a.hits.length === 1 ? '' : 's'} of the drum fill at the end of ${a.section}.`);
     },
   }),
 
@@ -928,6 +968,25 @@ export const TOOLS = [
     description: 'Change one setting of a plugin on a bus (raw value 0-1; see get_bus). It affects every track on that bus.',
     params: SetBusSettingParams,
     run: (a, ctx) => busSettingAction(heard(ctx, ctx.mix, 'mix'), a),
+  }),
+  tool({
+    name: 'reset_bus_setting',
+    pro: true,
+    description: 'Put one setting of a plugin on a bus back to its standard value, exactly (the setting\'s "Back to standard" button). setting: its index, as get_bus lists it.',
+    params: z.object({ bus: z.string(), slot: z.number().int().min(0), setting: z.number().int().min(0) }).strict(),
+    run: (a, ctx) => {
+      const mix = heard(ctx, ctx.mix, 'mix');
+      const bus = mix.buses.find((b) => b.bus === a.bus);
+      if (!bus) throw new ToolError(`There is no bus "${a.bus}"; see get_mix.`);
+      const plugin = bus.plugins.find((p) => p.slot === a.slot);
+      if (!plugin) throw new ToolError(`The ${a.bus} bus has no plugin in slot ${a.slot}; see get_bus.`);
+      const param = plugin.params.find((p) => p.index === a.setting);
+      if (!param) throw new ToolError(`${plugin.name} on ${a.bus} has no setting ${a.setting}; see get_bus.`);
+      if (Math.abs(param.value - param.standard) <= STANDARD_EPS) throw new ToolError(`${plugin.name}'s ${param.name} on the ${a.bus} bus has its standard value already.`);
+      const { action } = busSettingAction(mix, { bus: a.bus, slot: a.slot, param: a.setting, value: param.standard });
+      outdate(ctx, 'levels');
+      return { summary: `${a.bus} bus, ${plugin.name}: ${param.name} back to its standard value (${param.standard} raw). This setting is shared by every track on the bus.`, action };
+    },
   }),
   tool({
     name: 'reset_mix',

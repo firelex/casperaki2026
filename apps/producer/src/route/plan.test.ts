@@ -5,11 +5,12 @@ import { bar, clone, fixtureSong, hit, synthNote } from './fixtures.js';
 import { assignShow, leadEdits, planRoute, type PlanContext } from './plan.js';
 
 const STANDARD: RackChain[] = [{ bus: 'kicks', plugins: [{ factory: 'eq', params: [0.4, 1] }, { factory: 'comp', params: [0.5] }, { factory: 'tape', params: [0.5] }, { factory: 'sub', params: [0.62] }] }];
-const CTX: PlanContext = { mix: { current: { lanes: {}, buses: { kicks: { '3': [0.6568] } } }, standard: STANDARD } };
+const CTX: PlanContext = { mix: { current: { lanes: {}, buses: { kicks: { '3': [0.6568] } } }, standard: STANDARD }, soundNames: { u2: 'Rise Up' } };
 
 /** The finished song: New melody twice on the verse, a second pad added and its sound changed, the guitar upload,
  *  bridge2's lead synth with another first note and bridge1 playing bridge2's first two bars, a kick on beat 4 of
- *  verse1's second bar, the percussion fill gone from verse1, another snare in bridge2's roll, the kick bus standard. */
+ *  verse1's second bar, the percussion fill gone from verse1, another snare in bridge2's roll and another uplifter
+ *  sound there, an end fill in bridge2, the kick bus standard. */
 function finishedSong() {
   const f = fixtureSong() as any;
   f.generator.params.params = {
@@ -26,6 +27,9 @@ function finishedSong() {
   f.arrangement.verse1.overrides.Drums.bars[1] = bar({ '0': [hit(36)], '1': [hit(39)], '2': [hit(36)], '3': [hit(39), hit(36)] });
   f.arrangement.verse1.transitions = {};
   f.arrangement.bridge2.transitions.edmSnareDrumRoll.soundId = 'sC';
+  f.arrangement.bridge2.transitions.fxUplifter.soundId = 'u2';
+  // the kit silenced on beat 4 of bridge2's last bar, an accented clap on step 30
+  f.arrangement.bridge2.fills = { Drums: { reset: false, patterns: { patternEndOfSegment: { clap: `${'-'.repeat(24)}000000a0`, bassDrum1: `${'-'.repeat(24)}00000000` } } } };
   return f;
 }
 const FINAL_PROJECT = { id: 'aaaabbbbccccdddd', mix: null };
@@ -44,13 +48,46 @@ describe('planRoute', () => {
       ['parts', 'draw_notes', { track: 'Synths', section: 'bridge2', notes: [{ start: 0, duration: 1, midi: 65 }] }],
       ['parts', 'copy_part', { track: 'Synths', from: 'bridge2', to: ['bridge1'] }],
       ['drums', 'set_drum_hits', { sections: ['verse1'], drum: 'bassDrum1', steps: [24], on: true, bars: [2] }],
+      [
+        'drums',
+        'set_fill_hits',
+        {
+          section: 'bridge2',
+          hits: [
+            ...[24, 25, 26, 27, 28, 29, 30, 31].map((step) => ({ drum: 'bassDrum1', step, cell: 'silent' })),
+            ...[24, 25, 26, 27, 28, 29].map((step) => ({ drum: 'clap', step, cell: 'silent' })),
+            { drum: 'clap', step: 30, cell: 'accent' },
+            { drum: 'clap', step: 31, cell: 'silent' },
+          ],
+        },
+      ],
       ['transitions', 'set_transition', { sections: ['verse1'], type: 'percussionBreaksFills', placement: 'midSegment', on: false }],
+      ['transitions', 'set_transition', { sections: ['bridge2'], type: 'fxUplifter', placement: 'endOfSegment', on: true, soundId: 'u2', soundName: 'Rise Up' }],
       ['transitions', 'set_roll', { section: 'bridge2', atBar: 3, soundId: 'sC' }],
-      ['mix', 'set_bus_setting', { bus: 'kicks', slot: 3, param: 0, value: 0.62 }],
+      ['mix', 'reset_bus_setting', { bus: 'kicks', slot: 3, setting: 0 }],
       ['finish', 'save', {}],
     ]);
-    expect(steps.map((s) => s.show)).toEqual(['full', 'full', 'batch', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full']);
+    expect(steps.map((s) => s.show)).toEqual(['full', 'full', 'batch', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full']);
     for (const s of steps) expect(s.why).toMatch(/^[A-Z][^\n]*\.$/u);
+  });
+
+  it('sets a bus setting that is not the standard value with the slider, and refuses a sound with no name to search', () => {
+    const steps = planRoute(fixtureSong(), finishedSong(), { ...FINAL_PROJECT, mix: { lanes: {}, buses: { kicks: { '1': [0.7] } } } }, CTX).filter((s) => s.group === 'mix');
+    expect(steps.map((s) => [s.tool, s.args])).toEqual([
+      ['set_bus_setting', { bus: 'kicks', slot: 1, param: 0, value: 0.7 }],
+      ['reset_bus_setting', { bus: 'kicks', slot: 3, setting: 0 }],
+    ]);
+    expect(() => planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, { ...CTX, soundNames: {} })).toThrow(/u2/u);
+  });
+
+  it('takes a drum out of the end fill cell by cell, and leaves a fill whose other slots differ to the check', () => {
+    const t = fixtureSong() as any;
+    t.arrangement.bridge2.fills = { Drums: { reset: false, patterns: { patternEndOfSegment: { snareDrum1: `${'-'.repeat(31)}x` } } } };
+    const f = clone(t);
+    t.arrangement.bridge2.fills.Drums.patterns.patternEndOfSegment.clap = `${'-'.repeat(30)}g-`;
+    expect(planRoute(t, f, FINAL_PROJECT, { mix: { current: null, standard: STANDARD } }).filter((s) => s.group === 'drums').map((s) => s.args)).toEqual([{ section: 'bridge2', hits: [{ drum: 'clap', step: 30, cell: 'none' }] }]);
+    t.arrangement.bridge2.fills.Drums.patterns.patternFourthBar = { clap: `${'-'.repeat(30)}x-` };
+    expect(planRoute(t, f, FINAL_PROJECT, { mix: { current: null, standard: STANDARD } }).filter((s) => s.group === 'drums')).toEqual([]);
   });
 
   it('plans nothing but Save when the song is the finished one', () => {

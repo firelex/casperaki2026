@@ -144,6 +144,13 @@ async function runStep(brain: Brain, projectId: string, standard: readonly RackC
   const r = await brain.client.dryRun(step.tool, step.args, snapshot);
   if (!r.ok) return { error: r.error };
   if (step.tool === 'set_bus_setting') return { state: { ...state, mix: withBusSetting(state.mix, standard, step.args as { bus: string; slot: number; param: number; value: number }) } };
+  if (step.tool === 'reset_bus_setting') {
+    // The page sets the standard chain's value (the mixer's changeBusParam, as set_bus_setting).
+    const a = step.args as { bus: string; slot: number; setting: number };
+    const value = standard.find((c) => c.bus === a.bus)?.plugins[a.slot]?.params[a.setting];
+    if (value === undefined) throw new Error(`The standard mix has no ${a.bus} slot ${a.slot} setting ${a.setting}`);
+    return { state: { ...state, mix: withBusSetting(state.mix, standard, { bus: a.bus, slot: a.slot, param: a.setting, value }) } };
+  }
   if (step.tool === 'save') return { state };
   if (r.song === undefined) throw new Error(`The dry run of ${step.tool} gave no song: ${r.summary}`);
   return { state: { ...state, song: r.song } };
@@ -167,7 +174,7 @@ const vocalTracks = (song: Song) => new Set(song.instrumentDefinitions.filter((d
  * on the brain) give the finished variant's song but for the vocal tracks (the bring-in replaces those), that variant
  * and its edits. `start`: the song after Write melody.
  */
-async function findDetour(brain: Brain, projectId: string, standard: readonly RackChain[], start: State, final: Song, finalProject: { id: string; mix: MixOverrides | null }): Promise<{ detour: MelodyDetour | undefined; report: DetourReport[] }> {
+async function findDetour(brain: Brain, projectId: string, standard: readonly RackChain[], start: State, final: Song, finalProject: { id: string; mix: MixOverrides | null }, soundNames: Readonly<Record<string, string>>): Promise<{ detour: MelodyDetour | undefined; report: DetourReport[] }> {
   const reports: DetourReport[] = [];
   const kinds = DETOUR_KINDS.filter((k) => final.songStructure.some((s) => kindOf(s.name) === k));
   for (const kind of kinds) {
@@ -175,7 +182,7 @@ async function findDetour(brain: Brain, projectId: string, standard: readonly Ra
     const finalVariant = melodyVariantOf(final, kind);
     const tried: string[] = [];
     // the other kinds at their finished variants first
-    const ctx: PlanContext = { mix: { current: start.mix, standard } };
+    const ctx: PlanContext = { mix: { current: start.mix, standard }, soundNames };
     const others = planRoute(start.song, final, finalProject, ctx).filter((s) => s.tool === 'new_melody' && kindOf(String(s.args.section)) !== kind);
     const ignored: { step: RouteStep; error: string }[] = [];
     let s = await runAll(brain, projectId, standard, others, start, ignored);
@@ -225,6 +232,22 @@ async function findDetour(brain: Brain, projectId: string, standard: readonly Ra
   return { detour: undefined, report: reports };
 }
 
+/** The names of the transition sounds the finished song plays (the route picks them by name in the Sound… picker). */
+async function transitionSoundNames(brain: Brain, song: Song): Promise<Record<string, string>> {
+  const ids = new Set<string>();
+  for (const s of Object.values(song.arrangement)) {
+    // set_transition reaches only a type's plain key (planRoute transitionSteps)
+    for (const [key, t] of Object.entries((s.transitions ?? {}) as Record<string, { type?: unknown; soundId?: unknown }>)) if (key === t.type && typeof t.soundId === 'string') ids.add(t.soundId);
+  }
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const item = (await brain.call('GET', `/api/sounds/${id}`)).json as { name?: unknown };
+    if (typeof item.name !== 'string') throw new Error(`The sound ${id} has no name: ${JSON.stringify(item).slice(0, 300)}`);
+    out[id] = item.name;
+  }
+  return out;
+}
+
 /** The finished song of the owner's project `projectId`, its mix and its song id. */
 async function finishedSong(brain: Brain, projectId: string): Promise<{ song: Song; mix: MixOverrides | null; songId: string }> {
   const list = (await brain.call('GET', '/api/songs')).json as { projects: { id: string; projectId: string }[] };
@@ -244,6 +267,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   const final = finished.song;
   const finalProject = { id: projectId, mix: finished.mix };
   const standard = ((await brain.call('GET', `/api/songs/${finished.songId}/playback`)).json as { standardRackChains: RackChain[] }).standardRackChains;
+  const soundNames = await transitionSoundNames(brain, final);
   const gen = final.generator?.params as { genre?: string; key?: string; bpm?: number } | undefined;
   const seed = final.generator?.seed;
   if (gen?.genre === undefined || gen.key === undefined || gen.bpm === undefined || seed === undefined) {
@@ -259,10 +283,10 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   let detourReport: DetourReport[] | undefined;
   if (opts.detour) {
     // Write melody first (the detour is looked for on the written melody); the same step the plan starts with.
-    const write = planRoute(state.song, final, finalProject, { mix: { current: state.mix, standard } }).filter((s) => s.tool === 'write_melody');
+    const write = planRoute(state.song, final, finalProject, { mix: { current: state.mix, standard }, soundNames }).filter((s) => s.tool === 'write_melody');
     const written = await runAll(brain, templateProjectId, standard, write, state, refused);
     if (refused.length > 0) throw new Error(`Write melody was refused: ${refused.map((x) => x.error).join('; ')}`);
-    const found = await findDetour(brain, templateProjectId, standard, written, final, finalProject);
+    const found = await findDetour(brain, templateProjectId, standard, written, final, finalProject, soundNames);
     detour = found.detour;
     detourReport = found.report;
   }
@@ -270,7 +294,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   for (const group of GROUPS) {
     let previous: string | undefined;
     for (let round = 0; ; round++) {
-      const ctx: PlanContext = { mix: { current: state.mix, standard }, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
+      const ctx: PlanContext = { mix: { current: state.mix, standard }, soundNames, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
       const planned = planRoute(state.song, final, finalProject, ctx).filter((s) => s.group === group);
       const key = JSON.stringify(planned.map((s) => [s.tool, s.args]));
       // nothing more to do, or the same steps again (refused or not landing): the difference is left for the report

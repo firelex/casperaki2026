@@ -93,6 +93,14 @@ const studioSong = {
     fxArtifact('fx-d', 'verse2', {}, { approved: true }),
   ],
 } as unknown as Song;
+// A song with drums playing in chorus1 and an end fill there already (Plan 2 Task 6b): a clap on step 30.
+const fillSong = {
+  ...studioSong,
+  arrangement: {
+    ...(studioSong.arrangement as object),
+    chorus1: { ...(studioSong.arrangement as Record<string, object>).chorus1, instruments: { Keys: true, Drums: true }, fills: { Drums: { reset: false, patterns: { patternEndOfSegment: { clap: `${'-'.repeat(30)}x-` } } } } },
+  },
+} as unknown as Song;
 // A song with written parts (Plan 2 Task 2): Keys plays C4 for a beat at bar 1 and E4 at beat 2 in verse1 (2 bars),
 // nothing in verse2; Drums and a Vocal too.
 const twoBars = [{ chords: ['C', 'C', 'C', 'C'] }, { chords: ['F', 'F', 'F', 'F'] }];
@@ -176,14 +184,17 @@ describe('the click paths', () => {
       copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
       set_roll: { section: 'chorus1', pattern: { snareDrum1: lane([0, 32], 64) }, rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-c', soundId2: 'snare-a' },
       bring_in_from_song: { project: 'bedec9e1c9f98954', vocals: true, userAudio: ['Vocal chops'] },
+      set_fill_hits: { section: 'chorus1', hits: [{ drum: 'clap', step: 30, cell: 'accent' }] },
+      reset_bus_setting: { bus: 'leadSynths', slot: 1, setting: 0 },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
     const onParts = new Set(['draw_notes', 'delete_notes', 'copy_part']);
     const onRolls = new Set(['set_roll']);
+    const onFills = new Set(['set_fill_hits']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
-      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : onRolls.has(tool) ? rollSong : studioSong;
+      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : onRolls.has(tool) ? rollSong : onFills.has(tool) ? fillSong : studioSong;
       for (const step of path.steps(args[tool], s)) used.add(step.target.label);
     }
     // The other branches of the paths that have them.
@@ -197,6 +208,7 @@ describe('the click paths', () => {
       ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [30], on: true, bars: [2] }, studioSong),
       ...CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129 }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
+      ...CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2', soundName: 'Big Fill' }, studioSong),
     ]) {
       used.add(step.target.label);
     }
@@ -215,6 +227,7 @@ describe('the click paths', () => {
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
         'draw_notes', 'delete_notes', 'copy_part', 'set_roll', 'bring_in_from_song',
+        'set_fill_hits', 'reset_bus_setting',
       ].sort(),
     );
   });
@@ -457,10 +470,83 @@ describe('the click paths', () => {
       'click transitions-add-type[riser]',
       'click transitions-done',
     ]);
-    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'riser', placement: 'endOfSegment', on: true, soundId: 's' }, studioSong)).toThrow(/sound/u);
     // Remove takes it out where it is: a placement other than the one present, or none present, is refused.
     expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'midSegment', on: false }, studioSong)).toThrow(/verse1 is at endOfSegment, not at midSegment/u);
     expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['chorus1'], type: 'percussionFill', placement: 'endOfSegment', on: false }, studioSong)).toThrow(/none of chorus1/u);
+  });
+
+  it('set_transition with a sound picks it in the transition\'s Sound… picker, found by its name (Plan 2 Task 6b)', () => {
+    const pick = ['click transition-sound[percussionFill]', 'click sounds-suit-song', 'type sound-search "Big Fill"', 'click transition-sound-use[pf-2]'];
+    expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2', soundName: 'Big Fill' }, studioSong))).toEqual([
+      'rightClick section[verse1]',
+      'click section-transitions',
+      ...pick,
+      'click transitions-done',
+    ]);
+    // All verses together; a transition not there yet is added first, then given the sound.
+    expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['verse1', 'verse2'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2', soundName: 'Big Fill' }, studioSong))).toEqual([
+      'rightClick section[verse1]',
+      'click section-transitions',
+      'click transitions-scope[all]',
+      ...pick,
+      'click transitions-done',
+    ]);
+    expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['chorus1'], type: 'riser', placement: 'endOfSegment', on: true, soundId: 'r-2', soundName: 'Up' }, studioSong))).toEqual([
+      'rightClick section[chorus1]',
+      'click section-transitions',
+      'click transitions-add[endOfSegment]',
+      'click transitions-add-type[riser]',
+      'click transition-sound[riser]',
+      'click sounds-suit-song',
+      'type sound-search "Up"',
+      'click transition-sound-use[r-2]',
+      'click transitions-done',
+    ]);
+    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2' }, studioSong)).toThrow(/name/u);
+    const same = structuredClone(studioSong) as unknown as { arrangement: Record<string, { transitions: Record<string, Record<string, unknown>> }> };
+    same.arrangement.verse1!.transitions.percussionFill!.soundId = 'pf-2';
+    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2', soundName: 'Big Fill' }, same as unknown as Song)).toThrow(/plays pf-2 already/u);
+  });
+
+  it('set_fill_hits opens the drum window\'s Fill view and paints each cell with the cell kind chosen (Plan 2 Task 6b)', () => {
+    const hits = [
+      { drum: 'clap', step: 30, cell: 'accent' },
+      { drum: 'bassDrum1', step: 24, cell: 'silent' },
+      { drum: 'bassDrum1', step: 25, cell: 'silent' },
+      { drum: 'clap', step: 31, cell: 'accent' },
+    ];
+    expect(targets(CLICK_PATHS.set_fill_hits!.steps({ section: 'chorus1', hits }, fillSong))).toEqual([
+      'rightClick clip[Drums/chorus1]',
+      'click track-menu-open',
+      'click drum-view[fill]',
+      'select fill-paint = accent',
+      'click drum-cell[fill:39/30]',
+      'click drum-cell[fill:39/31]',
+      'select fill-paint = silent',
+      'click drum-cell[fill:36/24]',
+      'click drum-cell[fill:36/25]',
+      'press clip-detail Escape x1',
+    ]);
+    expect(() => CLICK_PATHS.set_fill_hits!.steps({ section: 'chorus1', hits: [{ drum: 'clap', step: 30, cell: 'hit' }] }, fillSong)).toThrow(/hit already/u);
+    expect(() => CLICK_PATHS.set_fill_hits!.steps({ section: 'chorus1', hits: [{ drum: 'cowbell', step: 3, cell: 'hit' }] }, fillSong)).toThrow(/cowbell/u);
+    expect(() => CLICK_PATHS.set_fill_hits!.steps({ section: 'verse1', hits: [{ drum: 'clap', step: 3, cell: 'hit' }] }, fillSong)).toThrow(/drums do not play in verse1/u);
+    expect(() => CLICK_PATHS.set_fill_hits!.steps({ section: 'chorus1', hits: [{ drum: 'clap', step: 3, cell: 'hit' }, { drum: 'clap', step: 3, cell: 'soft' }] }, fillSong)).toThrow(/twice/u);
+  });
+
+  it('reset_bus_setting opens the plugin from the mixer and presses the setting\'s Back to standard; its check wants the standard value exactly (Plan 2 Task 6b)', () => {
+    expect(targets(CLICK_PATHS.reset_bus_setting!.steps({ bus: 'leadSynths', slot: 1, setting: 0 }, studioSong))).toEqual([
+      'click mixer-insert[leadSynths/1]',
+      'click pro-param-standard[0]',
+      'click device-close',
+    ]);
+    const c = CLICK_PATHS.reset_bus_setting!.check;
+    if (typeof c !== 'function') throw new Error('reset_bus_setting has no check function');
+    const at = (v: number) => ({ ...proMix, buses: [{ ...proMix.buses[0]!, plugins: [{ ...proMix.buses[0]!.plugins[0]!, params: [{ ...proMix.buses[0]!.plugins[0]!.params[0]!, value: v }] }] }] });
+    const args = { bus: 'leadSynths', slot: 1, setting: 0 };
+    expect(c(snap(song, { mix: at(0.5) }), snap(song, { mix: at(0.3) }), args)).toBeNull();
+    expect(c(snap(song, { mix: at(0.5) }), snap(song, { mix: at(0.3001) }), args)).toMatch(/not its standard value 0.3/u);
+    expect(c(snap(song, { mix: at(0.5) }), snap(song), args)).toMatch(/no mix/u);
+    expect(c(snap(song, { mix: at(0.5) }), snap({ ...song, bpm: 99 } as Song, { mix: at(0.3) }), args)).toMatch(/changed the song/u);
   });
 
   it('set_tightening clicks Tight/Loose, and refuses a switch already as asked', () => {
@@ -551,9 +637,9 @@ describe('the click paths', () => {
   });
 
   it('the kinds of check the brief asks for', () => {
-    for (const t of ['change_sound', 'remove_track', 'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'add_track', 'set_tightening', 'set_vocal_fx']) expect(CLICK_PATHS[t]!.check).toBe('exact');
+    for (const t of ['change_sound', 'remove_track', 'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'add_track', 'set_tightening', 'set_vocal_fx', 'set_fill_hits']) expect(CLICK_PATHS[t]!.check).toBe('exact');
     for (const t of ['play', 'stop', 'loop_section', 'export_audio']) expect(CLICK_PATHS[t]!.check).toBe('none');
-    for (const t of ['new_pattern', 'new_song', 'write_lyrics', 'sing', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'set_bus_setting']) {
+    for (const t of ['new_pattern', 'new_song', 'write_lyrics', 'sing', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'set_bus_setting', 'reset_bus_setting']) {
       expect(typeof CLICK_PATHS[t]!.check).toBe('function');
     }
   });

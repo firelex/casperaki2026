@@ -205,6 +205,8 @@ export function TransitionsWindow({
                             <button
                               type="button"
                               disabled={Boolean(busy)}
+                              data-producer="transition-sound"
+                              data-producer-key={type}
                               onClick={() => setPicking({ type, label: labelOf(type), placement: p.placement, current: sounds.length === 1 ? sounds[0]![0] : null })}
                               className="h-7 rounded-full border border-white/25 px-3 text-[12px] text-white hover:border-white/60 disabled:opacity-40"
                             >
@@ -353,6 +355,8 @@ function TransitionSoundDialog({
             ) : (
               <button
                 type="button"
+                data-producer="transition-sound-use"
+                data-producer-key={s.id}
                 onClick={() => onPick(s.id)}
                 className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
               >

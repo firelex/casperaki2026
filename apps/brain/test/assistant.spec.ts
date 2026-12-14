@@ -176,6 +176,22 @@ describe('assistant tools', () => {
     expect(runTool('reset_mix', {}, ctx).action).toEqual({ kind: 'resetMix' });
   });
 
+  it('puts one bus setting back to its standard value exactly (Plan 2 Task 6b: "Back to standard")', () => {
+    const mix = {
+      tracks: [],
+      buses: [{ bus: 'kicks', kind: 'group' as const, plugins: [{ slot: 1, name: 'Tape', role: 'Saturates.', params: [{ index: 0, name: 'Drive', value: 0.6, shown: '60 %', standard: 0.405742705 }, { index: 1, name: 'Mix', value: 1, shown: '100 %', standard: 1 }] }] }],
+    };
+    const ctx = { song, title: 't', pro: true, mix };
+    const r = runTool('reset_bus_setting', { bus: 'kicks', slot: 1, setting: 0 }, ctx);
+    expect(r.action).toEqual({ kind: 'busSetting', bus: 'kicks', slot: 1, param: 0, value: 0.405742705 });
+    expect(r.summary).toMatch(/Drive.*standard/u);
+    // the snapshot follows: it is standard now, so a second reset is refused, as the window shows no button then
+    expect(() => runTool('reset_bus_setting', { bus: 'kicks', slot: 1, setting: 0 }, ctx)).toThrow(/standard value already/u);
+    expect(() => runTool('reset_bus_setting', { bus: 'kicks', slot: 1, setting: 1 }, ctx)).toThrow(/standard value already/u);
+    expect(() => runTool('reset_bus_setting', { bus: 'kicks', slot: 2, setting: 0 }, ctx)).toThrow(/no plugin in slot 2/u);
+    expect(toolSpecs(false).map((t) => t.function.name)).not.toContain('reset_bus_setting');
+  });
+
   it('moves the playhead, reverts, and writes a new song within the style\'s tempo range', () => {
     const ctx = { song, title: 't', pro: false };
     expect(runTool('go_to', { bar: 9 }, ctx).action).toEqual({ kind: 'goTo', bar: 9 });

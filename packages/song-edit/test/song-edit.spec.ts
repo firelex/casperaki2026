@@ -571,6 +571,71 @@ describe('setDrumHit', () => {
   });
 });
 
+// Plan 2 Task 6b: the drum end fill of a section, cell by cell (the drum window's Fill view). "Nobody knows" ends its
+// second drop with the kit silenced on beat 4 and an accented clap on step 30.
+describe('setFillCell', () => {
+  const FOURTH = { clap: '----------------------------00a0', snareDrum1: '----------------------------0000' };
+  const fillSong = (fills: Record<string, unknown> = { Drums: { patterns: { patternFourthBar: FOURTH }, reset: false } }) => {
+    const song = makeValidSong();
+    const seg = song.songStructure[0]!;
+    song.arrangement[seg.name] = { ...song.arrangement[seg.name]!, instruments: { ...song.arrangement[seg.name]!.instruments, Drums: true }, fills: fills as never };
+    return { song, name: seg.name };
+  };
+  const endFill = (s: { working: Song }, name: string) => s.working.arrangement[name]!.fills.Drums?.patterns?.patternEndOfSegment;
+
+  it('creates the end fill next to the fills already there: an accented clap on step 30, the kick silenced on 24', () => {
+    const { song, name } = fillSong();
+    const a = applyCommand(initEditState(song), { kind: 'setFillCell', segment: name, pitch: 39, step: 30, cell: 'accent' });
+    expect(a.lastError).toBeUndefined();
+    const b = applyCommand(a, { kind: 'setFillCell', segment: name, pitch: 36, step: 24, cell: 'silent' });
+    expect(b.lastError).toBeUndefined();
+    expect(endFill(b, name)).toEqual({ clap: '------------------------------a-', bassDrum1: '------------------------0-------' });
+    expect(b.working.arrangement[name]!.fills.Drums!.patterns!.patternFourthBar).toEqual(FOURTH);
+    expect(b.working.arrangement[name]!.fills.Drums!.reset).toBe(false);
+    // undoable like every edit
+    expect(applyCommand(b, { kind: 'undo' }).working).toEqual(a.working);
+  });
+
+  it('creates a fill block in a section that has none', () => {
+    const { song, name } = fillSong({});
+    const s = applyCommand(initEditState(song), { kind: 'setFillCell', segment: name, pitch: 42, step: 31, cell: 'hit' });
+    expect(s.lastError).toBeUndefined();
+    expect(s.working.arrangement[name]!.fills.Drums).toEqual({ reset: false, patterns: { patternEndOfSegment: { hiHatClosed1: `${'-'.repeat(31)}x` } } });
+  });
+
+  it('sets every kind of cell, and clearing the last one takes the lane, the slot and the empty block out', () => {
+    const { song, name } = fillSong({});
+    let s = initEditState(song);
+    for (const [cell, ch] of [['hit', 'x'], ['accent', 'a'], ['soft', 'g'], ['silent', '0']] as const) {
+      s = applyCommand(s, { kind: 'setFillCell', segment: name, pitch: 38, step: 28, cell });
+      expect(s.lastError).toBeUndefined();
+      expect(endFill(s, name)!.snareDrum1![28]).toBe(ch);
+    }
+    s = applyCommand(s, { kind: 'setFillCell', segment: name, pitch: 38, step: 28, cell: 'none' });
+    expect(s.lastError).toBeUndefined();
+    expect(s.working.arrangement[name]!.fills.Drums).toBeUndefined();
+  });
+
+  it('clearing a cell keeps the other slots', () => {
+    const { song, name } = fillSong();
+    const a = applyCommand(initEditState(song), { kind: 'setFillCell', segment: name, pitch: 39, step: 30, cell: 'accent' });
+    const b = applyCommand(a, { kind: 'setFillCell', segment: name, pitch: 39, step: 30, cell: 'none' });
+    expect(b.working.arrangement[name]!.fills.Drums).toEqual({ patterns: { patternFourthBar: FOURTH }, reset: false });
+  });
+
+  it('refuses a section without drums, a drum the kit lacks, a step outside the bar and a cell already so', () => {
+    const { song, name } = fillSong();
+    const noDrums = structuredClone(song);
+    noDrums.arrangement[name] = { ...noDrums.arrangement[name]!, instruments: { ...noDrums.arrangement[name]!.instruments, Drums: false } };
+    const run = (s: Song, edit: { pitch: number; step: number; cell: 'hit' | 'none' }, seg = name) => applyCommand(initEditState(s), { kind: 'setFillCell', segment: seg, ...edit }).lastError;
+    expect(run(noDrums, { pitch: 39, step: 30, cell: 'hit' })).toMatch(/drums do not play/);
+    expect(run(song, { pitch: 60, step: 30, cell: 'hit' })).toMatch(/no drum at note 60/);
+    expect(run(song, { pitch: 39, step: 32, cell: 'hit' })).toMatch(/step 32/);
+    expect(run(song, { pitch: 39, step: 30, cell: 'none' })).toMatch(/nothing to change/);
+    expect(run(song, { pitch: 39, step: 30, cell: 'hit' }, 'nowhere')).toMatch(/nowhere/);
+  });
+});
+
 describe('removeClip', () => {
   it("takes the track out of one section only (its part and that section's takes), undoably", () => {
     const song = makeValidSong();

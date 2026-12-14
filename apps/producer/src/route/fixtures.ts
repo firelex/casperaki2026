@@ -29,7 +29,7 @@ export function fixtureSong(): Song {
       fills: {},
       mutes: {},
       signalProcessors: {},
-      transitions: name === 'verse1' ? { percussionBreaksFills: { type: 'percussionBreaksFills', placement: 'midSegment', soundId: 'p1' } } : name === 'bridge2' ? { edmSnareDrumRoll: { type: 'edmSnareDrumRoll', placement: 'endOfSegment', atBar: 3, lengthInBars: 2, pattern: { snareDrum1: 'x0'.repeat(32) }, rise: { fromVelocity: 0.7, semitones: 7, toVelocity: 1 }, soundId: 'sA', soundId2: 'sB' } } : {},
+      transitions: name === 'verse1' ? { percussionBreaksFills: { type: 'percussionBreaksFills', placement: 'midSegment', soundId: 'p1' } } : name === 'bridge2' ? { edmSnareDrumRoll: { type: 'edmSnareDrumRoll', placement: 'endOfSegment', atBar: 3, lengthInBars: 2, pattern: { snareDrum1: 'x0'.repeat(32) }, rise: { fromVelocity: 0.7, semitones: 7, toVelocity: 1 }, soundId: 'sA', soundId2: 'sB' }, fxUplifter: { type: 'fxUplifter', placement: 'endOfSegment', atBar: 3, soundId: 'u1' } } : {},
     };
   }
   return {

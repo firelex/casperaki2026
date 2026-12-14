@@ -21,6 +21,8 @@ import { editablePart, partNotesOf, partTrackRefusal, type PartNote } from '@cas
 
 import { ROLL_LANES, snareRollAt, type RollPattern, type RollRise, type RollStepsPerBar } from '@casperaki/song-schema/snare-rolls';
 
+import { END_FILL_SLOT, FILL_CELLS, fillCellOf, type FillCell } from '@casperaki/song-edit';
+
 import { draftOf, withLength, withSteps } from '../editor/sequencer/rollDraft';
 import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
 
@@ -131,6 +133,29 @@ function windowsFor(song: Song, sections: readonly string[]): { section: string;
   return out;
 }
 
+/** Every section of `section`'s kind, in song order (what the window's All … scope changes). */
+function sameKindOf(song: Song, section: string): string[] {
+  const kind = kindOf(song, section);
+  return song.songStructure.map((s) => s.name).filter((n) => kindOf(song, n) === kind);
+}
+
+/** In the open Transitions window (scope set): Remove, or + Add and the type where it is missing from `sections`, then
+ *  with a sound its Sound… picker. */
+function transitionClicks(a: TransitionArgs, song: Song, sections: readonly string[], entryOf: (section: string) => unknown): Step[] {
+  if (!a.on) return [click('transition-remove', a.type)];
+  const missing = sections.some((s) => entryOf(s) === undefined);
+  const add = a.soundId === undefined || missing ? [click('transitions-add', a.placement), click('transitions-add-type', a.type)] : [];
+  if (a.soundId === undefined) return add;
+  return [
+    ...add,
+    click('transition-sound', a.type),
+    // The filter shows only for a song with a style (SoundBrowser's songStyle).
+    ...(song.genre !== undefined ? [click('sounds-suit-song')] : []),
+    { do: 'type', target: t('sound-search'), text: a.soundName! },
+    click('transition-sound-use', a.soundId),
+  ];
+}
+
 /** The drum track's name (the arrangement's drums lane). */
 const DRUMS = 'Drums';
 /** Engine drum parts → General MIDI notes: the same table as the assistant's set_drum_hits (apps/brain/src/assistant/
@@ -233,7 +258,9 @@ type RollArgs = {
   readonly soundId?: string;
   readonly soundId2?: string;
 };
-type TransitionArgs = { readonly sections: readonly string[]; readonly type: string; readonly placement: string; readonly on: boolean; readonly soundId?: string };
+type TransitionArgs = { readonly sections: readonly string[]; readonly type: string; readonly placement: string; readonly on: boolean; readonly soundId?: string; readonly soundName?: string };
+type FillHitArgs = { readonly section: string; readonly hits: readonly { readonly drum: string; readonly step: number; readonly cell: FillCell }[] };
+type ResetBusSettingArgs = { readonly bus: string; readonly slot: number; readonly setting: number };
 type VocalFxArgs = { readonly id: string; readonly decision: 'approve' | 'unapprove' | 'mute' | 'unmute' | 'reject' };
 type BusSettingArgs = { readonly bus: string; readonly slot: number; readonly param: number; readonly value: number };
 
@@ -500,11 +527,25 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<DrumHitArgs>,
   /** The section menu's Transitions window: Remove on the transition, or + Add at its place and the type. The sections
    *  of one kind are done together (All …) when all of them are asked for; others one at a time, picked in the window's
-   *  song list. A new transition gets the sound Casperaki picks: choosing another sound is not a click path yet. */
+   *  song list. A new transition gets the sound Casperaki picks. With `soundId`, the transition's Sound… picker (after
+   *  + Add where it is not there yet): the "Suits this song" filter off, the sound searched by `soundName` and used. */
   set_transition: {
     tool: 'set_transition',
     steps: (a: TransitionArgs, song) => {
-      if (a.soundId !== undefined) throw new Error('set_transition: choosing a transition\'s sound has no click path yet');
+      if (a.soundId !== undefined) {
+        if (!a.on) throw new Error('set_transition: a sound is given only to a transition switched on');
+        if (!a.soundName) throw new Error(`set_transition: the sound's name is needed to search for ${a.soundId} in the Sound… picker`);
+      }
+      const entryOf = (section: string) => (song.arrangement as unknown as Record<string, { transitions?: Record<string, { placement?: string; soundId?: string }> } | undefined>)[section]?.transitions?.[a.type];
+      if (a.soundId !== undefined) {
+        const already = a.sections.filter((s) => entryOf(s)?.soundId === a.soundId);
+        if (already.length === a.sections.length) throw new Error(`set_transition: the ${a.type} in ${already.join(', ')} plays ${a.soundId} already`);
+        const elsewhere = a.sections.flatMap((s) => {
+          const tr = entryOf(s);
+          return tr !== undefined && tr.placement !== a.placement ? [`${s} is at ${String(tr.placement)}`] : [];
+        });
+        if (elsewhere.length > 0) throw new Error(`set_transition: the ${a.type} in ${elsewhere.join(', ')}, not at ${a.placement}: its Sound… picker changes it where it is`);
+      }
       if (!a.on) {
         // Remove takes the transition out at the place it is: it must be at the place asked.
         const present = a.sections.flatMap((s) => {
@@ -524,13 +565,48 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
         ...windows.flatMap((w, i) => [
           ...(i > 0 ? [click('transitions-section', w.section)] : []),
           ...(w.scope === 'all' ? [click('transitions-scope', 'all')] : []),
-          ...(a.on ? [click('transitions-add', a.placement), click('transitions-add-type', a.type)] : [click('transition-remove', a.type)]),
+          ...transitionClicks(a, song, w.scope === 'all' ? sameKindOf(song, w.section) : [w.section], entryOf),
         ]),
         click('transitions-done'),
       ];
     },
     check: 'exact',
   } satisfies ClickPath<TransitionArgs>,
+  /** The drum window's Fill view (the section's Drums clip → Open → View: Fill): for each kind of cell in turn (in the
+   *  order first asked), it is chosen in the Paint list and its cells clicked. The fill is the section's own. */
+  set_fill_hits: {
+    tool: 'set_fill_hits',
+    steps: (a: FillHitArgs, song) => {
+      kindOf(song, a.section);
+      const payload = (song.arrangement as unknown as Record<string, { instruments?: Record<string, boolean | undefined>; fills?: Record<string, { patterns?: Record<string, Record<string, string>> } | undefined> } | undefined>)[a.section];
+      if (payload?.instruments?.[DRUMS] !== true) throw new Error(`set_fill_hits: the drums do not play in ${a.section}, so it has no Drums clip to open`);
+      if (a.hits.length === 0) throw new Error('set_fill_hits: no cells given');
+      const lanes = payload.fills?.[DRUMS]?.patterns?.[END_FILL_SLOT] ?? {};
+      const byCell = new Map<FillCell, Step[]>();
+      const seen = new Set<string>();
+      for (const h of a.hits) {
+        const pitch = DRUM_PITCH[h.drum];
+        if (pitch === undefined) throw new Error(`set_fill_hits: no drum part "${h.drum}" (parts: ${Object.keys(DRUM_PITCH).join(', ')})`);
+        if (!Number.isInteger(h.step) || h.step < 0 || h.step > 31) throw new Error(`set_fill_hits: a fill has steps 0..31, not ${h.step}`);
+        if (FILL_CELLS[h.cell] === undefined) throw new Error(`set_fill_hits: "${String(h.cell)}" is not a fill cell (${Object.keys(FILL_CELLS).join(', ')})`);
+        const key = `${pitch}/${h.step}`;
+        if (seen.has(key)) throw new Error(`set_fill_hits: ${h.drum} at step ${h.step} is given twice`);
+        seen.add(key);
+        const now = fillCellOf((lanes[h.drum] ?? '-'.repeat(32))[h.step] ?? '-');
+        if (now === undefined) throw new Error(`set_fill_hits: ${a.section}'s end fill has a cell the Fill view does not know for ${h.drum} at step ${h.step}`);
+        if (now === h.cell) throw new Error(`set_fill_hits: ${h.drum} at step ${h.step} of ${a.section}'s end fill is ${h.cell} already (a click with that paint would clear it)`);
+        byCell.set(h.cell, [...(byCell.get(h.cell) ?? []), click('drum-cell', `fill:${key}`)]);
+      }
+      return [
+        rightClick('clip', `${DRUMS}/${a.section}`),
+        click('track-menu-open'),
+        click('drum-view', 'fill'),
+        ...[...byCell].flatMap(([cell, cells]) => [select('fill-paint', cell), ...cells]),
+        { do: 'press', target: t('clip-detail'), key: 'Escape' } as const,
+      ];
+    },
+    check: 'exact',
+  } satisfies ClickPath<FillHitArgs>,
   /** Tight/Loose on the first vocal track's header (it switches between the two). */
   set_tightening: {
     tool: 'set_tightening',
@@ -593,6 +669,19 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       return null;
     }) satisfies Check<BusSettingArgs>,
   } satisfies ClickPath<BusSettingArgs>,
+  /** Pro mode: the plugin opened from its bus strip in the mixer, the setting's "Back to standard" pressed (it puts the
+   *  standard mix's value back exactly, also where it lies between the slider's steps), the window closed. */
+  reset_bus_setting: {
+    tool: 'reset_bus_setting',
+    steps: (a: ResetBusSettingArgs) => [click('mixer-insert', `${a.bus}/${a.slot}`), click('pro-param-standard', String(a.setting)), click('device-close')],
+    check: ((before, after, a) => {
+      if (after.mix === undefined) return `The page has no mix${after.problems.mix !== undefined ? ` (${after.problems.mix})` : ''}`;
+      const now = busSettingOf(after.mix, a.bus, a.slot, a.setting);
+      if (now.value !== now.standard) return `${a.bus} slot ${a.slot} setting ${a.setting} is ${now.value}, not its standard value ${now.standard}`;
+      if (JSON.stringify(after.song) !== JSON.stringify(before.song)) return 'reset_bus_setting changed the song';
+      return null;
+    }) satisfies Check<ResetBusSettingArgs>,
+  } satisfies ClickPath<ResetBusSettingArgs>,
   /** Opens the export window, as the tool says. */
   // A note is drawn as a person draws one (ClipDetail pressDraw): pressed inside its first grid cell (the press takes
   // the cell's start) and let go at its end (the grid line nearest the pointer). The grid is set first: 1/16 when every

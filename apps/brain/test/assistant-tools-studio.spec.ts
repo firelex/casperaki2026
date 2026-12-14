@@ -2,11 +2,12 @@
 // window): each dry run gives exactly the song the Studio control's own edit gives.
 import { describe, expect, it } from 'vitest';
 
-import { addPartNote, copyPart, copyPartSummary, freshGenerateParams, setRoll, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
+import { isSwappableTransition, addPartNote, copyPart, copyPartSummary, freshGenerateParams, setRoll, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
 import { applyCommand, initEditState } from '@casperaki/song-edit';
 import { vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { runTool, ToolError } from '../src/assistant/tools.js';
+import { searchSounds } from '../src/sounds/soundCatalog.js';
 
 const ctxOf = (song: Song) => ({ song, title: 't', pro: false });
 const sha = (c: string) => c.repeat(64);
@@ -131,6 +132,35 @@ describe('Studio control tools', () => {
     expect(r.song).toEqual(applyCommand(initEditState(fresh), { kind: 'setDrumHit', segments: verses, pitch: 36, step: 24, on: true, bars: [2, 4, 6] }).working);
     for (const v of verses) expect(r.song.arrangement[v]!.overrides.Drums!.bars![7]).toEqual(fresh.arrangement[v]!.overrides.Drums!.bars![7]);
     expect(r.summary).toMatch(/bars 2, 4, 6/u);
+  });
+
+  it('set_fill_hits sets cells of a section\'s end fill, as the drum window\'s Fill view does (Plan 2 Task 6b)', () => {
+    const drop = fresh.songStructure.map((s) => s.name).filter((n) => segmentType(n) === 'bridge' && fresh.arrangement[n]!.instruments.Drums === true).pop()!;
+    const hits = [
+      { drum: 'clap', step: 30, cell: 'accent' as const },
+      { drum: 'bassDrum1', step: 24, cell: 'silent' as const },
+    ];
+    const r = runTool('set_fill_hits', { section: drop, hits }, ctxOf(fresh)) as { song: Song; summary: string };
+    const want = applyCommand(applyCommand(initEditState(fresh), { kind: 'setFillCell', segment: drop, pitch: 39, step: 30, cell: 'accent' }), { kind: 'setFillCell', segment: drop, pitch: 36, step: 24, cell: 'silent' }).working;
+    expect(r.song).toEqual(want);
+    expect(r.summary).toContain(drop);
+    expect(() => runTool('set_fill_hits', { section: drop, hits: [{ drum: 'cowbell', step: 3, cell: 'hit' }] }, ctxOf(fresh))).toThrow(/cowbell/u);
+    expect(() => runTool('set_fill_hits', { section: 'nowhere', hits }, ctxOf(fresh))).toThrow(/nowhere/u);
+    expect(() => runTool('set_fill_hits', { section: drop, hits: [hits[0], hits[0]] }, ctxOf(fresh))).toThrow(ToolError);
+  });
+
+  it('set_transition with a sound takes the sound\'s name for the on-screen search, and refuses a name that is not that sound\'s (Plan 2 Task 6b)', () => {
+    const found = fresh.songStructure
+      .flatMap((s) => Object.entries((fresh.arrangement[s.name]!.transitions ?? {}) as Record<string, { type: string; placement: string; soundId?: string }>).map(([key, t]) => ({ section: s.name, key, t })))
+      .find((x) => x.key === x.t.type && typeof x.t.soundId === 'string' && isSwappableTransition(x.t.type) && x.t.type === 'fxHighImpact')!;
+    const other = searchSounds({ transition: found.t.type, cursor: 0, limit: 50 }).items.find((i) => i.id !== found.t.soundId)!;
+    const a = { sections: [found.section], type: found.t.type, placement: found.t.placement, on: true, soundId: other.id };
+    const plain = runTool('set_transition', a, ctxOf(fresh)) as { song: Song };
+    const named = runTool('set_transition', { ...a, soundName: other.name }, ctxOf(fresh)) as { song: Song };
+    expect(named.song).toEqual(plain.song);
+    expect(() => runTool('set_transition', { ...a, soundName: 'Not its name' }, ctxOf(fresh))).toThrow(new RegExp(other.name, 'u'));
+    const { soundId: _id, ...noSound } = a;
+    expect(() => runTool('set_transition', { ...noSound, soundName: other.name }, ctxOf(fresh))).toThrow(ToolError);
   });
 
   it('copy_part gives what copyPart gives, and says how many bars it copied (Plan 2 Task 3)', () => {

@@ -11,6 +11,8 @@ import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { baseGenre } from '@casperaki/song-schema/genres';
 import { partNotesOf, PartNotesError, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
 
+import { END_FILL_SLOT, fillCellOf, type FillCell } from '@casperaki/song-edit';
+
 import { DRUM_PITCH } from '../../../web/src/producer/clickPaths';
 import { effectiveMix, sorted, type RackChain } from './diff.js';
 
@@ -64,6 +66,8 @@ export interface PlanContext {
    *  chains (the brain's playback payload standardRackChains): a bus setting goes back to its standard value. */
   readonly mix: { readonly current: MixOverrides | null; readonly standard: readonly RackChain[] };
   readonly melodyDetour?: MelodyDetour;
+  /** Sound id → its name, for the transition sounds the route picks (the Sound… picker finds a sound by its name). */
+  readonly soundNames?: Readonly<Record<string, string>>;
 }
 
 const VOCAL = 'Vocal';
@@ -371,6 +375,50 @@ function drumSteps(current: Song, final: Song): RouteStep[] {
   return out;
 }
 
+type FillBlock = { readonly reset?: boolean; readonly patterns?: Readonly<Record<string, Readonly<Record<string, string>>>> };
+const fillOf = (song: Song, section: string) => (song.arrangement[section]?.fills as Record<string, FillBlock | undefined> | undefined)?.[DRUMS];
+
+/** The end fill's cells that differ, per section (the Fill view edits only the end fill: a section whose other fill
+ *  slots or reset differ gets no step and is left to the check). */
+function fillSteps(current: Song, final: Song): RouteStep[] {
+  const out: RouteStep[] = [];
+  for (const section of final.songStructure.map((s) => s.name)) {
+    const have = fillOf(current, section);
+    const want = fillOf(final, section);
+    if (same(have, want)) continue;
+    const others = (b: FillBlock | undefined) => {
+      const { [END_FILL_SLOT]: _end, ...rest } = b?.patterns ?? {};
+      return { reset: b?.reset ?? false, rest };
+    };
+    if (!same(others(have), others(want))) continue;
+    const h = have?.patterns?.[END_FILL_SLOT] ?? {};
+    const w = want?.patterns?.[END_FILL_SLOT] ?? {};
+    const hits: { drum: string; step: number; cell: FillCell }[] = [];
+    let reachable = true;
+    for (const drum of [...new Set([...Object.keys(h), ...Object.keys(w)])].sort()) {
+      if (DRUM_PITCH[drum] === undefined) reachable = false;
+      const a = h[drum] ?? '-'.repeat(32);
+      const b = w[drum] ?? '-'.repeat(32);
+      if (a.length !== 32 || b.length !== 32) reachable = false;
+      for (let step = 0; step < 32 && reachable; step++) {
+        if (a[step] === b[step]) continue;
+        const cell = fillCellOf(b[step]!);
+        if (cell === undefined) reachable = false;
+        else hits.push({ drum, step, cell });
+      }
+    }
+    if (!reachable || hits.length === 0) continue;
+    out.push(step('set_fill_hits', { section, hits }, 'drums', fillWhy(final, section, hits)));
+  }
+  return out;
+}
+
+function fillWhy(song: Song, section: string, hits: readonly { cell: FillCell }[]): string {
+  const where = sectionWord(song, section);
+  if (hits.some((x) => x.cell === 'accent') && hits.some((x) => x.cell === 'silent')) return `The kit drops out on the last beat of ${where} and one loud clap is left, so the next part lands harder.`;
+  return `A short fill at the end of ${where} leads into the next part.`;
+}
+
 function drumWhy(song: Song, drum: string, on: boolean, sections: readonly string[]): string {
   const where = sectionsWords(song, sections);
   if (drum === 'shaker' && on) return `A busy shaker in ${where} keeps the energy moving between the kicks.`;
@@ -383,9 +431,9 @@ function drumWhy(song: Song, drum: string, on: boolean, sections: readonly strin
 
 type Entry = Readonly<Record<string, unknown>>;
 
-function transitionSteps(current: Song, final: Song): RouteStep[] {
+function transitionSteps(current: Song, final: Song, soundNames: Readonly<Record<string, string>>): RouteStep[] {
   const out: RouteStep[] = [];
-  const switches = new Map<string, { args: { type: string; placement: string; on: boolean; soundId?: string }; sections: string[] }>();
+  const switches = new Map<string, { args: { type: string; placement: string; on: boolean; soundId?: string; soundName?: string }; sections: string[] }>();
   for (const section of final.songStructure.map((s) => s.name)) {
     const have = (current.arrangement[section]?.transitions ?? {}) as Record<string, Entry>;
     const want = (final.arrangement[section]?.transitions ?? {}) as Record<string, Entry>;
@@ -401,11 +449,19 @@ function transitionSteps(current: Song, final: Song): RouteStep[] {
       }
       // set_transition reaches only the plain key of a type (setTransition: transitions[type])
       if (key !== type) continue;
-      let args: { type: string; placement: string; on: boolean; soundId?: string } | undefined;
+      let args: { type: string; placement: string; on: boolean; soundId?: string; soundName?: string } | undefined;
       if (w === undefined) args = { type, placement: String(h!.placement), on: false };
       else {
         const expected = { ...(h ?? {}), type, placement: w.placement, ...(typeof w.soundId === 'string' ? { soundId: w.soundId } : {}) };
-        if (same(expected, w)) args = { type, placement: String(w.placement), on: true, ...(typeof w.soundId === 'string' ? { soundId: w.soundId } : {}) };
+        if (same(expected, w)) {
+          const soundId = typeof w.soundId === 'string' ? w.soundId : undefined;
+          let soundName: string | undefined;
+          if (soundId !== undefined) {
+            soundName = soundNames[soundId];
+            if (soundName === undefined) throw new Error(`The route picks the sound ${soundId} for the ${type} in ${section}, but its name (to search for it in the Sound… picker) was not given`);
+          }
+          args = { type, placement: String(w.placement), on: true, ...(soundId !== undefined ? { soundId, soundName: soundName! } : {}) };
+        }
       }
       if (args === undefined) continue;
       const k = JSON.stringify(sorted(args));
@@ -477,10 +533,12 @@ function mixSteps(current: Song, ctx: PlanContext, finalMix: MixOverrides | null
       const w = want.buses[bus]?.[slot] ?? std;
       w.forEach((value, param) => {
         if (Math.abs(value - h[param]!) < 1e-9) return;
-        const back = Math.abs(value - std[param]!) < 1e-9;
-        out.push(
-          step('set_bus_setting', { bus, slot: Number(slot), param, value }, 'mix', back ? `The ${bus === 'kicks' ? 'kick' : bus} bus goes back to its standard level, because the louder ${bus === 'kicks' ? 'kick' : 'setting'} fights the bass here.` : `A small change on the ${bus} bus balances it against the rest of the mix.`),
-        );
+        // Back to the standard value: its own button, exact (the standard values lie between the slider's steps).
+        if (Math.abs(value - std[param]!) < 1e-9) {
+          out.push(step('reset_bus_setting', { bus, slot: Number(slot), setting: param }, 'mix', `The ${bus === 'kicks' ? 'kick' : bus} bus goes back to its standard level, because the louder ${bus === 'kicks' ? 'kick' : 'setting'} fights the bass here.`));
+        } else {
+          out.push(step('set_bus_setting', { bus, slot: Number(slot), param, value }, 'mix', `A small change on the ${bus} bus balances it against the rest of the mix.`));
+        }
       });
     }
   }
@@ -565,7 +623,8 @@ export function planRoute(template: Song, final: Song, finalProject: { readonly 
     ...vocalSteps(template, final, finalProject.id),
     ...partSteps(template, final),
     ...drumSteps(template, final),
-    ...transitionSteps(template, final),
+    ...fillSteps(template, final),
+    ...transitionSteps(template, final, ctx.soundNames ?? {}),
     ...mixSteps(template, ctx, finalProject.mix),
     step('save', {}, 'finish', 'The song is where I want it, so I save it.'),
   ];

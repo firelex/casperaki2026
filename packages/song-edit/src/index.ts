@@ -67,6 +67,13 @@ export type EditCommand =
    * each section change (Plan 2 Task 5: the drum grid's "this bar only").
    */
   | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean; bars?: number[] }
+  /**
+   * One cell of a section's drum end fill (`fills.Drums.patterns.patternEndOfSegment`: one bar of 32nd-note cells per
+   * drum, played over the section's last bar), as the drum window's Fill view sets it (Plan 2 Task 6b). `pitch` names
+   * the drum as the drum grid does; `step` is 0..31; `cell` is what the fill does there (FILL_CELLS). The fill is made
+   * when the section has none; a cell set back to `none` everywhere takes the drum, then the fill, out again.
+   */
+  | { kind: 'setFillCell'; segment: string; pitch: number; step: number; cell: FillCell }
   /** Take a track out of every section and drop its instrument. */
   | { kind: 'removeTrack'; track: string }
   /** One track's part in the sections named (and their takes on the track): the clips there (owner 2026-12-13: one
@@ -291,6 +298,8 @@ function mutate(song: Song, command: EditCommand): Song {
       return command.segments.reduce((s, segment) => setSectionEffect(s, segment, command.effect), song);
     case 'setDrumHit':
       return setDrumHit(song, command.segments, command.pitch, command.step, command.on, command.bars);
+    case 'setFillCell':
+      return setFillCell(song, command.segment, command.pitch, command.step, command.cell);
     case 'replaceSong':
       return command.song;
     default:
@@ -415,6 +424,51 @@ function setDrumHit(song: Song, segments: readonly string[], pitch: number, step
   }
   if (!changed) throw new Error('setDrumHit: nothing to change');
   return { ...song, arrangement };
+}
+
+/** What a drum fill does at one 32nd step, in words, and the character the song stores for it (the generator's fill
+ *  grids, arrangement-polish/fills.ts): a hit, an accented (full-velocity) hit, a soft (ghost) hit, silence (the drum's
+ *  own bar is muted there), or nothing (the drum's own bar plays). */
+export const FILL_CELLS = { hit: 'x', accent: 'a', soft: 'g', silent: '0', none: '-' } as const;
+export type FillCell = keyof typeof FILL_CELLS;
+/** The cell a stored fill character is (undefined for one the fill editor does not know). */
+export function fillCellOf(ch: string): FillCell | undefined {
+  return (Object.keys(FILL_CELLS) as FillCell[]).find((k) => FILL_CELLS[k] === ch);
+}
+/** The fill slot a section's end fill is stored under. */
+export const END_FILL_SLOT = 'patternEndOfSegment';
+/** The drums a fill names, by the note the drum grid shows them at (the engine adapter's DRUM_MIDI; the pedal hi-hat
+ *  shares its note with the second closed hi-hat and is not played). */
+export const FILL_DRUM_BY_PITCH: Readonly<Record<number, string>> = {
+  36: 'bassDrum1', 35: 'bassDrum2', 38: 'snareDrum1', 40: 'snareDrum2', 39: 'clap', 31: 'snap', 42: 'hiHatClosed1', 44: 'hiHatClosed2',
+  46: 'hiHatOpen', 51: 'ride', 49: 'crash1', 57: 'crash2', 70: 'shaker', 50: 'tom1', 47: 'tom2', 43: 'tom3',
+};
+
+function setFillCell(song: Song, segment: string, pitch: number, step: number, cell: FillCell): Song {
+  if (!song.songStructure.some((x) => x.name === segment)) throw new Error(`segment '${segment}' not found in songStructure`);
+  const payload = song.arrangement[segment];
+  if (!payload) throw new Error(`segment '${segment}' has no arrangement`);
+  if (payload.instruments?.[DRUMS] !== true) throw new Error(`setFillCell: the drums do not play in ${segment}`);
+  const drum = FILL_DRUM_BY_PITCH[pitch];
+  if (drum === undefined) throw new Error(`setFillCell: the kit has no drum at note ${pitch}`);
+  if (!Number.isInteger(step) || step < 0 || step >= STEPS_PER_BAR) throw new Error(`setFillCell: a fill has steps 0..31, not step ${step}`);
+  const ch = FILL_CELLS[cell];
+  if (ch === undefined) throw new Error(`setFillCell: "${String(cell)}" is not a fill cell (${Object.keys(FILL_CELLS).join(', ')})`);
+  const block = payload.fills?.[DRUMS];
+  const patterns = { ...(block?.patterns ?? {}) };
+  const lanes = { ...(patterns[END_FILL_SLOT] ?? {}) };
+  const was = lanes[drum] ?? '-'.repeat(STEPS_PER_BAR);
+  if (was.length !== STEPS_PER_BAR) throw new Error(`setFillCell: ${segment}'s end fill for ${drum} has ${was.length} cells, not ${STEPS_PER_BAR}`);
+  if (was[step] === ch) throw new Error(`setFillCell: nothing to change (${drum} at step ${step} of ${segment}'s end fill is ${cell} already)`);
+  const now = was.slice(0, step) + ch + was.slice(step + 1);
+  if (/^-+$/u.test(now)) delete lanes[drum];
+  else lanes[drum] = now;
+  if (Object.keys(lanes).length > 0) patterns[END_FILL_SLOT] = lanes;
+  else delete patterns[END_FILL_SLOT];
+  const fills = { ...(payload.fills ?? {}) };
+  if (Object.keys(patterns).length > 0) fills[DRUMS] = { ...(block ?? { reset: false }), patterns };
+  else delete fills[DRUMS];
+  return { ...song, arrangement: { ...song.arrangement, [segment]: { ...payload, fills } } };
 }
 
 const TRACK_KEYED = ['instruments', 'overrides', 'fills', 'mutes', 'signalProcessors'] as const;

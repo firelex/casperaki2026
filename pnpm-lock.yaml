@@ -161,6 +161,9 @@ importers:
 
   apps/producer:
     dependencies:
+      '@casperaki/song-edit':
+        specifier: workspace:^
+        version: link:../../packages/song-edit
       '@casperaki/song-schema':
         specifier: workspace:*
         version: link:../../packages/song-schema

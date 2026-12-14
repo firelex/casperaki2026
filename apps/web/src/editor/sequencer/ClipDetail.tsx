@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
 import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
+import { FILL_CELLS, fillCellOf, FILL_DRUM_BY_PITCH, type FillCell } from '@casperaki/song-edit';
 import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
 import { resolveColor, SILENT_CLIP_COLOR } from './layout';
@@ -169,6 +170,7 @@ export function ClipDetail({
   exportItems,
   drumKit,
   onDrumSound,
+  fill,
   notesFromSong,
   pianoName,
   onEditLyrics,
@@ -301,6 +303,9 @@ export function ClipDetail({
   drumKit?: { kit: readonly DrumKitRow[] } | { error: string } | undefined;
   /** Drums: replace one drum's sound (`reset`: back to the style's own). */
   onDrumSound?(row: DrumKitRow, action: 'replace' | 'reset'): void;
+  /** Drums (Plan 2 Task 6b): the fill that ends this section (per drum, 32 cells of the bar it plays over; undefined:
+   *  none yet) and setting one cell of it, for the Fill view. */
+  fill?: { readonly lanes: Readonly<Record<string, string>> | undefined; onSetCell(pitch: number, step: number, cell: FillCell): void } | undefined;
   /** The song's key and tempo, for the score. */
   songKey: string;
   bpm: number;
@@ -352,6 +357,9 @@ export function ClipDetail({
   }, [sungView, asSung?.key]);
   /** Drums: their score alone (owner 2026-11-29: "just a score function for drums"). */
   const [drumScore, setDrumScore] = useState(false);
+  /** Drums: the Fill view (the fill that ends the section), and the kind of cell a click paints there. */
+  const [drumFill, setDrumFill] = useState(false);
+  const [fillPaint, setFillPaint] = useState<FillCell>('hit');
   /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
   const [clickOn, setClickOn] = useState(false);
   /** The lead's take: Overdub keeps the old notes around the new ones (off: the take replaces the stretch it covers). */
@@ -774,7 +782,9 @@ export function ClipDetail({
             <DialogDescription className="text-[12px] text-white/50">
               Bars {section.startBar + 1}–{section.startBar + section.bars}
               {track.isDrums
-                ? drumBar === undefined
+                ? drumFill
+                  ? ' · the fill over the last bar of this section: edits change this section only'
+                  : drumBar === undefined
                   ? ' · the bar below repeats through the section'
                   : ` · bar ${drumBar} of the section: edits change this bar only`
                 : engineNotes && 'notes' in engineNotes
@@ -840,17 +850,20 @@ export function ClipDetail({
               locked={takeLock}
             />
           ) : (
-            <Segmented<'grid' | 'score' | 'learn'>
+            <Segmented<'grid' | 'fill' | 'score' | 'learn'>
               label="View"
-              value={learn ? 'learn' : drumScore ? 'score' : 'grid'}
+              producer="drum-view"
+              value={learn ? 'learn' : drumScore ? 'score' : drumFill ? 'fill' : 'grid'}
               options={[
                 { value: 'grid', label: 'Grid' },
+                ...(fill ? [{ value: 'fill' as const, label: 'Fill' }] : []),
                 { value: 'score', label: 'Score' },
                 { value: 'learn', label: 'Learn' },
               ]}
               onChange={(v) => {
                 setLearn(v === 'learn');
                 setDrumScore(v === 'score');
+                setDrumFill(v === 'fill');
               }}
             />
           )}
@@ -875,7 +888,7 @@ export function ClipDetail({
               onChange={setSungView}
             />
           ) : null}
-          {showScore || showLearn || (track.isDrums && drumScore) ? null : (
+          {showScore || showLearn || (track.isDrums && (drumScore || drumFill)) ? null : (
           <>
           <Segmented<Grid>
             label="Grid"
@@ -897,7 +910,25 @@ export function ClipDetail({
           </span>
           </>
           )}
-          {track.isDrums && sameKind.length > 1 ? (
+          {track.isDrums && drumFill && !showLearn ? (
+            <label className="flex items-center gap-2 text-[12px] text-white/55">
+              Paint
+              <select
+                data-producer="fill-paint"
+                aria-label="What a click puts in the fill"
+                className="h-7 rounded-[6px] border border-line bg-panel px-2 text-[12px] text-white"
+                value={fillPaint}
+                onChange={(e) => setFillPaint(e.target.value as FillCell)}
+              >
+                {(Object.keys(FILL_CELLS) as FillCell[]).map((c) => (
+                  <option key={c} value={c}>
+                    {FILL_PAINT_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {track.isDrums && sameKind.length > 1 && !drumFill ? (
             <Segmented<DrumScope>
               label="Edits change"
               value={scope}
@@ -908,7 +939,7 @@ export function ClipDetail({
               onChange={setScope}
             />
           ) : null}
-          {track.isDrums && clip.bars > 1 && !showLearn && !drumScore ? (
+          {track.isDrums && clip.bars > 1 && !showLearn && !drumScore && !drumFill ? (
             <label className="flex items-center gap-2 text-[12px] text-white/55">
               Bars
               <select
@@ -1003,6 +1034,16 @@ export function ClipDetail({
             <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
           ) : track.isDrums && drumScore ? (
             <DrumScore pattern={drumPattern} bpm={bpm} beat={playBeat} />
+          ) : track.isDrums && drumFill && fill ? (
+            <FillGrid
+              lanes={fill.lanes}
+              under={notesOfBar(notes, clip.bars)}
+              pxPerBeat={pxPerBeat}
+              color={color}
+              rowH={Math.round(DRUM_ROW_BASE * vZoom)}
+              busy={busy}
+              onCell={(pitch, step, now) => fill.onSetCell(pitch, step, fillClickCell(now, fillPaint))}
+            />
           ) : track.isDrums ? (
             <DrumBar
               notes={gridNotes}
@@ -1859,6 +1900,102 @@ function DrumBar({
         </div>
       </div>
     </Selectable>
+  );
+}
+
+/** The Fill view's Paint choices, in plain words. */
+const FILL_PAINT_LABELS: Readonly<Record<FillCell, string>> = {
+  hit: 'Hit',
+  accent: 'Accent (a loud hit)',
+  soft: 'Soft hit',
+  silent: "Silence (mutes the drum's own pattern)",
+  none: "Clear (the drum's own pattern plays)",
+};
+
+/**
+ * The fill that ends a section (Plan 2 Task 6b): per drum, the 32 steps of the bar it plays over. A cell is a hit, an
+ * accent, a soft hit, silence (the drum's own pattern is muted there) or empty (the pattern plays: shown faintly from
+ * the section's last bar). A click paints the cell with the chosen kind, or empties it when it has that kind already.
+ */
+/** What a click on a fill cell that is `now` puts there with `paint` chosen: the paint, or nothing when it is so already. */
+export function fillClickCell(now: FillCell, paint: FillCell): FillCell {
+  return now === paint ? 'none' : paint;
+}
+
+export function FillGrid({
+  lanes,
+  under,
+  pxPerBeat,
+  color,
+  rowH,
+  busy,
+  onCell,
+}: {
+  lanes: Readonly<Record<string, string>> | undefined;
+  /** The section's last bar, moved to the start (what plays where the fill is empty). */
+  under: readonly SeqNote[];
+  pxPerBeat: number;
+  color: string;
+  rowH: number;
+  busy: boolean;
+  onCell(pitch: number, step: number, now: FillCell): void;
+}) {
+  const pattern = useMemo(() => drumBarPattern([...under], 1), [under]);
+  const pitches = DRUM_KIT.map((d) => d.pitch).filter((p) => FILL_DRUM_BY_PITCH[p] !== undefined);
+  const stepW = pxPerBeat / STEPS_PER_BEAT_32;
+  const gridW = pxPerBeat * BEATS_PER_BAR;
+  return (
+    <div className="flex">
+      <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
+        {pitches.map((p) => (
+          <div key={p} className="flex items-center border-b border-white/5 pl-3 text-[12px] text-white/85" style={{ height: rowH }}>
+            {drumName(p)}
+          </div>
+        ))}
+      </div>
+      <div className="relative" style={{ width: gridW, height: pitches.length * rowH }}>
+        <GridColumns beats={BEATS_PER_BAR} grid={32} pxPerBeat={pxPerBeat} height={pitches.length * rowH} />
+        {pitches.map((p, row) => {
+          const drum = FILL_DRUM_BY_PITCH[p]!;
+          const cells = lanes?.[drum];
+          const below = pattern.get(p) ?? new Set<number>();
+          return (
+            <div key={p} className="absolute left-0 right-0 border-b border-white/5" style={{ top: row * rowH, height: rowH }}>
+              {Array.from({ length: 32 }, (_, step) => {
+                const ch = cells?.[step] ?? '-';
+                const now = fillCellOf(ch);
+                if (now === undefined) throw new Error(`The fill for ${drum} has a cell "${ch}" at step ${step} the Fill view does not know`);
+                return (
+                  <button
+                    key={step}
+                    type="button"
+                    disabled={busy}
+                    data-producer="drum-cell"
+                    data-producer-key={`fill:${p}/${step}`}
+                    onClick={() => onCell(p, step, now)}
+                    aria-label={`${drumName(p)}, ${fmtStep(step)}: ${FILL_PAINT_LABELS[now]}`}
+                    title={`${drumName(p)}, ${fmtStep(step)}: ${FILL_PAINT_LABELS[now]}`}
+                    className="absolute top-0 flex h-full items-center justify-center hover:bg-white/[0.08]"
+                    style={{ left: step * stepW, width: stepW }}
+                  >
+                    {now === 'none' ? (
+                      below.has(step) ? <span className="pointer-events-none h-[40%] w-[60%] rounded-[2px] opacity-25" style={{ background: color }} /> : null
+                    ) : now === 'silent' ? (
+                      <span className="pointer-events-none text-[11px] leading-none text-white/40">×</span>
+                    ) : (
+                      <span
+                        className="pointer-events-none rounded-[2px]"
+                        style={{ background: color, width: '70%', height: now === 'soft' ? '40%' : '75%', opacity: now === 'soft' ? 0.6 : 1, outline: now === 'accent' ? '2px solid white' : undefined }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

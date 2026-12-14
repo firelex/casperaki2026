@@ -1,3 +1,4 @@
+import { END_FILL_SLOT } from '@casperaki/song-edit';
 import { deletesSelection, togglesFollow } from './shortcuts';
 import { asSung } from '../api/asSung';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -2296,6 +2297,14 @@ export function TimelineView() {
           section={model.sections[detail.section]!}
           sameKind={model.sections.filter((x) => x.kind === model.sections[detail.section]!.kind).map((x) => x.name)}
           onSetDrumHit={(segments, pitch, step, on, bars) => applyEdit({ kind: 'setDrumHit', segments, pitch, step, on, ...(bars !== undefined ? { bars } : {}) })}
+          fill={
+            detailTrack.isDrums && viewSong
+              ? {
+                  lanes: viewSong.arrangement[model.sections[detail.section]!.name]?.fills?.Drums?.patterns?.[END_FILL_SLOT],
+                  onSetCell: (pitch, step, cell) => applyEdit({ kind: 'setFillCell', segment: model.sections[detail.section]!.name, pitch, step, cell }),
+                }
+              : undefined
+          }
           editError={editor?.lastError}
           engineNotes={
             detailTrack.isVocal
