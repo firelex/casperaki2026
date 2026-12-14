@@ -220,6 +220,8 @@ type TrackArgs = { readonly track: string };
 type NoArgs = Record<string, never>;
 type NewSongArgs = { readonly genre: string; readonly key: string; readonly bpm: number; readonly seed?: string };
 type DrumHitArgs = { readonly sections: readonly string[]; readonly drum: string; readonly steps: readonly number[]; readonly on: boolean; readonly bars?: readonly number[] };
+/** A project id (store.ts newProjectId: 8 random bytes as hex). */
+const PROJECT_ID = /^[0-9a-f]{16}$/u;
 type BringInArgs = { readonly project: string; readonly vocals: boolean; readonly userAudio: readonly string[] };
 type RollArgs = {
   readonly section: string;
@@ -720,12 +722,13 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<DeleteNotesArgs>,
   export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
   /** "+ Add track" → Bring in from another song…: the song picked in the dialog's list by its project id (`project`
-   *  must be the id: the list picks by it), then the Vocals tick and one tick per uploaded track, shown once that song
+   *  must be the id: the list picks by it, and a title is refused before any click), then the Vocals tick and one tick per uploaded track, shown once that song
    *  is read. */
   bring_in_from_song: {
     tool: 'bring_in_from_song',
     steps: (a: BringInArgs) => {
       if (!a.vocals && a.userAudio.length === 0) throw new Error('bring_in_from_song: nothing to bring in (no vocals, no uploaded track)');
+      if (!PROJECT_ID.test(a.project)) throw new Error(`bring_in_from_song: "${a.project}" is not a project id (16 hex digits): the dialog's song list is picked by id, so give the id, not the title`);
       const ticks = [...(a.vocals ? [click('bring-in-vocals')] : []), ...a.userAudio.map((name) => click('bring-in-upload', name))];
       const firstTick = ticks[0]!.target;
       return [click('add-track'), click('add-track-bring-in'), select('bring-in-song', a.project), { do: 'waitFor', target: firstTick } as const, ...ticks, click('bring-in-confirm')];

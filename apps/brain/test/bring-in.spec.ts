@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { newMelody, orchestrate, type GenerateParams } from '@casperaki/arrangement';
+import { newMelody, orchestrate, setSectionChords, type GenerateParams } from '@casperaki/arrangement';
 import { canonicalStringifySong, isTakeFresh, parseSong, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
@@ -65,9 +65,29 @@ describe('bringIn', () => {
     expect(() => bringIn(changed, final, { vocals: true, userAudio: [] })).toThrow(/melody differs.*chorus1, chorus2/u);
   });
 
-  it('refuses, naming them, when the sung takes would not fit the song (another tempo)', () => {
+  it('refuses a song from another seed, naming every sung section, even with the same chords, tempo and lanes (review round 1)', () => {
+    const r = route();
+    const otherSeed = parseSong({ ...r, generator: { ...r.generator!, seed: 'seed-other' } });
+    // the same song otherwise: without the seed rule the takes would go in fresh
+    expect(() => bringIn(otherSeed, final, { vocals: true, userAudio: [] })).toThrow(BringInRefused);
+    expect(() => bringIn(otherSeed, final, { vocals: true, userAudio: [] })).toThrow(/melody differs .*in verse1, preChorus1, chorus1, verse2, preChorus2, chorus2: .*another seed \(seed-other here, seed-ieawq1 there\)/u);
+  });
+
+  it('refuses a source without generator params', () => {
+    const bare = parseSong({ ...final, generator: { ...final.generator!, params: { ...(final.generator!.params as object), params: undefined } } });
+    expect(() => bringIn(route(), bare, { vocals: true, userAudio: [] })).toThrow(/that song has no generator params/u);
+  });
+
+  it('refuses a song at another tempo, naming the tempos', () => {
     const slower = orchestrate({ ...routeParams, bpm: 127 });
-    expect(() => bringIn(slower, final, { vocals: true, userAudio: [] })).toThrow(/out of date.*verse1/u);
+    expect(() => bringIn(slower, final, { vocals: true, userAudio: [] })).toThrow(/another bpm \(127 here, 128 there\)/u);
+  });
+
+  it('refuses, naming them, when the sung takes would not fit the song (other chords in verse1)', () => {
+    const r = route();
+    const bars = r.songStructure.find((x) => x.name === 'verse1')!.bars.map(() => ['Cm']);
+    const changed = setSectionChords(r, ['verse1'], bars);
+    expect(() => bringIn(changed, final, { vocals: true, userAudio: [] })).toThrow(/out of date.*verse1/u);
   });
 
   it('refuses bringing in nothing', () => {

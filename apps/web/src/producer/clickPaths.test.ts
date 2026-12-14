@@ -175,7 +175,7 @@ describe('the click paths', () => {
       delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
       copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
       set_roll: { section: 'chorus1', pattern: { snareDrum1: lane([0, 32], 64) }, rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-c', soundId2: 'snare-a' },
-      bring_in_from_song: { project: 'p-nobody', vocals: true, userAudio: ['Vocal chops'] },
+      bring_in_from_song: { project: 'bedec9e1c9f98954', vocals: true, userAudio: ['Vocal chops'] },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
@@ -416,25 +416,26 @@ describe('the click paths', () => {
   });
 
   it('bring_in_from_song opens Bring in from another song… in the Add track menu, picks the song by its id and ticks what to bring', () => {
-    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: true, userAudio: ['Vocal chops', 'Guitar'] }, song))).toEqual([
+    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'bedec9e1c9f98954', vocals: true, userAudio: ['Vocal chops', 'Guitar'] }, song))).toEqual([
       'click add-track',
       'click add-track-bring-in',
-      'select bring-in-song = p-nobody',
+      'select bring-in-song = bedec9e1c9f98954',
       'waitFor bring-in-vocals',
       'click bring-in-vocals',
       'click bring-in-upload[Vocal chops]',
       'click bring-in-upload[Guitar]',
       'click bring-in-confirm',
     ]);
-    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: false, userAudio: ['Guitar'] }, song))).toEqual([
+    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'bedec9e1c9f98954', vocals: false, userAudio: ['Guitar'] }, song))).toEqual([
       'click add-track',
       'click add-track-bring-in',
-      'select bring-in-song = p-nobody',
+      'select bring-in-song = bedec9e1c9f98954',
       'waitFor bring-in-upload[Guitar]',
       'click bring-in-upload[Guitar]',
       'click bring-in-confirm',
     ]);
-    expect(() => CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: false, userAudio: [] }, song)).toThrow(/nothing/u);
+    expect(() => CLICK_PATHS.bring_in_from_song!.steps({ project: 'bedec9e1c9f98954', vocals: false, userAudio: [] }, song)).toThrow(/nothing/u);
+    expect(() => CLICK_PATHS.bring_in_from_song!.steps({ project: 'Nobody knows', vocals: true, userAudio: [] }, song)).toThrow(/"Nobody knows" is not a project id/u);
     expect(CLICK_PATHS.bring_in_from_song!.check).toBe('exact');
   });
 

@@ -635,7 +635,7 @@ export const TOOLS = [
   tool({
     name: 'bring_in_from_song',
     description:
-      'Bring material in from another of the user\'s saved songs, exactly as it is there, as "Bring in from another song…" in the Song menu does. vocals: its vocals (the words, the sung melody, the sung takes and their vocal effects, Tight/Loose); they replace this song\'s, and are refused (naming the sections) where this song\'s melody is not that song\'s or the takes would not fit (another tempo or other chords). userAudio: its uploaded tracks to bring in, by track name (the same recording, start and level). project: the song\'s title or id.',
+      'Bring material in from another of the user\'s saved songs, exactly as it is there, as "Bring in from another song…" under "+ Add track" does. vocals: its vocals (the words, the sung melody, the sung takes and their vocal effects, Tight/Loose); they replace this song\'s, and are refused (naming the sections) where this song\'s melody is not that song\'s or the takes would not fit (another tempo or other chords). userAudio: its uploaded tracks to bring in, by track name (the same recording, start and level). project: the song\'s project id (a title works here too, but the Studio\'s song list is picked by id: on screen, give the id).',
     params: z.object({ project: z.string().min(1), vocals: z.boolean(), userAudio: z.array(z.string().min(1)) }).strict(),
     run: (a, ctx) => {
       if (!ctx.songs) throw new ToolError('Songs cannot be brought in from here: the saved songs are not available.');

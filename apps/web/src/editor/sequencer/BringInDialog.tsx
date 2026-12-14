@@ -77,7 +77,7 @@ export function BringInBody({
                 <label data-producer="bring-in-vocals" className="flex items-center gap-2">
                   <input type="checkbox" checked={vocals} onChange={(e) => onVocals(e.target.checked)} />
                   <span>Vocals</span>
-                  <span className="text-[12px] text-white/45">the words, the sung takes and their effects (they replace this song&rsquo;s)</span>
+                  <span className="text-[12px] text-white/45">the words, the sung takes and their effects; they replace this song&rsquo;s sung takes and vocal effects in every section, also where that song is not sung</span>
                 </label>
               ) : null}
               {ready.uploads.map((name) => (

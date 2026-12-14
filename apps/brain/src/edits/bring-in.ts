@@ -61,14 +61,22 @@ function withVocals(song: Song, source: Song): Song {
   const missing = sung.filter((n) => song.arrangement[n] === undefined);
   if (missing.length > 0) throw new BringInRefused(`This song has no ${missing.join(', ')}, where that song is sung.`);
   const params = generatorParams(song);
-  const from = generatorParams(source).params ?? {};
+  const sourceParams = generatorParams(source);
+  const from = sourceParams.params;
+  if (from === undefined) throw new Error('bringIn: that song has no generator params (its words and sung melody are kept there)');
+  // A melody variant names a melody of one song's generator: it means the same only with the same seed, style, key and
+  // tempo (the sections' bars and chords are in the takes' fingerprints, checked below).
+  const inputs = (['seed', 'genre', 'key', 'bpm'] as const).filter((k) => String(params[k]) !== String(sourceParams[k]));
+  if (inputs.length > 0) {
+    throw melodyRefusal(sung, `this song was generated with another ${inputs.join(', ')} (${inputs.map((k) => `${String(params[k])} here, ${String(sourceParams[k])} there`).join('; ')})`);
+  }
   // The melody there must be the source's: the same melody variant of each sung kind, and no melody played in.
   const variants = melodyVariantsOf(params.params);
   const sourceVariants = melodyVariantsOf(from);
   const played = playedMelodyOf(params.params);
-  const differs = new Set(sung.filter((n) => (variants[segmentType(n)] ?? 0) !== (sourceVariants[segmentType(n)] ?? 0) || played[n] !== undefined));
+  const differs = new Set(sung.filter((n) => variantOf(variants, segmentType(n)) !== variantOf(sourceVariants, segmentType(n)) || played[n] !== undefined));
   if (differs.size > 0) throw melodyRefusal(sung.filter((n) => differs.has(n)));
-  const inner: Record<string, unknown> = { ...(params.params ?? {}) };
+  const inner: Record<string, unknown> = { ...params.params };
   for (const key of VOCAL_PARAMS) {
     if (from[key] !== undefined) inner[key] = from[key];
     else delete inner[key];
@@ -94,8 +102,17 @@ function withVocals(song: Song, source: Song): Song {
   return out;
 }
 
-const melodyRefusal = (sections: readonly string[]) =>
-  new BringInRefused(`This song's melody differs from that song's in ${sections.join(', ')}: its takes were sung to that melody. Choose the same melody there first (Change melody).`);
+const melodyRefusal = (sections: readonly string[], why?: string) =>
+  new BringInRefused(
+    why === undefined
+      ? `This song's melody differs from that song's in ${sections.join(', ')}: its takes were sung to that melody. Choose the same melody there first (Change melody).`
+      : `This song's melody differs from that song's in ${sections.join(', ')}: ${why}, so its melodies are not that song's.`,
+  );
+
+/** A section kind's melody variant: no entry is the generator's own melody, variant 0 (variants are positive,
+ *  melody-variants.ts MelodyVariantsSchema; Change melody counts on from 0, edits/vocal-edits.ts rewriteMelody and
+ *  newMelody). */
+const variantOf = (variants: Readonly<Record<string, number>>, type: string): number => variants[type] ?? 0;
 
 const takeName = (a: AIArtifact) => (a.attachedTo.scope === 'segment' ? `${a.attachedTo.segment} (${a.attachedTo.instrument})` : a.id);
 
