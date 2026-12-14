@@ -55,6 +55,8 @@ describe('songs', () => {
     let checked = 0;
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const song = orchestrate(fresh('brightPop', seed));
+      // Bright pop becomes Bubblegum by chance (2026-12-07), which keeps its own loop (tested below) and draws none.
+      if (song.genre === 'casperakiPopBubblegum') continue;
       const p = recorded(song) as Record<string, readonly string[]>;
       if (!p['chorus']!.every((b) => b in PITCHES)) continue;
       checked++;

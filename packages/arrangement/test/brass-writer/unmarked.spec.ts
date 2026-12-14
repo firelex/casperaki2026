@@ -23,6 +23,9 @@ const songHash = (c: (typeof CASES)[number]) => {
   // (nor the stress pushes, 2026-12-11: these songs were made before them)
   delete inner['stressPushes'];
   delete inner['joinedLeaps'];
+  // (nor the real songs' forms nor the section pickups, 2026-12-13: they had the first genre forms)
+  inner['genreForms'] = true;
+  delete inner['sectionPickups'];
   if (c.brassAnswers) inner['brassAnswers'] = true;
   else delete inner['brassAnswers'];
   return createHash('sha256').update(canonicalStringifySong(orchestrate({ ...params, params: inner }))).digest('hex').slice(0, 16);
