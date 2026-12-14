@@ -4,8 +4,9 @@
 // dry run or the path's check), then the saved song and its mix are compared with the finished song. A step that fails
 // stops the rehearsal: the steps after it would start from a song the route did not plan for.
 
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 
@@ -23,6 +24,45 @@ const SETTLE_MS = 300_000;
 /** How long the PRO button takes to show Pro mode on. */
 const PRO_MS = 10_000;
 
+/** The songs database of the test brain (apps/producer/scripts/test-brain.sh: a copy of the live one). */
+export const TEST_BRAIN_SONGS_DB = join(homedir(), 'casperaki-data', 'producer-test', 'songs.sqlite');
+/** The projects rehearsals made on the test brain (their starting songs and the songs New song opened), by id: the
+ *  next rehearsal clears them, and nothing else. */
+const LEDGER = join(dirname(TEST_BRAIN_SONGS_DB), 'rehearsal-projects.json');
+
+/** Throws unless the brain writes the test brain's songs database (as GET /api/producer/songs-db, the brain itself,
+ *  says): the rehearsal deletes projects and saves edits. */
+export function requireTestBrain(songsDbPath: string): void {
+  if (songsDbPath !== TEST_BRAIN_SONGS_DB) throw new Error(`The rehearsal runs only on the test brain (scripts/test-brain.sh): this brain writes ${songsDbPath}, not the test brain's copy ${TEST_BRAIN_SONGS_DB}`);
+}
+
+/**
+ * The projects to delete before a rehearsal, of those that exist: the check's template (New song with the finished
+ * song's settings writes its very song, and the brain keeps one project for one content) and the projects earlier
+ * rehearsals recorded (each step reaches the songs they reached). Never the finished song's: that throws.
+ */
+export function projectsToClear(o: { readonly ledger: readonly string[]; readonly template: string; readonly finished: string; readonly existing: readonly string[] }): string[] {
+  const ids = [...new Set([...o.ledger, o.template])];
+  if (ids.includes(o.finished)) throw new Error(`The rehearsal would delete the finished song's project ${o.finished}: it is the check's template or in the rehearsal record ${LEDGER}`);
+  return ids.filter((id) => o.existing.includes(id));
+}
+
+/** Throws unless the page's project is the one New song opened, and not the finished song's own project (the brain
+ *  keeps one project for one content: a rehearsal that reached the finished song's content could land on it, and its
+ *  diff with the finished song would be empty for nothing). */
+export function checkRehearsedProject(o: { readonly page: string; readonly opened: string; readonly finished: string }): void {
+  if (o.page === o.finished) throw new Error(`The rehearsal's page is on the finished song's own project ${o.finished}: comparing it with the finished song proves nothing`);
+  if (o.page !== o.opened) throw new Error(`The rehearsal's page is on project ${o.page}, not the project New song opened (${o.opened})`);
+}
+
+function readLedger(): string[] {
+  if (!existsSync(LEDGER)) return [];
+  const ids = JSON.parse(readFileSync(LEDGER, 'utf8')) as unknown;
+  if (!Array.isArray(ids) || !ids.every((x) => typeof x === 'string')) throw new Error(`${LEDGER} is not a list of project ids`);
+  return ids;
+}
+const writeLedger = (ids: readonly string[]) => writeFileSync(LEDGER, `${JSON.stringify([...new Set(ids)], null, 2)}\n`);
+
 export interface RehearsedStep {
   readonly tool: string;
   readonly args: Record<string, unknown>;
@@ -38,6 +78,8 @@ export interface Rehearsal {
   /** The project New song made (the rehearsal's song). */
   readonly projectId: string | undefined;
   readonly steps: RehearsedStep[];
+  /** The project and song the final comparison read (never the finished song's project: checkRehearsedProject). */
+  readonly compared?: { readonly projectId: string; readonly songId: string; readonly finishedProjectId: string };
   /** The saved song against the finished one; undefined when a step failed before Save. */
   readonly left: Difference[] | undefined;
   readonly clickMs: number;
@@ -84,24 +126,26 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
   const events: StepEvent[] = [];
   const log = (e: StepEvent) => void events.push(e);
   try {
+    requireTestBrain((await pageCall<{ path: string }>(studio, 'GET', '/api/producer/songs-db')).path);
     const brain = brainClient(cfg, await cookieOf(studio, cfg));
     await studio.waitSettled(SETTLE_MS);
-    // The brain keeps one project for one content: New song with the finished song's style, key, tempo and seed writes
-    // the very song the check's template is, and each step reaches the songs an earlier rehearsal reached, which would
-    // move this rehearsal's address onto that project. So every project of the test brain made from the same seed (the
-    // check's template, earlier rehearsals), except the finished song's own, is deleted first.
+    const ledger = readLedger();
+    // New song is clicked from a throwaway empty song (recorded, so the next rehearsal clears it).
     const empty = await pageCall<{ project: { projectId: string } }>(studio, 'POST', '/api/songs/empty', { genre: gen.genre, key: gen.key, bpm: gen.bpm, title: `Rehearsal start ${new Date().toISOString()}` });
+    writeLedger([...ledger, empty.project.projectId]);
     await studio.openSong(empty.project.projectId);
     await studio.waitSettled(SETTLE_MS);
     const { projects } = await pageCall<{ projects: { id: string; projectId: string; title: string }[] }>(studio, 'GET', '/api/songs');
-    for (const p of projects) {
-      if (p.projectId === finishedProjectId) continue;
-      const { song } = await pageCall<{ song: Song }>(studio, 'GET', `/api/projects/${encodeURIComponent(p.projectId)}`);
-      if (song.generator?.seed !== seed) continue;
+    const clear = projectsToClear({ ledger, template: check.templateProjectId, finished: finishedProjectId, existing: projects.map((p) => p.projectId) });
+    for (const id of clear) {
+      const p = projects.find((x) => x.projectId === id)!;
       await pageCall(studio, 'DELETE', `/api/songs/${encodeURIComponent(p.id)}`);
-      console.log(`[rehearse] deleted the test brain's project ${p.projectId} ("${p.title}"), made from the same seed`);
+      console.log(`[rehearse] deleted the test brain's project ${p.projectId} ("${p.title}"): ${id === check.templateProjectId ? "the check's template" : 'made by an earlier rehearsal'}`);
     }
     await studio.waitSettled(SETTLE_MS);
+    /** The project a page address names (a project id, or a version id the project is or was on). */
+    const projectOf = async (address: string) => (await pageCall<{ project: { projectId: string } }>(studio, 'GET', `/api/projects/${encodeURIComponent(address)}`)).project.projectId;
+    let opened: string | undefined;
     const deps: PerformDeps = { studio, brain, player: perform, now: () => Date.now(), log, failureDir: outDir };
     const out: RehearsedStep[] = [];
     let clickMs = 0;
@@ -113,6 +157,11 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
       try {
         if (PRO_TOOLS.includes(step.tool)) await proModeOn(studio, log);
         const r = await performTool(deps, step.tool, step.args);
+        if (step.tool === 'new_song' && r.kind === 'done') {
+          opened = await projectOf((await studio.snapshot()).songId);
+          writeLedger([...readLedger(), opened]);
+          checkRehearsedProject({ page: opened, opened, finished: finishedProjectId });
+        }
         const ms = r.endMs - r.startMs;
         clickMs += ms;
         const clicks = events.filter((e) => e.kind === 'click').length - clicksBefore;
@@ -122,10 +171,16 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
         } else out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks });
       } catch (err) {
         const shot = join(outDir, `${out.length}-${step.tool}-failed.png`);
-        await studio.page.screenshot({ path: shot });
+        // the step's own error is kept when the screenshot fails too
+        let shotNote = `screenshot: ${shot}`;
+        try {
+          await studio.page.screenshot({ path: shot });
+        } catch (shotErr) {
+          shotNote = `no screenshot: ${shotErr instanceof Error ? shotErr.message : String(shotErr)}`;
+        }
         const ms = Date.now() - t0;
         clickMs += ms;
-        out.push({ tool: step.tool, args: step.args, outcome: 'failed', error: `${err instanceof Error ? err.message : String(err)} (screenshot: ${shot})`, ms, clicks: events.filter((e) => e.kind === 'click').length - clicksBefore });
+        out.push({ tool: step.tool, args: step.args, outcome: 'failed', error: `${err instanceof Error ? err.message : String(err)} (${shotNote})`, ms, clicks: events.filter((e) => e.kind === 'click').length - clicksBefore });
         failed = true;
       }
       console.log(`[rehearse] ${out.length}/${all.length} ${step.tool}: ${out[out.length - 1]!.outcome} in ${(out[out.length - 1]!.ms / 1000).toFixed(1)} s${out[out.length - 1]!.error ? ` — ${out[out.length - 1]!.error}` : ''}`);
@@ -136,10 +191,14 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
     await studio.waitSettled(SETTLE_MS);
     const snap = await studio.snapshot();
     if (snap.unsaved) throw new Error('The song still has unsaved edits after Save');
-    const saved = await pageCall<{ song: Song; project: { mixOverrides: MixOverrides | null } }>(studio, 'GET', `/api/projects/${encodeURIComponent(snap.songId)}`);
+    if (opened === undefined) throw new Error('The rehearsal did not record the project New song opened');
+    if (snap.songId === finishedProjectId) checkRehearsedProject({ page: snap.songId, opened, finished: finishedProjectId });
+    const saved = await pageCall<{ id: string; song: Song; project: { projectId: string; mixOverrides: MixOverrides | null } }>(studio, 'GET', `/api/projects/${encodeURIComponent(snap.songId)}`);
+    checkRehearsedProject({ page: saved.project.projectId, opened, finished: finishedProjectId });
+    console.log(`[rehearse] comparing project ${saved.project.projectId} (song ${saved.id}) with the finished project ${finishedProjectId}`);
     const std = check.finished.standard;
     const left = diffSongs(saved.song, final, effectiveMix(saved.project.mixOverrides, std), effectiveMix(check.finished.mix, std));
-    return { projectId, steps: out, left, clickMs };
+    return { projectId, steps: out, left, clickMs, compared: { projectId: saved.project.projectId, songId: saved.id, finishedProjectId } };
   } finally {
     await studio.close();
   }
@@ -153,7 +212,7 @@ export function rehearsalSummary(r: Rehearsal): string {
   lines.push(`Steps passed: ${passed} of ${r.steps.length}; total time ${(r.clickMs / 60000).toFixed(1)} min, ${r.steps.reduce((n, s) => n + s.clicks, 0)} clicks`);
   if (r.left === undefined) lines.push('Saved song against the finished one: not compared (a step failed)');
   else {
-    lines.push(`Saved song against the finished one: ${r.left.length} left`);
+    lines.push(`Saved song (project ${r.compared?.projectId}, song ${r.compared?.songId}) against the finished one (project ${r.compared?.finishedProjectId}): ${r.left.length} left`);
     for (const d of r.left) lines.push(`  - ${d.where}: ${d.what}`);
   }
   return lines.join('\n');

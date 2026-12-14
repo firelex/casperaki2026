@@ -68,6 +68,9 @@ export interface ProducerVoiceDeps {
 export interface ProducerRouterDeps {
   readonly store: SongsStore;
   readonly ownerOf: (req: Request) => string;
+  /** The songs database the brain writes, as a full path (GET /api/producer/songs-db: the producer's dress rehearsal
+   *  runs only on the test brain's copy). */
+  readonly songsDbPath: string;
   readonly jobs?: AssistantJobsDeps | undefined;
   readonly loudness?: LoudnessChecks | undefined;
   /** Unset: listening answers 503 naming MUSIC_LISTENING_URL (and BRAIN_TASK_FILES_DIR). */
@@ -108,6 +111,10 @@ const route = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHa
 export function createProducerRouter(deps: ProducerRouterDeps): Router {
   const router = Router();
   const specs = { pro: toolSpecs(true), plain: toolSpecs(false) };
+
+  router.get('/api/producer/songs-db', (_req, res) => {
+    res.json({ path: resolve(deps.songsDbPath) });
+  });
 
   router.get('/api/producer/tools', (req, res) => {
     const pro = req.query.pro;

@@ -256,6 +256,22 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     expect(wholeFlags.at(-1)).toBe(false);
   });
 
+  it('a place the roll cannot show after Zoom + throws naming the step (review round 3)', async () => {
+    element();
+    noteDrawn(null);
+    let calls = 0;
+    (globalThis as unknown as { window: unknown }).window = {
+      __casperakiProducer: {
+        pianoRollPoints: (points: { beat: number; midi: number }[]) => {
+          if (++calls > 1) throw new Error('beat 99 is not on it');
+          return points.map((p) => ({ x: 100 + p.beat, y: 500 - 10 * p.midi }));
+        },
+      },
+    };
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.625, midi: 60 }, to: { beat: 0.75, midi: 60 } }], () => {}, 'draw_notes')).rejects.toThrow(/draw_notes, step 1 .*after Zoom \+: beat 99/u);
+  }, 30_000);
+
   it('dragInRoll refuses to press where something covers the roll (the key labels; rehearsal of Plan 2)', async () => {
     element();
     withRoll();

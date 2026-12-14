@@ -275,7 +275,11 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         for (let zooms = 0; Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX; zooms++) {
           if (zooms === MAX_ZOOMS) throw new PlayerError(tool, i, step, `the drag is ${Math.abs(points[1]!.x - points[0]!.x).toFixed(1)} px long after ${MAX_ZOOMS} presses of Zoom +: too short to draw`);
           await perform(studio, [{ do: 'click', target: { label: 'roll-zoom-in' } }], log, tool);
-          points = await page.evaluate(rollPointsInPage, [step.from, step.to]);
+          try {
+            points = await page.evaluate(rollPointsInPage, [step.from, step.to]);
+          } catch (err) {
+            throw new PlayerError(tool, i, step, `the piano roll cannot show the place after Zoom +: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+          }
         }
       }
       let [first, second] = points as [Point, Point | undefined];
@@ -286,7 +290,11 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         while (middle === null) {
           if (Date.now() > deadline) throw new PlayerError(tool, i, step, `no note is drawn at beat ${step.at.beat}, note ${step.at.midi} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
           await sleep(POLL_MS);
-          [first] = (await page.evaluate(rollPointsInPage, [step.at])) as [Point];
+          try {
+            [first] = (await page.evaluate(rollPointsInPage, [step.at])) as [Point];
+          } catch (err) {
+            throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+          }
           middle = await page.evaluate(noteMiddleAt, first.x, first.y);
         }
         first = middle;

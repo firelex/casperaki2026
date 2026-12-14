@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { NoteProps, notePropsEdit, PianoRoll, scrollPointsIntoView } from '../src/editor/sequencer/ClipDetail';
+import { NoteProps, notePropsChanged, notePropsEdit, PianoRoll, scrollPointsIntoView, spaceIsTyped } from '../src/editor/sequencer/ClipDetail';
 
 const roll = (busy: boolean, extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
@@ -107,5 +107,29 @@ describe('scrolling the roll so a place shows', () => {
       scrollPointsIntoView(el, [{ x: 700, y: 500 }], 184);
       expect(scroller.scrollLeft).toBe(500);
     });
+  });
+});
+
+// Review round 3: Space typed in a field of the clip window (the note properties) is a space, not Play.
+describe('Space in the clip window', () => {
+  it('is typed in a text field, list box or editable text; elsewhere it plays', () => {
+    expect(spaceIsTyped({ tagName: 'INPUT', isContentEditable: false } as unknown as Element)).toBe(true);
+    expect(spaceIsTyped({ tagName: 'TEXTAREA', isContentEditable: false } as unknown as Element)).toBe(true);
+    expect(spaceIsTyped({ tagName: 'SELECT', isContentEditable: false } as unknown as Element)).toBe(true);
+    expect(spaceIsTyped({ tagName: 'DIV', isContentEditable: true } as unknown as Element)).toBe(true);
+    expect(spaceIsTyped({ tagName: 'DIV', isContentEditable: false } as unknown as Element)).toBe(false);
+    expect(spaceIsTyped(null)).toBe(false);
+  });
+});
+
+describe('the note properties, review round 3', () => {
+  it('reads plain decimals only (not 0x10 or 1e1)', () => {
+    expect(notePropsEdit({ start: '0x10', length: '1', midi: '60' }, 16)).toEqual({ error: expect.stringMatching(/start "0x10" is not a number/u) });
+    expect(notePropsEdit({ start: '1', length: '1e1', midi: '60' }, 16)).toEqual({ error: expect.stringMatching(/length "1e1" is not a number/u) });
+    expect(notePropsEdit({ start: '.5', length: '-0.5', midi: '60' }, 16)).toEqual({ error: expect.stringMatching(/length -0.5/u) });
+  });
+  it('Enter with nothing changed changes nothing (no edit, which would write a chord-relative part out)', () => {
+    expect(notePropsChanged({ start: 0.5, length: 0.25, midi: 74 }, { start: 0.5, length: 0.25, midi: 74 })).toBe(false);
+    expect(notePropsChanged({ start: 0.5, length: 0.25, midi: 74 }, { start: 0.5, length: 0.3, midi: 74 })).toBe(true);
   });
 });

@@ -29,7 +29,7 @@ let url: string;
 async function boot(extra: Partial<ProducerRouterDeps>): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
-  app.use(createProducerRouter({ store, ownerOf: () => OWNER, ...extra }));
+  app.use(createProducerRouter({ store, ownerOf: () => OWNER, songsDbPath: '/data/test/songs.sqlite', ...extra }));
   // loud: an error that reaches express's handler answers 500 with its message
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => res.status(500).json({ error: err.message }));
   server = await new Promise((resolve) => {
@@ -56,6 +56,17 @@ afterEach(async () => {
   server = undefined;
   store.close();
   rmSync(dir, { recursive: true, force: true });
+});
+
+describe('GET /api/producer/songs-db', () => {
+  // The producer's dress rehearsal deletes projects: it runs only on a brain whose songs database is the test brain's
+  // copy, as the brain itself says (review round 3 of Plan 2 Task 6).
+  it('says which songs database the brain writes (its full path)', async () => {
+    await boot({});
+    const res = await fetch(`${url}/api/producer/songs-db`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ path: '/data/test/songs.sqlite' });
+  });
 });
 
 describe('POST /api/producer/tool', () => {

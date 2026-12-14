@@ -589,7 +589,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           },
         }
       : undefined;
-  app.use(createProducerRouter({ store, ownerOf, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks, listening: producerListening, voice: producerVoice }));
+  app.use(createProducerRouter({ store, ownerOf, songsDbPath: config.songsDbPath, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks, listening: producerListening, voice: producerVoice }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));

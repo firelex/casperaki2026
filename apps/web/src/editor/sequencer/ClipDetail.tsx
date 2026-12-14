@@ -668,6 +668,8 @@ export function ClipDetail({
         return;
       }
       if (e.code !== 'Space' || e.repeat) return;
+      // Typed in a field (the note properties): a space, not Play.
+      if (spaceIsTyped(e.target as Element | null)) return;
       // A sound browser opened from here (replace a drum) takes Space for its previews.
       if (document.querySelector('[data-sound-browser]')) return;
       e.preventDefault();
@@ -1475,6 +1477,13 @@ export function leadKeepsDeleteKey(key: string, target: Element | null, state: {
 
 /** Whether a key pressed on `target` is the view's (the cursor's, step entry's): not when it is in a field (the open
  *  word), a menu or a widget that uses the key itself. */
+/** Whether a key pressed on `target` is typed there: a text field, list box or editable text. */
+export function spaceIsTyped(target: Element | null): boolean {
+  if (!target) return false;
+  const t = target as HTMLElement;
+  return t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+}
+
 export function keyIsTheViews(target: Element | null): boolean {
   if (!target) return true;
   const t = target as HTMLElement;
@@ -1527,10 +1536,8 @@ const beatText = (x: number) => String(Math.round(x * 1e6) / 1e6);
  * as in a DAW's note properties). `beats`: the section's length.
  */
 export function notePropsEdit(typed: { readonly start: string; readonly length: string; readonly midi: string }, beats: number): { start: number; length: number; midi: number } | { error: string } {
-  const num = (what: string, text: string) => {
-    const v = text.trim() === '' ? Number.NaN : Number(text);
-    return Number.isFinite(v) ? v : `The ${what} "${text}" is not a number.`;
-  };
+  // plain decimals only (Number() would also take 0x10 or 1e1)
+  const num = (what: string, text: string) => (/^\s*-?(\d+\.?\d*|\.\d+)\s*$/u.test(text) ? Number(text) : `The ${what} "${text}" is not a number.`);
   const start = num('start', typed.start);
   if (typeof start === 'string') return { error: start };
   const length = num('length', typed.length);
@@ -1545,6 +1552,11 @@ export function notePropsEdit(typed: { readonly start: string; readonly length: 
   return { start, length, midi };
 }
 
+/** Whether typed properties change the note (Enter with nothing changed makes no edit). */
+export function notePropsChanged(note: { readonly start: number; readonly length: number; readonly midi: number }, to: { readonly start: number; readonly length: number; readonly midi: number }): boolean {
+  return Math.abs(note.start - to.start) > 1e-9 || Math.abs(note.length - to.length) > 1e-9 || note.midi !== to.midi;
+}
+
 /** A selected note's properties (a melodic part): its start, length and pitch, typed and set with Enter. */
 export function NoteProps({ note, beats, onSet }: { note: { readonly start: number; readonly length: number; readonly midi: number }; beats: number; onSet(to: { start: number; length: number; midi: number }): void }) {
   const [draft, setDraft] = useState({ start: beatText(note.start), length: beatText(note.length), midi: String(note.midi) });
@@ -1553,7 +1565,7 @@ export function NoteProps({ note, beats, onSet }: { note: { readonly start: numb
     const r = notePropsEdit(draft, beats);
     if ('error' in r) return setError(r.error);
     setError(undefined);
-    onSet(r);
+    if (notePropsChanged(note, r)) onSet(r);
   };
   const field = (key: 'start' | 'length' | 'midi', label: string, producer: string) => (
     <label className="flex items-center gap-1">
