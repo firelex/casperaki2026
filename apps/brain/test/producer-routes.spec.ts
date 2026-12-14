@@ -1,7 +1,7 @@
 // The AI producer's brain routes: tool dry run, listening to part of the song, Deejay One's voice.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -77,6 +77,13 @@ describe('POST /api/producer/tool', () => {
     expect(((await res.json()) as { error: string }).error).toContain('no section "nosuchsection"');
   });
 
+  it('answers 404 for an unknown project and 400 for a bad body', async () => {
+    await boot({});
+    const res = await post('/api/producer/tool', { name: 'play', args: {}, snapshot: { ...snapshot(song), songId: 'nope' } });
+    expect(res.status).toBe(404);
+    expect((await post('/api/producer/tool', { name: 'play' })).status).toBe(400);
+  });
+
   it('lists the tools for pro and plain', async () => {
     await boot({});
     const plain = (await (await fetch(`${url}/api/producer/tools?pro=0`)).json()) as { tools: unknown[] };
@@ -123,6 +130,25 @@ describe('POST /api/producer/listen', () => {
     expect(f.heard[0]!.seconds).toBeCloseTo(20, 1);
   });
 
+  it('removes the clip after the request, also when the listener throws', async () => {
+    const f = fakeListening();
+    await boot({ listening: f.listening });
+    expect((await post('/api/producer/listen', { songId: 's1', question: 'q', seconds: 10 })).status).toBe(200);
+    expect(readdirSync(join(dir, 'clips'))).toEqual([]);
+    const failing = { ...f.listening, listener: { describe: async () => { throw new Error('listener down'); } } };
+    await server!.close();
+    await boot({ listening: failing });
+    const res = await post('/api/producer/listen', { songId: 's1', question: 'q', seconds: 10 });
+    expect(res.status).toBe(500);
+    expect(readdirSync(join(dir, 'clips'))).toEqual([]);
+  });
+
+  it('answers 400 for seconds out of range', async () => {
+    const f = fakeListening();
+    await boot({ listening: f.listening });
+    expect((await post('/api/producer/listen', { songId: 's1', question: 'q', seconds: 3 })).status).toBe(400);
+  });
+
   it('answers 503 without MUSIC_LISTENING_URL', async () => {
     await boot({});
     const res = await post('/api/producer/listen', { songId: 's1', question: 'q', seconds: 10 });
@@ -166,5 +192,30 @@ describe('POST /api/producer/voice', () => {
     const res = await post('/api/producer/voice', { lines: [{ id: 'l1', text: 'Hi.' }] });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { message: string }).message).toContain(DEEJAY_ONE_SINGER_ID);
+  });
+
+  it('answers 503 when the speech service is unset', async () => {
+    await boot({});
+    const res = await post('/api/producer/voice', { lines: [{ id: 'l1', text: 'Hi.' }] });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { message: string }).message).toContain('SPEECH_SERVICE_URL');
+  });
+
+  it('answers 400 for a bad body and for a duplicate line id', async () => {
+    await boot({ voice: { root: join(dir, 'producer'), voiceOf: () => ({ name: 'Deejay One', voice }), speak: async () => { throw new Error('must not speak'); } } });
+    expect((await post('/api/producer/voice', { lines: [] })).status).toBe(400);
+    expect((await post('/api/producer/voice', { lines: [{ id: 'a', text: 'x' }, { id: 'a', text: 'y' }] })).status).toBe(400);
+  });
+
+  it('refuses a bad uuid and a dotfile name when serving voice files, and 404s a missing file', async () => {
+    mkdirSync(join(dir, 'producer'), { recursive: true });
+    writeFileSync(join(dir, 'producer', 'secret.wav'), 'x');
+    await boot({ voice: { root: join(dir, 'producer'), voiceOf: () => ({ name: 'Deejay One', voice }), speak: async () => new Map() } });
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    expect((await fetch(`${url}/api/producer/voice-files/not-a-uuid/a.wav`)).status).toBe(400);
+    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/..%2Fsecret.wav`)).status).toBe(400);
+    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/.hidden`)).status).toBe(400);
+    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/a.wav`)).status).toBe(404);
+    expect(existsSync(join(dir, 'producer', 'secret.wav'))).toBe(true);
   });
 });

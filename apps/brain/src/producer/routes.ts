@@ -11,7 +11,7 @@
 
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -154,9 +154,18 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     const toS = Math.min(fromS + seconds, exported.seconds);
     mkdirSync(listening.clipsDir, { recursive: true });
     const clip = join(listening.clipsDir, `${randomUUID()}.wav`);
-    await execFileAsync(listening.ffmpegBin, ['-v', 'error', '-y', '-ss', String(fromS), '-t', String(toS - fromS), '-i', exported.path, '-c:a', 'pcm_s16le', clip]);
-    const text = await listening.listener.describe(clip, question);
-    res.json({ text, clip: { fromS, toS } });
+    try {
+      await execFileAsync(listening.ffmpegBin, ['-v', 'error', '-y', '-ss', String(fromS), '-t', String(toS - fromS), '-i', exported.path, '-c:a', 'pcm_s16le', clip]);
+    } catch (err) {
+      rmSync(clip, { force: true });
+      throw err;
+    }
+    try {
+      const text = await listening.listener.describe(clip, question);
+      res.json({ text, clip: { fromS, toS } });
+    } finally {
+      rmSync(clip, { force: true });
+    }
   }));
 
   router.post('/api/producer/voice', route(async (req, res) => {
