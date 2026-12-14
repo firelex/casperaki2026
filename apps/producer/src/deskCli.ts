@@ -1,6 +1,6 @@
 // The desk from the command line (apps/producer/package.json):
 //
-//   pnpm -C apps/producer desk start --song <songId> --brief "<text>"
+//   pnpm -C apps/producer desk start --slug <slug> --song <songId> --brief "<text>"
 //       makes a new episode folder under PRODUCER_OUT_DIR, opens the Studio on the starting song, starts the recording
 //       and the desk (port 16590), prints the folder; runs until the producer calls finish
 //   pnpm -C apps/producer desk resume <episodeDir>
@@ -10,7 +10,7 @@
 //   pnpm -C apps/producer do <tool> '<json args>'
 //       carries out one tool at the running desk and prints its outcome as JSON; exit 1 when the desk answers an error
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 
@@ -18,6 +18,7 @@ import { brainClient, cookieOf } from './brainClient.js';
 import { loadConfig } from './config.js';
 import { installCursor } from './cursor.js';
 import { DESK_PORT, startDesk } from './desk.js';
+import { newEpisodeDir } from './episode.js';
 import { performTool } from './perform.js';
 import { perform } from './player.js';
 import { startRecording } from './recorder.js';
@@ -30,7 +31,7 @@ const CONNECT_TIMEOUT_MS = 5000;
 
 function usage(): never {
   throw new Error(
-    'Usage: desk start --song <songId> --brief "<text>" | desk resume <episodeDir> | desk tools|persona|status | do <tool> \'<json args>\'',
+    'Usage: desk start --slug <slug> --song <songId> --brief "<text>" | desk resume <episodeDir> | desk tools|persona|status | do <tool> \'<json args>\'',
   );
 }
 
@@ -120,10 +121,9 @@ async function main(argv: readonly string[]): Promise<void> {
   if (command === 'start') {
     const brief = flag(rest, 'brief');
     const songId = flag(rest, 'song');
+    const slug = flag(rest, 'slug');
     const cfg = loadConfig();
-    const stamp = new Date().toISOString().replace(/[:.]/gu, '-');
-    const episodeDir = join(cfg.outRoot, `episode-${stamp}`);
-    mkdirSync(episodeDir, { recursive: true });
+    const episodeDir = newEpisodeDir(cfg.outRoot, new Date(), slug);
     writeFileSync(join(episodeDir, BRIEF_FILE), brief);
     await runDesk(episodeDir, brief, songId);
   } else if (command === 'resume') {

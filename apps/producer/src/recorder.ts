@@ -2,7 +2,7 @@
 // (the page's own audio, from the bridge's audio tap: 1-second WebM/Opus chunks with the time each started). All times
 // are epoch milliseconds on this machine's clock, so frames and audio line up.
 
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Protocol } from 'puppeteer-core';
@@ -27,6 +27,11 @@ const LAST_CHUNK_TIMEOUT_MS = 5000;
 /** The pages that have recorded: the bridge's audio tap runs once per page, so one recording per Studio. */
 const recorded = new WeakSet<object>();
 
+/** Each frame's and audio chunk's file and time, one JSON line as each arrives: a recording that was never stopped
+ *  (the process died) is rebuilt from it (recoverRecording). */
+const INDEX_FILE = 'index.jsonl';
+type IndexLine = { kind: 'frame' | 'audio'; file: string; atMs: number };
+
 const pad = (n: number) => String(n).padStart(6, '0');
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -40,6 +45,8 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
   mkdirSync(segmentDir, { recursive: true });
   if (readdirSync(segmentDir).length > 0) throw new Error(`startRecording: ${segmentDir} is not empty`);
   recorded.add(page);
+  const indexFile = join(segmentDir, INDEX_FILE);
+  const index = (line: IndexLine) => appendFileSync(indexFile, `${JSON.stringify(line)}\n`);
   const framesDir = join(segmentDir, 'frames');
   const audioDir = join(segmentDir, 'audio');
   mkdirSync(framesDir);
@@ -62,7 +69,9 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
       // An event handler's throw would go nowhere: a failed write is the recording's failure, which stop() throws.
       try {
         writeFileSync(file, Buffer.from(e.data, 'base64'));
-        frames.push({ file, atMs: e.metadata.timestamp * 1000 });
+        const atMs = e.metadata.timestamp * 1000;
+        index({ kind: 'frame', file, atMs });
+        frames.push({ file, atMs });
       } catch (err) {
         failure ??= new Error(`writing frame ${file} failed: ${messageOf(err)}`, { cause: err });
       }
@@ -78,6 +87,7 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
     if (stopped) return;
     const file = join(audioDir, `${pad(audio.length + 1)}.webm`);
     writeFileSync(file, Buffer.from(base64, 'base64'));
+    index({ kind: 'audio', file, atMs: startedAtMs });
     audio.push({ file, atMs: startedAtMs });
     onChunk?.();
   });
@@ -144,6 +154,34 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
       return { frames, audio, endMs };
     },
   };
+}
+
+/**
+ * A recording that was never stopped, rebuilt from its index: its frames and audio chunks with their times, ending at
+ * the last time written (a frame's or a chunk's start). A last line cut short by the crash is ignored; any other broken
+ * line throws, naming it.
+ */
+export function recoverRecording(segmentDir: string): SegmentFiles {
+  const file = join(segmentDir, INDEX_FILE);
+  const text = readFileSync(file, 'utf8');
+  const lines = text.split('\n').slice(0, -1);
+  const frames: { file: string; atMs: number }[] = [];
+  const audio: { file: string; atMs: number }[] = [];
+  lines.forEach((l, i) => {
+    let line: IndexLine;
+    try {
+      line = JSON.parse(l) as IndexLine;
+    } catch (err) {
+      throw new Error(`recoverRecording: ${file} line ${i + 1} is not JSON: ${messageOf(err)}`, { cause: err });
+    }
+    if ((line.kind !== 'frame' && line.kind !== 'audio') || typeof line.file !== 'string' || typeof line.atMs !== 'number') {
+      throw new Error(`recoverRecording: ${file} line ${i + 1} is not a frame or audio entry: ${l}`);
+    }
+    (line.kind === 'frame' ? frames : audio).push({ file: line.file, atMs: line.atMs });
+  });
+  if (frames.length === 0) throw new Error(`recoverRecording: ${file} lists no frames`);
+  const endMs = Math.max(frames[frames.length - 1]!.atMs, audio.length > 0 ? audio[audio.length - 1]!.atMs : -Infinity);
+  return { frames, audio, endMs };
 }
 
 /** ffconcat's quoting: inside '…', a ' is written '\''. */

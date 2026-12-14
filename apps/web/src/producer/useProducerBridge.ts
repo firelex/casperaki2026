@@ -14,6 +14,7 @@ export function useProducerBridge(facts: SongFacts, state: ProducerEditState, ta
         storage: window.sessionStorage,
         now: () => performance.timeOrigin + performance.now(),
         tapOutput: () => livePlayer.tapOutput(),
+        closeTap: () => livePlayer.closeTap(),
         read: () => latest.current,
       }),
     [],

@@ -99,24 +99,38 @@ function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { file: strin
  * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
  * (removed once the episode is made).
  */
-export function renderEpisode(plan: EditPlan, segments: SegmentFiles, outFile: string): void {
+export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>, outFile: string): void {
   if (plan.clips.length === 0) throw new Error('renderEpisode: the plan has no clips');
-  if (segments.audio.length === 0) throw new Error('renderEpisode: the recording has no audio');
+  plan.clips.forEach((clip, i) => {
+    const rec = recordings.get(clip.dir);
+    if (!rec) throw new Error(`renderEpisode: clip ${i} is cut from the recording ${clip.dir}, which was not given (given: ${[...recordings.keys()].join(', ') || 'none'})`);
+    if (rec.audio.length === 0) throw new Error(`renderEpisode: the recording ${clip.dir} has no audio`);
+  });
   const work = `${outFile}.parts`;
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
 
-  // The audio chunks are one WebM stream cut in pieces (only the first has the header): joined, then decoded once.
-  const webm = join(work, 'page.webm');
-  writeFileSync(webm, Buffer.concat(segments.audio.map((a) => readFileSync(a.file))));
-  const pageWav = join(work, 'page.wav');
-  ffmpeg(['-i', webm, '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', pageWav]);
-  const audioStartMs = segments.audio[0]!.atMs;
+  // Each recording's audio chunks are one WebM stream cut in pieces (only the first has the header): joined, then
+  // decoded once, when a clip first needs it.
+  const pageAudio = new Map<string, { wav: string; startMs: number }>();
+  const pageAudioOf = (dir: string, rec: SegmentFiles) => {
+    const known = pageAudio.get(dir);
+    if (known) return known;
+    const n = pageAudio.size + 1;
+    const webm = join(work, `page-${n}.webm`);
+    writeFileSync(webm, Buffer.concat(rec.audio.map((a) => readFileSync(a.file))));
+    const wav = join(work, `page-${n}.wav`);
+    ffmpeg(['-i', webm, '-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_s16le', wav]);
+    const made = { wav, startMs: rec.audio[0]!.atMs };
+    pageAudio.set(dir, made);
+    return made;
+  };
 
   const videoParts: string[] = [];
   const audioParts: string[] = [];
   const counts = clipFrameCounts(plan.clips);
   plan.clips.forEach((clip, i) => {
+    const segments = recordings.get(clip.dir)!;
     const frames = counts[i]!;
     if (frames < 1) throw new Error(`renderEpisode: clip ${i} is shorter than one frame (${clipSeconds(clip)} s)`);
     const seconds = frames / FPS;
@@ -146,6 +160,7 @@ export function renderEpisode(plan: EditPlan, segments: SegmentFiles, outFile: s
     const chains: string[] = [];
     const mixed: string[] = [];
     if (clip.music !== 'off') {
+      const { wav: pageWav, startMs: audioStartMs } = pageAudioOf(clip.dir, segments);
       const startS = (clip.fromMs - audioStartMs) / 1000;
       const lenS = (clip.toMs - clip.fromMs) / 1000;
       // Page audio before the tap started is silence: the stretch is delayed by that much.

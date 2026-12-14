@@ -1278,6 +1278,16 @@ export class LivePlayer {
   }
   private tapRecordingDestination: MediaStreamAudioDestinationNode | undefined;
 
+  /** Lets go of the tap (the producer's recording stopped): its own context is closed and the copy disconnected. */
+  closeTap(): void {
+    if (this.tapDestination) this.outGain?.disconnect(this.tapDestination);
+    this.tapDestination = undefined;
+    this.tapRecordingDestination = undefined;
+    const rec = this.tapRecording;
+    this.tapRecording = undefined;
+    if (rec) void rec.ctx.close();
+  }
+
   /** The loudest sample of the output just now, in dBFS (−Infinity when silent or nothing plays). */
   outputPeakDb(): number {
     if (!this.tap || !this.node || this.state.status !== 'playing') return -Infinity;

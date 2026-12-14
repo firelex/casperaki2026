@@ -1,6 +1,10 @@
+import { appendFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { framesToConcatList } from './recorder.js';
+import { framesToConcatList, recoverRecording, startRecording } from './recorder.js';
 
 describe('framesToConcatList', () => {
   it('gives each frame the time to the next', () => {
@@ -48,5 +52,53 @@ describe('framesToConcatList', () => {
 
   it("quotes a file name that holds a '", () => {
     expect(framesToConcatList([{ file: "/it's/a.jpg", atMs: 0 }], 1000)).toContain("file '/it'\\''s/a.jpg'");
+  });
+});
+
+describe('a recording that was never stopped', () => {
+  /** A Studio page whose screencast and audio tap the test drives by hand. */
+  function fakeStudio() {
+    const handlers = new Map<string, (e: unknown) => void>();
+    const exposed = new Map<string, (...a: unknown[]) => void>();
+    const cdp = {
+      on: (event: string, fn: (e: unknown) => void) => void handlers.set(event, fn),
+      send: async () => ({}),
+      detach: async () => {},
+    };
+    const page = {
+      createCDPSession: async () => cdp,
+      exposeFunction: async (name: string, fn: (...a: unknown[]) => void) => void exposed.set(name, fn),
+      evaluate: async () => {},
+    };
+    return {
+      studio: { page, snapshot: async () => ({}) } as never,
+      frame: (atS: number) => handlers.get('Page.screencastFrame')!({ data: Buffer.from('jpeg').toString('base64'), sessionId: 1, metadata: { timestamp: atS } }),
+      chunk: (atMs: number) => exposed.get('__producerAudioChunk')!(Buffer.from('webm').toString('base64'), atMs),
+    };
+  }
+
+  it('is recovered from its index with the same frames and times', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    await startRecording(f.studio, dir);
+    f.frame(1000);
+    f.chunk(1_000_000);
+    f.frame(1000.5);
+    f.chunk(1_001_000);
+    f.frame(1001.25);
+    // The process dies here: stop() is never called. A crash can also leave a half-written last line.
+    appendFileSync(join(dir, 'index.jsonl'), '{"kind":"fra');
+    const got = recoverRecording(dir);
+    expect(got.frames).toEqual([
+      { file: join(dir, 'frames', '000001.jpg'), atMs: 1_000_000 },
+      { file: join(dir, 'frames', '000002.jpg'), atMs: 1_000_500 },
+      { file: join(dir, 'frames', '000003.jpg'), atMs: 1_001_250 },
+    ]);
+    expect(got.audio).toEqual([
+      { file: join(dir, 'audio', '000001.webm'), atMs: 1_000_000 },
+      { file: join(dir, 'audio', '000002.webm'), atMs: 1_001_000 },
+    ]);
+    expect(got.endMs).toBe(1_001_250);
+    expect(existsSync(got.frames[2]!.file)).toBe(true);
   });
 });

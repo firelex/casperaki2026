@@ -18,6 +18,9 @@ function envWith(flag: string | null, inputs: Partial<ProducerInputs> = {}) {
     tapOutput: () => {
       throw new Error('not used');
     },
+    closeTap: () => {
+      throw new Error('not used');
+    },
     read: () => ({ facts, state: idle, tasks: [], ...inputs }),
   };
   return { win, env };
@@ -160,9 +163,33 @@ describe('the audio tap', () => {
     const { win, env } = envWith('1');
     win.__producerAudioChunk = send;
     const stream = {} as MediaStream;
-    installProducerBridge({ ...env, now: () => clock, tapOutput: () => stream });
-    return { win, stream, advance: (ms: number) => (clock += ms) };
+    const closeTap = vi.fn(() => {
+      // The tap's context closes only after the recorder has stopped using its stream.
+      expect(FakeRecorder.last.state).toBe('inactive');
+    });
+    const uninstall = installProducerBridge({ ...env, now: () => clock, tapOutput: () => stream, closeTap })!;
+    return { win, stream, closeTap, uninstall, advance: (ms: number) => (clock += ms) };
   }
+
+  it("closes the tap's audio context when the tap stops: the bridge is taken off, or the recorder fails", () => {
+    const off = tapped(() => undefined);
+    off.win.__casperakiProducer!.startAudioTap();
+    expect(off.closeTap).not.toHaveBeenCalled();
+    off.uninstall();
+    expect(off.closeTap).toHaveBeenCalledOnce();
+
+    const failing = tapped(() => undefined);
+    failing.win.__casperakiProducer!.startAudioTap();
+    FakeRecorder.last.onerror!({ error: 'device lost' });
+    expect(failing.closeTap).toHaveBeenCalledOnce();
+    failing.uninstall();
+    expect(failing.closeTap).toHaveBeenCalledOnce();
+
+    // No tap started: nothing to close.
+    const idleTap = tapped(() => undefined);
+    idleTap.uninstall();
+    expect(idleTap.closeTap).not.toHaveBeenCalled();
+  });
 
   it('records the player output as 1 s WebM/Opus chunks and sends them in order, base64, from the page clock', async () => {
     const sent: [string, number][] = [];

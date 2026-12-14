@@ -23,7 +23,7 @@ import type { BrainClient } from './brainClient.js';
 import type { performTool, ToolOutcome } from './perform.js';
 import { BUDGET, MAX_LINE_WORDS, systemPrompt, type Budget } from './persona.js';
 import type { perform, StepEvent } from './player.js';
-import type { SegmentFiles } from './recorder.js';
+import { recoverRecording, type SegmentFiles } from './recorder.js';
 import { appendLog, lastFinishedStep, logFile, readLog, type LogEntry } from './sessionLog.js';
 import type { Studio } from './studio.js';
 
@@ -33,6 +33,8 @@ export const DESK_PORT = 16590;
 const JOB_POLL_MS = 2000;
 const JOB_TIMEOUT_MS = 60 * 60_000;
 const SETTLE_MS = 60_000;
+/** A recording's frame and audio times (SegmentFiles), in its folder: the cut reads them from there. */
+export const RECORDING_FILE = 'recording.json';
 
 /** The one recording of this desk session: its folder, and how to stop it. */
 export interface DeskRecording {
@@ -119,15 +121,18 @@ interface Counts {
   lines: number;
   exported: boolean;
   finished: boolean;
+  /** The failed jobs already raised by wait_for_jobs (the Studio keeps listing them). */
+  reportedFailures: Set<string>;
 }
 function countsOf(log: readonly LogEntry[]): Counts {
-  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false };
+  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set() };
   for (const e of log) {
     if (e.t === 'song') c.songId = e.songId;
     else if (e.t === 'say') {
       c.words += wordsOf(e.text);
       c.lines += 1;
     } else if (e.t === 'listen') c.listens += 1;
+    else if (e.t === 'jobFailed') c.reportedFailures.add(e.id);
     else if (e.t === 'tool' && e.outcome.kind === 'done') {
       if (e.name === 'export_audio') c.exported = true;
       if (e.name === 'finish') c.finished = true;
@@ -156,8 +161,18 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   if (existsSync(logFile(dir))) {
     const cut = cutUnfinishedLine(dir);
     if (cut !== undefined) console.error(`[desk] the log's last line was never finished and is dropped: ${cut}`);
-    counts = countsOf(readLog(dir));
+    const earlier = readLog(dir);
+    counts = countsOf(earlier);
     if (counts.finished) throw new Error(`The session in ${dir} has already finished`);
+    // An earlier run that died before finish left its recording without the times file: rebuilt from its index, so the
+    // log's segments in it can still be cut.
+    for (const recDir of new Set(earlier.flatMap((e) => (e.t === 'segment' ? [e.dir] : [])))) {
+      const times = join(recDir, RECORDING_FILE);
+      if (!existsSync(times)) {
+        writeFileSync(times, JSON.stringify(recoverRecording(recDir)));
+        console.error(`[desk] recovered the recording ${recDir} from its index`);
+      }
+    }
     if (counts.songId === undefined) throw new Error(`The log in ${dir} names no song to reopen`);
     await studio.openSong(counts.songId);
   } else {
@@ -258,7 +273,9 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     let waitedFor: string[] = [];
     for (;;) {
       const { jobs } = await studio.snapshot();
-      const failed = jobs.filter((j) => j.state === 'failed');
+      // The Studio keeps a failed job in its list: each one is raised once (logged, so a resume knows it too).
+      const failed = jobs.filter((j) => j.state === 'failed' && !counts.reportedFailures.has(j.id));
+      for (const j of failed) log({ t: 'jobFailed', id: j.id, label: j.label });
       if (failed.length > 0) throw new Error(`wait_for_jobs: ${failed.map((j) => `${j.label} (${j.id})`).join(', ')} failed`);
       const running = jobs.filter((j) => j.state === 'running');
       if (running.length === 0) break;
@@ -281,7 +298,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     const startMs = now();
     const files = await recording.stop();
     // The frame and audio times live only in memory until now: the cut reads them from here.
-    writeFileSync(join(recording.dir, 'recording.json'), JSON.stringify(files));
+    writeFileSync(join(recording.dir, RECORDING_FILE), JSON.stringify(files));
     const outcome: ToolOutcome = { kind: 'done', summary: `The session is finished; the recording is in ${recording.dir}.`, startMs, endMs: now() };
     log({ t: 'tool', name: 'finish', args: {}, outcome });
     resolveFinished();
@@ -338,7 +355,14 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       if (req.method === 'POST' && req.url === '/tool') {
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(c as Buffer);
-        const call = ToolCall.safeParse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        const text = Buffer.concat(chunks).toString('utf8');
+        let body: unknown;
+        try {
+          body = JSON.parse(text);
+        } catch (err) {
+          return send(400, { error: `POST /tool: the body is not JSON (${messageOf(err)}): ${text.slice(0, 200)}` });
+        }
+        const call = ToolCall.safeParse(body);
         if (!call.success || call.data.args === undefined) return send(400, { error: `POST /tool wants { name, args }${call.success ? ': args is missing' : `: ${call.error.message}`}` });
         if (busy) return send(409, { error: 'Another tool is still running at the desk' });
         busy = true;

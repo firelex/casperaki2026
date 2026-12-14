@@ -19,6 +19,8 @@ export interface Narration {
 }
 
 export interface Clip {
+  /** The folder of the recording the stretch is cut from (the segment's `dir`; a resumed session has several). */
+  readonly dir: string;
   /** The stretch of the recording (epoch ms on the recording's clock). */
   readonly fromMs: number;
   readonly toMs: number;
@@ -48,7 +50,7 @@ export const clipSeconds = (c: Pick<Clip, 'fromMs' | 'toMs' | 'speed' | 'holdS'>
 
 /** A line said after its action (a closing line) starts once the action has been shown. */
 type Line = { id: string; file: string; seconds: number; afterAction?: true };
-type Shown = { fromMs: number; toMs: number; speed: number; music: 'full' | 'off'; lines: Line[] };
+type Shown = { dir: string; fromMs: number; toMs: number; speed: number; music: 'full' | 'off'; lines: Line[] };
 
 export function planEdit(
   log: readonly LogEntry[],
@@ -60,10 +62,10 @@ export function planEdit(
   const segments = log.flatMap((e) => (e.t === 'segment' ? [e] : []));
 
   // The part of [startMs, endMs] the recording shows: undefined when no segment covers any of it.
-  const shownPart = (what: string, startMs: number, endMs: number): { fromMs: number; toMs: number } | undefined => {
+  const shownPart = (what: string, startMs: number, endMs: number): { dir: string; fromMs: number; toMs: number } | undefined => {
     if (!(endMs > startMs)) throw new Error(`planEdit: ${what} ends (${endMs}) before it starts (${startMs})`);
     const parts = segments
-      .map((s) => ({ fromMs: Math.max(s.startMs, startMs), toMs: Math.min(s.endMs, endMs) }))
+      .map((s) => ({ dir: s.dir, fromMs: Math.max(s.startMs, startMs), toMs: Math.min(s.endMs, endMs) }))
       .filter((p) => p.toMs > p.fromMs);
     if (parts.length > 1) throw new Error(`planEdit: ${what} (${startMs}–${endMs}) spans ${parts.length} recording segments`);
     return parts[0];
@@ -84,10 +86,10 @@ export function planEdit(
       if (p) clip = { ...p, speed: 1, music: 'full' };
     } else if (e.t === 'listen') {
       const p = shownPart('a listen', e.startMs, e.endMs);
-      if (p) clip = { fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full' };
+      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full' };
     } else if (e.t === 'wait') {
       const p = shownPart(`the wait for ${e.what}`, e.startMs, e.endMs);
-      if (p) clip = { fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + WAIT_SHOWN_S * WAIT_SPEED * 1000), speed: WAIT_SPEED, music: 'off' };
+      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + WAIT_SHOWN_S * WAIT_SPEED * 1000), speed: WAIT_SPEED, music: 'off' };
     }
     if (clip) {
       shown.push({ ...clip, lines: pending });
@@ -110,7 +112,7 @@ export function planEdit(
       return n;
     });
     const music = s.music === 'off' ? 'off' : narration.length > 0 ? 'ducked' : 'full';
-    return { fromMs: s.fromMs, toMs: s.toMs, speed: s.speed, holdS: Math.max(0, atS - shownS), music, ...(narration.length > 0 ? { narration } : {}) };
+    return { dir: s.dir, fromMs: s.fromMs, toMs: s.toMs, speed: s.speed, holdS: Math.max(0, atS - shownS), music, ...(narration.length > 0 ? { narration } : {}) };
   });
   const totalS = clips.reduce((sum, c) => sum + clipSeconds(c), 0);
   if (totalS < minS || totalS > maxS) throw new Error(`planEdit: the cut is ${totalS.toFixed(1)} s, outside ${minS}–${maxS} s`);

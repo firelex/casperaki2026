@@ -59,7 +59,7 @@ describe('the episode cut (live)', () => {
     ];
     const plan = planEdit(log, voices, { minS: 0 });
     const out = join(dir, 'episode.mp4');
-    renderEpisode(plan, seg, out);
+    renderEpisode(plan, new Map([[recDir, seg]]), out);
     expect(existsSync(join(dir, 'edit.json'))).toBe(true);
 
     const probe = JSON.parse(

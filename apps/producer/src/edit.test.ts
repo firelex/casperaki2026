@@ -30,7 +30,7 @@ describe('planEdit', () => {
 
   it('a wait becomes two seconds at speed 8 without music', () => {
     const plan = planEdit([SEG, { t: 'wait', startMs: 10_000, endMs: 70_000, what: 'render' }], voices, NO_MIN);
-    expect(plan.clips).toEqual([{ fromMs: 10_000, toMs: 26_000, speed: 8, holdS: 0, music: 'off' }]);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 10_000, toMs: 26_000, speed: 8, holdS: 0, music: 'off' }]);
     expect(plan.totalS).toBeCloseTo(2);
   });
 
@@ -42,7 +42,7 @@ describe('planEdit', () => {
 
   it('a listen keeps at most 20 seconds', () => {
     const plan = planEdit([SEG, { t: 'listen', startMs: 5000, endMs: 50_000, question: 'q', answer: 'a' }], voices, NO_MIN);
-    expect(plan.clips).toEqual([{ fromMs: 5000, toMs: 25_000, speed: 1, holdS: 0, music: 'full' }]);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 5000, toMs: 25_000, speed: 1, holdS: 0, music: 'full' }]);
   });
 
   it('music is ducked under narration', () => {
@@ -66,5 +66,15 @@ describe('planEdit', () => {
     expect(plan.clips[0]!.narration).toEqual([{ id: 'short', file: '/v/short.wav', atS: 0 }, { id: 'long', file: '/v/long.wav', atS: 3 }, { id: 'short', file: '/v/short.wav', atS: 20 }]);
     expect(plan.clips[0]!.holdS).toBeCloseTo(3);
     expect(plan.totalS).toBeCloseTo(23);
+  });
+
+  it('each clip names the recording it is cut from (a resumed session has several)', () => {
+    const log: LogEntry[] = [
+      { t: 'segment', dir: '/ep/recording-1', startMs: 1000, endMs: 6000 },
+      done('a', 1000, 6000),
+      { t: 'segment', dir: '/ep/recording-2', startMs: 90_000, endMs: 95_000 },
+      done('b', 90_000, 95_000),
+    ];
+    expect(planEdit(log, voices, NO_MIN).clips.map((c) => c.dir)).toEqual(['/ep/recording-1', '/ep/recording-2']);
   });
 });

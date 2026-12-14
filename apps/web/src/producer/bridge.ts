@@ -173,6 +173,8 @@ export interface ProducerEnv {
   now(): number;
   /** The live player's output as a stream (livePlayer.tapOutput). */
   tapOutput(): MediaStream;
+  /** Lets go of what tapOutput made (livePlayer.closeTap), once the tap has stopped. */
+  closeTap(): void;
   /** The latest Studio state. */
   read(): ProducerInputs;
 }
@@ -193,9 +195,17 @@ export function installProducerBridge(env: ProducerEnv): (() => void) | undefine
   let recorder: MediaRecorder | undefined;
   // The first failure of the audio tap: every later bridge call throws it, so the runner sees it.
   let failure: Error | undefined;
+  // Stops the recorder, then closes what the tap made; once only.
+  let tapClosed = false;
+  const stopTap = () => {
+    if (!recorder || tapClosed) return;
+    if (recorder.state !== 'inactive') recorder.stop();
+    tapClosed = true;
+    env.closeTap();
+  };
   const fail = (err: unknown) => {
     failure ??= err instanceof Error ? err : new Error(String(err));
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    stopTap();
   };
   const bridge: ProducerBridge = {
     snapshot: () => {
@@ -228,7 +238,7 @@ export function installProducerBridge(env: ProducerEnv): (() => void) | undefine
   };
   env.window.__casperakiProducer = bridge;
   return () => {
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    stopTap();
     delete env.window.__casperakiProducer;
   };
 }
