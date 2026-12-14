@@ -18,7 +18,7 @@ export interface Studio {
 }
 
 // The demo account (apps/brain/src/auth/demoAuth.ts DEMO_CREDENTIALS).
-const DEMO_LOGIN = { email: 'demo@example.com', password: 'demo123' };
+export const DEMO_LOGIN = { email: 'demo@example.com', password: 'demo123' };
 // The gateway names a signed-in visitor with this header; the live brain (BRAIN_DEMO_LOGIN=gateway) offers the demo
 // account only to such visitors. Sent on every request to the brain (the page's, brainClient's, the voice downloads).
 export const GATEWAY_HEADER = { 'x-gateway-login': 'producer' };

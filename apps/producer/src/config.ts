@@ -9,7 +9,7 @@ export interface ProducerConfig {
   readonly outRoot: string;
 }
 
-function required(env: Readonly<Record<string, string | undefined>>, name: string): string {
+export function required(env: Readonly<Record<string, string | undefined>>, name: string): string {
   const v = env[name];
   if (v === undefined || v.trim() === '') throw new Error(`The producer needs ${name} to be set`);
   return v.trim();

@@ -135,7 +135,7 @@ function windowsFor(song: Song, sections: readonly string[]): { section: string;
 const DRUMS = 'Drums';
 /** Engine drum parts → General MIDI notes: the same table as the assistant's set_drum_hits (apps/brain/src/assistant/
  *  tools.ts DRUM_PITCH), which the web cannot import. */
-const DRUM_PITCH: Readonly<Record<string, number>> = {
+export const DRUM_PITCH: Readonly<Record<string, number>> = {
   bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
   hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
   shaker: 70, tom1: 50, tom2: 47, tom3: 43,

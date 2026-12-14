@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+
+import type { RackChain } from './diff.js';
+import { bar, clone, fixtureSong, hit, synthNote } from './fixtures.js';
+import { assignShow, leadEdits, planRoute, type PlanContext } from './plan.js';
+
+const STANDARD: RackChain[] = [{ bus: 'kicks', plugins: [{ factory: 'eq', params: [0.4, 1] }, { factory: 'comp', params: [0.5] }, { factory: 'tape', params: [0.5] }, { factory: 'sub', params: [0.62] }] }];
+const CTX: PlanContext = { mix: { current: { lanes: {}, buses: { kicks: { '3': [0.6568] } } }, standard: STANDARD } };
+
+/** The finished song: New melody twice on the verse, a second pad added and its sound changed, the guitar upload,
+ *  bridge2's lead synth with another first note and bridge1 playing bridge2's first two bars, a kick on beat 4 of
+ *  verse1's second bar, the percussion fill gone from verse1, another snare in bridge2's roll, the kick bus standard. */
+function finishedSong() {
+  const f = fixtureSong() as any;
+  f.generator.params.params = {
+    melodyVariants: { verse: 2 },
+    trackEdits: [
+      { kind: 'addTrack', family: 'pad', segments: ['verse1'], soundId: 'p0', track: 'Pad 2' },
+      { kind: 'changeSound', track: 'Pad 2', soundId: 'p9' },
+    ],
+  };
+  f.instrumentDefinitions.push({ id: 'p9', name: 'Pad 2', instrumentGroup: 'synths', lowLevelType: 'synthsBrightPad', type: 'synthsBrightPad', shortName: 'serum - alexRome - PD Huge Waves' });
+  f.aiArtifacts = [{ id: 'u1', kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Guitar', group: 'acousticGuitars', startSec: 0 }, output: { uri: 'vocal-take:u1.ogg' } }];
+  f.arrangement.bridge2.overrides.Synths.bars[0] = bar({ '0': [synthNote(65)], '2': [synthNote(64)] });
+  f.arrangement.bridge1.overrides.Synths.bars[0] = bar({ '0': [synthNote(65)], '2': [synthNote(64)] });
+  f.arrangement.verse1.overrides.Drums.bars[1] = bar({ '0': [hit(36)], '1': [hit(39)], '2': [hit(36)], '3': [hit(39), hit(36)] });
+  f.arrangement.verse1.transitions = {};
+  f.arrangement.bridge2.transitions.edmSnareDrumRoll.soundId = 'sC';
+  return f;
+}
+const FINAL_PROJECT = { id: 'aaaabbbbccccdddd', mix: null };
+
+describe('planRoute', () => {
+  it('plans the steps in the episode order, with the expected arguments', () => {
+    const steps = planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, CTX);
+    expect(steps.map((s) => [s.group, s.tool, s.args])).toEqual([
+      ['melody', 'write_melody', {}],
+      ['melody', 'new_melody', { section: 'verse1' }],
+      ['melody', 'new_melody', { section: 'verse1' }],
+      ['tracks', 'add_track', { family: 'pad', sections: ['verse1'], soundId: 'p0' }],
+      ['tracks', 'change_sound', { track: 'Pad 2', soundId: 'p9' }],
+      ['vocals', 'bring_in_from_song', { project: 'aaaabbbbccccdddd', vocals: false, userAudio: ['Guitar'] }],
+      ['parts', 'delete_notes', { track: 'Synths', section: 'bridge2', notes: [{ start: 0, midi: 60 }] }],
+      ['parts', 'draw_notes', { track: 'Synths', section: 'bridge2', notes: [{ start: 0, duration: 1, midi: 65 }] }],
+      ['parts', 'copy_part', { track: 'Synths', from: 'bridge2', to: ['bridge1'] }],
+      ['drums', 'set_drum_hits', { sections: ['verse1'], drum: 'bassDrum1', steps: [24], on: true, bars: [2] }],
+      ['transitions', 'set_transition', { sections: ['verse1'], type: 'percussionBreaksFills', placement: 'midSegment', on: false }],
+      ['transitions', 'set_roll', { section: 'bridge2', atBar: 3, soundId: 'sC' }],
+      ['mix', 'set_bus_setting', { bus: 'kicks', slot: 3, param: 0, value: 0.62 }],
+      ['finish', 'save', {}],
+    ]);
+    expect(steps.map((s) => s.show)).toEqual(['full', 'full', 'batch', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full', 'full']);
+    for (const s of steps) expect(s.why).toMatch(/^[A-Z][^\n]*\.$/u);
+  });
+
+  it('plans nothing but Save when the song is the finished one', () => {
+    const f = finishedSong();
+    f.generator.params.params.trackEdits = [];
+    f.instrumentDefinitions = f.instrumentDefinitions.filter((d: { name: string }) => d.name !== 'Pad 2');
+    const ctx: PlanContext = { mix: { current: null, standard: STANDARD } };
+    expect(planRoute(clone(f), f, FINAL_PROJECT, ctx).map((s) => s.tool)).toEqual(['save']);
+  });
+
+  it('gives deep-equal steps when planned twice', () => {
+    expect(planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, CTX)).toEqual(planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, CTX));
+  });
+
+  it('plans the lead-note edits of a melody detour after New melody reached its variant', () => {
+    const t = fixtureSong() as any;
+    t.generator.params.params = { melodyVariants: { verse: 1 } };
+    t.arrangement.verse1.overrides.Vocal = { bars: [bar({ '0': [synthNote(60)], '1': [synthNote(62)] }), bar({ '0': [synthNote(64, 2)] })] };
+    const f = finishedSong();
+    const targetLead = [
+      { start: 0, duration: 1, midi: 60 },
+      { start: 1, duration: 1, midi: 64 },
+      { start: 4, duration: 2, midi: 64 },
+    ];
+    const steps = planRoute(t, f, FINAL_PROJECT, { ...CTX, melodyDetour: { kind: 'verse', variant: 1, section: 'verse1', targetLead } }).filter((s) => s.group === 'melody');
+    expect(steps.map((s) => [s.tool, s.args, s.show])).toEqual([['edit_lead_notes', { section: 'verse1', edit: { op: 'pitch', start: 1, midi: 64 } }, 'full']]);
+  });
+});
+
+describe('leadEdits', () => {
+  it('moves, repitches and adds notes, and refuses a target with fewer notes', () => {
+    const from = [
+      { start: 0, duration: 1, midi: 60 },
+      { start: 1.5, duration: 0.5, midi: 62 },
+    ];
+    expect(
+      leadEdits(from, [
+        { start: 0, duration: 1, midi: 59 },
+        { start: 2, duration: 1, midi: 62 },
+        { start: 3, duration: 1, midi: 64 },
+      ]),
+    ).toEqual([
+      { op: 'timing', start: 1.5, to: 2, duration: 1 },
+      { op: 'pitch', start: 0, midi: 59 },
+      { op: 'add', start: 3, duration: 1, midi: 64 },
+    ]);
+    expect(leadEdits(from, [{ start: 0, duration: 1, midi: 60 }])).toBeUndefined();
+  });
+
+  it('shows every lead-note edit in full', () => {
+    const s = { tool: 'edit_lead_notes', args: { section: 'verse1' }, group: 'melody' as const, show: 'batch' as const, why: 'x.' };
+    expect(assignShow([s, s]).map((x) => x.show)).toEqual(['full', 'full']);
+  });
+});

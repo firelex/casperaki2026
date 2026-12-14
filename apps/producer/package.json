@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "desk": "tsx src/deskCli.ts",
     "do": "tsx src/deskCli.ts do",
-    "cut": "tsx src/cutCli.ts"
+    "cut": "tsx src/cutCli.ts",
+    "route": "tsx src/routeCli.ts"
   },
   "dependencies": {
     "@casperaki/song-schema": "workspace:*",

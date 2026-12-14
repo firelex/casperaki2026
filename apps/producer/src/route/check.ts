@@ -1,0 +1,293 @@
+// The route check (Plan 2 Task 6): on a brain (the test brain, never the live one), today's New song is generated with
+// the finished song's style, key, tempo and seed (the template), the route is planned, every step is dry-run in order
+// through the brain's producer tool route (nothing is saved), carrying the song forward, and the end is compared with
+// the finished song and its mix. It is the gate before recording: the route must leave no difference.
+//
+// Each group is planned on the song the groups before it produced (planRoute is pure; New melody and Add track rewrite
+// parts it cannot foresee). A refused step is kept in the result (the song stays as it was) so every problem shows.
+
+import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
+
+import type { ProducerSnapshot } from '../../../web/src/producer/bridge';
+import { brainClient, type BrainClient } from '../brainClient.js';
+import { DEMO_LOGIN, GATEWAY_HEADER } from '../studio.js';
+import { diffSongs, effectiveMix, type Difference, type RackChain } from './diff.js';
+import { assignShow, GROUPS, kindOf, LEAD_EDIT_TOOL, leadEdits, leadEditWords, leadOf, melodyVariantOf, planRoute, type LeadEdit, type MelodyDetour, type PlanContext, type RouteStep } from './plan.js';
+
+export interface RouteCheckConfig {
+  readonly brainUrl: string;
+}
+
+export interface DetourReport {
+  readonly kind: string;
+  readonly section: string;
+  readonly finalVariant: number;
+  /** The variant New melody stops at, the hand edits and what they are in words; undefined when none qualified. */
+  readonly chosen?: { readonly variant: number; readonly edits: readonly LeadEdit[]; readonly words: readonly string[] };
+  /** Per kind tried: each variant looked at and why it was or was not taken. */
+  readonly tried: readonly string[];
+}
+
+export interface RouteCheck {
+  readonly templateProjectId: string;
+  readonly steps: RouteStep[];
+  readonly left: Difference[];
+  readonly refused: readonly { readonly step: RouteStep; readonly error: string }[];
+  readonly detour?: DetourReport;
+}
+
+/** The most note edits a melody detour may need (owner 2026-12-14: a note or two; at most 4). */
+export const DETOUR_MAX_EDITS = 4;
+/** How many variants past the finished one New melody is tried for a detour. */
+const DETOUR_EXTRA_VARIANTS = 4;
+/** A group planned again after its steps must plan nothing; a group still planning after this many rounds is a bug. */
+const MAX_ROUNDS = 12;
+const DETOUR_KINDS = ['chorus', 'preChorus', 'verse'];
+
+interface State {
+  song: Song;
+  mix: MixOverrides | null;
+}
+
+class Brain {
+  private constructor(
+    private readonly url: string,
+    private readonly cookie: string,
+    readonly client: BrainClient,
+  ) {}
+
+  static async signIn(cfg: RouteCheckConfig): Promise<Brain> {
+    const res = await fetch(new URL('/api/auth/login', cfg.brainUrl), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...GATEWAY_HEADER },
+      body: JSON.stringify(DEMO_LOGIN),
+    });
+    if (res.status !== 200) throw new Error(`The demo sign-in at ${cfg.brainUrl} answered ${res.status}: ${await res.text()}`);
+    const cookies = res.headers.getSetCookie().map((c) => c.split(';')[0]!);
+    if (cookies.length === 0) throw new Error(`The demo sign-in at ${cfg.brainUrl} set no cookie`);
+    const cookie = cookies.join('; ');
+    return new Brain(cfg.brainUrl, cookie, brainClient({ brainUrl: cfg.brainUrl, chromePath: 'unused', outRoot: 'unused' }, cookie));
+  }
+
+  async call(method: 'GET' | 'POST', path: string, body?: unknown, okStatuses: readonly number[] = [200, 201]): Promise<{ status: number; json: any }> {
+    const res = await fetch(new URL(path, this.url), {
+      method,
+      headers: { cookie: this.cookie, ...GATEWAY_HEADER, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await res.text();
+    if (!okStatuses.includes(res.status)) throw new Error(`${method} ${path} answered ${res.status}: ${text.slice(0, 2000)}`);
+    return { status: res.status, json: JSON.parse(text) };
+  }
+}
+
+/** The buses part of the Studio's mix snapshot, built from the standard chains and the overrides (the check has no
+ *  Studio). Setting names are not known here; set_bus_setting only needs the bus, slot and index. */
+function busSnapshot(standard: readonly RackChain[], overrides: MixOverrides | null): NonNullable<ProducerSnapshot['mix']> {
+  const RETURNS = new Set(['fxPlateReverb', 'fxStereoDelay', 'fxChorus']);
+  return {
+    tracks: [],
+    buses: standard.map((c) => ({
+      bus: c.bus,
+      kind: c.bus === 'master' ? ('master' as const) : RETURNS.has(c.bus) ? ('return' as const) : ('group' as const),
+      plugins: c.plugins.map((p, slot) => ({
+        slot,
+        name: p.factory,
+        role: p.factory,
+        params: (overrides?.buses[c.bus]?.[String(slot)] ?? p.params).map((value, index) => ({ index, name: `setting ${index}`, value, shown: String(value), standard: p.params[index]! })),
+      })),
+    })),
+  };
+}
+
+/** The mixer's change of one bus setting (web audio/proMix.ts changeBusParam): the slot's settings stored whole. */
+function withBusSetting(mix: MixOverrides | null, standard: readonly RackChain[], a: { bus: string; slot: number; param: number; value: number }): MixOverrides {
+  const base: MixOverrides = mix ?? { lanes: {}, buses: {} };
+  const chain = standard.find((c) => c.bus === a.bus);
+  const params = [...(base.buses[a.bus]?.[String(a.slot)] ?? chain?.plugins[a.slot]?.params ?? [])];
+  if (params.length === 0) throw new Error(`The ${a.bus} bus has no plugin in slot ${a.slot}`);
+  params[a.param] = a.value;
+  return { ...base, buses: { ...base.buses, [a.bus]: { ...(base.buses[a.bus] ?? {}), [String(a.slot)]: params } } };
+}
+
+const LEAD_OPS = {
+  timing: (section: string, e: Extract<LeadEdit, { op: 'timing' }>) => ({ kind: 'setLeadTiming', section, start: e.start, to: e.to, duration: e.duration }),
+  pitch: (section: string, e: Extract<LeadEdit, { op: 'pitch' }>) => ({ kind: 'setLeadPitch', section, start: e.start, midi: e.midi }),
+  add: (section: string, e: Extract<LeadEdit, { op: 'add' }>) => ({ kind: 'addLeadNote', section, start: e.start, duration: e.duration, midi: e.midi }),
+};
+const leadOp = (section: string, e: LeadEdit) => (e.op === 'timing' ? LEAD_OPS.timing(section, e) : e.op === 'pitch' ? LEAD_OPS.pitch(section, e) : LEAD_OPS.add(section, e));
+
+/** Runs one step on the brain without saving: the new state, or the refusal. */
+async function runStep(brain: Brain, projectId: string, standard: readonly RackChain[], step: RouteStep, state: State): Promise<{ state: State } | { error: string }> {
+  if (step.tool === LEAD_EDIT_TOOL) {
+    // No assistant tool for lead notes yet: the Studio's own track-edit route (the vocal piano roll's edits).
+    const { section, edit } = step.args as { section: string; edit: LeadEdit };
+    const { status, json } = await brain.call('POST', '/api/tracks/edit', { song: state.song, op: leadOp(section, edit) }, [200, 400, 409]);
+    if (status !== 200) return { error: `${json.error}: ${json.message}` };
+    return { state: { ...state, song: json.song as Song } };
+  }
+  const snapshot: ProducerSnapshot = {
+    songId: projectId,
+    song: state.song,
+    title: 'Route check',
+    pro: true,
+    mix: busSnapshot(standard, state.mix),
+    problems: {},
+    ...(state.mix !== null ? { mixOverrides: state.mix } : {}),
+    playing: false,
+    ended: false,
+    settling: false,
+    jobs: [],
+    mixer: { muted: [], soloed: [] },
+    unsaved: true,
+  };
+  const r = await brain.client.dryRun(step.tool, step.args, snapshot);
+  if (!r.ok) return { error: r.error };
+  if (step.tool === 'set_bus_setting') return { state: { ...state, mix: withBusSetting(state.mix, standard, step.args as { bus: string; slot: number; param: number; value: number }) } };
+  if (step.tool === 'save') return { state };
+  if (r.song === undefined) throw new Error(`The dry run of ${step.tool} gave no song: ${r.summary}`);
+  return { state: { ...state, song: r.song } };
+}
+
+async function runAll(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<State> {
+  let s = state;
+  for (const step of steps) {
+    const r = await runStep(brain, projectId, standard, step, s);
+    if ('error' in r) refused.push({ step, error: r.error });
+    else s = r.state;
+  }
+  return s;
+}
+
+const vocalTracks = (song: Song) => new Set(song.instrumentDefinitions.filter((d) => d.instrumentGroup === 'Vocal').map((d) => d.name));
+
+/**
+ * The melody detour (owner 2026-12-14): for the first kind (chorus, then pre-chorus, then verse) where a variant New
+ * melody reaches has a lead within DETOUR_MAX_EDITS hand edits of the finished variant's lead, and those edits (dry-run
+ * on the brain) give the finished variant's song but for the vocal tracks (the bring-in replaces those), that variant
+ * and its edits. `start`: the song after Write melody.
+ */
+async function findDetour(brain: Brain, projectId: string, standard: readonly RackChain[], start: State, final: Song, finalProject: { id: string; mix: MixOverrides | null }): Promise<{ detour: MelodyDetour | undefined; report: DetourReport[] }> {
+  const reports: DetourReport[] = [];
+  const kinds = DETOUR_KINDS.filter((k) => final.songStructure.some((s) => kindOf(s.name) === k));
+  for (const kind of kinds) {
+    const section = final.songStructure.find((s) => kindOf(s.name) === kind)!.name;
+    const finalVariant = melodyVariantOf(final, kind);
+    const tried: string[] = [];
+    // the other kinds at their finished variants first
+    const ctx: PlanContext = { mix: { current: start.mix, standard } };
+    const others = planRoute(start.song, final, finalProject, ctx).filter((s) => s.tool === 'new_melody' && kindOf(String(s.args.section)) !== kind);
+    const ignored: { step: RouteStep; error: string }[] = [];
+    let s = await runAll(brain, projectId, standard, others, start, ignored);
+    if (ignored.length > 0) throw new Error(`New melody was refused while looking for a melody detour: ${ignored.map((x) => x.error).join('; ')}`);
+    const songs = new Map<number, Song>([[melodyVariantOf(s.song, kind), s.song]]);
+    for (let click = 0; click < finalVariant + DETOUR_EXTRA_VARIANTS + 2 && melodyVariantOf(s.song, kind) < finalVariant + DETOUR_EXTRA_VARIANTS; click++) {
+      const r = await runStep(brain, projectId, standard, { tool: 'new_melody', args: { section }, group: 'melody', show: 'batch', why: '' }, s);
+      if ('error' in r) throw new Error(`New melody on ${section} was refused while looking for a melody detour: ${r.error}`);
+      s = r.state;
+      songs.set(melodyVariantOf(s.song, kind), s.song);
+    }
+    const target = songs.get(finalVariant);
+    if (target === undefined) throw new Error(`New melody on ${section} never reached the finished song's variant ${finalVariant} (reached: ${[...songs.keys()].join(', ')})`);
+    const targetLead = leadOf(target, section);
+    const candidates = [...songs.entries()]
+      .filter(([v]) => v !== finalVariant)
+      .map(([v, song]) => ({ v, song, edits: leadEdits(leadOf(song, section), targetLead) }))
+      .filter((c) => {
+        if (c.edits === undefined) tried.push(`variant ${c.v}: its lead has more notes than the finished one (no tool deletes a lead note)`);
+        else if (c.edits.length === 0) tried.push(`variant ${c.v}: the same lead`);
+        else if (c.edits.length > DETOUR_MAX_EDITS) tried.push(`variant ${c.v}: ${c.edits.length} note edits`);
+        return c.edits !== undefined && c.edits.length > 0 && c.edits.length <= DETOUR_MAX_EDITS;
+      })
+      .sort((a, b) => a.edits!.length - b.edits!.length || Math.abs(a.v - finalVariant) - Math.abs(b.v - finalVariant));
+    const vocal = vocalTracks(final);
+    for (const c of candidates) {
+      const refused: { step: RouteStep; error: string }[] = [];
+      const steps = c.edits!.map((e): RouteStep => ({ tool: LEAD_EDIT_TOOL, args: { section, edit: e }, group: 'melody', show: 'full', why: '' }));
+      const edited = await runAll(brain, projectId, standard, steps, { ...s, song: c.song }, refused);
+      if (refused.length > 0) {
+        tried.push(`variant ${c.v}: ${c.edits!.length} note edits, refused: ${refused.map((x) => x.error).join('; ')}`);
+        continue;
+      }
+      const off = diffSongs(edited.song, target).filter((d) => ![...vocal].some((t) => d.where.endsWith(`/ ${t} (part)`)));
+      if (off.length > 0) {
+        tried.push(`variant ${c.v}: ${c.edits!.length} note edits, but the song still differs from variant ${finalVariant}'s in ${off.length} places (${off.slice(0, 3).map((d) => d.where).join(', ')})`);
+        continue;
+      }
+      const from = leadOf(c.song, section);
+      const words = c.edits!.map((e) => leadEditWords(e, from));
+      tried.push(`variant ${c.v}: ${c.edits!.length} note edits, lands on variant ${finalVariant}'s song (vocal tracks aside): taken`);
+      reports.push({ kind, section, finalVariant, chosen: { variant: c.v, edits: c.edits!, words }, tried });
+      return { detour: { kind, variant: c.v, section, targetLead }, report: reports };
+    }
+    reports.push({ kind, section, finalVariant, tried });
+  }
+  return { detour: undefined, report: reports };
+}
+
+/** The finished song of the owner's project `projectId`, its mix and its song id. */
+async function finishedSong(brain: Brain, projectId: string): Promise<{ song: Song; mix: MixOverrides | null; songId: string }> {
+  const list = (await brain.call('GET', '/api/songs')).json as { projects: { id: string; projectId: string }[] };
+  const p = list.projects.find((x) => x.projectId === projectId);
+  if (p === undefined) throw new Error(`The demo account has no project ${projectId}`);
+  const got = (await brain.call('GET', `/api/songs/${p.id}`)).json as { song: Song; project: { mixOverrides: MixOverrides | null } };
+  return { song: got.song, mix: got.project.mixOverrides, songId: p.id };
+}
+
+/**
+ * Generates the template on the brain, plans the route to the finished song of `projectId`, dry-runs every step and
+ * compares the end with the finished song. `detour`: look for a melody detour (the producer's own touch on the melody).
+ */
+export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts: { readonly detour: boolean }): Promise<RouteCheck> {
+  const brain = await Brain.signIn(cfg);
+  const finished = await finishedSong(brain, projectId);
+  const final = finished.song;
+  const finalProject = { id: projectId, mix: finished.mix };
+  const standard = ((await brain.call('GET', `/api/songs/${finished.songId}/playback`)).json as { standardRackChains: RackChain[] }).standardRackChains;
+  const gen = final.generator?.params as { genre?: string; key?: string; bpm?: number } | undefined;
+  const seed = final.generator?.seed;
+  if (gen?.genre === undefined || gen.key === undefined || gen.bpm === undefined || seed === undefined) {
+    throw new Error(`The finished song has no generator genre, key, bpm or seed (${JSON.stringify({ ...gen, params: undefined, seed })})`);
+  }
+  const made = (await brain.call('POST', '/api/songs/generate', { genre: gen.genre, key: gen.key, bpm: gen.bpm, seed })).json as { song: Song; project: { projectId: string; mixOverrides: MixOverrides | null } };
+  const templateProjectId = made.project.projectId;
+  let state: State = { song: made.song, mix: made.project.mixOverrides };
+  const steps: RouteStep[] = [];
+  const refused: { step: RouteStep; error: string }[] = [];
+
+  let detour: MelodyDetour | undefined;
+  let detourReport: DetourReport[] | undefined;
+  if (opts.detour) {
+    // Write melody first (the detour is looked for on the written melody); the same step the plan starts with.
+    const write = planRoute(state.song, final, finalProject, { mix: { current: state.mix, standard } }).filter((s) => s.tool === 'write_melody');
+    const written = await runAll(brain, templateProjectId, standard, write, state, refused);
+    if (refused.length > 0) throw new Error(`Write melody was refused: ${refused.map((x) => x.error).join('; ')}`);
+    const found = await findDetour(brain, templateProjectId, standard, written, final, finalProject);
+    detour = found.detour;
+    detourReport = found.report;
+  }
+
+  for (const group of GROUPS) {
+    let previous: string | undefined;
+    for (let round = 0; ; round++) {
+      const ctx: PlanContext = { mix: { current: state.mix, standard }, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
+      const planned = planRoute(state.song, final, finalProject, ctx).filter((s) => s.group === group);
+      const key = JSON.stringify(planned.map((s) => [s.tool, s.args]));
+      // nothing more to do, or the same steps again (refused or not landing): the difference is left for the report
+      if (planned.length === 0 || key === previous || (group === 'finish' && round > 0)) break;
+      if (round >= MAX_ROUNDS) throw new Error(`The ${group} steps were still planning after ${MAX_ROUNDS} rounds: ${key.slice(0, 500)}`);
+      previous = key;
+      state = await runAll(brain, templateProjectId, standard, planned, state, refused);
+      steps.push(...planned);
+    }
+  }
+  const left = diffSongs(state.song, final, effectiveMix(state.mix, standard), effectiveMix(finished.mix, standard));
+  const chosen = detourReport?.find((r) => r.chosen !== undefined);
+  return {
+    templateProjectId,
+    steps: assignShow(steps),
+    left,
+    refused,
+    ...(detourReport !== undefined ? { detour: chosen ?? { kind: 'none', section: '', finalVariant: 0, tried: detourReport.flatMap((r) => r.tried.map((t) => `${r.kind}: ${t}`)) } } : {}),
+  };
+}
