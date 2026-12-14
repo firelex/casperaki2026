@@ -1,0 +1,2421 @@
+{
+ "_about": "Nobody knows (project bedec9e1c9f98954): route = today's New song (Dance, Eb, 128, seed-ieawq1) after Write melody, New melody x6 and the four track edits, cut to its sections' instruments and transitions; finalRolls = the approved song's snare rolls (songs.canonical), by section.",
+ "route": {
+  "aiArtifacts": [],
+  "arrangement": {
+   "bridge1": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": true,
+     "Synths 2": false,
+     "Vocal": false
+    },
+    "transitions": {
+     "cymbalsCrashHit": {
+      "placement": "beginningOfSegment",
+      "soundId": "7c394f771f11b731",
+      "type": "cymbalsCrashHit"
+     },
+     "fxLowImpact": {
+      "placement": "beginningOfSegment",
+      "soundId": "9b41b4c0ed4f3aa4",
+      "type": "fxLowImpact"
+     }
+    }
+   },
+   "bridge2": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": true,
+     "Synths 2": true,
+     "Vocal": false
+    },
+    "transitions": {
+     "cymbalsCrashHit": {
+      "placement": "beginningOfSegment",
+      "soundId": "52060fc1f70f16d7",
+      "type": "cymbalsCrashHit"
+     },
+     "cymbalsCrashHit@9": {
+      "atBar": 9,
+      "placement": "beginningOfSegment",
+      "soundId": "52060fc1f70f16d7",
+      "type": "cymbalsCrashHit"
+     },
+     "edmSnareDrumRoll": {
+      "atBar": 9,
+      "lengthInBars": 4,
+      "pattern": {
+       "snareDrum1": "x00000000000000000000000000000000000000000000000x00000000000000000000000000000000000000000000000x00000000000000000000000000000000000000000000000x00000000000000000000000000000000000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x000000000000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x0000000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000"
+      },
+      "placement": "endOfSegment",
+      "rise": {
+       "fromVelocity": 0.6,
+       "semitones": 12,
+       "toVelocity": 1
+      },
+      "soundId": "d603945855abb22b",
+      "soundId2": "a92ae5c5d0dff566",
+      "stepsPerBar": 192,
+      "type": "edmSnareDrumRoll"
+     },
+     "fxLowImpact": {
+      "placement": "beginningOfSegment",
+      "soundId": "0534df71403de18e",
+      "type": "fxLowImpact"
+     },
+     "fxLowImpact@9": {
+      "atBar": 9,
+      "placement": "beginningOfSegment",
+      "soundId": "0534df71403de18e",
+      "type": "fxLowImpact"
+     },
+     "fxNoiseRise": {
+      "atBar": 9,
+      "placement": "endOfSegment",
+      "type": "fxNoiseRise"
+     },
+     "fxUplifter": {
+      "atBar": 9,
+      "placement": "endOfSegment",
+      "soundId": "84fe96db0cb33999",
+      "type": "fxUplifter"
+     }
+    }
+   },
+   "chorus1": {
+    "instruments": {
+     "Backing vocals 1": true,
+     "Backing vocals 2": true,
+     "Bass": true,
+     "Drums": false,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "cymbalsCrashHit": {
+      "placement": "beginningOfSegment",
+      "soundId": "85e80b5b720b18d2",
+      "type": "cymbalsCrashHit"
+     },
+     "edmSnareDrumRoll": {
+      "lengthInBars": 4,
+      "pattern": {
+       "snareDrum1": "x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxxxxxxxxxxx0000000"
+      },
+      "placement": "endOfSegment",
+      "rise": {
+       "fromVelocity": 0.65,
+       "semitones": 7,
+       "toVelocity": 1
+      },
+      "soundId": "600bcb6a4e9ed9d4",
+      "soundId2": "1bc53a3a343da0ac",
+      "type": "edmSnareDrumRoll"
+     },
+     "fxNoiseRise": {
+      "placement": "endOfSegment",
+      "type": "fxNoiseRise"
+     },
+     "fxTransition": {
+      "placement": "beginningOfSegment",
+      "soundId": "58e9ffaa10f27139",
+      "type": "fxTransition"
+     },
+     "fxUplifter": {
+      "placement": "endOfSegment",
+      "soundId": "84fe96db0cb33999",
+      "type": "fxUplifter"
+     },
+     "percussionBreaksFills": {
+      "placement": "midSegment",
+      "soundId": "5ab619e4967bc8d3",
+      "type": "percussionBreaksFills"
+     }
+    }
+   },
+   "chorus2": {
+    "instruments": {
+     "Backing vocals 1": true,
+     "Backing vocals 2": true,
+     "Bass": true,
+     "Drums": false,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "cymbalsCrashHit": {
+      "placement": "beginningOfSegment",
+      "soundId": "85e80b5b720b18d2",
+      "type": "cymbalsCrashHit"
+     },
+     "edmSnareDrumRoll": {
+      "lengthInBars": 4,
+      "pattern": {
+       "snareDrum1": "0000000000000000000000000000000000000000000000000000000000000000x0000000x0000000x000x000x000x000x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxx"
+      },
+      "placement": "endOfSegment",
+      "rise": {
+       "fromVelocity": 0.65,
+       "semitones": 12,
+       "toVelocity": 1
+      },
+      "soundId": "fef6abf43fed7593",
+      "soundId2": "232dbb8f5dd9b48a",
+      "type": "edmSnareDrumRoll"
+     },
+     "fxNoiseRise": {
+      "placement": "endOfSegment",
+      "type": "fxNoiseRise"
+     },
+     "fxTransition": {
+      "placement": "beginningOfSegment",
+      "soundId": "58e9ffaa10f27139",
+      "type": "fxTransition"
+     },
+     "fxUplifter": {
+      "placement": "endOfSegment",
+      "soundId": "4a9682b02067fa33",
+      "type": "fxUplifter"
+     },
+     "percussionBreaksFills": {
+      "placement": "midSegment",
+      "soundId": "5ab619e4967bc8d3",
+      "type": "percussionBreaksFills"
+     }
+    }
+   },
+   "intro1": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": false,
+     "Drums": false,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": false
+    },
+    "transitions": {
+     "fxTonalReverse": {
+      "placement": "beginningOfSegment",
+      "soundId": "56aa04469b2bab49",
+      "type": "fxTonalReverse"
+     },
+     "fxUplifter": {
+      "placement": "endOfSegment",
+      "soundId": "674622fc6c38364d",
+      "type": "fxUplifter"
+     }
+    }
+   },
+   "outro1": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": false,
+     "Drums": false,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": false
+    },
+    "transitions": {}
+   },
+   "preChorus1": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": true,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "edmSnareDrumRoll": {
+      "lengthInBars": 4,
+      "pattern": {
+       "snareDrum1": "x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0",
+       "snareDrum2": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0"
+      },
+      "placement": "endOfSegment",
+      "rise": {
+       "fromVelocity": 0.75,
+       "semitones": 5,
+       "toVelocity": 1
+      },
+      "soundId": "1bc53a3a343da0ac",
+      "soundId2": "600bcb6a4e9ed9d4",
+      "type": "edmSnareDrumRoll"
+     },
+     "fxDownlifter": {
+      "placement": "beginningOfSegment",
+      "soundId": "fc466ebb61ef10cd",
+      "type": "fxDownlifter"
+     },
+     "fxNoiseRise": {
+      "placement": "endOfSegment",
+      "type": "fxNoiseRise"
+     }
+    }
+   },
+   "preChorus2": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": true,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "edmSnareDrumRoll": {
+      "lengthInBars": 4,
+      "pattern": {
+       "snareDrum1": "x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "snareDrum2": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "placement": "endOfSegment",
+      "rise": {
+       "fromVelocity": 0.65,
+       "semitones": 12,
+       "toVelocity": 1
+      },
+      "soundId": "02ae1ab680ed3c58",
+      "soundId2": "ceef124351a07211",
+      "type": "edmSnareDrumRoll"
+     },
+     "fxDownlifter": {
+      "placement": "beginningOfSegment",
+      "soundId": "fc466ebb61ef10cd",
+      "type": "fxDownlifter"
+     },
+     "fxNoiseRise": {
+      "placement": "endOfSegment",
+      "type": "fxNoiseRise"
+     }
+    }
+   },
+   "verse1": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "fxHighImpact": {
+      "placement": "beginningOfSegment",
+      "soundId": "d5dbc0c98c86357a",
+      "type": "fxHighImpact"
+     },
+     "fxTonalReverse": {
+      "placement": "endOfSegment",
+      "soundId": "0e5876310b5548c0",
+      "type": "fxTonalReverse"
+     },
+     "percussionBreaksFills": {
+      "placement": "midSegment",
+      "soundId": "b9ce18868b5e8314",
+      "type": "percussionBreaksFills"
+     }
+    }
+   },
+   "verse2": {
+    "instruments": {
+     "Backing vocals 1": false,
+     "Backing vocals 2": false,
+     "Bass": true,
+     "Drums": true,
+     "Keys": false,
+     "Keys 2": false,
+     "Loop": false,
+     "Pad": true,
+     "Pad 2": true,
+     "PluckedSynths": true,
+     "Synths": false,
+     "Synths 2": false,
+     "Vocal": true
+    },
+    "transitions": {
+     "fxHighImpact": {
+      "placement": "beginningOfSegment",
+      "soundId": "d5dbc0c98c86357a",
+      "type": "fxHighImpact"
+     },
+     "fxTonalReverse": {
+      "placement": "endOfSegment",
+      "soundId": "0e5876310b5548c0",
+      "type": "fxTonalReverse"
+     },
+     "percussionBreaksFills": {
+      "placement": "midSegment",
+      "soundId": "b9ce18868b5e8314",
+      "type": "percussionBreaksFills"
+     }
+    }
+   }
+  },
+  "bpm": 128,
+  "generator": {
+   "name": "@casperaki/arrangement.orchestrate",
+   "params": {
+    "bpm": 128,
+    "genre": "edm",
+    "key": "Eb",
+    "params": {
+     "baseRecipe": true,
+     "catchyMelodies": true,
+     "chosenMelodies": {
+      "chorus": {
+       "bars": 8,
+       "notes": [
+        {
+         "duration": 0.25,
+         "midi": 68,
+         "start": 0.5
+        },
+        {
+         "duration": 0.25,
+         "midi": 63,
+         "start": 0.75
+        },
+        {
+         "duration": 1,
+         "midi": 65,
+         "start": 1
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 2
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 2.5
+        },
+        {
+         "duration": 1,
+         "midi": 63,
+         "start": 3
+        },
+        {
+         "duration": 1.5,
+         "midi": 63,
+         "start": 4
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 5.5
+        },
+        {
+         "duration": 0.25,
+         "midi": 68,
+         "start": 8.5
+        },
+        {
+         "duration": 0.25,
+         "midi": 63,
+         "start": 8.75
+        },
+        {
+         "duration": 1,
+         "midi": 65,
+         "start": 9
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 10
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 10.5
+        },
+        {
+         "duration": 1,
+         "midi": 62,
+         "start": 11
+        },
+        {
+         "duration": 1.5,
+         "midi": 63,
+         "start": 12
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 13.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 15
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 15.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 68,
+         "start": 16
+        },
+        {
+         "duration": 1.5,
+         "midi": 63,
+         "start": 16.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 18
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 18.5
+        },
+        {
+         "duration": 1,
+         "midi": 65,
+         "start": 19
+        },
+        {
+         "duration": 3,
+         "midi": 63,
+         "start": 20
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 23
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 23.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 68,
+         "start": 24.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 25
+        },
+        {
+         "duration": 0.5,
+         "midi": 68,
+         "start": 25.5
+        },
+        {
+         "duration": 1,
+         "midi": 70,
+         "start": 26
+        },
+        {
+         "duration": 1,
+         "midi": 70,
+         "start": 27
+        },
+        {
+         "duration": 3,
+         "midi": 67,
+         "start": 28
+        }
+       ],
+       "rhythm": "07-style-edm-15",
+       "rules": {
+        "cells": 0.8399987807497382,
+        "endings": 0.9883192386478186,
+        "form": 0.6078530680388212,
+        "jumps": 1.3543032325804232,
+        "register": 0,
+        "rhythm": 0.8982100676745176,
+        "strongBeats": 1.3746659364551306
+       },
+       "shape": {
+        "bars": 8,
+        "id": "catchy-formula-bubblegum-29",
+        "lines": [
+         [
+          {
+           "duration": 1.5,
+           "midi": 68
+          },
+          {
+           "duration": 1.5,
+           "midi": 63
+          },
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          }
+         ],
+         [
+          {
+           "duration": 1.5,
+           "midi": 68
+          },
+          {
+           "duration": 1.5,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 68
+          },
+          {
+           "duration": 0.5,
+           "midi": 72
+          },
+          {
+           "duration": 0.5,
+           "midi": 70
+          },
+          {
+           "duration": 1,
+           "midi": 68
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          }
+         ],
+         [
+          {
+           "duration": 1.5,
+           "midi": 68
+          },
+          {
+           "duration": 1.5,
+           "midi": 63
+          },
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 63
+          }
+         ],
+         [
+          {
+           "duration": 1.5,
+           "midi": 68
+          },
+          {
+           "duration": 1.5,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 68
+          },
+          {
+           "duration": 0.5,
+           "midi": 72
+          },
+          {
+           "duration": 0.5,
+           "midi": 70
+          },
+          {
+           "duration": 2,
+           "midi": 72
+          }
+         ]
+        ]
+       }
+      },
+      "preChorus": {
+       "bars": 8,
+       "notes": [
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 0.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 1
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 1.5
+        },
+        {
+         "duration": 1,
+         "midi": 63,
+         "start": 2
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 3
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 4.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 5.5
+        },
+        {
+         "duration": 1,
+         "midi": 63,
+         "start": 6
+        },
+        {
+         "duration": 1,
+         "midi": 67,
+         "start": 7
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 8.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 9
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 9.5
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 10
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 11
+        },
+        {
+         "duration": 1.5,
+         "midi": 60,
+         "start": 12
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 13.5
+        },
+        {
+         "duration": 2,
+         "midi": 63,
+         "start": 14
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 16.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 17
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 17.5
+        },
+        {
+         "duration": 1,
+         "midi": 63,
+         "start": 18
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 19
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 20.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 21
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 21.5
+        },
+        {
+         "duration": 1,
+         "midi": 63,
+         "start": 22
+        },
+        {
+         "duration": 1,
+         "midi": 67,
+         "start": 23
+        },
+        {
+         "duration": 0.25,
+         "midi": 58,
+         "start": 24
+        },
+        {
+         "duration": 0.25,
+         "midi": 63,
+         "start": 24.25
+        },
+        {
+         "duration": 0.5,
+         "midi": 67,
+         "start": 24.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 25
+        },
+        {
+         "duration": 0.5,
+         "midi": 63,
+         "start": 25.5
+        },
+        {
+         "duration": 1,
+         "midi": 62,
+         "start": 26
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 27
+        },
+        {
+         "duration": 4,
+         "midi": 60,
+         "start": 28
+        }
+       ],
+       "rhythm": "07-style-edm-09",
+       "rules": {
+        "cells": 1.2873164683580398,
+        "endings": 1.0669463953003286,
+        "form": 0.9636353695765136,
+        "jumps": 0.6195365162566304,
+        "register": 0,
+        "rhythm": 0.7896438540890812,
+        "strongBeats": 1.0410006277263164
+       },
+       "shape": {
+        "bars": 7,
+        "id": "120",
+        "lines": [
+         [
+          {
+           "duration": 2,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 55
+          },
+          {
+           "duration": 0.5,
+           "midi": 67
+          },
+          {
+           "duration": 1,
+           "midi": 67
+          },
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 63
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          }
+         ],
+         [
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 63
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 6,
+           "midi": 60
+          }
+         ],
+         [
+          {
+           "duration": 0.5,
+           "midi": 55
+          },
+          {
+           "duration": 0.5,
+           "midi": 67
+          },
+          {
+           "duration": 1,
+           "midi": 67
+          },
+          {
+           "duration": 0.5,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 63
+          },
+          {
+           "duration": 0.5,
+           "midi": 62
+          },
+          {
+           "duration": 3,
+           "midi": 60
+          }
+         ],
+         []
+        ]
+       }
+      },
+      "verse": {
+       "bars": 8,
+       "notes": [
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 0.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 1
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 1.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 2.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 3
+        },
+        {
+         "duration": 1,
+         "midi": 62,
+         "start": 3.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 4.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 5
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 5.5
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 6.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 8.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 9
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 9.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 10.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 11
+        },
+        {
+         "duration": 1,
+         "midi": 62,
+         "start": 11.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 12.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 13
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 13.5
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 14.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 16.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 17
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 17.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 18.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 65,
+         "start": 19
+        },
+        {
+         "duration": 1,
+         "midi": 62,
+         "start": 19.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 20.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 21
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 21.5
+        },
+        {
+         "duration": 1,
+         "midi": 58,
+         "start": 22.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 24.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 25
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 25.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 26.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 62,
+         "start": 27
+        },
+        {
+         "duration": 1,
+         "midi": 60,
+         "start": 27.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 60,
+         "start": 28.5
+        },
+        {
+         "duration": 0.5,
+         "midi": 58,
+         "start": 29
+        },
+        {
+         "duration": 1,
+         "midi": 55,
+         "start": 29.5
+        },
+        {
+         "duration": 1,
+         "midi": 55,
+         "start": 30.5
+        }
+       ],
+       "rhythm": "catchy-formula-edgy-08",
+       "rules": {
+        "cells": 1.0460918493568896,
+        "endings": 1.3483796274289488,
+        "form": 1.375091111473739,
+        "jumps": 0.7028873438015579,
+        "register": 1.0203851070255041,
+        "rhythm": 0.9737273354083299,
+        "strongBeats": 0
+       },
+       "shape": {
+        "bars": 8,
+        "id": "catchy-formula-edgy-10",
+        "lines": [
+         [
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          },
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          }
+         ],
+         [
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 0.5,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          }
+         ],
+         [
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          },
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 65
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          },
+          {
+           "duration": 0.5,
+           "midi": 58
+          }
+         ],
+         [
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 0.5,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 62
+          },
+          {
+           "duration": 1,
+           "midi": 60
+          },
+          {
+           "duration": 1,
+           "midi": 58
+          },
+          {
+           "duration": 1.5,
+           "midi": 55
+          }
+         ]
+        ]
+       }
+      }
+     },
+     "edmBuilds": true,
+     "followMelody": true,
+     "genreForms": 2,
+     "joinedLeaps": true,
+     "melodyProfile": true,
+     "melodyVariants": {
+      "chorus": 1,
+      "preChorus": 2,
+      "verse": 3
+     },
+     "midDrop": true,
+     "phrasing": true,
+     "progressions": {
+      "loop": [
+       "IV",
+       "I",
+       "V",
+       "vi"
+      ]
+     },
+     "recipeLessons": true,
+     "sectionPickups": true,
+     "sixteenths": true,
+     "stressLengths": true,
+     "stressPushes": true,
+     "thinPartners": [],
+     "trackEdits": [
+      {
+       "family": "pad",
+       "kind": "addTrack",
+       "segments": [
+        "intro1",
+        "verse1",
+        "preChorus1",
+        "chorus1",
+        "bridge1",
+        "verse2",
+        "preChorus2",
+        "chorus2",
+        "bridge2",
+        "outro1"
+       ],
+       "soundId": "e31b4f0e52b07d05",
+       "track": "Pad 2"
+      },
+      {
+       "kind": "changeSound",
+       "soundId": "cc642f7c1bad1111",
+       "track": "Pad 2"
+      },
+      {
+       "family": "keys",
+       "kind": "addTrack",
+       "segments": [
+        "preChorus1",
+        "preChorus2"
+       ],
+       "soundId": "c7893444b76c0313",
+       "track": "Keys 2"
+      },
+      {
+       "kind": "changeSound",
+       "soundId": "742e326d54b37a3d",
+       "track": "Keys 2"
+      }
+     ]
+    }
+   },
+   "seed": "seed-ieawq1",
+   "version": "0.1.0"
+  },
+  "genre": "edm",
+  "instrumentDefinitions": [
+   {
+    "id": "4c1526951b1eb6d9",
+    "instrumentGroup": "kickDrums",
+    "lowLevelType": "kickDrumsElectronic",
+    "name": "Drums",
+    "shortName": "bigZ - Kick_22",
+    "type": "kickDrumsElectronic"
+   },
+   {
+    "id": "f1c0adc62f9646bf",
+    "instrumentGroup": "basses",
+    "lowLevelType": "bassesSynthWobble",
+    "name": "Bass",
+    "shortName": "massive - WBL Peak Hours - 120",
+    "type": "bassesSynthWobble"
+   },
+   {
+    "id": "392d194266577cc2",
+    "instrumentGroup": "synths",
+    "lowLevelType": "synthsSoftPad",
+    "name": "Pad",
+    "shortName": "omnisphere - City Lights",
+    "type": "synthsSoftPad"
+   },
+   {
+    "id": "389851d30eb3e2cc",
+    "instrumentGroup": "synths",
+    "lowLevelType": "synthsPlucked",
+    "name": "PluckedSynths",
+    "shortName": "serum - alexRome - PL Pretty Pluck",
+    "type": "synthsPlucked"
+   },
+   {
+    "id": "3233aaa677b2d147",
+    "instrumentGroup": "leadSynths",
+    "lowLevelType": "leadSynthsBright",
+    "name": "Synths",
+    "shortName": "nexus - Big Saw Chords4",
+    "type": "leadSynthsBright"
+   },
+   {
+    "id": "0a9cb476941f0324",
+    "instrumentGroup": "keys",
+    "lowLevelType": "keysElectronicPiano",
+    "name": "Keys",
+    "shortName": "kontakt - hybridKeys - Swirling Bells",
+    "type": "keysElectronicPiano"
+   },
+   {
+    "id": "45535601cf312337",
+    "instrumentGroup": "leadSynths",
+    "lowLevelType": "leadSynthsAnalog",
+    "name": "Synths 2",
+    "shortName": "omnisphere - Blood Force Lead",
+    "type": "leadSynthsAnalog"
+   },
+   {
+    "id": "cc642f7c1bad1111",
+    "instrumentGroup": "synths",
+    "lowLevelType": "synthsBrightPad",
+    "name": "Pad 2",
+    "shortName": "serum - alexRome - PD Huge Waves",
+    "type": "synthsBrightPad"
+   },
+   {
+    "id": "742e326d54b37a3d",
+    "instrumentGroup": "keys",
+    "lowLevelType": "keysAcousticPiano",
+    "name": "Keys 2",
+    "shortName": "triton - Acoustic Piano",
+    "type": "keysAcousticPiano"
+   },
+   {
+    "id": "dev-vocal-pop-01",
+    "instrumentGroup": "Vocal",
+    "lowLevelType": "Vocal",
+    "name": "Vocal",
+    "shortName": "Slice Placeholder Vocalist",
+    "type": "VocaloidPlaceholder"
+   },
+   {
+    "id": "dev-vocal-backing-1",
+    "instrumentGroup": "Vocal",
+    "lowLevelType": "Vocal",
+    "name": "Backing vocals 1",
+    "shortName": "Slice Placeholder Backing 1",
+    "type": "VocaloidPlaceholder"
+   },
+   {
+    "id": "dev-vocal-backing-2",
+    "instrumentGroup": "Vocal",
+    "lowLevelType": "Vocal",
+    "name": "Backing vocals 2",
+    "shortName": "Slice Placeholder Backing 2",
+    "type": "VocaloidPlaceholder"
+   },
+   {
+    "details": {
+     "bpm": 128
+    },
+    "id": "870a12c2dd104c10",
+    "instrumentGroup": "percussion",
+    "isSample": true,
+    "isVst": false,
+    "lowLevelType": "percussionLoopsElectronic_120-150bpm",
+    "name": "Loop",
+    "shortName": "bigZ - Perc Loop 2 (128bpm)_modified",
+    "type": "percussionLoops"
+   }
+  ],
+  "key": "Eb",
+  "schemaVersion": "1",
+  "songStructure": [
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "intro1",
+    "precedent": "verse"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "verse1",
+    "precedent": "Angeleyes"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "preChorus1",
+    "precedent": "I kissed a girl"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "chorus1",
+    "precedent": "It ain't me"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "bridge1",
+    "precedent": "I kissed a girl"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "verse2",
+    "precedent": "Angeleyes"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "preChorus2",
+    "precedent": "I kissed a girl"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "chorus2",
+    "precedent": "It ain't me"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCDABCDABCD",
+    "name": "bridge2",
+    "precedent": "Take a chance on me"
+   },
+   {
+    "bars": [
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     },
+     {
+      "chords": [
+       "G#",
+       "G#",
+       "G#",
+       "G#"
+      ]
+     },
+     {
+      "chords": [
+       "D#",
+       "D#",
+       "D#",
+       "D#"
+      ]
+     },
+     {
+      "chords": [
+       "A#",
+       "A#",
+       "A#",
+       "A#"
+      ]
+     },
+     {
+      "chords": [
+       "Cm",
+       "Cm",
+       "Cm",
+       "Cm"
+      ]
+     }
+    ],
+    "chordStructure": "ABCDABCD",
+    "name": "outro1",
+    "precedent": "endOfChorus"
+   }
+  ]
+ },
+ "finalRolls": {
+  "bridge2": {
+   "atBar": 9,
+   "lengthInBars": 2,
+   "pattern": {
+    "snareDrum1": "x0000000x0000000x0000000x0000000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0",
+    "snareDrum2": "000000000000000000000000000000000000000000000000x0x0x0x0x0x0x0x0"
+   },
+   "placement": "endOfSegment",
+   "rise": {
+    "fromVelocity": 0.7,
+    "semitones": 7,
+    "toVelocity": 1
+   },
+   "soundId": "02ae1ab680ed3c58",
+   "soundId2": "2e4da53a4e88600e",
+   "type": "edmSnareDrumRoll"
+  },
+  "chorus1": {
+   "lengthInBars": 4,
+   "pattern": {
+    "snareDrum1": "x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxxxxxxxxxxx0000000"
+   },
+   "placement": "endOfSegment",
+   "rise": {
+    "fromVelocity": 0.65,
+    "semitones": 7,
+    "toVelocity": 1
+   },
+   "soundId": "c7e1233d1dd4ec75",
+   "soundId2": "f4d84a28a6cd8d9a",
+   "type": "edmSnareDrumRoll"
+  },
+  "chorus2": {
+   "lengthInBars": 4,
+   "pattern": {
+    "snareDrum1": "x0000000x0000000x0000000x0000000x000x000x000x000x000x000x000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "placement": "endOfSegment",
+   "rise": {
+    "fromVelocity": 0.6,
+    "semitones": 12,
+    "toVelocity": 1
+   },
+   "soundId": "565af450c7b00e09",
+   "soundId2": "11779bf4fc1c714e",
+   "type": "edmSnareDrumRoll"
+  },
+  "preChorus1": {
+   "lengthInBars": 4,
+   "pattern": {
+    "snareDrum1": "x00000x00000x00000x00000x00000x00000x00000x00000x00000x00000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0",
+    "snareDrum2": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0"
+   },
+   "placement": "endOfSegment",
+   "rise": {
+    "fromVelocity": 0.75,
+    "semitones": 5,
+    "toVelocity": 1
+   },
+   "soundId": "2e4da53a4e88600e",
+   "soundId2": "02ae1ab680ed3c58",
+   "type": "edmSnareDrumRoll"
+  },
+  "preChorus2": {
+   "lengthInBars": 4,
+   "pattern": {
+    "snareDrum1": "x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x000x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "snareDrum2": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "placement": "endOfSegment",
+   "rise": {
+    "fromVelocity": 0.65,
+    "semitones": 12,
+    "toVelocity": 1
+   },
+   "soundId": "c7e1233d1dd4ec75",
+   "soundId2": "f4d84a28a6cd8d9a",
+   "type": "edmSnareDrumRoll"
+  }
+ }
+}

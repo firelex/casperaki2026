@@ -19,6 +19,9 @@ import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 
 import { editablePart, partNotesOf, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
 
+import { ROLL_LANES, snareRollAt, type RollPattern, type RollRise, type RollStepsPerBar } from '@casperaki/song-schema/snare-rolls';
+
+import { draftOf, withLength, withSteps } from '../editor/sequencer/rollDraft';
 import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
 
 export type Target = { readonly label: string; readonly key?: string };
@@ -214,6 +217,16 @@ type TrackArgs = { readonly track: string };
 type NoArgs = Record<string, never>;
 type NewSongArgs = { readonly genre: string; readonly key: string; readonly bpm: number; readonly seed?: string };
 type DrumHitArgs = { readonly sections: readonly string[]; readonly drum: string; readonly steps: readonly number[]; readonly on: boolean };
+type RollArgs = {
+  readonly section: string;
+  readonly atBar?: number;
+  readonly lengthInBars?: number;
+  readonly stepsPerBar?: RollStepsPerBar;
+  readonly pattern?: RollPattern;
+  readonly rise?: RollRise;
+  readonly soundId?: string;
+  readonly soundId2?: string;
+};
 type TransitionArgs = { readonly sections: readonly string[]; readonly type: string; readonly placement: string; readonly on: boolean; readonly soundId?: string };
 type VocalFxArgs = { readonly id: string; readonly decision: 'approve' | 'unapprove' | 'mute' | 'unmute' | 'reject' };
 type BusSettingArgs = { readonly bus: string; readonly slot: number; readonly param: number; readonly value: number };
@@ -600,6 +613,48 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** The source clip's Copy part to…: the dialog lists the other sections, none ticked; Bars to copy stays "as many
    *  as fit" unless `bars` is given. The menu item is there only for a clip of a track that takes notes, and disabled
    *  for a part that cannot be written out as notes. */
+  /** The Roll panel (the snare roll's "Edit roll…" in the Transitions window): length and steps a bar first (the panel
+   *  re-grids the pattern to them, keeping the bars at the roll's end), then each step that still differs from the
+   *  pattern asked for, the two snare lists and the rise fields that differ, then Apply. */
+  set_roll: {
+    tool: 'set_roll',
+    steps: (a: RollArgs, song) => {
+      const roll = snareRollAt(song, a.section, a.atBar);
+      const length = a.lengthInBars ?? roll.lengthInBars;
+      const spb = a.stepsPerBar ?? roll.stepsPerBar;
+      if ((length !== roll.lengthInBars || spb !== roll.stepsPerBar) && a.pattern === undefined) {
+        throw new Error(`set_roll: a new length or steps a bar needs the pattern at that size (${a.section})`);
+      }
+      const steps: Step[] = [rightClick('section', a.section), click('section-transitions'), click('transition-roll-edit', roll.key)];
+      let draft = draftOf(roll);
+      if (length !== draft.lengthInBars) {
+        steps.push(select('roll-length', String(length)));
+        draft = withLength(draft, length);
+      }
+      if (spb !== draft.stepsPerBar) {
+        steps.push(select('roll-steps', String(spb)));
+        draft = withSteps(draft, spb);
+      }
+      if (a.pattern !== undefined) {
+        const size = length * spb;
+        for (const lane of ROLL_LANES) {
+          const want = a.pattern[lane] ?? '0'.repeat(size);
+          if (want.length !== size) throw new Error(`set_roll: the ${lane} pattern has ${want.length} steps, but ${length} bars of ${spb} steps are ${size}`);
+          for (let i = 0; i < size; i++) if ((want[i] === 'x') !== (draft.lanes[lane][i] === 'x')) steps.push(click('roll-step', `${lane}:${i}`));
+        }
+      }
+      if (a.soundId !== undefined && a.soundId !== draft.soundId) steps.push(select('roll-sound', a.soundId, '1'));
+      if (a.soundId2 !== undefined && a.soundId2 !== draft.soundId2) steps.push(select('roll-sound', a.soundId2, '2'));
+      if (a.rise !== undefined) {
+        const typed = { from: String(a.rise.fromVelocity), semitones: String(a.rise.semitones), to: String(a.rise.toVelocity) };
+        for (const key of ['from', 'semitones', 'to'] as const) {
+          if (typed[key] !== draft.rise[key]) steps.push({ do: 'type', target: t('roll-rise', key), text: typed[key] });
+        }
+      }
+      return [...steps, click('roll-apply'), click('transitions-done')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<RollArgs>,
   copy_part: {
     tool: 'copy_part',
     steps: (a: CopyPartArgs, song) => {

@@ -4,7 +4,7 @@
 // start, in the middle or at the end of the section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, parseSong, type Song } from '@casperaki/song-schema';
+import { baseGenre, isSilentLane, parseSong, rollPlace, rollRoom, snareRollAt, ROLL_LANES, type RollPattern, type RollRise, type RollStepsPerBar, type Song } from '@casperaki/song-schema';
 
 import { buildEdmSnareRollPattern } from '../arrangement-polish/edm-snare-roll.js';
 import { EDM_SNARE_DRUM_ROLL, EDM_SNARE_ROLL_MAX_BARS } from '../arrangement-polish/transitions.js';
@@ -136,4 +136,91 @@ function soundFor(
   const picked = pickTransitionSound(catalog, req.type, { genre: baseGenre(working.genre), ...ctx }, `${seed}/user`, seg.name);
   if (!picked) throw new TrackEditError(400, 'no_sound', `No ${label} recording fits ${seg.name}.`);
   return picked.entry.id;
+}
+
+/** setRoll: one snare roll's settings. Fields left out stay as they are. */
+export interface SetRollRequest {
+  readonly section: string;
+  /** The bar the roll runs up to, for a roll in the middle of a section; left out: the section's roll (at its end, or
+   *  its only one). */
+  readonly atBar?: number;
+  readonly lengthInBars?: number;
+  /** 32 (32nd notes) or 192 (fine enough for triplets). */
+  readonly stepsPerBar?: RollStepsPerBar;
+  /** 'x' (hit) or '0' (rest) a step, lengthInBars × stepsPerBar steps; replaces the whole pattern (no snareDrum2, or
+   *  one with no hit: the second snare plays nothing). */
+  readonly pattern?: RollPattern;
+  /** Velocity from fromVelocity to toVelocity (0 to 1) and pitch up by semitones, from the roll's first hit to its last. */
+  readonly rise?: RollRise;
+  /** The snare on the first lane; the second snare stays. */
+  readonly soundId?: string;
+  /** The snare on the second lane; the first stays. */
+  readonly soundId2?: string;
+}
+
+/**
+ * Edit one snare roll of a section (the Roll panel in the transitions window): its length, steps a bar, pattern, rise
+ * and two snares. Throws (TrackEditError 400) on a section without that roll, a pattern that is not lengthInBars ×
+ * stepsPerBar steps of 'x' and '0', a roll longer than the bars before its end, a rise out of range or a sound that is
+ * not a snare-roll sound.
+ */
+export function setRoll(working: Song, req: SetRollRequest): Song {
+  const refuse = (code: string, message: string): never => {
+    throw new TrackEditError(400, code, message);
+  };
+  const seg = working.songStructure.find((s) => s.name === req.section);
+  if (!seg) return refuse('unknown_section', `The song has no section "${req.section}".`);
+  let roll;
+  try {
+    roll = snareRollAt(working, req.section, req.atBar);
+  } catch (err) {
+    return refuse('no_roll', err instanceof Error ? err.message : String(err));
+  }
+  const place = rollPlace(req.section, roll.atBar);
+  const lengthInBars = req.lengthInBars ?? roll.lengthInBars;
+  const stepsPerBar = req.stepsPerBar ?? roll.stepsPerBar;
+  const room = rollRoom(seg.bars.length, roll.atBar);
+  if (!Number.isInteger(lengthInBars) || lengthInBars < 1 || lengthInBars > room) {
+    refuse('bad_length', `The roll up to ${place} can be 1 to ${room} bars long, not ${lengthInBars}.`);
+  }
+  if (stepsPerBar !== 32 && stepsPerBar !== 192) refuse('bad_steps', `A roll has 32 or 192 steps a bar, not ${String(stepsPerBar)}.`);
+  const pattern = req.pattern ?? roll.pattern;
+  const steps = lengthInBars * stepsPerBar;
+  for (const lane of ROLL_LANES) {
+    const grid = pattern[lane];
+    if (grid === undefined) continue;
+    if (grid.length !== steps) {
+      refuse('bad_pattern', `The roll up to ${place}: the ${lane} pattern has ${grid.length} steps, but ${lengthInBars} bars of ${stepsPerBar} steps are ${steps}.`);
+    }
+    if (!/^[x0]*$/u.test(grid)) refuse('bad_pattern', `The roll up to ${place}: the ${lane} pattern may hold only x (a hit) and 0 (a rest).`);
+  }
+  const rise = req.rise ?? roll.rise;
+  if (req.rise !== undefined) {
+    for (const k of ['fromVelocity', 'toVelocity'] as const) {
+      const v = req.rise[k];
+      if (!(typeof v === 'number' && v >= 0 && v <= 1)) refuse('bad_rise', `A roll's ${k} is 0 to 1, not ${String(v)}.`);
+    }
+    const st = req.rise.semitones;
+    if (!(Number.isInteger(st) && st >= 0 && st <= 24)) refuse('bad_rise', `A roll rises by a whole number of semitones from 0 to 24, not ${String(st)}.`);
+  }
+  const catalog = loadValidatedCatalog();
+  for (const id of [req.soundId, req.soundId2]) {
+    if (id !== undefined && !isTransitionSoundFor(catalog, EDM_SNARE_DRUM_ROLL, id)) refuse('sound_not_for_transition', `Sound ${id} is not a snare-roll snare.`);
+  }
+  const transitions = { ...(working.arrangement[req.section]!.transitions ?? {}) } as Record<string, unknown>;
+  const { stepsPerBar: _s, pattern: _p, rise: _r, ...kept } = transitions[roll.key] as Record<string, unknown>;
+  const soundId = req.soundId ?? roll.soundId;
+  const soundId2 = req.soundId2 ?? roll.soundId2;
+  transitions[roll.key] = {
+    ...kept,
+    lengthInBars,
+    // 32 steps a bar is the stored default (not written).
+    ...(stepsPerBar === 192 ? { stepsPerBar } : {}),
+    pattern: { snareDrum1: pattern.snareDrum1, ...(pattern.snareDrum2 !== undefined && !isSilentLane(pattern.snareDrum2) ? { snareDrum2: pattern.snareDrum2 } : {}) },
+    ...(rise !== undefined ? { rise: { fromVelocity: rise.fromVelocity, semitones: rise.semitones, toVelocity: rise.toVelocity } } : {}),
+    ...(soundId !== undefined ? { soundId } : {}),
+    ...(soundId2 !== undefined ? { soundId2 } : {}),
+  };
+  const payload = working.arrangement[req.section]!;
+  return parseSong({ ...working, arrangement: { ...working.arrangement, [req.section]: { ...payload, transitions } } });
 }

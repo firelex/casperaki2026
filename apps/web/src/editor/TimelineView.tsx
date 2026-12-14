@@ -2223,6 +2223,7 @@ export function TimelineView() {
         />
       ) : sectionDialog?.kind === 'transitions' ? (
         <TransitionsWindow
+          song={viewSong}
           songStyle={viewSong.genre}
           section={sectionDialog.name}
           sections={model.sections.map((x) => ({ name: x.name, kind: x.kind }))}
@@ -2236,6 +2237,7 @@ export function TimelineView() {
               (await tracksApi.setTransition(song, op)).song,
             )
           }
+          onSetRoll={(request) => void edits.runSongEdit('Changing the snare roll', async (song) => (await tracksApi.setRoll(song, request)).song)}
         />
       ) : sectionDialog?.kind === 'add' ? (
         <AddSectionDialog

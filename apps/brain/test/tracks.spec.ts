@@ -3,9 +3,9 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { addPartNote, applyLyricsFirst, copyPart, copyPartSummary, applySungVocals, freshGenerateParams, generatorParams, movePartNote, orchestrate, partNotesOf, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
+import { addPartNote, applyLyricsFirst, copyPart, copyPartSummary, setRoll, applySungVocals, freshGenerateParams, generatorParams, movePartNote, orchestrate, partNotesOf, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { octaveAdjustmentFor } from '@casperaki/engine-adapter';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, parseSong, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { sectionChords } from '../src/hum/sectionChords.js';
@@ -611,6 +611,42 @@ describe('POST /api/transitions/set', () => {
         }
       }
 
+    } finally {
+      server.close();
+    }
+  });
+});
+
+describe('POST /api/transitions/roll (Plan 2 Task 4: the Roll panel)', () => {
+  it('edits a roll as setRoll does, lists the snares a roll can play, and refuses a section without a roll', async () => {
+    const { createTracksRouter, transitionState } = await import('../src/routes/tracks.js');
+    const express = (await import('express')).default;
+    const app = express().use(express.json({ limit: '20mb' })).use(createTracksRouter({ sectionsBeingSung: () => null }));
+    const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/transitions/roll`;
+      const send = (body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const song = orchestrate(freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 126, seed: 'roll-state' }));
+      const state = transitionState(song);
+      const section = Object.keys(state.sections).find((n) => state.sections[n]!.some((t) => t.type === 'edmSnareDrumRoll'))!;
+      const roll = (song.arrangement[section]!.transitions as Record<string, { lengthInBars: number; stepsPerBar?: number; soundId: string; soundId2: string }>)['edmSnareDrumRoll']!;
+      // The snares a roll can play, with their public names; the stored ones among them.
+      expect(state.snareSounds.length).toBeGreaterThan(1);
+      expect(state.snareSounds.map((x) => x.id)).toEqual(expect.arrayContaining([roll.soundId, roll.soundId2]));
+      for (const x of state.snareSounds) expect(x.name).not.toMatch(/\.wav|\.mp3/u);
+      const other = state.snareSounds.find((x) => x.id !== roll.soundId)!.id;
+      const steps = roll.lengthInBars * (roll.stepsPerBar ?? 32);
+      const edit = { section, pattern: { snareDrum1: 'x'.repeat(steps) }, rise: { fromVelocity: 0.5, semitones: 3, toVelocity: 0.9 }, soundId: other };
+      const ok = await send({ song, ...edit });
+      expect(ok.status).toBe(200);
+      expect(((await ok.json()) as { song: Song }).song).toEqual(JSON.parse(JSON.stringify(setRoll(parseSong(JSON.parse(JSON.stringify(song))), edit))));
+      const verse = song.songStructure.map((x) => x.name).find((n) => !state.sections[n]!.some((t) => t.type === 'edmSnareDrumRoll'))!;
+      const refused = await send({ song, section: verse, soundId: other });
+      expect(refused.status).toBe(400);
+      expect(((await refused.json()) as { message: string }).message).toContain(verse);
+      expect((await send({ song, section, stepsPerBar: 16 })).status).toBe(400);
     } finally {
       server.close();
     }

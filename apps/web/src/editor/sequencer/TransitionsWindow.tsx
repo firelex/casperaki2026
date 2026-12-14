@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@teamsuzie/ui';
 
+import { rollRoom, snareRollsOf, SNARE_ROLL_TYPE } from '@casperaki/song-schema/snare-rolls';
+import type { Song } from '@casperaki/song-schema/schemas';
+
 import type { TransitionPlacement, TransitionState } from '../../api/tracks';
 import { SoundBrowser, stopSoundPreview, toggleSoundById, usePreviewState } from '../sounds/SoundBrowser';
+import { RollPanel } from './RollPanel';
+import type { RollRequest } from './rollDraft';
 
 const PLACES: readonly { placement: TransitionPlacement; label: string }[] = [
   { placement: 'beginningOfSegment', label: 'Start' },
@@ -32,10 +37,16 @@ export function TransitionsWindow({
   busy,
   error,
   onSet,
+  onSetRoll,
   onSelectSection,
   onClose,
   songStyle,
+  song,
 }: {
+  /** The song shown (the Roll panel reads its snare rolls from it). */
+  song: Song;
+  /** One snare roll's settings (the Roll panel's Apply). */
+  onSetRoll(request: RollRequest): void;
   /** The song's style: sound lists start with the sounds that suit it. */
   songStyle: string | undefined;
   section: string;
@@ -49,6 +60,8 @@ export function TransitionsWindow({
   onClose(): void;
 }) {
   const [scope, setScope] = useState<'this' | 'all'>('this');
+  /** The snare roll open in the Roll panel (its key in the section's transitions). */
+  const [editingRoll, setEditingRoll] = useState<string | undefined>(undefined);
   const [picking, setPicking] = useState<{ type: string; label: string; placement: TransitionPlacement; current: string | null } | undefined>(undefined);
   useEffect(() => stopSoundPreview, []);
   const kind = sections.find((s) => s.name === section)?.kind;
@@ -58,6 +71,10 @@ export function TransitionsWindow({
   const kindLabel = pluralKind(kind);
   const ready = state && !('error' in state) ? state : undefined;
   const labelOf = (type: string) => ready?.types.find((t) => t.type === type)?.label ?? type;
+  const rollOpen = editingRoll === undefined || !ready ? undefined : snareRollsOf(song, section).find((r) => r.key === editingRoll);
+  if (editingRoll !== undefined && ready && rollOpen === undefined) throw new Error(`${section} has no snare roll ${editingRoll}.`);
+  const sectionBars = song.songStructure.find((s) => s.name === section)?.bars.length;
+  if (sectionBars === undefined) throw new Error(`The song has no section ${section}.`);
 
   // What the sections in scope have, per transition type.
   // `names`: what each plays (also for songs saved before sounds were stored, where soundId is null).
@@ -107,7 +124,21 @@ export function TransitionsWindow({
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_260px] overflow-hidden">
           {/* This section (or all of its kind): start, middle, end. */}
           <div className="min-h-0 overflow-y-auto px-5 py-4">
-            {state === undefined ? (
+            {rollOpen !== undefined && ready ? (
+              <RollPanel
+                key={`${section}/${rollOpen.key}`}
+                section={section}
+                roll={rollOpen}
+                room={rollRoom(sectionBars, rollOpen.atBar)}
+                sounds={ready.snareSounds}
+                busy={Boolean(busy)}
+                onBack={() => setEditingRoll(undefined)}
+                onApply={(request) => {
+                  onSetRoll(request);
+                  setEditingRoll(undefined);
+                }}
+              />
+            ) : state === undefined ? (
               <p className="text-[13px] text-white/55">Reading the transitions…</p>
             ) : 'error' in state ? (
               <p className="text-[13px] text-err">{state.error}</p>
@@ -158,6 +189,18 @@ export function TransitionsWindow({
                               {p.names.size === 0 ? (swappable ? 'No sound found' : 'Generated') : p.names.size === 1 ? [...p.names][0] : `${p.names.size} different sounds`}
                             </div>
                           </div>
+                          {type.split('@')[0] === SNARE_ROLL_TYPE && scope === 'this' ? (
+                            <button
+                              type="button"
+                              disabled={Boolean(busy)}
+                              data-producer="transition-roll-edit"
+                              data-producer-key={type}
+                              onClick={() => setEditingRoll(type)}
+                              className="h-7 rounded-full border border-white/25 px-3 text-[12px] text-white hover:border-white/60 disabled:opacity-40"
+                            >
+                              Edit roll…
+                            </button>
+                          ) : null}
                           {swappable ? (
                             <button
                               type="button"
@@ -203,6 +246,7 @@ export function TransitionsWindow({
                   onClick={() => {
                     onSelectSection(s.name);
                     setScope('this');
+                    setEditingRoll(undefined);
                   }}
                   aria-current={s.name === section ? 'true' : undefined}
                   className={`mb-1 block w-full rounded-[6px] px-2 py-1.5 text-left ${s.name === section ? 'bg-[#3a3c43]' : inScope ? 'bg-white/[0.06]' : 'hover:bg-white/5'}`}

@@ -49,6 +49,7 @@
   "set_bus_setting",
   "set_drum_hits",
   "set_drum_sound",
+  "set_roll",
   "set_section_bars",
   "set_tightening",
   "set_track_mix",

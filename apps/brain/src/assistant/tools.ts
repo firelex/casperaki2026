@@ -6,7 +6,7 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setRoll, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
@@ -539,6 +539,30 @@ export const TOOLS = [
         setTransition(ctx.song, { segments: a.sections, type: a.type, placement: a.placement, on: a.on, ...(a.soundId ? { soundId: a.soundId } : {}) }),
       );
       return edited(ctx, song, `${a.on ? (a.soundId ? 'Set' : 'Added') : 'Removed'} the ${a.type} ${a.on ? 'in' : 'from'} ${a.sections.join(', ')}.`);
+    },
+  }),
+
+  tool({
+    name: 'set_roll',
+    description:
+      "Change a section's snare roll (the build-up drum roll before a drop), as the Roll panel in the Transitions window does. Fields left out stay as they are. atBar: the bar the roll runs up to, only for a roll in the middle of a long section (e.g. 9 in a 16-bar drop); left out, the section's roll. lengthInBars: how many bars it lasts, ending where it ends. stepsPerBar: 32 (32nd notes) or 192 (fine enough for triplets). pattern: snareDrum1 and optionally snareDrum2, each a string of 'x' (hit) and '0' (rest), one character a step, lengthInBars × stepsPerBar characters; it replaces the whole pattern (a new length or steps a bar needs a pattern of that size). rise: the hits' velocity goes from fromVelocity to toVelocity (0 to 1) and their pitch up by semitones (a whole number 0 to 24) from the first hit to the last. soundId / soundId2: the snare on each lane (ids from search_sounds with transition edmSnareDrumRoll); setting one keeps the other.",
+    params: z
+      .object({
+        section: z.string(),
+        atBar: z.number().int().optional(),
+        lengthInBars: z.number().int().min(1).optional(),
+        stepsPerBar: z.union([z.literal(32), z.literal(192)]).optional(),
+        pattern: z.object({ snareDrum1: z.string(), snareDrum2: z.string().optional() }).strict().optional(),
+        rise: z.object({ fromVelocity: z.number(), semitones: z.number(), toVelocity: z.number() }).strict().optional(),
+        soundId: z.string().optional(),
+        soundId2: z.string().optional(),
+      })
+      .strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      const song = arrangementEdit(() => setRoll(ctx.song, a));
+      const changed = (['lengthInBars', 'stepsPerBar', 'pattern', 'rise', 'soundId', 'soundId2'] as const).filter((k) => a[k] !== undefined);
+      return edited(ctx, song, `Changed the snare roll ${a.atBar === undefined ? `of ${a.section}` : `up to bar ${a.atBar} of ${a.section}`}${changed.length > 0 ? ` (${changed.join(', ')})` : ''}.`);
     },
   }),
 

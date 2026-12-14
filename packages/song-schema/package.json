@@ -98,6 +98,10 @@
     "./adlibs": {
       "types": "./dist/adlibs.d.ts",
       "import": "./dist/adlibs.js"
+    },
+    "./snare-rolls": {
+      "types": "./dist/snare-rolls.d.ts",
+      "import": "./dist/snare-rolls.js"
     }
   },
   "files": [

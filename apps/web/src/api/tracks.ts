@@ -1,6 +1,7 @@
 import type { AdlibsSettings, ChopOnClip, ChopOptions } from '@casperaki/song-schema';
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
 import type { DrumPatternChoice } from '../editor/drumPatterns';
+import type { RollRequest } from '../editor/sequencer/rollDraft';
 import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
 
 /** Instrument families the generator can write a part for. */
@@ -145,6 +146,8 @@ export interface TransitionState {
   readonly sections: Readonly<
     Record<string, readonly { readonly type: string; readonly placement: TransitionPlacement; readonly soundId: string | null; readonly soundName: string | null }[]>
   >;
+  /** The snares a snare roll can play (the Roll panel's lists). */
+  readonly snareSounds: readonly { readonly id: string; readonly name: string }[];
 }
 
 /** A whole drum kit to choose: a style's kit (kit = the style), current = the one the song plays. */
@@ -239,6 +242,8 @@ export const tracksApi = {
     op: { segments: readonly string[]; type: string; placement: TransitionPlacement; on: boolean; soundId?: string },
     signal?: AbortSignal,
   ) => defaultBrainClient.post<{ song: Song }>('/api/transitions/set', { song, ...op }, { signal }),
+  /** One snare roll's length, steps a bar, pattern, rise and snares (the Roll panel). */
+  setRoll: (song: Song, request: RollRequest, signal?: AbortSignal) => defaultBrainClient.post<{ song: Song }>('/api/transitions/roll', { song, ...request }, { signal }),
   /** Every section's transitions with the sound each plays, and the transition types. */
   transitionState: (song: Song, signal?: AbortSignal) => defaultBrainClient.post<TransitionState>('/api/transitions/state', { song }, { signal }),
   /** A preview song's sung track played on a piano (the engine does not sing yet). */

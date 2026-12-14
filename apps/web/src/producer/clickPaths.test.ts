@@ -113,6 +113,31 @@ const partSong = {
   },
 } as unknown as Song;
 
+// A song with snare rolls (Plan 2 Task 4): a 2-bar roll at the end of chorus1 (snare 1 on every 8th step), a 4-bar roll
+// at 192 steps a bar into bar 9 of bridge2 (16 bars), none in verse1.
+const lane = (hits: readonly number[], n: number) => Array.from({ length: n }, (_, i) => (hits.includes(i) ? 'x' : '0')).join('');
+const barsOf = (n: number) => Array.from({ length: n }, () => ({ chords: ['C', 'C', 'C', 'C'] }));
+const chorusRoll = {
+  type: 'edmSnareDrumRoll', placement: 'endOfSegment', lengthInBars: 2,
+  pattern: { snareDrum1: lane([0, 8, 16, 24, 32, 40, 48, 56], 64) },
+  rise: { fromVelocity: 0.65, semitones: 7, toVelocity: 1 }, soundId: 'snare-a', soundId2: 'snare-b',
+};
+const bridgeRoll = {
+  type: 'edmSnareDrumRoll', placement: 'endOfSegment', atBar: 9, lengthInBars: 4, stepsPerBar: 192,
+  pattern: { snareDrum1: lane([0, 48, 96, 144, 600, 672, 760], 768) },
+  rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-d', soundId2: 'snare-e',
+};
+const rollSong = {
+  ...song,
+  genre: 'edm',
+  songStructure: [{ name: 'verse1', bars: barsOf(8) }, { name: 'chorus1', bars: barsOf(8) }, { name: 'bridge2', bars: barsOf(16) }],
+  arrangement: {
+    verse1: { instruments: { Keys: true }, transitions: {} },
+    chorus1: { instruments: { Keys: true }, transitions: { edmSnareDrumRoll: chorusRoll } },
+    bridge2: { instruments: { Keys: true }, transitions: { edmSnareDrumRoll: bridgeRoll } },
+  },
+} as unknown as Song;
+
 const proMix = {
   tracks: [],
   buses: [{ bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', role: 'Glue.', params: [{ index: 0, name: 'Threshold', value: 0.3, shown: '-12 dB', standard: 0.3 }] }] }],
@@ -149,13 +174,15 @@ describe('the click paths', () => {
       draw_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }] },
       delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
       copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
+      set_roll: { section: 'chorus1', pattern: { snareDrum1: lane([0, 32], 64) }, rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-c', soundId2: 'snare-a' },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
     const onParts = new Set(['draw_notes', 'delete_notes', 'copy_part']);
+    const onRolls = new Set(['set_roll']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
-      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : studioSong;
+      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : onRolls.has(tool) ? rollSong : studioSong;
       for (const step of path.steps(args[tool], s)) used.add(step.target.label);
     }
     // The other branches of the paths that have them.
@@ -185,7 +212,7 @@ describe('the click paths', () => {
       [
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
-        'draw_notes', 'delete_notes', 'copy_part',
+        'draw_notes', 'delete_notes', 'copy_part', 'set_roll',
       ].sort(),
     );
   });
@@ -616,5 +643,63 @@ describe('copy a part to other sections (Plan 2 Task 3)', () => {
       arrangement: { ...partSong.arrangement, verse1: { ...partSong.arrangement.verse1, overrides: { Keys: { bars: [{ notes: { '0.0': [{ type: 'EDMArpeggiator', chord: 'C', duration: 4 }] } }] } } } },
     } as unknown as Song;
     expect(() => CLICK_PATHS.copy_part!.steps({ track: 'Keys', from: 'verse1', to: ['verse2'] }, arp)).toThrow(/EDMArpeggiator/u);
+  });
+});
+
+describe('set_roll (Plan 2 Task 4): the Roll panel in the Transitions window', () => {
+  const open = (section: string, key = 'edmSnareDrumRoll') => [`rightClick section[${section}]`, 'click section-transitions', `click transition-roll-edit[${key}]`];
+
+  it('sets both snares of a roll by its two lists, then applies', () => {
+    expect(targets(CLICK_PATHS.set_roll!.steps({ section: 'chorus1', soundId: 'snare-c', soundId2: 'snare-a' }, rollSong))).toEqual([
+      ...open('chorus1'),
+      'select roll-sound[1] = snare-c',
+      'select roll-sound[2] = snare-a',
+      'click roll-apply',
+      'click transitions-done',
+    ]);
+    // A snare it has already is not picked again.
+    expect(targets(CLICK_PATHS.set_roll!.steps({ section: 'chorus1', soundId: 'snare-a', soundId2: 'snare-c' }, rollSong))).toEqual([
+      ...open('chorus1'),
+      'select roll-sound[2] = snare-c',
+      'click roll-apply',
+      'click transitions-done',
+    ]);
+    expect(CLICK_PATHS.set_roll!.check).toBe('exact');
+  });
+
+  it('a pattern clicks each step that differs, on both snares; a rise types the fields that differ', () => {
+    const want = { snareDrum1: lane([0, 8, 16, 24, 32, 36, 40], 64), snareDrum2: lane([62, 63], 64) };
+    expect(targets(CLICK_PATHS.set_roll!.steps({ section: 'chorus1', pattern: want, rise: { fromVelocity: 0.6, semitones: 7, toVelocity: 1 } }, rollSong))).toEqual([
+      ...open('chorus1'),
+      'click roll-step[snareDrum1:36]',
+      'click roll-step[snareDrum1:48]',
+      'click roll-step[snareDrum1:56]',
+      'click roll-step[snareDrum2:62]',
+      'click roll-step[snareDrum2:63]',
+      'type roll-rise[from] "0.6"',
+      'click roll-apply',
+      'click transitions-done',
+    ]);
+  });
+
+  it("bridge2's roll into bar 9: length and grid first (the panel re-grids the pattern), then the steps that still differ", () => {
+    const want = lane([0, 8, 16, 24, 32, 34, 36, 38], 64);
+    const steps = targets(CLICK_PATHS.set_roll!.steps({ section: 'bridge2', atBar: 9, lengthInBars: 2, stepsPerBar: 32, pattern: { snareDrum1: want } }, rollSong));
+    // The last 2 bars at 192 (hits at 600, 672, 760 → 216, 288, 376 → on a 32nd only 216 and 288 = steps 36 and 48).
+    expect(steps).toEqual([
+      ...open('bridge2'),
+      'select roll-length = 2',
+      'select roll-steps = 32',
+      ...[0, 8, 16, 24, 32, 34, 38, 48].map((i) => `click roll-step[snareDrum1:${i}]`),
+      'click roll-apply',
+      'click transitions-done',
+    ]);
+  });
+
+  it('refuses what the panel cannot do: no roll there, a roll at another bar, a new length or grid without its pattern', () => {
+    expect(() => CLICK_PATHS.set_roll!.steps({ section: 'verse1', soundId: 'snare-c' }, rollSong)).toThrow(/verse1/u);
+    expect(() => CLICK_PATHS.set_roll!.steps({ section: 'bridge2', atBar: 5, soundId: 'snare-c' }, rollSong)).toThrow(/bar 9/u);
+    expect(() => CLICK_PATHS.set_roll!.steps({ section: 'chorus1', lengthInBars: 1 }, rollSong)).toThrow(/pattern/u);
+    expect(() => CLICK_PATHS.set_roll!.steps({ section: 'chorus1', pattern: { snareDrum1: lane([0], 10) } }, rollSong)).toThrow(/10.*64/u);
   });
 });

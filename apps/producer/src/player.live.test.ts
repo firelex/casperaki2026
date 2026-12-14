@@ -5,11 +5,12 @@
 // checked to be queued, then cancelled so the test brain's GPU queue is not used.
 // Needs PRODUCER_BRAIN_URL, PRODUCER_CHROME and PRODUCER_OUT_DIR.
 
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { genreTempoRange } from '@casperaki/song-schema/genres';
 import { partNotesOf } from '@casperaki/song-schema/part-notes';
+import { snareRollAt } from '@casperaki/song-schema/snare-rolls';
 import type { Song } from '@casperaki/song-schema/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -367,5 +368,36 @@ describe('the click paths on the Studio (live)', () => {
     await studio.page.screenshot({ path: shot });
     console.log(`[live] bridge1's copied roll: ${shot}`);
     await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'copy_part');
+  });
+  it("set_roll gives chorus2 the approved song's roll pattern and rise, preChorus1 both its snares and bridge2's mid roll its 2 bars (Plan 2 Task 4)", async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    // The approved Nobody knows rolls (packages/arrangement/test/fixtures/nobody-knows-rolls.json, from songs.canonical).
+    type Roll = { atBar?: number; lengthInBars: number; pattern: { snareDrum1: string; snareDrum2?: string }; rise: { fromVelocity: number; semitones: number; toVelocity: number }; soundId: string; soundId2: string };
+    const final = (JSON.parse(readFileSync(new URL('../../../packages/arrangement/test/fixtures/nobody-knows-rolls.json', import.meta.url), 'utf8')) as { finalRolls: Record<string, Roll> }).finalRolls;
+    const rollIn = (s: Song, section: string, atBar?: number) => snareRollAt(s, section, atBar);
+    const song = (await studio.snapshot()).song;
+    console.log(`[live] set_roll: chorus2 has ${JSON.stringify({ ...rollIn(song, 'chorus2'), pattern: undefined })}`);
+    const chorus2 = await performTool(deps, 'set_roll', { section: 'chorus2', pattern: final.chorus2!.pattern, rise: final.chorus2!.rise });
+    expect(chorus2).toMatchObject({ kind: 'done' });
+    let after = (await studio.snapshot()).song;
+    expect(rollIn(after, 'chorus2').pattern).toEqual(final.chorus2!.pattern);
+    expect(rollIn(after, 'chorus2').rise).toEqual(final.chorus2!.rise);
+    const pre = await performTool(deps, 'set_roll', { section: 'preChorus1', soundId: final.preChorus1!.soundId, soundId2: final.preChorus1!.soundId2 });
+    expect(pre).toMatchObject({ kind: 'done' });
+    after = (await studio.snapshot()).song;
+    expect(rollIn(after, 'preChorus1')).toMatchObject({ soundId: final.preChorus1!.soundId, soundId2: final.preChorus1!.soundId2, pattern: rollIn(song, 'preChorus1').pattern });
+    const b = final.bridge2!;
+    const mid = await performTool(deps, 'set_roll', { section: 'bridge2', atBar: 9, lengthInBars: 2, stepsPerBar: 32, pattern: b.pattern, rise: b.rise, soundId: b.soundId, soundId2: b.soundId2 });
+    expect(mid).toMatchObject({ kind: 'done' });
+    after = (await studio.snapshot()).song;
+    expect((after.arrangement.bridge2!.transitions as Record<string, unknown>)['edmSnareDrumRoll']).toEqual(b);
+    // The Roll panel with chorus2's new roll, for the report.
+    await perform(studio, [{ do: 'rightClick', target: { label: 'section', key: 'chorus2' } }, { do: 'click', target: { label: 'section-transitions' } }, { do: 'click', target: { label: 'transition-roll-edit', key: 'edmSnareDrumRoll' } }, { do: 'waitFor', target: { label: 'roll-apply' } }], () => {}, 'set_roll');
+    const shot = join(outDir, 'roll-panel-chorus2.png');
+    await studio.page.screenshot({ path: shot });
+    console.log(`[live] the Roll panel: ${shot}`);
+    await perform(studio, [{ do: 'click', target: { label: 'transitions-done' } }], () => {}, 'set_roll');
   });
 });

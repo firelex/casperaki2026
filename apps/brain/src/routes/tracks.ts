@@ -86,7 +86,9 @@ import { TaskError } from '../tasks/tasks.js';
 
 import {
   addSection,
+  setRoll,
   setTransition,
+  transitionSoundChoices,
   notesAsPiano,
   vocalAsPiano,
   finalChordRootForSegment,
@@ -256,6 +258,21 @@ const SetTransitionBody = z
     on: z.boolean(),
     /** The sound to play (library-sound transitions; a pack for tonal reverses / percussion fills). */
     soundId: z.string().min(1).optional(),
+  })
+  .strict();
+
+const Rise = z.object({ fromVelocity: z.number(), semitones: z.number(), toVelocity: z.number() }).strict();
+const SetRollBody = z
+  .object({
+    song: z.unknown(),
+    section: z.string().min(1),
+    atBar: z.number().int().optional(),
+    lengthInBars: z.number().int().optional(),
+    stepsPerBar: z.union([z.literal(32), z.literal(192)]).optional(),
+    pattern: z.object({ snareDrum1: z.string(), snareDrum2: z.string().optional() }).strict().optional(),
+    rise: Rise.optional(),
+    soundId: z.string().min(1).optional(),
+    soundId2: z.string().min(1).optional(),
   })
   .strict();
 
@@ -499,6 +516,20 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     return run(res, () => ({ song: setTransition(song, request) }));
   });
 
+  // One snare roll's length, steps a bar, pattern, rise and snares (the Roll panel):
+  // { song, section, atBar?, lengthInBars?, stepsPerBar?, pattern?, rise?, soundId?, soundId2? } -> { song }.
+  router.post('/api/transitions/roll', (req, res) => {
+    const body = SetRollBody.safeParse(req.body);
+    if (!body.success) {
+      const issue = body.error.issues[0];
+      return res.status(400).json({ error: 'invalid_body', message: issue ? `${issue.path.join('.')}: ${issue.message}` : 'invalid body' });
+    }
+    const song = songOf(body.data.song, res);
+    if (!song) return;
+    const { song: _s, ...request } = body.data;
+    return run(res, () => ({ song: setRoll(song, request) }));
+  });
+
   return router;
 }
 
@@ -583,5 +614,9 @@ export function transitionState(song: Song) {
   return {
     types: TRANSITION_TYPES.map((t) => ({ type: t.type, label: t.label, placements: t.placements, swappable: isSwappableTransition(t.type) })),
     sections,
+    // The snares a snare roll can play (the Roll panel's lists), by public name.
+    snareSounds: transitionSoundChoices(catalog, 'edmSnareDrumRoll')
+      .map((e) => ({ id: e.id, name: publicNameOf(e) }))
+      .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
   };
 }
