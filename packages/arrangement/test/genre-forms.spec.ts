@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { genreTempoRange } from '@casperaki/song-schema';
 
 import { freshGenerateParams, orchestrate } from '../src/index.js';
-import { GENRE_FORMS, RECIPE_WINDOWS, secondsOf } from '../src/structure/genre-forms.js';
+import { createRng } from '@casperaki/music-theory';
+
+import { drawGenreForm, GENRE_FORMS, RECIPE_WINDOWS, secondsOf, type GenreForms } from '../src/structure/genre-forms.js';
 
 const lengthOf = (genre: string, bpm: number, seed: string) => {
   const song = orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed }));
@@ -36,6 +38,19 @@ describe('genre forms', () => {
       expect(forms.size).toBeGreaterThanOrEqual(3);
     });
   }
+
+  it('real forms: every form that fits the window is as likely as another, however many intros and outros fit it', () => {
+    // At 120 bpm a bar is 2 s, so the window is 50 to 100 bars: the short body (56 bars) fits with every intro and
+    // outro (9 ways), the long one (96 bars) with 4 bars of them at most (3 ways; a quarter of all draws by combination).
+    const short: GenreForms['forms'][number] = [['verse', 8], ['chorus', 8], ['verse', 8], ['chorus', 8], ['chorus', 8], ['bridge', 8], ['chorus', 8]];
+    const long: GenreForms['forms'][number] = [['verse', 16], ['chorus', 16], ['verse', 16], ['chorus', 16], ['chorus', 16], ['chorus', 16]];
+    const spec: GenreForms = { minSec: 100, maxSec: 200, intros: [0, 4, 8], outros: [0, 4, 8], forms: [short, long] };
+    const n = 400;
+    let longs = 0;
+    for (let i = 0; i < n; i++) if (drawGenreForm(createRng(`by-form-${i}`), spec, 120, true).some(([, bars]) => bars === 16)) longs++;
+    expect(longs / n).toBeGreaterThan(0.4);
+    expect(longs / n).toBeLessThan(0.6);
+  });
 
   it('techno songs run 5 to 7 minutes at any of its tempos', () => {
     for (const bpm of [125, 130, 138]) {

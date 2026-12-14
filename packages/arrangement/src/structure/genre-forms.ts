@@ -178,8 +178,11 @@ export const RECIPE_WINDOWS: Readonly<Record<string, { readonly minSec: number; 
 export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;
 
 /** The song's sections: a form and intro/outro lengths drawn among those that fit the window at `bpm` (the closest
- *  when none does). Deterministic for one rng state. */
-export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number): [string, number][] {
+ *  when none does). `byForm` (the real songs' forms): each form that fits with some intro and outro is as likely as
+ *  another, then its intro and outro are drawn; otherwise every fitting combination is (a short form fits with more
+ *  intros and outros, so it came up more often: Latin at 100 bpm drew the 4-bar choruses of 2 of its 24 real songs in
+ *  10 songs of 24, 2026-12-14). Deterministic for one rng state. */
+export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number, byForm = false): [string, number][] {
   const candidates: (readonly [SectionType, number])[][] = [];
   for (const form of spec.forms)
     for (const intro of spec.intros)
@@ -189,6 +192,11 @@ export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number): [string,
   const fits = candidates.filter((c) => sec(c) >= spec.minSec && sec(c) <= spec.maxSec);
   const miss = (c: readonly (readonly [SectionType, number])[]) => Math.max(spec.minSec - sec(c), sec(c) - spec.maxSec);
   const pool = fits.length > 0 ? fits : [candidates.reduce((a, b) => (miss(b) < miss(a) ? b : a))];
+  if (byForm && fits.length > 0) {
+    const bodyOf = (c: readonly (readonly [SectionType, number])[]) => JSON.stringify(c.filter(([t]) => t !== 'intro' && t !== 'outro'));
+    const body = rng.pick([...new Set(pool.map(bodyOf))]);
+    return numbered(rng.pick(pool.filter((c) => bodyOf(c) === body)));
+  }
   return numbered(rng.pick(pool));
 }
 

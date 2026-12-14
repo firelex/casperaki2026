@@ -76,7 +76,7 @@ export function generateSongStructure(ctx: GeneratorContext): SongStructure {
   if (forms) {
     const spec = genreFormsOf(ctx.params.genre, mark);
     if (!spec) throw new Error(`generateSongStructure: no genre forms for "${ctx.params.genre}"`);
-    const drawn = drawGenreForm(ctx.rng.fork('structure/genre-forms'), spec, ctx.params.bpm);
+    const drawn = drawGenreForm(ctx.rng.fork('structure/genre-forms'), spec, ctx.params.bpm, mark === REAL_FORMS_MARK);
     // real forms: 12-bar sung sections become 8 or 16 (a melody pattern's length; genre-forms.ts eightBarSung)
     const form = mark === REAL_FORMS_MARK ? eightBarSung(drawn, spec, ctx.params.bpm, ctx.rng.fork('structure/real-forms-eights')) : drawn;
     return form.map(([name, bars]) => buildSegment(name, bars));
