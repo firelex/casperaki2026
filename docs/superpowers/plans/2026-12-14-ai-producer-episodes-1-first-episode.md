@@ -2,20 +2,19 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** From a brief, Deejay One (Claude) makes a song in the real Studio with visible clicks, and the run comes out as a narrated MP4 with the waits cut.
+**Goal:** From a brief, Deejay One (Claude; for now this Claude Code session) makes a song in the real Studio with visible clicks, and the run comes out as a narrated MP4 with the waits cut.
 
-**Architecture:** A new Node app `apps/producer` runs the session: Claude (Messages API, manual tool loop) chooses musical tools; a player performs each one by clicking the real Studio in headless Chromium with a drawn cursor. A recorder keeps CDP screencast frames and the page's own audio. The brain gains `/api/producer/*` routes that reuse the assistant's tools (dry run and summary), the listening model and the speech service. After the session the narration is voiced and an assembler cuts the MP4 from the session log. Click paths are declarative step lists kept in `apps/web` beside the UI they drive.
+**Architecture:** A new Node app `apps/producer` runs a producer desk (a local server holding the browser, recording and log); the producer (for now the Claude Code session, calling the desk from Bash) chooses musical tools; a player performs each one by clicking the real Studio in headless Chromium with a drawn cursor. A recorder keeps CDP screencast frames and the page's own audio. The brain gains `/api/producer/*` routes that reuse the assistant's tools (dry run and summary), the listening model and the speech service. After the session the narration is voiced and an assembler cuts the MP4 from the session log. Click paths are declarative step lists kept in `apps/web` beside the UI they drive.
 
-**Tech Stack:** TypeScript (ESM), Node 22, `@anthropic-ai/sdk`, puppeteer-core with the Playwright Chromium (`~/.cache/ms-playwright/chromium-1208`), ffmpeg, vitest, express (brain), React (web).
+**Tech Stack:** TypeScript (ESM), Node 22, puppeteer-core with the Playwright Chromium (`~/.cache/ms-playwright/chromium-1208`), ffmpeg, vitest, express (brain), React (web).
 
 **Spec:** `docs/superpowers/specs/2026-12-14-ai-producer-episodes-design.md`
 
-**Later plans (not this one):** Plan 2: click paths for every remaining assistant tool (sections, drums, ACE layers, ad-libs, rap, vocal FX, Pro mix), the Studio controls they lack, and the coverage test made total. Plan 3: Gemini against Music Flamingo on the same clips.
+**Later plans (not this one):** Plan 2: click paths for every remaining assistant tool (sections, drums, ACE layers, ad-libs, rap, vocal FX, Pro mix), the Studio controls they lack, and the coverage test made total. Plan 3: Gemini against Music Flamingo on the same clips. Later: the API driver (Claude through the Messages API, `claude-opus-5-5`, adaptive thinking, effort high, streaming, `fallbacks: "default"`, caching on tools and system; key in `~/.config/casperaki/producer.env`), when the owner wants episodes without a Claude Code session.
 
 ## Global Constraints
 
-- Producer model: `claude-opus-5-5`, `thinking: {type: "adaptive"}`, `output_config: {effort: "high"}`, streaming with `finalMessage()`, server-side `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`), `cache_control` on the tool list and the system prompt.
-- Credentials: the runner reads `ANTHROPIC_API_KEY` from `~/.config/casperaki/producer.env` (outside git) or an `ant auth login` profile. Never commit a key; never log one.
+- The producer is this Claude Code session for now (owner 2026-12-14: no separate login while testing); it reads `/persona` and calls the desk through `pnpm -C apps/producer do`. No Anthropic SDK in this plan.
 - Fail loud (owner's global rule): no silent catch, no defaults that hide a missing value. The only error that goes back to Claude instead of stopping the session is the assistant's `ToolError` (a refusal with a reason), caught off camera.
 - The video shows only what happened: every song change is made by the player's clicks in the Studio. The dry run on the brain only checks the arguments and words the summary; its song is never applied to the page.
 - The producer works in the demo account (`demo-user`), where Deejay One's singer lives. Spec correction: the spec says "a dedicated producer account"; the demo sign-in has one owner, so the episodes' songs are demo-account songs. Update the spec's "Calls made by the designer" in Task 1.
@@ -34,7 +33,7 @@
 1. A tool the producer calls while a job (Sing, Write lyrics) is still running, or while playback runs: the player must wait for the page to settle (no pending edit) before clicking, and the click path must not cut playback the producer started unless the tool is `stop`. Test in Task 5 (`waits for edits to settle before the next tool`).
 2. A random tool (new pattern, add track, new song) whose result differs from the dry run: the check compares only what the tool promises (the named track's notes changed; one more track of that family), never the whole song. Test in Task 5 (`new_pattern passes when only the pattern differs from the dry run`).
 3. A `ToolError` (wrong section name, sound of the wrong kind): no click happens, Claude gets the error, and the assembler cuts that stretch. Tests in Tasks 5 and 7.
-4. Resuming after a failure at a late step: the conversation, the song id and the recorded segments up to the last finished step are reused; nothing after it is replayed. Test in Task 6 (`resume continues from the last finished step`).
+4. Resuming after a failure at a late step: the song id, the log and the recorded segments up to the last finished step are reused; nothing after it is replayed. Test in Task 6 (`resume continues from the last finished step`).
 5. A listen asked for a section that is shorter than the clip length, or the last section: the clip ends at the song's end, never past it. Test in Task 4 (`listen clip stops at the song end`).
 
 ---
@@ -79,11 +78,11 @@ export interface ProducerBridge {
 ### Task 2: `apps/producer`: browser session and recorder
 
 **Files:**
-- Create: `apps/producer/package.json` (`@casperaki/producer`, ESM, deps `@anthropic-ai/sdk`, `puppeteer-core`, `zod`, `@casperaki/song-schema`; scripts `test`, `test:live`, `episode`), `tsconfig.json`, `vitest.config.ts` (`test:live` = files under `src/**/*.live.test.ts`, skipped by `test`)
+- Create: `apps/producer/package.json` (`@casperaki/producer`, ESM, deps `puppeteer-core`, `zod`, `@casperaki/song-schema`; scripts `test`, `test:live`, `desk`, `do`, `cut`), `tsconfig.json`, `vitest.config.ts` (`test:live` = files under `src/**/*.live.test.ts`, skipped by `test`)
 - Create: `apps/producer/src/config.ts`, `src/studio.ts`, `src/recorder.ts`, `src/recorder.test.ts`, `src/studio.live.test.ts`
 
 **Interfaces:**
-- `loadConfig(env): ProducerConfig` with `brainUrl` (required), `chromePath` (required), `outRoot` (required), `anthropicKeyPresent: boolean`. A missing value throws naming the variable (`PRODUCER_BRAIN_URL`, `PRODUCER_CHROME`, `PRODUCER_OUT_DIR`).
+- `loadConfig(env): ProducerConfig` with `brainUrl` (required), `chromePath` (required), `outRoot` (required). A missing value throws naming the variable (`PRODUCER_BRAIN_URL`, `PRODUCER_CHROME`, `PRODUCER_OUT_DIR`).
 - `openStudio(cfg, opts: { songId?: string; headless: true }): Promise<Studio>` where
   `interface Studio { page: Page; snapshot(): Promise<ProducerSnapshot>; waitSettled(timeoutMs: number): Promise<void>; openSong(songId: string): Promise<void>; close(): Promise<void> }`. It sets `x-gateway-login: producer`, signs in through the demo sign-in, sets the session flag before the app loads, viewport 1920×1080.
 - `startRecording(studio, segmentDir): Promise<Recording>`; `interface Recording { stop(): Promise<SegmentFiles> }`; `SegmentFiles = { frames: { file: string; atMs: number }[]; audio: { file: string; atMs: number }[] }`. Video: CDP `Page.startScreencast` (jpeg, quality 90, 1920×1080), each frame saved with its `metadata.timestamp` in ms. Audio: `page.exposeFunction('__producerAudioChunk', …)` then `bridge.startAudioTap()`.
@@ -172,22 +171,32 @@ Tools in this plan: click paths for `new_song`, `play`, `stop`, `loop_section`, 
 - [ ] **Step 4: Run** the tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(producer): carry out a tool: dry run, clicks, check`
 
-### Task 6: The producer session (Claude, Deejay One, the session log)
+### Task 6: The producer desk (Deejay One's session, driven from Claude Code)
+
+Owner 2026-12-14: while we test, the producer is the Claude Code session itself (no API key). The desk is a small
+local server that holds the browser, the recording and the session log; whoever is the producer calls its tools.
+Claude Code calls them through a CLI from Bash; a later plan adds the API driver (Claude through the Messages API)
+on the same desk, unchanged.
 
 **Files:**
-- Create: `apps/producer/src/persona.ts`, `apps/producer/src/session.ts`, `apps/producer/src/sessionLog.ts`, `apps/producer/src/session.test.ts`, `apps/producer/src/sessionLog.test.ts`
+- Create: `apps/producer/src/desk.ts`, `apps/producer/src/deskCli.ts`, `apps/producer/src/persona.ts`, `apps/producer/src/sessionLog.ts`, `apps/producer/src/desk.test.ts`, `apps/producer/src/sessionLog.test.ts`
 
 **Interfaces:**
-- Producer-only tools (added to the brain's list): `say({ text, direction? })` (one narration line, ≤ 40 words; spoken over what happens next), `listen({ question, fromSection?, seconds })` (on screen: the `play` click path from that section, `seconds` of playback, then the `stop` click path; meanwhile the brain's listener answers about the same stretch), `wait_for_jobs({})` (until every job in `snapshot().jobs` is done; a failed job throws), `finish({})` (ends the episode; refused unless the song was exported).
-- `sessionLog.ts`: JSONL at `<episodeDir>/session.jsonl`, one entry per event: `{ t: 'say', atMs, id, text, direction? } | { t: 'tool', name, args, outcome: ToolOutcome } | { t: 'listen', startMs, endMs, question, answer } | { t: 'wait', startMs, endMs, what } | { t: 'segment', dir, startMs, endMs } | { t: 'messages', messages: Anthropic.MessageParam[] }` (the conversation after each finished step, for resuming). `readLog(dir)`, `appendLog(dir, entry)`, `lastFinishedStep(dir)`.
+- `startDesk(deps: { studio; brain; perform: typeof performTool; now }, opts: { episodeDir: string; brief?: string; port: 16590 }): Promise<Desk>`: an HTTP server on 127.0.0.1 only.
+  - `GET /tools` → the brain's tools filtered to `CLICK_PATHS` ∪ `OFF_SCREEN_TOOLS`, plus the producer tools below (name, description, JSON schema).
+  - `GET /persona` → `systemPrompt(brief, budget)` (the producer reads it once at the start and follows it).
+  - `POST /tool { name, args }` → `ToolOutcome` (Task 5); a refusal comes back as `{ kind: 'refused', error }` with status 200, everything else that fails is 500 with the message and the desk stays up for a resume.
+  - Producer tools on the same route: `say { text, direction? }` (≤ 40 words; spoken over what happens next), `listen { question, fromSection?, seconds }` (on screen: the `play` click path from that section, `seconds` of playback, then `stop`; the answer from `/api/producer/listen` about the same stretch), `wait_for_jobs {}` (until every job in `snapshot().jobs` is done; a failed job → 500), `finish {}` (refused unless the song was exported; stops recording and closes the log).
+  - `GET /status` → `{ songId, words, listens, budget, lastStep }` so the producer can pace itself.
+- `deskCli.ts` (scripts in `apps/producer/package.json`): `desk -- start --brief "<text>"` (creates the episode folder, opens the Studio, starts the desk, prints the folder), `desk -- resume <episodeDir>` (reopens the log's song, continues the log), `do -- <tool> '<json args>'` (prints the outcome as JSON; exit 1 on a 500).
+- `sessionLog.ts`: JSONL at `<episodeDir>/session.jsonl`: `{ t: 'say', atMs, id, text, direction? } | { t: 'tool', name, args, outcome: ToolOutcome } | { t: 'listen', startMs, endMs, question, answer } | { t: 'wait', startMs, endMs, what } | { t: 'segment', dir, startMs, endMs } | { t: 'song', songId }`; `readLog(dir)`, `appendLog(dir, entry)`, `lastFinishedStep(dir)`. Recording: a new segment starts with every tool that shows something and stops when it ends.
 - `persona.ts`: `systemPrompt(brief: string, budget: { words: 1100; listens: 6 }): string`. Plain English. Must say: you are Deejay One (his backstory from `apps/web/src/pages/tv/videos.ts`), a producer recording a YouTube session; present the brief's idea as your own; make a whole song from a new song to the export; explain choices casually as a producer would, the reason slipped in, never a lecture; every reaction must rest on what a tool showed (score, levels, the listener's answer), never invented; narrate with `say` before or while you act; listen at key moments; you never claim to be human; stay within the budget.
-- `session.ts`: `runSession(deps: { client: Pick<Anthropic, 'beta'>; studio; brain; perform: typeof performTool; log; now }, opts: { brief?: string; resumeDir?: string }): Promise<void>`. Manual loop: `client.beta.messages.stream({...}).finalMessage()`; on `tool_use` blocks run them one by one in order (the screen can do one thing at a time), return all `tool_result`s in one user message (`is_error: true` for a refusal); on `refusal` stop reason throw naming the category; on `max_tokens` throw. Recording: a new segment starts with every tool call that shows something and stops when it ends.
 
-- [ ] **Step 1: Write the failing tests** with a fake client that replays scripted assistant turns: `runs tools in order and returns all results in one message`; `a refused tool goes back with is_error and no click`; `say lines are logged with their time`; `finish is refused before export`; `throws on a refusal stop reason`; `resume continues from the last finished step` (log with three finished steps → the next request carries those messages, the song is reopened, steps 1–3 are not performed again). `sessionLog.test.ts`: `reads back what was appended`; `lastFinishedStep ignores a half-written last line`.
+- [ ] **Step 1: Write the failing tests** (`desk.test.ts`, fake studio/brain/perform, real HTTP on a random port): `tools lists only tools with a click path or off screen, plus the producer tools`; `a refused tool comes back refused and clicks nothing`; `say lines are logged with their time and counted against the budget`; `finish is refused before export`; `a failing tool answers 500 and the desk stays up`; `resume continues from the last finished step` (log with three finished steps → the song is reopened, nothing is performed again, the next tool is logged after them). `sessionLog.test.ts`: `reads back what was appended`; `lastFinishedStep ignores a half-written last line`.
 - [ ] **Step 2: Run** `pnpm -C apps/producer test`. Expected: FAIL.
-- [ ] **Step 3: Implement** `persona.ts`, `sessionLog.ts`, `session.ts` (request per Global Constraints; tools from `brain.tools(false)` plus the four producer tools, filtered to `CLICK_PATHS` ∪ `OFF_SCREEN_TOOLS`).
+- [ ] **Step 3: Implement** `persona.ts`, `sessionLog.ts`, `desk.ts`, `deskCli.ts`.
 - [ ] **Step 4: Run** the tests. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(producer): Deejay One's session: Claude tool loop, persona, resumable log`
+- [ ] **Step 5: Commit** `feat(producer): the producer desk: Deejay One's tools over a local server, persona, resumable log`
 
 ### Task 7: Narration and the cut
 
@@ -205,16 +214,15 @@ Tools in this plan: click paths for `new_song`, `play`, `stop`, `loop_section`, 
 - [ ] **Step 4: Write and run the live test** `render.live.test.ts`: from the Task 2 probe segment and a synthetic log (one say line voiced by the brain, one 10 s listen, one wait) with the length check off for the test (`planEdit(..., { minS: 0 })`), render and assert: the MP4 is 1920×1080, has audio, and lasts the plan's `totalS` within 0.2 s.
 - [ ] **Step 5: Commit** `feat(producer): narration voicing and the episode cut`
 
-### Task 8: The episode command and the first real episode
+### Task 8: The cut command and the first real episode
 
 **Files:**
-- Create: `apps/producer/src/cli.ts`, `apps/producer/README.md`
+- Create: `apps/producer/src/cutCli.ts`, `apps/producer/README.md`
 - Modify: `docs/78-studio-assistant.md` (a short "AI producer" section: where the click paths live; a new tool needs a click path or a place in `OFF_SCREEN_TOOLS`)
 
 **Interfaces:**
-- `pnpm -C apps/producer episode --brief "<text>"` → creates `~/casperaki-data/producer/<yyyy-mm-dd>-<slug>/`, runs the session, voices every `say` line in one `/api/producer/voice` call, plans and renders `episode.mp4`, prints the path and an scp line for the Mac (owner's rule: `scp 'roli79@datigator:~/casperaki-data/producer/<dir>/*.mp4' .`).
-- `pnpm -C apps/producer episode --resume <dir>` continues a stopped session (Task 6), then voices and renders.
+- `pnpm -C apps/producer cut -- <episodeDir>`: voices every `say` line in one `/api/producer/voice` call, plans and renders `episode.mp4` in the folder, prints the path and an scp line for the Mac (owner's rule: `scp 'roli79@datigator:~/casperaki-data/producer/<dir>/*.mp4' .`).
 
-- [ ] **Step 1: Implement** `cli.ts` and the README (setup: `ant auth login` or `ANTHROPIC_API_KEY` in `~/.config/casperaki/producer.env`, the three `PRODUCER_*` variables, the brain must have `MUSIC_LISTENING_URL` and the speech service).
-- [ ] **Step 2: Run the first episode** against the live brain (deployed through `deploy.sh` with Tasks 1, 3 and 4 merged): `pnpm -C apps/producer episode --brief "dark Techno, something about leaving the city"`. Expected: `episode.mp4` of 5–10 minutes; watch it end to end and note what looks wrong (clicks, timing, narration tone).
-- [ ] **Step 3: Commit** `feat(producer): episode command` and give the owner the scp line and the notes from Step 2.
+- [ ] **Step 1: Implement** `cutCli.ts` and the README (the three `PRODUCER_*` variables; the brain needs `MUSIC_LISTENING_URL` and the speech service; how a Claude Code session runs an episode: `desk -- start --brief`, read `/persona`, act through `do`, `finish`, then `cut`).
+- [ ] **Step 2: Run the first episode** against the live brain (deployed through `deploy.sh` with Tasks 1, 3 and 4 merged), with this Claude Code session as Deejay One: `pnpm -C apps/producer desk -- start --brief "dark Techno, something about leaving the city"`, then the session through `do`, then `cut`. Expected: `episode.mp4` of 5–10 minutes; watch it end to end and note what looks wrong (clicks, timing, narration tone).
+- [ ] **Step 3: Commit** `feat(producer): cut command` and give the owner the scp line and the notes from Step 2.

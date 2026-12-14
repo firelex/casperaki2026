@@ -53,7 +53,8 @@ The owner chose A on 2026-12-14.
 ## Decided
 
 - **The producer is Claude** through the Anthropic API (not DeepSeek, which runs the in-app Studio assistant): the
-  narration is the product.
+  narration is the product. While testing (owner 2026-12-14) the producer is a Claude Code session driving the
+  producer desk from Bash, so no API key is needed; the API driver comes when episodes should run on their own.
 - **The producer's tools are the Studio assistant's tools** (`apps/brain/src/assistant/tools.ts`, about 50: sounds,
   patterns, tracks, sections, drums, mix, jobs such as Sing, lyrics, ACE layers, loudness check, play/loop), plus a
   few producer-only tools: start a new song from a genre, say (a narration line), listen.
