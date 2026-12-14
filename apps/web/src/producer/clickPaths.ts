@@ -151,13 +151,12 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       return null;
     }) satisfies Check<{ genre: string; key: string; bpm: number }>,
   } satisfies ClickPath<{ genre: string; key: string; bpm: number }>,
-  /** Play without a section presses Play/Pause, which is labelled "play" only while the song is stopped. */
+  /** Play from a section: the section menu's Play from here, which starts the playback there. Play without a section
+   *  presses Play/Pause, which is labelled "play" only while the song is stopped. */
   play: {
     tool: 'play',
-    steps: (a: { fromSection?: string }) => [
-      ...(a.fromSection !== undefined ? [rightClick('section', a.fromSection), click('section-play-from-here')] : []),
-      click('play'),
-    ],
+    steps: (a: { fromSection?: string }) =>
+      a.fromSection !== undefined ? [rightClick('section', a.fromSection), click('section-play-from-here')] : [click('play')],
     check: 'none',
   } satisfies ClickPath<{ fromSection?: string }>,
   stop: { tool: 'stop', steps: () => [click('stop')], check: 'none' } satisfies ClickPath<NoArgs>,

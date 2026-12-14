@@ -735,6 +735,17 @@ export function TimelineView() {
     return endPreview;
   }, [chopsShown, endPreview]);
 
+  /** Play from a section's start: playing on from there, or starting the playback there when stopped. */
+  const playSection = useCallback(
+    (sec: SeqSection) => {
+      if (!playing && liveKey && livePlayer.isLoaded(liveKey)) {
+        livePlayer.seek(sec.startBar * secondsPerBar);
+        playPause();
+      } else seek(sec.startBar * secondsPerBar);
+    },
+    [playing, liveKey, secondsPerBar, playPause, seek],
+  );
+
   const loopSection = useCallback(
     (sec: SeqSection) => {
       setRange({ start: sec.startBar, end: sec.startBar + sec.bars });
@@ -1551,7 +1562,7 @@ export function TimelineView() {
                 onSectionEffect={(name, effect) => applyEdit({ kind: 'setSectionEffect', segments: [name], effect })}
                 onSectionAction={(action, name, index) => {
                   const sec = model.sections[index]!;
-                  if (action === 'play') seek(sec.startBar * secondsPerBar);
+                  if (action === 'play') playSection(sec);
                   else if (action === 'loop') loopSection(sec);
                   else if (action === 'rename') setSectionDialog({ kind: 'rename', name });
                   else if (action === 'transitions') setSectionDialog({ kind: 'transitions', name });

@@ -132,8 +132,8 @@ describe('the click paths', () => {
     expect(targets(CLICK_PATHS.unsolo_track!.steps({ track: 'Keys' }, song))).toEqual(['click track-unsolo[Keys]']);
   });
 
-  it('play from a section seeks there from the section menu, then presses Play', () => {
-    expect(targets(CLICK_PATHS.play!.steps({ fromSection: 'chorus1' }, song))).toEqual(['rightClick section[chorus1]', 'click section-play-from-here', 'click play']);
+  it('play from a section uses the section menu, which starts the playback there', () => {
+    expect(targets(CLICK_PATHS.play!.steps({ fromSection: 'chorus1' }, song))).toEqual(['rightClick section[chorus1]', 'click section-play-from-here']);
     expect(targets(CLICK_PATHS.play!.steps({}, song))).toEqual(['click play']);
   });
 
