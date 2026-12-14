@@ -42,6 +42,8 @@ export interface ProducerSnapshot {
   readonly problems: { readonly mix?: string; readonly levels?: string };
   readonly mixOverrides?: MixOverrides;
   readonly playing: boolean;
+  /** The song played to its end (the live player's status is 'ended'): playback that stopped because the song ran out. */
+  readonly ended: boolean;
   /** An edit is being applied or rendered: the player waits until false. */
   readonly settling: boolean;
   readonly jobs: readonly ProducerJob[];
@@ -68,6 +70,8 @@ declare global {
 /** Where the editor is in applying an edit (state the Studio already keeps for its own indicators). */
 export interface ProducerEditState {
   readonly playing: boolean;
+  /** The live player's status is 'ended' (the song reached its end). */
+  readonly ended: boolean;
   /** A brain-written edit is under way (the editor's edit bar: useTrackEdits busy). */
   readonly editing: boolean;
   /** The autosave's status (state/saver.ts SaveStatus.state). */
@@ -149,6 +153,7 @@ export function buildSnapshot(i: ProducerInputs): ProducerSnapshot {
     },
     ...(facts.mixOverrides !== undefined ? { mixOverrides: facts.mixOverrides } : {}),
     playing: state.playing,
+    ended: state.ended,
     settling: isSettling(state),
     jobs: jobsOf(tasks),
     mixer: { muted: [...state.muted], soloed: [...state.soloed] },

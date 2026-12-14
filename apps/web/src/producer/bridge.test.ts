@@ -7,7 +7,7 @@ import { installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, typ
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
-const idle: ProducerEditState = { playing: false, editing: false, saveState: 'saved', applying: false, loading: false, unsaved: false, muted: [], soloed: [] };
+const idle: ProducerEditState = { playing: false, ended: false, editing: false, saveState: 'saved', applying: false, loading: false, unsaved: false, muted: [], soloed: [] };
 
 function envWith(flag: string | null, inputs: Partial<ProducerInputs> = {}) {
   const win = {} as Window;
@@ -36,11 +36,17 @@ describe('the producer bridge', () => {
     expect(win.__casperakiProducer).toBeUndefined();
   });
 
+  it('snapshot reports a song that played to its end', () => {
+    const { win, env } = envWith('1', { state: { ...idle, ended: true } });
+    installProducerBridge(env);
+    expect(win.__casperakiProducer!.snapshot()).toMatchObject({ playing: false, ended: true });
+  });
+
   it("snapshot returns the editor's song, title and pro flag", () => {
     const { win, env } = envWith('1', { state: { ...idle, playing: true } });
     installProducerBridge(env);
     const s = win.__casperakiProducer!.snapshot();
-    expect(s).toMatchObject({ songId: 's1', song, title: 'Night Drive', pro: true, playing: true, settling: false, jobs: [], problems: {} });
+    expect(s).toMatchObject({ songId: 's1', song, title: 'Night Drive', pro: true, playing: true, ended: false, settling: false, jobs: [], problems: {} });
     expect('mix' in s).toBe(false);
   });
 

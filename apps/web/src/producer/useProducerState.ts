@@ -20,6 +20,7 @@ export function useProducerState(): { state: ProducerEditState; tasks: ProducerI
   return {
     state: {
       playing: live.status === 'playing',
+      ended: live.status === 'ended',
       editing,
       saveState: status.state,
       applying: openId !== undefined && applying.songId !== undefined && saver.versionOf(applying.songId) === openId,

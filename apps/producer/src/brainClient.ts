@@ -2,11 +2,24 @@
 // session cookie of a signed-in user: it is taken from the Studio page's cookies (the Studio signed in with the demo
 // account once, studio.ts), so the producer never signs in a second time.
 
+import { z } from 'zod';
 import type { Song } from '@casperaki/song-schema/schemas';
 
 import type { ProducerSnapshot } from '../../web/src/producer/bridge';
 import type { ProducerConfig } from './config.js';
 import type { Studio } from './studio.js';
+
+const ToolsAnswer = z.object({ tools: z.array(z.unknown()) });
+const ListenAnswer = z.object({ text: z.string(), clip: z.object({ fromS: z.number(), toS: z.number() }) });
+const VoiceAnswer = z.object({ lines: z.array(z.object({ id: z.string(), file: z.string(), seconds: z.number(), url: z.string() })) });
+const DryRunAnswer = z.object({ summary: z.string(), song: z.unknown().optional() });
+const RefusalAnswer = z.object({ error: z.string() });
+
+function parsed<T>(schema: z.ZodType<T>, what: string, json: unknown): T {
+  const r = schema.safeParse(json);
+  if (!r.success) throw new Error(`The brain's answer to ${what} has the wrong shape: ${r.error.message} (answer: ${JSON.stringify(json)})`);
+  return r.data;
+}
 
 export type DryRun = { readonly ok: true; readonly summary: string; readonly song?: Song } | { readonly ok: false; readonly error: string };
 
@@ -23,7 +36,7 @@ export interface VoiceLine {
 }
 
 export interface BrainClient {
-  tools(pro: boolean): Promise<unknown>;
+  tools(pro: boolean): Promise<{ tools: unknown[] }>;
   /** Runs the tool on the brain without saving: its summary and resulting song, or the refusal (HTTP 422). */
   dryRun(name: string, args: unknown, snapshot: ProducerSnapshot): Promise<DryRun>;
   listen(req: ListenRequest): Promise<{ text: string; clip: { fromS: number; toS: number } }>;
@@ -41,7 +54,8 @@ export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {
   async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; json: any }> {
     const res = await fetch(new URL(path, cfg.brainUrl), {
       method,
-      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }), 'x-gateway-login': 'producer' },
+      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }), // The live brain's demo sign-in is offered only to visitors the gateway names with this header.
+      'x-gateway-login': 'producer' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await res.text();
@@ -56,22 +70,21 @@ export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {
   }
   return {
     async tools(pro) {
-      return (await call('GET', `/api/producer/tools?pro=${pro ? 1 : 0}`)).json;
+      return parsed(ToolsAnswer, 'tools', (await call('GET', `/api/producer/tools?pro=${pro ? 1 : 0}`)).json);
     },
     async dryRun(name, args, snapshot) {
       const { status, json } = await call('POST', '/api/producer/tool', { name, args, snapshot });
       if (status === 422) {
-        if (typeof json.error !== 'string') throw new Error(`The brain refused ${name} without an error message: ${JSON.stringify(json)}`);
-        return { ok: false, error: json.error };
+        return { ok: false, error: parsed(RefusalAnswer, `${name} (refusal)`, json).error };
       }
-      if (typeof json.summary !== 'string') throw new Error(`The brain's answer to ${name} has no summary: ${JSON.stringify(json)}`);
-      return json.song === undefined ? { ok: true, summary: json.summary } : { ok: true, summary: json.summary, song: json.song as Song };
+      const answer = parsed(DryRunAnswer, name, json);
+      return answer.song === undefined ? { ok: true, summary: answer.summary } : { ok: true, summary: answer.summary, song: answer.song as Song };
     },
     async listen(req) {
-      return (await call('POST', '/api/producer/listen', req)).json;
+      return parsed(ListenAnswer, 'listen', (await call('POST', '/api/producer/listen', req)).json);
     },
     async voice(lines) {
-      return (await call('POST', '/api/producer/voice', { lines })).json;
+      return parsed(VoiceAnswer, 'voice', (await call('POST', '/api/producer/voice', { lines })).json);
     },
   };
 }

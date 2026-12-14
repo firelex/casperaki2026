@@ -1,3 +1,7 @@
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlayerError } from './player.js';
@@ -7,7 +11,7 @@ const song = (extra: Record<string, unknown> = {}) => ({ tracks: ['Bass'], songS
 const withPart = (bars: number[]) => song({ arrangement: { verse: { instruments: { Bass: true }, overrides: { Bass: { bars } } } } });
 const snap = (over: Record<string, unknown> = {}) => ({ songId: 's1', song: song(), playing: false, settling: false, jobs: [], mixer: { muted: [], soloed: [] }, unsaved: false, ...over }) as never;
 
-function fakes(opts: { snaps?: unknown[]; dry?: unknown; order?: string[] } = {}) {
+function fakes(opts: { snaps?: unknown[]; dry?: unknown; order?: string[]; failureDir?: string } = {}) {
   const order = opts.order ?? [];
   const snaps = [...(opts.snaps ?? [snap(), snap()])];
   const studio = {
@@ -20,7 +24,7 @@ function fakes(opts: { snaps?: unknown[]; dry?: unknown; order?: string[] } = {}
   const brain = { dryRun: vi.fn(async () => (order.push('dry'), opts.dry ?? { ok: true, summary: 'did it', song: song() })) };
   const player = vi.fn(async () => void order.push('click'));
   let t = 0;
-  const deps = { studio, brain, player, now: () => ++t } as unknown as PerformDeps;
+  const deps = { studio, brain, player, now: () => ++t, log: () => {}, ...(opts.failureDir ? { failureDir: opts.failureDir } : {}) } as unknown as PerformDeps;
   return { deps, studio, brain, player, order };
 }
 
@@ -69,17 +73,35 @@ describe('performTool', () => {
     await expect(performTool(f.deps, 'new_pattern', { track: 'Bass' })).rejects.toThrow(/did not change/);
   });
 
-  it('waits for edits to settle before the next tool', async () => {
+  it('each of two consecutive tools waits for the page to settle before its clicks', async () => {
     const order: string[] = [];
-    const f = fakes({ order, snaps: [snap(), snap({ song: song({ tracks: [] }) })], dry: { ok: true, summary: 's', song: song({ tracks: [] }) } });
+    const empty = song({ tracks: [] });
+    const f = fakes({ order, snaps: [snap(), snap({ song: empty })], dry: { ok: true, summary: 's', song: empty } });
     await performTool(f.deps, 'remove_track', { track: 'Bass' });
-    expect(order).toEqual(['settle', 'snapshot', 'dry', 'click', 'settle', 'snapshot']);
+    await performTool(f.deps, 'remove_track', { track: 'Bass' });
+    const clicks = order.flatMap((o, i) => (o === 'click' ? [i] : []));
+    expect(clicks).toHaveLength(2);
+    for (const c of clicks) expect(order.slice(0, c).lastIndexOf('settle')).toBeLessThan(c);
+    // Before each click: settle, snapshot, dry run, click.
+    for (const c of clicks) expect(order.slice(c - 3, c + 1)).toEqual(['settle', 'snapshot', 'dry', 'click']);
   });
 
-  it('clicks do not cut playback unless the tool is stop', async () => {
-    const f = fakes({ snaps: [snap({ playing: true }), snap({ playing: false, song: song({ tracks: [] }) })], dry: { ok: true, summary: 's', song: song({ tracks: [] }) } });
-    await expect(performTool(f.deps, 'remove_track', { track: 'Bass' })).rejects.toThrow(/stopped the playback/);
+  it('clicks that cut playback before the song ends throw; a song that reached its end does not', async () => {
+    const empty = song({ tracks: [] });
+    const dry = { ok: true, summary: 's', song: empty };
+    const f = fakes({ snaps: [snap({ playing: true }), snap({ playing: false, ended: false, song: empty })], dry });
+    await expect(performTool(f.deps, 'remove_track', { track: 'Bass' })).rejects.toThrow(/before the song reached its end/);
+    const ended = fakes({ snaps: [snap({ playing: true }), snap({ playing: false, ended: true, song: empty })], dry });
+    await expect(performTool(ended.deps, 'remove_track', { track: 'Bass' })).resolves.toMatchObject({ kind: 'done' });
     const g = fakes({ snaps: [snap({ playing: true }), snap({ playing: false })] });
     await expect(performTool(g.deps, 'stop', {})).resolves.toMatchObject({ kind: 'done' });
+  });
+
+  it('a song mismatch names the first differing path with both values and writes both songs', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'perform-'));
+    const f = fakes({ snaps: [snap(), snap({ song: song({ tracks: ['A'] }) })], dry: { ok: true, summary: 'x', song: song({ tracks: ['B'] }) }, failureDir: dir });
+    await expect(performTool(f.deps, 'remove_track', { track: 'Bass' })).rejects.toThrow(/\$\.tracks\[0\].*"A".*"B"/);
+    expect(JSON.parse(await readFile(join(dir, 'remove_track-page-song.json'), 'utf8')).tracks).toEqual(['A']);
+    expect(JSON.parse(await readFile(join(dir, 'remove_track-brain-song.json'), 'utf8')).tracks).toEqual(['B']);
   });
 });
