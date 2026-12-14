@@ -73,6 +73,8 @@ import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
 import { createAssistantRouter } from './assistant/route.js';
+import { createProducerRouter, DEEJAY_ONE_SINGER_ID } from './producer/routes.js';
+import { speakLines } from './casting/voices.js';
 import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
@@ -563,6 +565,30 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const assistantEp = assistantEndpoint(config);
   const assistantLlm = deps.assistantLlm ?? (assistantEp ? new OpenAiCompatibleLlm(assistantEp) : undefined);
   app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks }));
+  // The AI producer (src/producer/routes.ts): tool dry runs, listening to the song, Deejay One's speaking voice.
+  const producerFiles = config.taskFilesDir ? join(resolve(config.taskFilesDir), 'producer') : undefined;
+  const producerListening =
+    config.musicListeningUrl && producerFiles && videos
+      ? { listener: new MusicFlamingoListener(config.musicListeningUrl), exportSong: (ownerId: string, songId: string) => videos.exportSong(ownerId, songId), ffmpegBin: config.ffmpegBin, clipsDir: join(producerFiles, 'listen') }
+      : undefined;
+  const producerVoice =
+    config.speechServiceUrl && producerFiles && speakingVoices
+      ? {
+          root: producerFiles,
+          speak: (filesDir: string, requests: Parameters<typeof speakLines>[1]) => {
+            // The request waits until the lines are spoken: the job's progress is kept in memory only.
+            const noop = () => undefined;
+            return speakLines({ client: new VocalsClient(config.speechServiceUrl!, 'speech service'), filesDir, pollMs: deps.singPollMs ?? SING_POLL_MS, signal: new AbortController().signal, jobs: null, setJobs: noop, setSteps: noop }, requests);
+          },
+          voiceOf: (ownerId: string) => {
+            const s = speakingSinger(config.singersDir, userSingers, ownerId, DEEJAY_ONE_SINGER_ID);
+            const v = speakingVoices.get(ownerId, DEEJAY_ONE_SINGER_ID, s.builtIn);
+            // A voice made before it kept its reference words cannot be copied: counts as no voice (the route says so).
+            return { name: s.name, voice: v?.line ? { description: v.description, seed: v.seed, line: v.line } : undefined };
+          },
+        }
+      : undefined;
+  app.use(createProducerRouter({ store, ownerOf, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks, listening: producerListening, voice: producerVoice }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));

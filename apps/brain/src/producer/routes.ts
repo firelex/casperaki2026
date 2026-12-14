@@ -1,0 +1,195 @@
+// The AI producer's brain routes (docs/superpowers/plans/2026-12-14-ai-producer-episodes-1-first-episode.md, task 4).
+// The producer (apps/producer) drives the real Studio by clicking it; before a click sequence it asks the brain to dry-run
+// the matching assistant tool (to catch a refusal off camera and to get the tool's one-line summary), to listen to part
+// of the song with the music-listening model, and to speak narration lines in Deejay One's speaking voice.
+//
+//   GET  /api/producer/tools?pro=0|1  → { tools }
+//   POST /api/producer/tool           { name, args, snapshot } → { summary, song?, action? } | 422 { error }  (nothing is saved)
+//   POST /api/producer/listen         { songId, question, fromSection?, seconds 5-60 } → { text, clip: { fromS, toS } }
+//   POST /api/producer/voice          { lines: [{ id, text, direction? }] } → { lines: [{ id, file, seconds, url }] }
+//   GET  /api/producer/voice-files/:uuid/:file
+
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+import { MixOverridesSchema, parseSong, type Song } from '@casperaki/song-schema';
+import { sectionStartSec } from '@casperaki/song-schema/vocal-fx';
+import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
+import { z } from 'zod';
+
+import { LevelsSchema, PartsSchema } from '../assistant/explain.js';
+import type { JobsContext } from '../assistant/jobTools.js';
+import { MixSnapshotSchema } from '../assistant/mixTools.js';
+import { runTool, ToolError, toolSpecs, type ToolContext } from '../assistant/tools.js';
+import type { AssistantJobsDeps } from '../assistant/route.js';
+import type { MusicListener } from '../casting/listening.js';
+import type { LineRequest } from '../casting/voices.js';
+import type { LoudnessChecks } from '../render/loudnessCheck.js';
+import { checkKey } from '../routes/loudness.js';
+import type { SongsStore } from '../store.js';
+
+const execFileAsync = promisify(execFile);
+
+/** Deejay One's singer id: the producer's narrator speaks in this singer's speaking voice. */
+export const DEEJAY_ONE_SINGER_ID = 'u-b227dc19d568';
+
+/** The longest and shortest stretch of the song the producer can have listened to. */
+export const LISTEN_MIN_SECONDS = 5;
+export const LISTEN_MAX_SECONDS = 60;
+
+/** A singer's speaking voice as the casting soundtrack uses it: the description, the seed and the exact words the reference says. */
+export interface ProducerVoice {
+  readonly description: string;
+  readonly seed: number;
+  readonly line: string;
+}
+
+export interface ProducerListeningDeps {
+  readonly listener: MusicListener;
+  readonly exportSong: (ownerId: string, songId: string) => Promise<{ path: string; seconds: number }>;
+  readonly ffmpegBin: string;
+  /** Where the cut clips are kept. */
+  readonly clipsDir: string;
+}
+
+export interface ProducerVoiceDeps {
+  /** The speech service speaks the lines; their WAVs are kept in <filesDir>/voices. */
+  readonly speak: (filesDir: string, requests: readonly LineRequest[]) => Promise<Map<string, { file: string; seconds: number }>>;
+  /** The folder holding one folder per request: <root>/<uuid>/voices. */
+  readonly root: string;
+  /** Deejay One's speaking voice for this owner; undefined when the singer has none. `name` is for the error message. */
+  readonly voiceOf: (ownerId: string) => { readonly name: string; readonly voice: ProducerVoice | undefined };
+}
+
+export interface ProducerRouterDeps {
+  readonly store: SongsStore;
+  readonly ownerOf: (req: Request) => string;
+  readonly jobs?: AssistantJobsDeps | undefined;
+  readonly loudness?: LoudnessChecks | undefined;
+  /** Unset: listening answers 503 naming MUSIC_LISTENING_URL (and BRAIN_TASK_FILES_DIR). */
+  readonly listening?: ProducerListeningDeps | undefined;
+  /** Unset: voices answer 503 naming SPEECH_SERVICE_URL, BRAIN_SINGERS_DATA_DIR and BRAIN_TASK_FILES_DIR. */
+  readonly voice?: ProducerVoiceDeps | undefined;
+}
+
+/** The part of the Studio's snapshot (apps/web/src/producer/bridge.ts ProducerSnapshot) a tool's context needs. */
+const SnapshotSchema = z.object({
+  songId: z.string().min(1),
+  song: z.unknown(),
+  title: z.string(),
+  pro: z.boolean(),
+  mix: MixSnapshotSchema.optional(),
+  levels: LevelsSchema.optional(),
+  parts: PartsSchema.optional(),
+  problems: z.object({ mix: z.string().optional(), levels: z.string().optional() }),
+  mixOverrides: MixOverridesSchema.optional(),
+});
+const ToolBody = z.object({ name: z.string().min(1), args: z.unknown(), snapshot: SnapshotSchema });
+const ListenBody = z.object({
+  songId: z.string().min(1),
+  question: z.string().min(1),
+  fromSection: z.string().min(1).optional(),
+  seconds: z.number().min(LISTEN_MIN_SECONDS).max(LISTEN_MAX_SECONDS),
+});
+const VoiceBody = z.object({ lines: z.array(z.object({ id: z.string().min(1), text: z.string().min(1), direction: z.string().min(1).optional() })).min(1) });
+
+const bad = (res: Response, message: string) => res.status(400).json({ error: 'invalid_body', message });
+const issueText = (e: z.ZodError) => {
+  const i = e.issues[0];
+  return i ? `${i.path.join('.')}: ${i.message}` : 'invalid body';
+};
+/** Async handlers: a rejection goes to express's error handler (loud), never an unhandled rejection. */
+const route = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler => (req: Request, res: Response, next: NextFunction) => void fn(req, res).catch(next);
+
+export function createProducerRouter(deps: ProducerRouterDeps): Router {
+  const router = Router();
+  const specs = { pro: toolSpecs(true), plain: toolSpecs(false) };
+
+  router.get('/api/producer/tools', (req, res) => {
+    const pro = req.query.pro;
+    if (pro !== '0' && pro !== '1') return bad(res, 'pro: must be 0 or 1');
+    res.json({ tools: pro === '1' ? specs.pro : specs.plain });
+  });
+
+  router.post('/api/producer/tool', route(async (req, res) => {
+    const body = ToolBody.safeParse(req.body);
+    if (!body.success) return bad(res, issueText(body.error));
+    const owner = deps.ownerOf(req);
+    const { snapshot } = body.data;
+    const project = deps.store.getProject(owner, snapshot.songId);
+    if (!project) return res.status(404).json({ error: 'not_found', id: snapshot.songId });
+    // The same context the assistant route builds (assistant/route.ts), from the Studio's snapshot.
+    const song = parseSong(snapshot.song);
+    const jobsDeps = deps.jobs;
+    const jobs: JobsContext | undefined = jobsDeps
+      ? { ownerId: owner, songId: snapshot.songId, tasks: jobsDeps.tasks, store: deps.store, singers: () => jobsDeps.singers(owner), now: () => new Date() }
+      : undefined;
+    const checks = deps.loudness;
+    const loudness = checks ? { run: (s: Song, groups: Parameters<LoudnessChecks['check']>[3]) => checks.check(checkKey(owner, project.createdAt), s, snapshot.mixOverrides, groups) } : undefined;
+    const ctx: ToolContext = { song, title: snapshot.title, pro: snapshot.pro, mix: snapshot.mix, levels: snapshot.levels, parts: snapshot.parts, problems: snapshot.problems, jobs, loudness };
+    try {
+      res.json(await runTool(body.data.name, body.data.args, ctx));
+    } catch (err) {
+      if (err instanceof ToolError) return res.status(422).json({ error: err.message });
+      throw err;
+    }
+  }));
+
+  router.post('/api/producer/listen', route(async (req, res) => {
+    const listening = deps.listening;
+    if (!listening) return res.status(503).json({ error: 'listening_not_configured', message: 'Listening to the song needs MUSIC_LISTENING_URL and BRAIN_TASK_FILES_DIR in brain.env (and song rendering).' });
+    const body = ListenBody.safeParse(req.body);
+    if (!body.success) return bad(res, issueText(body.error));
+    const owner = deps.ownerOf(req);
+    const { songId, question, fromSection, seconds } = body.data;
+    if (!deps.store.getProject(owner, songId)) return res.status(404).json({ error: 'not_found', id: songId });
+    const stored = deps.store.get(songId);
+    if (!stored) throw new Error(`song ${songId} is not in the store`);
+    const fromS = fromSection === undefined ? 0 : sectionStartSec(stored.song, fromSection);
+    const exported = await listening.exportSong(owner, songId);
+    if (fromS >= exported.seconds) return bad(res, `fromSection: "${fromSection}" starts at ${fromS.toFixed(1)} s, after the song's end (${exported.seconds.toFixed(1)} s)`);
+    const toS = Math.min(fromS + seconds, exported.seconds);
+    mkdirSync(listening.clipsDir, { recursive: true });
+    const clip = join(listening.clipsDir, `${randomUUID()}.wav`);
+    await execFileAsync(listening.ffmpegBin, ['-v', 'error', '-y', '-ss', String(fromS), '-t', String(toS - fromS), '-i', exported.path, '-c:a', 'pcm_s16le', clip]);
+    const text = await listening.listener.describe(clip, question);
+    res.json({ text, clip: { fromS, toS } });
+  }));
+
+  router.post('/api/producer/voice', route(async (req, res) => {
+    const voice = deps.voice;
+    if (!voice) return res.status(503).json({ error: 'speech_not_configured', message: 'Speaking lines needs SPEECH_SERVICE_URL, BRAIN_SINGERS_DATA_DIR and BRAIN_TASK_FILES_DIR in brain.env.' });
+    const body = VoiceBody.safeParse(req.body);
+    if (!body.success) return bad(res, issueText(body.error));
+    const ids = body.data.lines.map((l) => l.id);
+    if (new Set(ids).size !== ids.length) return bad(res, 'lines: ids must be different');
+    const { name, voice: v } = voice.voiceOf(deps.ownerOf(req));
+    if (!v) return res.status(409).json({ error: 'no_speaking_voice', message: `${name} (singer ${DEEJAY_ONE_SINGER_ID}) has no speaking voice with its reference words: make it on the Singers page first.` });
+    const requests: LineRequest[] = body.data.lines.map((l) => ({ id: l.id, text: l.text, instruction: v.description, seed: v.seed, reference_text: v.line, ...(l.direction !== undefined ? { direction: l.direction } : {}) }));
+    const uuid = randomUUID();
+    const spoken = await voice.speak(join(voice.root, uuid), requests);
+    res.json({
+      lines: requests.map((r) => {
+        const s = spoken.get(r.id);
+        if (!s) throw new Error(`the speech service did not speak the line ${r.id}`);
+        const file = s.file.split(/[\\/]/u).pop()!;
+        return { id: r.id, file, seconds: s.seconds, url: `/api/producer/voice-files/${uuid}/${file}` };
+      }),
+    });
+  }));
+
+  router.get('/api/producer/voice-files/:uuid/:file', (req, res) => {
+    const voice = deps.voice;
+    if (!voice) return res.status(503).json({ error: 'speech_not_configured', message: 'Speaking lines needs SPEECH_SERVICE_URL, BRAIN_SINGERS_DATA_DIR and BRAIN_TASK_FILES_DIR in brain.env.' });
+    const { uuid, file } = req.params;
+    if (!/^[0-9a-f-]{36}$/u.test(uuid) || !/^[A-Za-z0-9_.-]+$/u.test(file) || file.startsWith('.')) return bad(res, 'not a producer voice file');
+    const path = resolve(voice.root, uuid, 'voices', file);
+    if (!existsSync(path)) return res.status(404).json({ error: 'not_found' });
+    res.sendFile(path);
+  });
+
+  return router;
+}
