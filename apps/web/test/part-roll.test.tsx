@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PianoRoll } from '../src/editor/sequencer/ClipDetail';
 
-const roll = (busy: boolean) =>
+const roll = (busy: boolean, extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
     createElement(PianoRoll, {
       notes: [{ pitch: 86, start: 0.5, length: 0.25, kind: 'note' as const }],
@@ -23,6 +23,7 @@ const roll = (busy: boolean) =>
       onAdd: () => {},
       onDelete: () => {},
       aimOffset: 12,
+      ...extra,
     }),
   );
 const area = (html: string) => /<div[^>]*data-producer="piano-roll"[^>]*>/u.exec(html)?.[0];
@@ -37,5 +38,15 @@ describe('the piano roll of a melodic part', () => {
 
   it('is marked disabled while an edit is on its way', () => {
     expect(area(roll(true))).toContain('aria-disabled="true"');
+  });
+
+  // Review round 1: a key range fitted to the part's notes left pitches out of reach (the AI producer could not aim
+  // there, a person could not draw there).
+  const keyRows = (html: string) => html.match(/justify-end border-b border-black\/40 pr-2/gu)?.length ?? 0;
+  it('with fullRange has a row for every MIDI note (shown aimOffset higher), not only around its notes', () => {
+    expect(keyRows(roll(false))).toBeLessThan(40);
+    expect(keyRows(roll(false, { fullRange: true }))).toBe(128);
+    // an empty part too
+    expect(keyRows(roll(false, { fullRange: true, notes: [] }))).toBe(128);
   });
 });

@@ -100,7 +100,7 @@ const partSong = {
   ...song,
   key: 'C',
   songStructure: [{ name: 'verse1', bars: twoBars }, { name: 'verse2', bars: twoBars }],
-  instrumentDefinitions: [...song.instrumentDefinitions, { id: 'drums-1', name: 'Drums' }],
+  instrumentDefinitions: [...song.instrumentDefinitions, { id: 'drums-1', name: 'Drums' }, { id: 'guitar-1', name: 'Guitar' }],
   arrangement: {
     verse1: {
       instruments: { Keys: true, Drums: true, Vocal: true },
@@ -537,7 +537,31 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
     expect(draw([{ start: 0.5, duration: 1, midi: 60 }])).toThrow(/covers/u);
     expect(draw([{ start: 0, duration: 1, midi: 36 }], 'Drums')).toThrow(/Drums/u);
     expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Vocal')).toThrow(/Vocal/u);
-    expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Keys', 'verse2')).toThrow(/no clip.*verse2/u);
+    expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Guitar')).toThrow(/strummed chords/u);
+  });
+
+  it('draw_notes where the track has no clip opens an empty roll with Draw notes here (review round 1)', () => {
+    const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse2', notes: [{ start: 0, duration: 1, midi: 60 }] }, partSong);
+    expect(targets(steps).slice(0, 2)).toEqual(['rightClick empty-section[Keys/verse2]', 'click track-menu-draw-here']);
+    // notes stored under a track switched off there are not a clip: the roll opens empty, and a press on them draws
+    const hidden = {
+      ...partSong,
+      arrangement: { ...partSong.arrangement, verse2: { instruments: { Keys: false }, overrides: { Keys: { bars: [{ notes: { '0.0': [{ type: 'note', note: 60, duration: 4 }] } }] } } } },
+    } as unknown as Song;
+    const again = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse2', notes: [{ start: 1, duration: 1, midi: 60 }] }, hidden);
+    expect(targets(again).slice(0, 2)).toEqual(['rightClick empty-section[Keys/verse2]', 'click track-menu-draw-here']);
+    expect(() => CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse2', notes: [{ start: 0, midi: 60 }] }, hidden)).toThrow(/no clip in verse2/u);
+  });
+
+  it('delete_notes refuses twins (two notes at one start and pitch), as the edit does', () => {
+    const twin = {
+      ...partSong,
+      arrangement: {
+        ...partSong.arrangement,
+        verse1: { instruments: { Keys: true }, overrides: { Keys: { bars: [{ notes: { '0.0': [{ type: 'note', note: 60, duration: 1 }, { type: 'note', note: 60, duration: 2 }] } }, { notes: {} }] } } },
+      },
+    } as unknown as Song;
+    expect(() => CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] }, twin)).toThrow(/cannot be told apart/u);
   });
 
   it('delete_notes opens the clip, then clicks each note and presses Delete', () => {

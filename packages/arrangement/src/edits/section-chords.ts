@@ -1,13 +1,15 @@
 // Chords set for some sections (spec 2026-12-11-midi-keyboard-note-entry: the chords found for a melody played in
 // from a MIDI keyboard, or typed): recorded as the sections' given chords (params.chords, applied after every draw),
 // and every part of those sections that follows the chords made again over them (the drums keep theirs). The lead keeps its notes: the chords follow the melody here,
-// not the other way round.
+// not the other way round. A part whose notes were drawn by hand (part-notes.ts, marked handWritten) keeps them too
+// (review 2026-12-14): regenerating it would drop the notes drawn.
 
 import { beatsPerBar } from '@casperaki/music-theory';
 import { ChordSymbolSchema, type Song } from '@casperaki/song-schema';
 
 import { CHORDS_PARAM } from '../chords/index.js';
 import { orchestrate } from '../orchestrate/index.js';
+import { isHandWrittenPart } from './part-notes.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, recordParams } from './vocal-edits.js';
 
@@ -53,7 +55,8 @@ export function setSectionChords(working: Song, sections: readonly string[], bar
   let song = working;
   for (const def of working.instrumentDefinitions) {
     if (def.name === LEAD_VOCAL_TRACK || !followsChords(def) || !generated.instrumentDefinitions.some((d) => d.name === def.name)) continue;
-    song = spliceTrack(song, generated, def.name, undefined, only);
+    // a part written out note by note (notes drawn on it, part-notes.ts) keeps its notes: they are the user's
+    song = spliceTrack(song, generated, def.name, undefined, (s) => only(s) && !isHandWrittenPart(working, s, def.name));
   }
   const songStructure = song.songStructure.map((seg) => (only(seg.name) ? { ...seg, bars: seg.bars.map((bar, i) => ({ ...bar, chords: [...perBeat[i]!] })) } : seg));
   return recordParams({ ...song, songStructure }, next);

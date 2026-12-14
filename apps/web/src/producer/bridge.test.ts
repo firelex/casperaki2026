@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema/schemas';
 
-import { busSettingOf, installProducerBridge, setPianoRollAim, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
+import { busSettingOf, installProducerBridge, clearPianoRollAim, setPianoRollAim, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
@@ -37,12 +37,26 @@ describe('the producer bridge', () => {
     const { win, env } = envWith('1');
     installProducerBridge(env);
     expect(() => win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toThrow(/no piano roll is open/u);
-    setPianoRollAim((points) => points.map((p) => ({ x: p.beat * 10, y: 127 - p.midi })));
+    const aim = (points: readonly { beat: number; midi: number }[]) => points.map((p) => ({ x: p.beat * 10, y: 127 - p.midi }));
+    setPianoRollAim(aim);
     try {
       expect(win.__casperakiProducer!.pianoRollPoints([{ beat: 1.5, midi: 60 }, { beat: 2, midi: 62 }])).toEqual([{ x: 15, y: 67 }, { x: 20, y: 65 }]);
     } finally {
-      setPianoRollAim(undefined);
+      clearPianoRollAim(aim);
     }
+    expect(() => win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toThrow(/no piano roll/u);
+  });
+
+  it('a roll leaving the page takes away only its own aim, not that of a roll opened since', () => {
+    const { win, env } = envWith('1');
+    installProducerBridge(env);
+    const first = () => [{ x: 1, y: 1 }];
+    const second = () => [{ x: 2, y: 2 }];
+    setPianoRollAim(first);
+    setPianoRollAim(second);
+    clearPianoRollAim(first);
+    expect(win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toEqual([{ x: 2, y: 2 }]);
+    clearPianoRollAim(second);
     expect(() => win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toThrow(/no piano roll/u);
   });
 

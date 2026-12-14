@@ -1,8 +1,8 @@
 // Notes drawn, moved and deleted on any melodic track (Plan 2 Task 2: the piano roll for every instrument part).
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { editablePart, parseSong, PartNotesError, partTrackRefusal, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { addPartNote, deletePartNotes, movePartNote, orchestrate, partNotesOf } from '../src/index.js';
+import { addPartNote, deletePartNotes, LANE_BASE_NAMES, laneFamilyOf, movePartNote, orchestrate, partNotesOf, setSectionChords, TrackEditError } from '../src/index.js';
 
 const SONG = orchestrate({ genre: 'edm', key: 'Eb', bpm: 128, seed: 'part-notes-1' });
 
@@ -102,5 +102,75 @@ describe('notes on a melodic track (addPartNote, deletePartNotes, movePartNote)'
     expect(() => addPartNote(SONG, { track: 'Synths', section: 'verse1', start: 0, duration: 1, midi: 128 })).toThrow(/MIDI note/u);
     const once = addPartNote(SONG, { track: 'Synths', section: 'chorus1', start: 0, duration: 1, midi: 70 });
     expect(() => addPartNote(once, { track: 'Synths', section: 'chorus1', start: 0, duration: 2, midi: 70 })).toThrow(/already/u);
+  });
+
+  // ---- review round 1 ----
+
+  /** The crafted part above: twins at beat 4 on F4 (the held E4 broken where F comes, and the pattern again in bar 2). */
+  const twins = () =>
+    withPart('verse1', [['C', 'C', 'C', 'C'], ['F', 'F', 'F', 'F'], ...Array.from({ length: 6 }, () => ['C', 'C', 'C', 'C'])], 'Synths', [
+      { notes: { '0.0': [{ type: 'noteRelative', chord: 'C', distanceFromMiddleC: 4, duration: 6 }] } },
+    ]);
+
+  it('writing a part out merges twins (same start and pitch) into the longer one; until then a twin cannot be deleted or moved', () => {
+    const song = twins();
+    expect(partNotesOf(song, 'Synths', 'verse1').filter((n) => n.start === 4 && n.midi === 65)).toHaveLength(2);
+    expect(() => deletePartNotes(song, { track: 'Synths', section: 'verse1', starts: [4], midis: [65] })).toThrow(/2 Synths notes at 65 starting at beat 4.*cannot be told apart/u);
+    expect(() => movePartNote(song, { track: 'Synths', section: 'verse1', start: 4, midi: 65, to: { start: 4, duration: 1, midi: 67 } })).toThrow(/cannot be told apart/u);
+    const out = addPartNote(song, { track: 'Synths', section: 'verse1', start: 1, duration: 1, midi: 72 });
+    expect(partNotesOf(out, 'Synths', 'verse1').filter((n) => n.start === 4 && n.midi === 65)).toEqual([{ start: 4, duration: 4, midi: 65 }]);
+    // now one note: it can be deleted
+    const gone = deletePartNotes(out, { track: 'Synths', section: 'verse1', starts: [4], midis: [65] });
+    expect(partNotesOf(gone, 'Synths', 'verse1').some((n) => n.start === 4 && n.midi === 65)).toBe(false);
+  });
+
+  it('a part with notes walked along the chord (synths, brass) or a chord the engine does not know is shown read-only, and refused (400) with why', () => {
+    const chords = Array.from({ length: 8 }, () => ['C', 'C', 'C', 'C']);
+    // the playful synth pattern's event (patterns/synths.ts) and the brass writer's stepped one (brass-writer/figures.ts)
+    const synth = withPart('verse1', chords, 'Synths', [{ notes: { '0.0': [{ type: 'noteRelative', chord: 'C', octave: 4, direction: 'center', numberOfNotes: 5, note: 1, offset: 0, duration: 0.5 }] } }]);
+    const brassPart = withPart('verse1', chords, 'PopBrass', [{ notes: { '0.0': [{ type: 'noteRelative', chord: 'C', octave: 4, direction: 'up', note: 2, offset: 1, duration: 1 }] } }]);
+    // the edm song has no brass track: one added
+    const brass = parseSong({ ...brassPart, instrumentDefinitions: [...brassPart.instrumentDefinitions, { ...brassPart.instrumentDefinitions.find((d) => d.name === 'Synths')!, name: 'PopBrass' }] });
+    const unknownChord = withPart('verse1', Array.from({ length: 8 }, () => ['Cblah', 'C', 'C', 'C']), 'Synths', [{ notes: { '0.0': [{ type: 'noteRelative', chord: 'C', distanceFromMiddleC: 4, duration: 1 }] } }]);
+    for (const [song, track, why] of [[synth, 'Synths', /walked along the chord/u], [brass, 'PopBrass', /walked along the chord/u], [unknownChord, 'Synths', /"Cblah" is not one the playback engine knows/u]] as const) {
+      expect(() => partNotesOf(song, track, 'verse1')).toThrow(PartNotesError);
+      const view = editablePart(song, track, 'verse1');
+      expect(view && 'readOnly' in view ? view.readOnly : view).toMatch(why);
+      const err = (() => {
+        try {
+          addPartNote(song, { track, section: 'verse1', start: 2, duration: 1, midi: 60 });
+        } catch (e) {
+          return e;
+        }
+        return undefined;
+      })();
+      expect(err).toBeInstanceOf(TrackEditError);
+      expect(err).toMatchObject({ status: 400, code: 'pattern_not_notes' });
+    }
+    expect(editablePart(SONG, 'Drums', 'verse1')).toBeUndefined();
+    expect(editablePart(SONG, 'Synths', 'verse1')).toHaveProperty('notes');
+  });
+
+  it('one rule for the tracks that take notes, in step with the lane families: every melodic lane but the guitar', () => {
+    const songWith = (name: string, group = 'Synths') => ({ ...SONG, instrumentDefinitions: [...SONG.instrumentDefinitions, { ...SONG.instrumentDefinitions[0]!, name, instrumentGroup: group }] }) as Song;
+    for (const base of [...Object.values(LANE_BASE_NAMES), 'PopBrass Long']) {
+      for (const name of [base, `${base} 2`]) {
+        const family = laneFamilyOf(name);
+        expect(family).toBeDefined();
+        const refusal = partTrackRefusal(songWith(name), name);
+        expect([name, refusal === undefined]).toEqual([name, family !== 'drums' && family !== 'guitar']);
+      }
+    }
+    expect(partTrackRefusal(songWith('Guitar 2'), 'Guitar 2')?.message).toMatch(/strummed chords/u);
+    expect(partTrackRefusal(songWith('Loop'), 'Loop')?.message).toMatch(/audio/u);
+    expect(partTrackRefusal(SONG, 'Nope')?.code).toBe('unknown_track');
+  });
+
+  it('Apply chords keeps a part whose notes were drawn (the others in the section follow the new chords)', () => {
+    const drawn = addPartNote(SONG, { track: 'Synths', section: 'verse1', start: 0, duration: 1, midi: 75 });
+    const bars = SONG.songStructure.find((s) => s.name === 'verse1')!.bars.map(() => ['A#m']);
+    const out = setSectionChords(drawn, ['verse1'], bars);
+    expect(out.arrangement.verse1!.overrides.Synths).toEqual(drawn.arrangement.verse1!.overrides.Synths);
+    expect(out.arrangement.verse1!.overrides.Bass).not.toEqual(drawn.arrangement.verse1!.overrides.Bass);
   });
 });

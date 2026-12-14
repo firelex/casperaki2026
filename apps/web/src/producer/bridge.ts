@@ -71,9 +71,13 @@ export interface ProducerBridge {
 /** The open piano roll's aim (ClipDetail PianoRoll sets it while it is on the page). */
 type RollAim = (points: readonly RollPoint[]) => { x: number; y: number }[];
 let rollAim: RollAim | undefined;
-/** The piano roll on the page puts its aim here, and takes it away (undefined) when it goes. */
-export function setPianoRollAim(aim: RollAim | undefined): void {
+/** The piano roll on the page puts its aim here (the latest roll to open is the one aimed at). */
+export function setPianoRollAim(aim: RollAim): void {
   rollAim = aim;
+}
+/** A piano roll leaving the page takes its aim away: only its own (another roll may have opened since). */
+export function clearPianoRollAim(aim: RollAim | undefined): void {
+  if (aim !== undefined && rollAim === aim) rollAim = undefined;
 }
 
 declare global {

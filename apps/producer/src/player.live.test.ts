@@ -293,7 +293,10 @@ describe('the click paths on the Studio (live)', () => {
       for (let s = 0; s + d <= 16; s += 0.5) if (!part.some((n) => n.midi === m && n.start < s + d && s < n.start + n.duration)) return s;
       throw new Error(`No free place for ${m} in the first 4 bars of ${section}`);
     };
-    const notes = [{ start: free(midi + 2, 0.5), duration: 0.5, midi: midi + 2 }, { start: free(midi - 1, 1), duration: 1, midi: midi - 1 }];
+    // review round 1: the second note an octave above the part's highest (off the rows the roll first shows: the aim
+    // scrolls the roll to it)
+    const top = Math.max(...part.map((n) => n.midi)) + 12;
+    const notes = [{ start: free(midi + 2, 0.5), duration: 0.5, midi: midi + 2 }, { start: free(top, 1), duration: 1, midi: top }];
     const args = { track, section, notes };
     console.log(`[live] draw_notes ${JSON.stringify(args)} (the part had ${part.length} notes)`);
     // performTool checks the page's song against the brain's dry run, exactly.
@@ -311,5 +314,27 @@ describe('the click paths on the Studio (live)', () => {
     const deleted = await performTool(deps, 'delete_notes', { track, section, notes: [{ start: notes[0]!.start, midi: notes[0]!.midi }] });
     expect(deleted).toMatchObject({ kind: 'done' });
     expect(partNotesOf((await studio.snapshot()).song, track, section)).not.toContainEqual(notes[0]);
+  });
+  it('draw_notes on Synths 2 where it has no clip: Draw notes here opens an empty roll, the first note makes the clip (review round 1)', async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    const song = (await studio.snapshot()).song;
+    const track = 'Synths 2';
+    if (!song.instrumentDefinitions.some((d) => d.name === track)) throw new Error(`The song has no ${track}`);
+    const section = song.songStructure.map((x) => x.name).find((n) => (song.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[n]?.instruments?.[track] !== true);
+    if (!section) throw new Error(`${track} plays in every section`);
+    const notes = [{ start: 0, duration: 1, midi: 72 }, { start: 2, duration: 0.5, midi: 76 }];
+    console.log(`[live] draw_notes on ${track} in ${section}, where it has no clip: ${JSON.stringify(notes)}`);
+    const drawn = await performTool(deps, 'draw_notes', { track, section, notes });
+    expect(drawn).toMatchObject({ kind: 'done' });
+    const after = (await studio.snapshot()).song;
+    expect((after.arrangement as Record<string, { instruments: Record<string, boolean> }>)[section]!.instruments[track]).toBe(true);
+    expect(partNotesOf(after, track, section)).toEqual(notes);
+    await perform(studio, [{ do: 'rightClick', target: { label: 'clip', key: `${track}/${section}` } }, { do: 'click', target: { label: 'track-menu-open' } }, { do: 'waitFor', target: { label: 'piano-roll' } }], () => {}, 'draw_notes');
+    const shot = join(outDir, 'synths2-drawn-here.png');
+    await studio.page.screenshot({ path: shot });
+    console.log(`[live] the new clip's roll: ${shot}`);
+    await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'draw_notes');
   });
 });

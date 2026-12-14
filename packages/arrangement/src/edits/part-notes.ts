@@ -7,15 +7,21 @@
 // changes the one note. A part written relative to the chords is written out as the playback engine resolves it
 // (@casperaki/song-schema part-notes.ts partEventsOf).
 
-import { normalizeBarBeatKey, parseSong, partEventsOf, partNoteMidi, PartNotesError, roundBeats, type PartEvent, type PlacedPartNote, type Song } from '@casperaki/song-schema';
+import { normalizeBarBeatKey, parseSong, partEventsOf, partNoteDuration, partNoteMidi, PartNotesError, partTrackRefusal, roundBeats, type PartEvent, type PlacedPartNote, type Song } from '@casperaki/song-schema';
 
-import { laneFamilyOf } from '../selection/index.js';
 import { TrackEditError } from './track-edits.js';
 
 export { partNotesOf, type PartNote } from '@casperaki/song-schema';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
+/** Marks a part written out note by note (an override field): Apply chords keeps it (section-chords.ts), as it keeps
+ *  the drums' hand edits and the lead. */
+export const HAND_WRITTEN = 'handWritten';
+/** Whether `track`'s part in `section` was written out note by note (its notes the user's, kept when chords change). */
+export function isHandWrittenPart(song: Song, section: string, track: string): boolean {
+  return (song.arrangement[section]?.overrides?.[track] as Record<string, unknown> | undefined)?.[HAND_WRITTEN] === true;
+}
 
 /** The part's notes with their events; a section the song does not have or a pattern that is not notes refused (400). */
 function resolvedPart(song: Song, track: string, section: string): PlacedPartNote[] {
@@ -27,15 +33,11 @@ function resolvedPart(song: Song, track: string, section: string): PlacedPartNot
   }
 }
 
-/** Refuses a track whose parts are not notes: drums, the vocal tracks, audio tracks, guitars (strums). */
+/** Refuses a track whose parts are not notes: drums, the vocal tracks, audio tracks, guitars (strums): song-schema
+ *  partTrackRefusal, the rule the Studio and the AI producer's click paths keep too. */
 function requireNoteTrack(song: Song, track: string): void {
-  const def = song.instrumentDefinitions.find((d) => d.name === track);
-  if (!def) throw new TrackEditError(400, 'unknown_track', `The song has no track ${track}.`);
-  if (def.instrumentGroup === 'Vocal') throw new TrackEditError(400, 'not_notes', `${track} is a vocal track: its notes are changed in its own piano roll, where they carry words.`);
-  const family = laneFamilyOf(track);
-  if (family === 'drums') throw new TrackEditError(400, 'not_notes', 'Drums take drum hits, not notes.');
-  if (family === 'guitar') throw new TrackEditError(400, 'not_notes', `${track} plays strummed chords, not notes.`);
-  if (family === undefined) throw new TrackEditError(400, 'not_notes', `${track} plays audio, not notes.`);
+  const refusal = partTrackRefusal(song, track);
+  if (refusal) throw new TrackEditError(400, refusal.code, refusal.message);
 }
 
 /** Refuses a note that is not one: a pitch outside the MIDI notes, no length, a start before the section or an end
@@ -58,7 +60,7 @@ function requireNote(song: Song, section: string, n: { readonly start: number; r
 function withPart(song: Song, track: string, section: string, notes: readonly PlacedPartNote[]): Song {
   const seg = song.songStructure.find((s) => s.name === section)!;
   const bars: Record<string, PartEvent[]>[] = seg.bars.map(() => ({}));
-  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+  for (const n of withoutTwins(notes).sort((a, b) => a.start - b.start)) {
     // a note before the section (a pickup) stays in the first bar, under a negative beat
     const bar = Math.min(bars.length - 1, Math.max(0, Math.floor(roundBeats(n.start) / BEATS_PER_BAR)));
     const key = normalizeBarBeatKey(String(roundBeats(n.start - bar * BEATS_PER_BAR)));
@@ -75,13 +77,40 @@ function withPart(song: Song, track: string, section: string, notes: readonly Pl
       [section]: {
         ...payload,
         instruments: { ...((payload as { instruments?: Record<string, boolean> }).instruments ?? {}), [track]: true },
-        overrides: { ...((payload as { overrides?: Record<string, unknown> }).overrides ?? {}), [track]: { ...rest, bars: bars.map((notes) => ({ notes })) } },
+        overrides: { ...((payload as { overrides?: Record<string, unknown> }).overrides ?? {}), [track]: { ...rest, [HAND_WRITTEN]: true, bars: bars.map((notes) => ({ notes })) } },
       },
     },
   });
 }
 
 const isAt = (p: PlacedPartNote, start: number, midi: number) => Math.abs(p.start - start) < EPS && partNoteMidi(p) === midi;
+
+/** The notes with twins merged: of notes starting together at the same pitch (a pattern can play one twice), the
+ *  longest is kept, so a written part never holds two notes a start and a pitch cannot tell apart. */
+function withoutTwins(notes: readonly PlacedPartNote[]): PlacedPartNote[] {
+  const kept: PlacedPartNote[] = [];
+  for (const n of notes) {
+    const k = kept.findIndex((p) => isAt(p, n.start, partNoteMidi(n)));
+    if (k < 0) kept.push(n);
+    else if (partNoteDuration(n) > partNoteDuration(kept[k]!)) kept[k] = n;
+  }
+  return kept;
+}
+
+/** The one note of the part at `start` and `midi`: refused (400) when there is none, or more than one (twins in a
+ *  part not yet written out: any other change writes it out, merging them). */
+function theNote(part: readonly PlacedPartNote[], track: string, section: string, start: number, midi: number): number {
+  const at = part.flatMap((p, i) => (isAt(p, start, midi) ? [i] : []));
+  if (at.length === 0) throw new TrackEditError(400, 'no_note', `${section} has no ${track} note at ${midi} starting at beat ${start}.`);
+  if (at.length > 1) {
+    throw new TrackEditError(
+      400,
+      'twin_notes',
+      `${section} has ${at.length} ${track} notes at ${midi} starting at beat ${start}, which cannot be told apart: change another note of the part first (that writes it out and merges them into one).`,
+    );
+  }
+  return at[0]!;
+}
 
 /**
  * The song with a note drawn on `track` in `section`: `start` beats from the section start, `duration` beats long, at
@@ -109,9 +138,7 @@ export function deletePartNotes(song: Song, edit: { readonly track: string; read
   if (starts.length === 0) throw new TrackEditError(400, 'no_notes', 'No notes to delete.');
   if (starts.length !== midis.length) throw new TrackEditError(400, 'bad_notes', `Each note to delete needs a start and a pitch: there are ${starts.length} starts and ${midis.length} pitches, not as many of each.`);
   const part = resolvedPart(song, track, section);
-  starts.forEach((start, i) => {
-    if (!part.some((p) => isAt(p, start, midis[i]!))) throw new TrackEditError(400, 'no_note', `${section} has no ${track} note at ${midis[i]} starting at beat ${start}.`);
-  });
+  starts.forEach((start, i) => theNote(part, track, section, start, midis[i]!));
   return withPart(song, track, section, part.filter((p) => !starts.some((start, i) => isAt(p, start, midis[i]!))));
 }
 
@@ -128,8 +155,7 @@ export function movePartNote(
   requireNoteTrack(song, track);
   requireNote(song, section, to);
   const part = resolvedPart(song, track, section);
-  const i = part.findIndex((p) => isAt(p, start, midi));
-  if (i < 0) throw new TrackEditError(400, 'no_note', `${section} has no ${track} note at ${midi} starting at beat ${start}.`);
+  const i = theNote(part, track, section, start, midi);
   if (part.some((p, k) => k !== i && isAt(p, to.start, to.midi))) throw new TrackEditError(400, 'note_taken', `${track} already has a note at ${to.midi} starting at beat ${to.start} of ${section}.`);
   const moved: PlacedPartNote = { start: to.start, event: { ...part[i]!.event, note: to.midi, duration: to.duration } };
   return withPart(song, track, section, part.map((p, k) => (k === i ? moved : p)));

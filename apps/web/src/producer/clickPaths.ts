@@ -17,7 +17,7 @@ import type { AIArtifact, Song } from '@casperaki/song-schema/schemas';
 import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 
-import { partNotesOf, type PartNote } from '@casperaki/song-schema/part-notes';
+import { partNotesOf, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
 
 import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
 
@@ -234,18 +234,20 @@ const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: 
 const ROLL_GRIDS = [16, 32] as const;
 
 /**
- * The part of `track` in `section` as the piano roll shows it, after checking that the roll can be opened there: the
- * track's parts are notes (not drums, vocals or audio) and it has a clip in the section (a silent section has none to
- * open). Throws naming what is wrong.
+ * The part of `track` in `section` as the piano roll shows it, and the clicks that open its roll, after checking that
+ * the track takes notes (song-schema partTrackRefusal, the rule the edits keep: not drums, guitars, vocals or audio).
+ * A section where the track plays (a clip) opens its clip; one where it is silent (`instruments[track]` not true, even
+ * with notes stored under it) opens an empty roll with Draw notes here, where the first note drawn makes the clip.
+ * Throws naming what is wrong.
  */
-function rollPart(tool: string, song: Song, track: string, section: string): PartNote[] {
-  if (!song.instrumentDefinitions.some((d) => d.name === track)) throw new Error(`${tool}: the song has no track "${track}"`);
-  if (track === DRUMS) throw new Error(`${tool}: Drums take drum hits, not notes (set_drum_hits)`);
-  if (/vocal/iu.test(track)) throw new Error(`${tool}: ${track} is a vocal track, whose notes are edited in the lead's own piano roll`);
+function rollPart(tool: string, song: Song, track: string, section: string): { part: PartNote[]; open: Step[]; hasClip: boolean } {
+  const refusal = partTrackRefusal(song, track);
+  if (refusal) throw new Error(`${tool}: ${refusal.message}`);
   kindOf(song, section);
-  const s = sectionsOf(song)[section];
-  if (s?.instruments?.[track] !== true && s?.overrides?.[track] === undefined) throw new Error(`${tool}: ${track} has no clip in ${section} to open (it is silent there)`);
-  return partNotesOf(song, track, section);
+  const hasClip = sectionsOf(song)[section]?.instruments?.[track] === true;
+  const key = `${track}/${section}`;
+  const open = hasClip ? [rightClick('clip', key), click('track-menu-open')] : [rightClick('empty-section', key), click('track-menu-draw-here')];
+  return { part: hasClip ? partNotesOf(song, track, section) : [], open, hasClip };
 }
 
 /** The note of `part` at `midi` whose length covers `beat` (a press there takes that note), or undefined. */
@@ -559,7 +561,8 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     tool: 'draw_notes',
     steps: (a: DrawNotesArgs, song) => {
       if (a.notes.length === 0) throw new Error('draw_notes: no notes given');
-      const part = [...rollPart('draw_notes', song, a.track, a.section)];
+      const roll = rollPart('draw_notes', song, a.track, a.section);
+      const part = [...roll.part];
       const onGrid = (x: number, perBar: number) => Math.abs(x * (perBar / 4) - Math.round(x * (perBar / 4))) < 1e-9;
       const grid = ROLL_GRIDS.find((g) => a.notes.every((n) => onGrid(n.start, g) && onGrid(n.duration, g)));
       if (grid === undefined) throw new Error(`draw_notes: the piano roll's finest grid is a 32nd note (0.125 beats): ${a.notes.filter((n) => !onGrid(n.start, 32) || !onGrid(n.duration, 32)).map((n) => `${n.start} + ${n.duration}`).join(', ')} is off it`);
@@ -573,8 +576,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
         return { do: 'dragInRoll', target: t('piano-roll'), from: { beat: from, midi: n.midi }, to: { beat: n.start + n.duration, midi: n.midi } };
       });
       return [
-        rightClick('clip', `${a.track}/${a.section}`),
-        click('track-menu-open'),
+        ...roll.open,
         click('roll-grid', String(grid)),
         ...drags,
         { do: 'press', target: t('clip-detail'), key: 'Escape' },
@@ -587,10 +589,14 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     tool: 'delete_notes',
     steps: (a: DeleteNotesArgs, song) => {
       if (a.notes.length === 0) throw new Error('delete_notes: no notes given');
-      const part = rollPart('delete_notes', song, a.track, a.section);
+      const roll = rollPart('delete_notes', song, a.track, a.section);
+      if (!roll.hasClip) throw new Error(`delete_notes: ${a.track} has no clip in ${a.section}: it plays no notes there`);
+      const part = roll.part;
       const picks = a.notes.flatMap((n): Step[] => {
-        const note = part.find((x) => Math.abs(x.start - n.start) < 1e-9 && x.midi === n.midi);
+        const matches = part.filter((x) => Math.abs(x.start - n.start) < 1e-9 && x.midi === n.midi);
+        const note = matches[0];
         if (!note) throw new Error(`delete_notes: ${a.section} has no ${a.track} note at ${n.midi} starting at beat ${n.start}`);
+        if (matches.length > 1) throw new Error(`delete_notes: ${a.section} has ${matches.length} ${a.track} notes at ${n.midi} starting at beat ${n.start}, which cannot be told apart (the edit refuses them too)`);
         const mid = note.start + note.duration / 2;
         const others = part.filter((x) => x !== note && noteCovering([x], mid, n.midi) !== undefined);
         if (others.length > 0) throw new Error(`delete_notes: the ${a.track} note at ${n.midi} from beat ${n.start} lies under another at the same pitch (from beat ${others[0]!.start}): a click cannot tell them apart`);
@@ -599,7 +605,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
           { do: 'press', target: t('piano-roll'), key: 'Delete' },
         ];
       });
-      return [rightClick('clip', `${a.track}/${a.section}`), click('track-menu-open'), ...picks, { do: 'press', target: t('clip-detail'), key: 'Escape' }];
+      return [...roll.open, ...picks, { do: 'press', target: t('clip-detail'), key: 'Escape' }];
     },
     check: 'exact',
   } satisfies ClickPath<DeleteNotesArgs>,

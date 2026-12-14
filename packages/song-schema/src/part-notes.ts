@@ -30,7 +30,9 @@ export interface PlacedPartNote {
 }
 type Bar = { readonly notes?: Readonly<Record<string, readonly PartEvent[] | undefined>> };
 
-/** Why a part's notes cannot be read: the section is not in the song, or the part is a pattern the engine expands. */
+/** Why a part's notes cannot be read: the section is not in the song, or the part is not plain notes this module can
+ *  resolve exactly (a pattern the engine expands, a note walked along the chord, a chord or voicing the engine does not
+ *  know). The message names the event or chord; the piano roll then shows the part read-only. */
 export class PartNotesError extends Error {
   constructor(
     readonly code: 'unknown_section' | 'pattern_not_notes',
@@ -39,6 +41,28 @@ export class PartNotesError extends Error {
     super(message);
     this.name = 'PartNotesError';
   }
+}
+
+// ---- which tracks take notes ----
+
+/** The lane names (a number after a space aside: "Synths 2") whose parts are notes: the generated melodic lanes
+ *  (arrangement selection LANE_BASE_NAME, less Drums and Guitar; the long brass lane of the brass pair too). The
+ *  arrangement's tests hold this to its lane families. */
+const NOTE_LANES: ReadonlySet<string> = new Set(['Bass', 'Keys', 'Pad', 'Synths', 'PluckedSynths', 'PopStrings', 'PopBrass', 'PopBrass Long']);
+
+/** Why `track` cannot take notes drawn one by one, or undefined when it can: the one rule the edits
+ *  (arrangement part-notes.ts), the Studio's piano roll and the AI producer's click paths all keep. */
+export function partTrackRefusal(song: Song, track: string): { readonly code: 'unknown_track' | 'not_notes'; readonly message: string } | undefined {
+  const def = song.instrumentDefinitions.find((d) => d.name === track);
+  if (!def) return { code: 'unknown_track', message: `The song has no track ${track}.` };
+  if (def.instrumentGroup === 'Vocal') {
+    return { code: 'not_notes', message: `${track} is a vocal track: its notes are changed in its own piano roll, where they carry words.` };
+  }
+  const lane = track.replace(/\s+\d+$/u, '');
+  if (lane === 'Drums') return { code: 'not_notes', message: 'Drums take drum hits, not notes.' };
+  if (lane === 'Guitar') return { code: 'not_notes', message: `${track} plays strummed chords, not notes.` };
+  if (!NOTE_LANES.has(lane)) return { code: 'not_notes', message: `${track} plays audio, not notes.` };
+  return undefined;
 }
 
 // ---- the engine's chords (apps/web/wasm/engine/src/music/Chord.h) ----
@@ -89,11 +113,11 @@ interface EngineChord {
  *  (a bass note after "/" is not read). Throws for a symbol or type the engine does not know. */
 function engineChord(symbol: string): EngineChord {
   const m = /([A-Ga-g][#b]?)([A-Za-z0-9#]*)/u.exec(symbol);
-  if (!m) throw new Error(`The chord "${symbol}" has no root the playback engine can read.`);
+  if (!m) throw new PartNotesError('pattern_not_notes', `The chord "${symbol}" has no root the playback engine can read.`);
   const name = m[1]!.toUpperCase();
   const root = SHARPS.indexOf(name) >= 0 ? SHARPS.indexOf(name) : FLATS.indexOf(name);
   const type = CHORD_TYPES[m[2]!];
-  if (root < 0 || type === undefined) throw new Error(`The chord "${symbol}" is not one the playback engine knows.`);
+  if (root < 0 || type === undefined) throw new PartNotesError('pattern_not_notes', `The chord "${symbol}" is not one the playback engine knows.`);
   return { root, ...type };
 }
 
@@ -128,7 +152,7 @@ function chordAt(chords: readonly (readonly string[])[], bar: number, time: numb
   }
   if (bar >= chords.length) return undefined;
   const symbol = chords[bar]![Math.trunc(time)];
-  if (symbol === undefined) throw new Error(`Bar ${bar + 1} of the section has no chord on beat ${Math.trunc(time) + 1}.`);
+  if (symbol === undefined) throw new PartNotesError('pattern_not_notes', `Bar ${bar + 1} of the section has no chord on beat ${Math.trunc(time) + 1}.`);
   return engineChord(symbol);
 }
 
@@ -149,11 +173,11 @@ function relativePitches(ev: PartEvent, chord: EngineChord, keyRoot: number, sca
       case 'twoOctavesHigh': return everyOther(tones(at(5), 'down', 6));
       case 'twoOctavesMid': return everyOther(tones(at(4), 'down', 6));
       case 'twoOctavesLow': return everyOther(tones(at(3), 'down', 6));
-      default: throw new Error(`${where}: a chord with the voicing "${String(voicing)}", which the playback engine does not know.`);
+      default: throw new PartNotesError('pattern_not_notes', `${where}: a chord with the voicing "${String(voicing)}", which the playback engine does not know.`);
     }
   }
   // noteRelative
-  if (typeof ev.distanceFromMiddleC !== 'number') throw new Error(`${where}: a note walked along the chord (octave, direction, note), which cannot be written out note by note.`);
+  if (typeof ev.distanceFromMiddleC !== 'number') throw new PartNotesError('pattern_not_notes', `${where}: a note walked along the chord (octave, direction, note), which cannot be written out note by note.`);
   const base = 60 + ev.distanceFromMiddleC;
   return scaleNotes ? findNotes(base, 'center', 1, (m) => inScale(chord, m, pentatonic), true) : findNotes(base, 'center', 1, (m) => inChord(chord, m), false);
 }
@@ -180,12 +204,12 @@ export function partEventsOf(song: Song, track: string, section: string): Placed
     const keys = Object.keys(notes).sort((a, b) => Number.parseFloat(a) - Number.parseFloat(b));
     for (const key of keys) {
       const time = Number.parseFloat(key);
-      if (!Number.isFinite(time)) throw new Error(`${section}/${track}: bad beat key "${key}"`);
+      if (!Number.isFinite(time)) throw new PartNotesError('pattern_not_notes', `${track} in ${section}: the beat key "${key}" is not a number.`);
       const events = notes[key] ?? [];
       events.forEach((ev, index) => {
         const where = `${track} in ${section}, bar ${bar + 1}, beat ${time + 1}`;
         if (ev.type === 'note') {
-          if (typeof ev.note !== 'number' || !Number.isInteger(ev.note)) throw new Error(`${where}: a note without a MIDI number (${JSON.stringify(ev.note)}).`);
+          if (typeof ev.note !== 'number' || !Number.isInteger(ev.note)) throw new PartNotesError('pattern_not_notes', `${where}: a note without a MIDI number (${JSON.stringify(ev.note)}).`);
           out.push({ start: bar * BEATS_PER_BAR + time, event: ev });
           return;
         }
@@ -193,7 +217,8 @@ export function partEventsOf(song: Song, track: string, section: string): Placed
           throw new PartNotesError('pattern_not_notes', `${track} plays a ${String(ev.type)} pattern in ${section}, which the engine expands itself: its notes cannot be written out one by one.`);
         }
         // Tonal.h buildTonalNotes: the note broken where the chord changes (the adapter gives these events a length
-        // of 1 beat when they have none, engine-adapter tonalBarsFromBrainBars)
+        // of 1 beat when they have none: packages/engine-adapter/src/index.ts tonalBarsFromBrainBars, the
+        // `const duration = … : 1` at line 2138)
         const length = typeof ev.duration === 'number' ? ev.duration : 1;
         let noteStart = time;
         let left = length;
@@ -222,7 +247,8 @@ export function partEventsOf(song: Song, track: string, section: string): Placed
 /** Beats rounded to a millionth (sums of beat keys). */
 export const roundBeats = (x: number) => Math.round(x * 1e6) / 1e6;
 export const partNoteMidi = (p: PlacedPartNote) => p.event.note as number;
-/** A note event's length as it is played (the adapter's 1 beat for an event without one). */
+/** A note event's length as it is played (the adapter's 1 beat for an event without one: engine-adapter
+ *  tonalBarsFromBrainBars, packages/engine-adapter/src/index.ts line 2138). */
 export const partNoteDuration = (p: PlacedPartNote) => (typeof p.event.duration === 'number' ? p.event.duration : 1);
 
 /** Every note `track` plays in `section` (beats from the section start, the MIDI notes stored in the song), in time
@@ -233,3 +259,16 @@ export function partNotesOf(song: Song, track: string, section: string): PartNot
     .sort((a, b) => a.start - b.start || a.midi - b.midi);
 }
 
+
+/** What the piano roll of `track` in `section` edits: its notes, or why they are shown read-only (a pattern the
+ *  engine expands, a note walked along the chord, a chord the engine does not know; the roll then shows the engine's
+ *  notes). Undefined for a track that does not take notes (partTrackRefusal). Other errors are thrown. */
+export function editablePart(song: Song, track: string, section: string): { readonly notes: PartNote[] } | { readonly readOnly: string } | undefined {
+  if (partTrackRefusal(song, track) !== undefined) return undefined;
+  try {
+    return { notes: partNotesOf(song, track, section) };
+  } catch (err) {
+    if (err instanceof PartNotesError && err.code === 'pattern_not_notes') return { readOnly: err.message };
+    throw err;
+  }
+}

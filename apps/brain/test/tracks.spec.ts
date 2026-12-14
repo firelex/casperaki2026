@@ -285,6 +285,18 @@ describe('track editing routes', () => {
     const refused = await post(`${h.url}/api/tracks/edit`, { song: s0, op: { kind: 'addPartNote', track: 'Drums', section, start: 0, duration: 1, midi: 36 } });
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as { message: string }).message).toBe('Drums take drum hits, not notes.');
+    // review round 1: a part walked along the chord (no exact notes) is refused with why (400), not a server error
+    const payload = s0.arrangement[section]!;
+    const walked = {
+      ...s0,
+      arrangement: {
+        ...s0.arrangement,
+        [section]: { ...payload, overrides: { ...payload.overrides, Bass: { bars: [{ notes: { '0.0': [{ type: 'noteRelative', chord: 'C', octave: 4, direction: 'up', note: 2, offset: 1, duration: 1 }] } }] } } },
+      },
+    };
+    const walkRefused = await post(`${h.url}/api/tracks/edit`, { song: walked, op: { kind: 'addPartNote', track: 'Bass', section, start: 2, duration: 1, midi: 40 } });
+    expect(walkRefused.status).toBe(400);
+    expect(((await walkRefused.json()) as { message: string }).message).toMatch(/walked along the chord/u);
   });
 
   it("gives each melodic track its sound's octave shift, which the piano roll shows its notes by (Plan 2 Task 2)", async () => {

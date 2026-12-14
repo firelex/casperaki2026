@@ -8,7 +8,7 @@ import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { noteLevelsOfSong } from '@casperaki/song-schema/note-levels';
-import { partNotesOf, PartNotesError } from '@casperaki/song-schema/part-notes';
+import { editablePart, partTrackRefusal } from '@casperaki/song-schema/part-notes';
 import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import { ADLIBS_TRACK, adlibsOf } from '@casperaki/song-schema/adlibs';
@@ -111,7 +111,7 @@ import { isEmptySong, sectionChopsOf, USER_AUDIO_GROUPS, userAudioTracks, type U
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
 type Dialog =
-  | { kind: 'detail'; track: string; section: number }
+  | { kind: 'detail'; track: string; section: number; /** Draw notes here: a section where the track has no clip. */ draw?: true }
   | { kind: 'overview'; track: string }
   | { kind: 'sound'; track: string }
   /** Change sound on the drum track: the whole kit (owner 2026-12-13). */
@@ -800,22 +800,30 @@ export function TimelineView() {
 
   const detail = dialog?.kind === 'detail' ? dialog : undefined;
   const detailTrack = detail ? model.tracks.find((t) => t.name === detail.track) : undefined;
-  const detailClip = detail && detailTrack ? detailTrack.clips.find((c) => c.section === detail.section) : undefined;
-  // A melodic track's part (Plan 2 Task 2): its notes as the song writes them (a pattern as the engine resolves it),
-  // shown where the sound plays them and edited note by note. A pattern the engine expands itself (an arpeggiator)
-  // shows the engine's notes, and cannot be edited. Known once the track options say the sound's octave shift.
-  const partView = (() => {
-    if (!detail || !detailTrack || !viewSong || detailTrack.isVocal || detailTrack.isDrums || detailTrack.userAudio) return undefined;
-    const octaveShift = edits.options.data?.tracks[detailTrack.name]?.octaveShift;
-    if (octaveShift === undefined) return undefined;
+  /** Whether `track` takes notes drawn one by one (song-schema partTrackRefusal, the rule the edits keep) and the roll
+   *  knows where its sound plays them (the track options' octave shift). */
+  const drawable = (track: SeqTrack) =>
+    viewSong !== undefined && !track.userAudio && partTrackRefusal(viewSong, track.name) === undefined && edits.options.data?.tracks[track.name]?.octaveShift !== undefined;
+  // Draw notes here (review 2026-12-14): a section where the track has no clip opens an empty roll; the first note
+  // drawn makes the clip.
+  const detailClip =
+    detail && detailTrack
+      ? (detailTrack.clips.find((c) => c.section === detail.section) ??
+        (detail.draw && drawable(detailTrack) ? { section: detail.section, startBar: model.sections[detail.section]!.startBar, bars: model.sections[detail.section]!.bars, notes: [] } : undefined))
+      : undefined;
+  // A melodic part's piano roll (Plan 2 Task 2): its notes as the song writes them (a pattern as the engine resolves
+  // it), shown where the sound plays them and edited note by note. A part that cannot be written out note by note (a
+  // note walked along the chord, a chord the engine does not know, an arpeggiator) shows the engine's notes
+  // read-only, with why.
+  const partEdits = (() => {
+    if (!detail || !detailTrack || !viewSong || !drawable(detailTrack)) return undefined;
     const section = model.sections[detail.section]!.name;
-    try {
-      return { octaveShift, section, notes: partNotesOf(viewSong, detailTrack.name, section) };
-    } catch (err) {
-      if (err instanceof PartNotesError && err.code === 'pattern_not_notes') return undefined;
-      throw err;
-    }
+    const view = editablePart(viewSong, detailTrack.name, section);
+    if (view === undefined) return undefined;
+    if ('readOnly' in view) return { kind: 'readOnly' as const, readOnly: view.readOnly };
+    return { kind: 'notes' as const, octaveShift: edits.options.data!.tracks[detailTrack.name]!.octaveShift!, section, notes: view.notes };
   })();
+  const partView = partEdits?.kind === 'notes' ? partEdits : undefined;
 
   const newPattern = (track: string) => edits.runShown({ kind: 'newPattern', track }, `New pattern for ${track}`);
   /** A new melody for every section of the clicked section's type ("chorus2" → all choruses). */
@@ -1638,6 +1646,7 @@ export function TimelineView() {
               section={menuAt?.track === t.name ? menuAt.section : undefined}
               emptySection={menuAt?.track === t.name ? menuAt.empty : undefined}
               onAddHere={editable(t.name) && !t.userAudio ? (s) => addHere(t, s) : undefined}
+              onDrawHere={drawable(t) ? (s) => setDialog({ kind: 'detail', track: t.name, section: s, draw: true }) : undefined}
               drums={t.isDrums && editable(t.name) ? { onPattern: (s) => setDrumAsk({ kind: 'pattern', section: model.sections[s]!.name }), onFill: (s) => setDrumAsk({ kind: 'fill', section: model.sections[s]!.name }) } : undefined}
               selection={menuAt?.track === t.name && menuAt.inSelection ? selectionMenu : undefined}
               sections={model.sections}
@@ -1773,6 +1782,12 @@ export function TimelineView() {
                   ) : null}
                   {/* Each clip's place, clear (the canvas draws it): the producer right-clicks it (a stale or muted one
                       says so on hover). */}
+                  {/* Each section where the track has no clip (Draw notes here): the producer right-clicks it there. */}
+                  {model.sections.map((sec, si) =>
+                    t.clips.some((c) => c.section === si) ? null : (
+                      <div key={`empty-${si}`} data-producer="empty-section" data-producer-key={`${t.name}/${sec.name}`} className="absolute top-0 bottom-0" style={{ left: sec.startBar * px, width: sec.bars * px }} />
+                    ),
+                  )}
                   {t.clips.map((c) => (
                     <div
                       key={c.section}
@@ -2323,6 +2338,7 @@ export function TimelineView() {
                 }
               : undefined
           }
+          partReadOnly={partEdits?.kind === 'readOnly' ? partEdits.readOnly : undefined}
           part={
             partView
               ? {
@@ -2601,6 +2617,7 @@ function TrackMenu({
   onCopyMelody,
   emptySection,
   onAddHere,
+  onDrawHere,
   drums,
   vocal,
   onRemove,
@@ -2636,6 +2653,8 @@ function TrackMenu({
   emptySection: number | undefined;
   /** Add <track> here, for a generated track. */
   onAddHere: ((section: number) => void) | undefined;
+  /** Draw notes here, for a track that takes notes: an empty piano roll for the section (the first note makes the clip). */
+  onDrawHere: ((section: number) => void) | undefined;
   /** The Drums track: Drum pattern… and New fill… per section. */
   drums: { onPattern(section: number): void; onFill(section: number): void } | undefined;
   /** Per section: Copy melody to other verses (its pitches; their rhythm and words stay), when another of its kind has
@@ -2672,12 +2691,19 @@ function TrackMenu({
   const chopsItems = section !== undefined ? sectionChops(section) : [];
   const trackItems = (
     <>
-        {emptySection !== undefined && onAddHere ? (
+        {emptySection !== undefined && (onAddHere || onDrawHere) ? (
           <>
             <MenuHeading>This section · {sections[emptySection]!.name}</MenuHeading>
-            <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onAddHere(emptySection)}>
-              Add {track.name} here
-            </ContextMenuItem>
+            {onAddHere ? (
+              <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onAddHere(emptySection)}>
+                Add {track.name} here
+              </ContextMenuItem>
+            ) : null}
+            {onDrawHere ? (
+              <ContextMenuItem className={ITEM} data-producer="track-menu-draw-here" disabled={busy} onSelect={() => onDrawHere(emptySection)}>
+                Draw notes here <MenuHint text="an empty piano roll" />
+              </ContextMenuItem>
+            ) : null}
             <ContextMenuSeparator className="my-1 h-px bg-line" />
           </>
         ) : null}
