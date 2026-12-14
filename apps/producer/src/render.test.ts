@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { clipSeconds, type Clip } from './edit.js';
-import { clipFrameCounts, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
+import { clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -45,5 +45,36 @@ describe('the speed label', () => {
     expect(() => renderEpisode(plan({ ...base, music: 'full' }), rec, '/nonexistent/out.mp4')).toThrow(/clip 0.*4×.*page sound/);
     const { label: _, ...unlabelled } = base;
     expect(() => renderEpisode(plan(unlabelled), rec, '/nonexistent/out.mp4')).toThrow(/clip 0.*label/);
+  });
+});
+
+describe('a joined clip', () => {
+  const clip: Clip = { dir: '/rec', fromMs: 1000, toMs: 3000, joined: [{ fromMs: 10_000, toMs: 10_500 }, { fromMs: 20_000, toMs: 22_000 }], speed: 4, holdS: 0, music: 'off', label: '4×' };
+  const seg = {
+    frames: [500, 2000, 9000, 10_200, 21_000].map((atMs) => ({ file: `/f${atMs}.jpg`, atMs })),
+    audio: [{ file: '/a.webm', atMs: 0 }],
+    endMs: 30_000,
+  };
+
+  it('shows its stretches one after the other, with the time between them left out', () => {
+    expect(clipFrames(seg, clip, 0)).toEqual({
+      frames: [
+        { file: '/f500.jpg', atMs: 1000 },
+        { file: '/f2000.jpg', atMs: 2000 },
+        { file: '/f9000.jpg', atMs: 3000 },
+        { file: '/f10200.jpg', atMs: 3200 },
+        { file: '/f10200.jpg', atMs: 3500 },
+        { file: '/f21000.jpg', atMs: 4500 },
+      ],
+      endMs: 5500,
+    });
+    // lasts its stretches' time at its speed
+    expect(clipFrameCounts([clip])).toEqual([Math.round((4.5 / 4) * FPS)]);
+  });
+
+  it('a sped-up run of a long step and tiny ones renders whole frames', () => {
+    const tiny: Clip = { dir: '/rec', fromMs: 0, toMs: 900_000, joined: [{ fromMs: 905_000, toMs: 906_000 }, { fromMs: 910_000, toMs: 910_200 }], speed: 61, holdS: 3, music: 'off', label: '61×' };
+    expect(clipFrameCounts([tiny])[0]).toBeGreaterThan(400);
+    expect(clipVideoFilter(tiny)).toContain(`lt(t\\,${(901.2 / 61).toFixed(3)})`);
   });
 });

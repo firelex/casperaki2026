@@ -161,6 +161,10 @@ describe('the click paths', () => {
     }
   });
 
+  it('the lyrics dialog\'s start button is named as it reads, Write lyrics', () => {
+    expect(CLICK_PATHS.write_lyrics!.how).toMatch(/click Write lyrics, then Done/);
+  });
+
   it('every label a click path uses exists as data-producer in apps/web/src', () => {
     const labels = labelsInSource();
     const used = new Set<string>();

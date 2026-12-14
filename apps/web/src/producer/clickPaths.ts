@@ -435,7 +435,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
    *  the end (an episode that wants to show the words coming in can wait before the next tool instead). */
   write_lyrics: {
     tool: 'write_lyrics',
-    how: 'Right-click the Vocal track\'s name on the left and choose Write lyrics; tick the kinds of section, type what the song is about, then start it and click Done.',
+    how: 'Right-click the Vocal track\'s name on the left and choose Write lyrics; tick the kinds of section, type what the song is about, click Write lyrics, then Done.',
     steps: (a: { sectionKinds?: readonly string[]; about?: string }, song) => {
       const sung = song.songStructure.map((s) => s.name).filter((n) => hasNotes(song, n, VOCAL));
       // With nothing sung the Studio starts the task without its dialog, and the writer refuses a song with no melody.

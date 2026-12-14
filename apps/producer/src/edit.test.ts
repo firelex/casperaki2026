@@ -101,7 +101,8 @@ describe('planEdit', () => {
 
   it('silent clicks one after the other make one run; a line breaks the run', () => {
     const three = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), done('c', 20_000, 30_000)], voices, NO_MIN);
-    expect(three.clips.map((c) => [c.speed, c.label, c.music])).toEqual([[2, '2×', 'off'], [2, '2×', 'off'], [2, '2×', 'off']]);
+    // one run from one recording, back to back: one clip
+    expect(three.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 30_000, speed: 2, holdS: 0, music: 'off', label: '2×' }]);
     expect(three.totalS).toBeCloseTo(15);
     // The line before c starts a new stretch: a (10 s) and b (10 s) run 20 s, not longer than 20 s.
     const broken = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), { t: 'say', atMs: 20_000, id: 'short', text: 'x' }, done('c', 20_000, 23_000)], voices, NO_MIN);
@@ -120,5 +121,43 @@ describe('planEdit', () => {
   it('a closing line after a sped-up run holds its last frame', () => {
     const plan = planEdit([SEG, done('draw', 0, 60_000), { t: 'say', atMs: 61_000, id: 'short', text: 'Done.' }], voices, NO_MIN);
     expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 60_000, speed: 4, holdS: 3, music: 'off', label: '4×', narration: [{ id: 'short', file: '/v/short.wav', atS: 15 }] }]);
+  });
+
+  it('the clips of one sped-up run from one recording are joined into one clip (the thinking between them stays out), so a tiny step is not a clip of its own', () => {
+    const log: LogEntry[] = [SEG, done('draw', 0, 900_000), done('pro_mode', 905_000, 906_000), done('save', 910_000, 910_200), { t: 'say', atMs: 911_000, id: 'short', text: 'Done.' }];
+    const plan = planEdit(log, voices, NO_MIN);
+    expect(plan.clips).toEqual([
+      {
+        dir: '/rec',
+        fromMs: 0,
+        toMs: 900_000,
+        joined: [
+          { fromMs: 905_000, toMs: 906_000 },
+          { fromMs: 910_000, toMs: 910_200 },
+        ],
+        speed: 61,
+        holdS: 3,
+        music: 'off',
+        label: '61×',
+        narration: [{ id: 'short', file: '/v/short.wav', atS: 901.2 / 61 }],
+      },
+    ]);
+    expect(plan.totalS).toBeCloseTo(901.2 / 61 + 3);
+  });
+
+  it('a run is not joined across recordings, nor a clip of another speed', () => {
+    const log: LogEntry[] = [
+      { t: 'segment', dir: '/r1', startMs: 0, endMs: 40_000 },
+      done('a', 0, 40_000),
+      { t: 'segment', dir: '/r2', startMs: 50_000, endMs: 60_000 },
+      done('b', 50_000, 60_000),
+      { t: 'segment', dir: '/r2', startMs: 60_000, endMs: 200_000 },
+      { t: 'wait', startMs: 60_000, endMs: 200_000, what: 'render' },
+    ];
+    expect(planEdit(log, voices, NO_MIN).clips.map((c) => [c.dir, c.speed, c.joined])).toEqual([
+      ['/r1', 4, undefined],
+      ['/r2', 4, undefined],
+      ['/r2', 8, undefined],
+    ]);
   });
 });

@@ -29,6 +29,9 @@ export interface Clip {
   /** The stretch of the recording (epoch ms on the recording's clock). */
   readonly fromMs: number;
   readonly toMs: number;
+  /** Further stretches of the same recording shown right after it, in order (the clips of one sped-up run joined into
+   *  one, so a step shorter than a frame at the run's speed does not stand alone); the time between them is left out. */
+  readonly joined?: readonly { readonly fromMs: number; readonly toMs: number }[];
   readonly speed: number;
   /** Seconds the stretch's last frame is held after it (so its narration can finish). */
   readonly holdS: number;
@@ -60,11 +63,13 @@ const DEFAULT_MIN_S = 300;
 const DEFAULT_MAX_S = 600;
 
 /** How long a clip lasts in the video. */
-export const clipSeconds = (c: Pick<Clip, 'fromMs' | 'toMs' | 'speed' | 'holdS'>) => (c.toMs - c.fromMs) / 1000 / c.speed + c.holdS;
+/** How much of the recording a clip shows, in ms (its stretch and the ones joined to it). */
+export const shownMs = (c: Pick<Clip, 'fromMs' | 'toMs' | 'joined'>) => c.toMs - c.fromMs + (c.joined ?? []).reduce((sum, j) => sum + j.toMs - j.fromMs, 0);
+export const clipSeconds = (c: Pick<Clip, 'fromMs' | 'toMs' | 'joined' | 'speed' | 'holdS'>) => shownMs(c) / 1000 / c.speed + c.holdS;
 
 /** A line said after its action (a closing line) starts once the action has been shown. */
 type Line = { id: string; file: string; seconds: number; afterAction?: true };
-type Shown = { dir: string; fromMs: number; toMs: number; speed: number; music: 'full' | 'off'; lines: Line[]; clicks: boolean };
+type Shown = { dir: string; fromMs: number; toMs: number; joined?: { fromMs: number; toMs: number }[]; speed: number; music: 'full' | 'off'; lines: Line[]; clicks: boolean };
 
 export function planEdit(
   log: readonly LogEntry[],
@@ -116,8 +121,8 @@ export function planEdit(
     last.lines.push(...pending.map((l) => ({ ...l, afterAction: true as const })));
   }
 
-  const clips: Clip[] = speedUpSilentRuns(splitSilentTails(shown)).map((s) => {
-    const shownS = (s.toMs - s.fromMs) / 1000 / s.speed;
+  const clips: Clip[] = joinRuns(speedUpSilentRuns(splitSilentTails(shown))).map((s) => {
+    const shownS = shownMs(s) / 1000 / s.speed;
     let atS = 0;
     const narration = s.lines.map((l) => {
       if (l.afterAction) atS = Math.max(atS, shownS);
@@ -130,6 +135,7 @@ export function planEdit(
       dir: s.dir,
       fromMs: s.fromMs,
       toMs: s.toMs,
+      ...(s.joined === undefined ? {} : { joined: s.joined }),
       speed: s.speed,
       holdS: Math.max(0, atS - shownS),
       music,
@@ -185,6 +191,33 @@ function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
       for (let k = i; k < j; k++) out[k] = { ...out[k]!, speed, music: 'off' };
     }
     i = j;
+  }
+  return out;
+}
+
+/**
+ * Joins the neighbouring clicks of one sped-up run that come from the same recording into one clip: a step back to back
+ * with the one before extends it, a later one is joined after it (the time between is left out). Lines can only close a
+ * run (it has none before its clicks), so they stay on its last clip.
+ */
+function joinRuns(shown: readonly Shown[]): Shown[] {
+  const out: Shown[] = [];
+  for (const s of shown) {
+    const prev = out[out.length - 1];
+    const sameRun = prev !== undefined && prev.clicks && s.clicks && prev.speed !== 1 && prev.speed === s.speed && prev.dir === s.dir && prev.lines.length === 0;
+    if (!sameRun) {
+      out.push(s);
+      continue;
+    }
+    const joined = [...(prev.joined ?? [])];
+    const last = joined[joined.length - 1] ?? prev;
+    if (s.fromMs < last.toMs) throw new Error(`planEdit: a step from ${s.fromMs} starts before the one before it ends (${last.toMs}) in ${s.dir}`);
+    if (s.fromMs === last.toMs) {
+      if (joined.length === 0) out[out.length - 1] = { ...prev, toMs: s.toMs, lines: s.lines };
+      else out[out.length - 1] = { ...prev, joined: [...joined.slice(0, -1), { fromMs: last.fromMs, toMs: s.toMs }], lines: s.lines };
+    } else {
+      out[out.length - 1] = { ...prev, joined: [...joined, { fromMs: s.fromMs, toMs: s.toMs }], lines: s.lines };
+    }
   }
   return out;
 }

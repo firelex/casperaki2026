@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 import type { BrainClient, VoiceLine } from './brainClient.js';
 import type { ProducerConfig } from './config.js';
-import { clipSeconds, DUCK_DB, type Clip, type EditPlan } from './edit.js';
+import { clipSeconds, DUCK_DB, shownMs, type Clip, type EditPlan } from './edit.js';
 import { framesToConcatList, type SegmentFiles } from './recorder.js';
 import { GATEWAY_HEADER } from './studio.js';
 
@@ -86,15 +86,29 @@ export function clipFrameCounts(clips: readonly Clip[]): number[] {
 }
 
 /** The frames that show [fromMs, toMs): the frame on screen at fromMs (moved to start there), then every later one. */
-function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { file: string; atMs: number }[] {
+function stretchFrames(seg: SegmentFiles, s: { fromMs: number; toMs: number }, index: number): { file: string; atMs: number }[] {
   let firstIdx = -1;
   seg.frames.forEach((f, k) => {
-    if (f.atMs <= clip.fromMs) firstIdx = k;
+    if (f.atMs <= s.fromMs) firstIdx = k;
   });
-  if (firstIdx < 0) throw new Error(`renderEpisode: clip ${index} starts at ${clip.fromMs}, before the recording's first frame (${seg.frames[0]?.atMs})`);
-  if (clip.toMs > seg.endMs) throw new Error(`renderEpisode: clip ${index} ends at ${clip.toMs}, after the recording's end (${seg.endMs})`);
-  const later = seg.frames.slice(firstIdx + 1).filter((f) => f.atMs < clip.toMs);
-  return [{ file: seg.frames[firstIdx]!.file, atMs: clip.fromMs }, ...later];
+  if (firstIdx < 0) throw new Error(`renderEpisode: clip ${index} starts a stretch at ${s.fromMs}, before the recording's first frame (${seg.frames[0]?.atMs})`);
+  if (s.toMs > seg.endMs) throw new Error(`renderEpisode: clip ${index} ends a stretch at ${s.toMs}, after the recording's end (${seg.endMs})`);
+  const later = seg.frames.slice(firstIdx + 1).filter((f) => f.atMs < s.toMs);
+  return [{ file: seg.frames[firstIdx]!.file, atMs: s.fromMs }, ...later];
+}
+
+/**
+ * The frames of a clip on one time line starting at its fromMs: its stretch, then each joined stretch moved to start
+ * where the one before ended (the time between is left out); `endMs` is where the last one ends on that line.
+ */
+export function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { frames: { file: string; atMs: number }[]; endMs: number } {
+  const frames: { file: string; atMs: number }[] = [];
+  let at = clip.fromMs;
+  for (const s of [{ fromMs: clip.fromMs, toMs: clip.toMs }, ...(clip.joined ?? [])]) {
+    for (const f of stretchFrames(seg, s, index)) frames.push({ file: f.file, atMs: at + (f.atMs - s.fromMs) });
+    at += s.toMs - s.fromMs;
+  }
+  return { frames, endMs: at };
 }
 
 /**
@@ -102,7 +116,7 @@ function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { file: strin
  * and the speed label in the top left corner while it moves (a sped-up clip; not over the held frame).
  */
 export function clipVideoFilter(clip: Clip): string {
-  const movingS = (clip.toMs - clip.fromMs) / 1000 / clip.speed;
+  const movingS = shownMs(clip) / 1000 / clip.speed;
   return [
     `setpts=(PTS-STARTPTS)/${clip.speed}`,
     `fps=${FPS}`,
@@ -129,6 +143,7 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     if (!rec) throw new Error(`renderEpisode: clip ${i} is cut from the recording ${clip.dir}, which was not given (given: ${[...recordings.keys()].join(', ') || 'none'})`);
     if (rec.audio.length === 0) throw new Error(`renderEpisode: the recording ${clip.dir} has no audio`);
     if (clip.speed !== 1 && clip.music !== 'off') throw new Error(`renderEpisode: clip ${i} is sped up (${clip.label ?? `${clip.speed}×`}) but keeps the page sound (${clip.music}): sped-up music is never played`);
+    if (clip.joined !== undefined && clip.music !== 'off') throw new Error(`renderEpisode: clip ${i} joins several stretches but keeps the page sound (${clip.music})`);
     if (clip.speed !== 1 && clip.label === undefined) throw new Error(`renderEpisode: clip ${i} is sped up (${clip.speed}×) but has no speed label`);
     if (clip.label !== undefined && !existsSync(LABEL_FONT)) throw new Error(`renderEpisode: the font of the speed label, ${LABEL_FONT}, is missing (apt install fonts-dejavu-core)`);
   });
@@ -162,7 +177,8 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     const seconds = frames / FPS;
 
     const list = join(work, `clip-${i}.ffconcat`);
-    writeFileSync(list, framesToConcatList(clipFrames(segments, clip, i), clip.toMs));
+    const shown = clipFrames(segments, clip, i);
+    writeFileSync(list, framesToConcatList(shown.frames, shown.endMs));
     const video = join(work, `clip-${i}.mp4`);
     ffmpeg([
       '-f', 'concat', '-safe', '0', '-i', list,
