@@ -1122,6 +1122,7 @@
     },
     {
       "type": "Bridge",
+      "sparseMelody": true,
       "appearance": 1,
       "short": false,
       "bars": [

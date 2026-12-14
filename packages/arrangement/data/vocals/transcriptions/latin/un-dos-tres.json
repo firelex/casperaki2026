@@ -1208,6 +1208,168 @@
         }
       ],
       "notes": "Bar 1 is the bar at the segno sign (\"(Ma)ría, blanca como el día\"); \"Así es Ma-\" is the pickup at the end of the verse (bar 0). Bars 1 and 5 have a printed sharp on F#4. Bar 8 holds the tied end of \"matar\" and rests; the chorus follows."
+    },
+    {
+      "type": "Bridge",
+      "sparseMelody": true,
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "Oh",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.0,
+              "length": 2.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G5",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Oh",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.0,
+              "length": 2.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "G5",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First eight bars of the bridge after the chorus response. This begins with instrumental rests before the two printed vocal calls. Their closely beamed pickup notes, the upper staff pitches and the ties into the Gm measures are provisional."
     }
   ],
   "notes": "The song in our list is taken to be Ricky Martin's \"María\", listed on the site as \"(Un, Dos, Tres) Maria\". No Lead Sheet / Fake Book or Right-Hand Melody version is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Key signature two flats; the harmony alternates D7 and Gm (G minor). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",

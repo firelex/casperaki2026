@@ -143,6 +143,10 @@ def convert(genre: str, start_id: int):
             for n in notes:
                 n['length'] = min(n['length'], span - n['start'])
             if len(notes) < 4:
+                if notes and section.get('sparseMelody') is True:
+                    print(f'convert: skipping {f.name} {stype}: only {len(notes)} notes (marked sparse)',
+                          file=sys.stderr)
+                    continue
                 fail(f'{f.name} {stype}: only {len(notes)} notes')
             melody = {}
             for n in notes:
