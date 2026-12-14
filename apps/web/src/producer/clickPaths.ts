@@ -17,7 +17,7 @@ import type { AIArtifact, Song } from '@casperaki/song-schema/schemas';
 import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 
-import { partNotesOf, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
+import { editablePart, partNotesOf, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
 
 import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
 
@@ -262,6 +262,19 @@ interface DeleteNotesArgs {
   readonly track: string;
   readonly section: string;
   readonly notes: readonly { readonly start: number; readonly midi: number }[];
+}
+
+interface CopyPartArgs {
+  readonly track: string;
+  readonly from: string;
+  readonly to: readonly string[];
+  readonly bars?: number;
+}
+
+/** A section's length in bars (the song names it, or the path throws). */
+function barsOf(song: Song, name: string): number {
+  kindOf(song, name);
+  return song.songStructure.find((s) => s.name === name)!.bars.length;
 }
 
 export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
@@ -584,6 +597,35 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     },
     check: 'exact',
   } satisfies ClickPath<DrawNotesArgs>,
+  /** The source clip's Copy part to…: the dialog lists the other sections, none ticked; Bars to copy stays "as many
+   *  as fit" unless `bars` is given. The menu item is there only for a clip of a track that takes notes, and disabled
+   *  for a part that cannot be written out as notes. */
+  copy_part: {
+    tool: 'copy_part',
+    steps: (a: CopyPartArgs, song) => {
+      const refusal = partTrackRefusal(song, a.track);
+      if (refusal) throw new Error(`copy_part: ${refusal.message}`);
+      const fromBars = barsOf(song, a.from);
+      if (sectionsOf(song)[a.from]?.instruments?.[a.track] !== true) throw new Error(`copy_part: ${a.track} has no clip in ${a.from} to copy from`);
+      const view = editablePart(song, a.track, a.from);
+      if (view !== undefined && 'readOnly' in view) throw new Error(`copy_part: Copy part to… is disabled on ${a.track} in ${a.from}: ${view.readOnly}`);
+      if (a.to.length === 0) throw new Error('copy_part: no section to copy into');
+      if (a.bars !== undefined && (!Number.isInteger(a.bars) || a.bars < 1 || a.bars > fromBars)) throw new Error(`copy_part: ${a.from} has ${fromBars} bars: the dialog offers 1 to ${fromBars} bars, not ${a.bars}`);
+      for (const s of a.to) {
+        if (s === a.from) throw new Error(`copy_part: ${a.from} cannot be ticked: the dialog does not copy a part onto itself`);
+        const toBars = barsOf(song, s);
+        if (a.bars !== undefined && a.bars > toBars) throw new Error(`copy_part: ${s} has ${toBars} bars, fewer than the ${a.bars} to copy`);
+      }
+      return [
+        rightClick('clip', `${a.track}/${a.from}`),
+        click('track-menu-copy-part'),
+        ...(a.bars !== undefined ? [select('copy-part-bars', String(a.bars))] : []),
+        ...a.to.map((s) => click('copy-part-section', s)),
+        click('copy-part-confirm'),
+      ];
+    },
+    check: 'exact',
+  } satisfies ClickPath<CopyPartArgs>,
   // Each note clicked in its middle (it is selected) and Delete pressed, one note at a time.
   delete_notes: {
     tool: 'delete_notes',

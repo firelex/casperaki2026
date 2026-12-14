@@ -81,6 +81,9 @@ export type TrackEdit =
   /** A melodic track's notes (Plan 2 Task 2): one drawn, some taken out, one moved. Beats from the section start; midi as
    *  stored in the song (before the sound's octave shift, TrackOptions octaveShift). */
   | { readonly kind: 'addPartNote'; readonly track: string; readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }
+  /** A melodic track's part in `from` copied into the sections `to` (Plan 2 Task 3): the first `bars` bars (default: the
+   *  shorter of the two sections) as it plays them; the answer's `summary` says how many bars went where. */
+  | { readonly kind: 'copyPart'; readonly track: string; readonly from: string; readonly to: readonly string[]; readonly bars?: number }
   | { readonly kind: 'deletePartNotes'; readonly track: string; readonly section: string; readonly starts: readonly number[]; readonly midis: readonly number[] }
   | { readonly kind: 'movePartNote'; readonly track: string; readonly section: string; readonly start: number; readonly midi: number; readonly to: { readonly start: number; readonly duration: number; readonly midi: number } }
   /** Lead notes played quieter (null: their level again), here or in every section of its kind (owner 2026-12-13). */
@@ -229,7 +232,7 @@ export const tracksApi = {
   /** The brain rewrites one track with the generator and returns the whole song. */
   /** `songId`: the saved project the song belongs to; the brain refuses Write melody / New melody while it is being sung. */
   edit: (song: Song, op: TrackEdit, signal?: AbortSignal, songId?: string) =>
-    defaultBrainClient.post<{ song: Song; track: string; dropped?: number; spare?: number; empty?: string[] }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
+    defaultBrainClient.post<{ song: Song; track: string; summary?: string; dropped?: number; spare?: number; empty?: string[] }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
   /** Switch a transition on or off in sections (the brain writes snare-roll grids). */
   setTransition: (
     song: Song,

@@ -103,6 +103,7 @@ import { usePlayClock } from './sequencer/playClock';
 import { usePracticeTempo } from './sequencer/practiceTempo';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
+import { CopyPartDialog } from './sequencer/CopyPartDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
 import { leadNotesOf, type LeadRecorder } from './sequencer/useLeadEntry';
 import type { SetSectionChords } from './sequencer/chordProposal';
@@ -116,7 +117,9 @@ type Dialog =
   | { kind: 'sound'; track: string }
   /** Change sound on the drum track: the whole kit (owner 2026-12-13). */
   | { kind: 'kit'; track: string }
-  | { kind: 'add'; sections: string[] };
+  | { kind: 'add'; sections: string[] }
+  /** Copy part to… on a clip (Plan 2 Task 3). */
+  | { kind: 'copyPart'; track: string; section: number };
 
 /** Tracks 60 % / mixer 40 % of the view by default. */
 const DEFAULT_MIXER_SHARE = 0.4;
@@ -825,6 +828,15 @@ export function TimelineView() {
   })();
   const partView = partEdits?.kind === 'notes' ? partEdits : undefined;
 
+  /** Copy part to… on a clip of a track that takes notes; disabled, with why, for a part that cannot be written out as
+   *  notes (the brain's copyPart refuses it too). */
+  const copyPartItem = (track: SeqTrack, section: number): CopyPartItem | undefined => {
+    if (!viewSong || !track.clips.some((c) => c.section === section)) return undefined;
+    const view = editablePart(viewSong, track.name, model.sections[section]!.name);
+    if (view === undefined) return undefined;
+    const onSelect = () => setDialog({ kind: 'copyPart', track: track.name, section });
+    return 'readOnly' in view ? { onSelect, disabled: view.readOnly } : { onSelect };
+  };
   const newPattern = (track: string) => edits.runShown({ kind: 'newPattern', track }, `New pattern for ${track}`);
   /** A new melody for every section of the clicked section's type ("chorus2" → all choruses). */
   const newMelody = (section: string) => edits.runShown({ kind: 'newMelody', section }, `Writing a new melody for all ${plural(section)}`, activeSong?.id);
@@ -1647,6 +1659,7 @@ export function TimelineView() {
               emptySection={menuAt?.track === t.name ? menuAt.empty : undefined}
               onAddHere={editable(t.name) && !t.userAudio ? (s) => addHere(t, s) : undefined}
               onDrawHere={drawable(t) ? (s) => setDialog({ kind: 'detail', track: t.name, section: s, draw: true }) : undefined}
+              copyPart={drawable(t) ? (s) => copyPartItem(t, s) : undefined}
               drums={t.isDrums && editable(t.name) ? { onPattern: (s) => setDrumAsk({ kind: 'pattern', section: model.sections[s]!.name }), onFill: (s) => setDrumAsk({ kind: 'fill', section: model.sections[s]!.name }) } : undefined}
               selection={menuAt?.track === t.name && menuAt.inSelection ? selectionMenu : undefined}
               sections={model.sections}
@@ -2582,6 +2595,19 @@ export function TimelineView() {
           }}
         />
       ) : null}
+      {dialog?.kind === 'copyPart' ? (
+        <CopyPartDialog
+          track={dialog.track}
+          sections={model.sections}
+          from={model.sections[dialog.section]!.name}
+          onClose={() => setDialog(undefined)}
+          onCopy={(to, bars) => {
+            const from = model.sections[dialog.section]!.name;
+            setDialog(undefined);
+            edits.runShown({ kind: 'copyPart', track: dialog.track, from, to, ...(bars !== undefined ? { bars } : {}) }, `Copying ${dialog.track} from ${from}`);
+          }}
+        />
+      ) : null}
       {dialog?.kind === 'add' && edits.options.data ? (
         <AddTrackDialog
           options={edits.options.data}
@@ -2618,6 +2644,7 @@ function TrackMenu({
   emptySection,
   onAddHere,
   onDrawHere,
+  copyPart,
   drums,
   vocal,
   onRemove,
@@ -2655,6 +2682,8 @@ function TrackMenu({
   onAddHere: ((section: number) => void) | undefined;
   /** Draw notes here, for a track that takes notes: an empty piano roll for the section (the first note makes the clip). */
   onDrawHere: ((section: number) => void) | undefined;
+  /** Per clip: Copy part to… (a track that takes notes), disabled with why for a part that is not notes. */
+  copyPart: ((section: number) => CopyPartItem | undefined) | undefined;
   /** The Drums track: Drum pattern… and New fill… per section. */
   drums: { onPattern(section: number): void; onFill(section: number): void } | undefined;
   /** Per section: Copy melody to other verses (its pitches; their rhythm and words stay), when another of its kind has
@@ -2723,6 +2752,14 @@ function TrackMenu({
               return m ? (
                 <ContextMenuItem className={ITEM} disabled={busy} onSelect={m.onToggle}>
                   {m.muted ? 'Unmute clip' : 'Mute clip'}
+                </ContextMenuItem>
+              ) : null;
+            })()}
+            {(() => {
+              const c = copyPart?.(section);
+              return c ? (
+                <ContextMenuItem className={ITEM} data-producer="track-menu-copy-part" disabled={busy || c.disabled !== undefined} onSelect={c.onSelect}>
+                  Copy part to… <MenuHint text={c.disabled ?? 'other sections'} />
                 </ContextMenuItem>
               ) : null;
             })()}
@@ -3171,6 +3208,13 @@ interface VocalSteps {
 /** A group's heading in a menu (owner 2026-12-13: the track menu grouped by what an item reaches). */
 function MenuHeading({ children }: { children: ReactNode }) {
   return <ContextMenuLabel className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">{children}</ContextMenuLabel>;
+}
+
+/** A clip's Copy part to… item. */
+interface CopyPartItem {
+  onSelect(): void;
+  /** Why it is disabled (a part that cannot be written out as notes). */
+  disabled?: string;
 }
 
 function MenuHint({ text }: { text: string }) {

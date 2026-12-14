@@ -3,7 +3,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { addPartNote, applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, movePartNote, orchestrate, partNotesOf, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
+import { addPartNote, applyLyricsFirst, copyPart, copyPartSummary, applySungVocals, freshGenerateParams, generatorParams, movePartNote, orchestrate, partNotesOf, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { octaveAdjustmentFor } from '@casperaki/engine-adapter';
 import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
@@ -297,6 +297,22 @@ describe('track editing routes', () => {
     const walkRefused = await post(`${h.url}/api/tracks/edit`, { song: walked, op: { kind: 'addPartNote', track: 'Bass', section, start: 2, duration: 1, midi: 40 } });
     expect(walkRefused.status).toBe(400);
     expect(((await walkRefused.json()) as { message: string }).message).toMatch(/walked along the chord/u);
+  });
+
+  it('copyPart copies a track\'s part into other sections and says how many bars (Plan 2 Task 3)', async () => {
+    const s0 = song();
+    const [from, ...rest] = s0.songStructure.filter((x) => s0.arrangement[x.name]!.instruments.Bass === true).map((x) => x.name) as [string, ...string[]];
+    const to = [rest[0]!];
+    const res = await post(`${h.url}/api/tracks/edit`, { song: s0, op: { kind: 'copyPart', track: 'Bass', from, to } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { song: Song; track: string; summary: string };
+    expect(body.track).toBe('Bass');
+    expect(body.song).toEqual(copyPart(withLineParts(s0), { track: 'Bass', from, to }));
+    expect(body.summary).toBe(copyPartSummary(withLineParts(s0), { track: 'Bass', from, to }));
+    expect(body.summary).toMatch(/^Copied the .*bars of Bass in /u);
+    const refused = await post(`${h.url}/api/tracks/edit`, { song: s0, op: { kind: 'copyPart', track: 'Bass', from, to: [from] } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { message: string }).message).toMatch(/onto itself/u);
   });
 
   it("gives each melodic track its sound's octave shift, which the piano roll shows its notes by (Plan 2 Task 2)", async () => {

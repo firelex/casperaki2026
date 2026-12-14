@@ -148,10 +148,11 @@ describe('the click paths', () => {
       set_bus_setting: { bus: 'leadSynths', slot: 1, param: 0, value: 0.4 },
       draw_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }] },
       delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
+      copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
-    const onParts = new Set(['draw_notes', 'delete_notes']);
+    const onParts = new Set(['draw_notes', 'delete_notes', 'copy_part']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
       const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : studioSong;
@@ -184,7 +185,7 @@ describe('the click paths', () => {
       [
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
-        'draw_notes', 'delete_notes',
+        'draw_notes', 'delete_notes', 'copy_part',
       ].sort(),
     );
   });
@@ -573,5 +574,47 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
     ]);
     expect(() => CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 3, midi: 60 }] }, partSong)).toThrow(/no Keys note/u);
     expect(CLICK_PATHS.delete_notes!.check).toBe('exact');
+  });
+});
+
+describe('copy a part to other sections (Plan 2 Task 3)', () => {
+  it('copy_part right-clicks the source clip, Copy part to…, ticks the target sections and copies; checked exact', () => {
+    const three = {
+      ...partSong,
+      songStructure: [...partSong.songStructure, { name: 'chorus1', bars: [...twoBars, ...twoBars] }],
+      arrangement: { ...partSong.arrangement, chorus1: { instruments: {}, overrides: {} } },
+    } as unknown as Song;
+    expect(targets(CLICK_PATHS.copy_part!.steps({ track: 'Keys', from: 'verse1', to: ['verse2', 'chorus1'] }, three))).toEqual([
+      'rightClick clip[Keys/verse1]',
+      'click track-menu-copy-part',
+      'click copy-part-section[verse2]',
+      'click copy-part-section[chorus1]',
+      'click copy-part-confirm',
+    ]);
+    expect(targets(CLICK_PATHS.copy_part!.steps({ track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 }, three))).toEqual([
+      'rightClick clip[Keys/verse1]',
+      'click track-menu-copy-part',
+      'select copy-part-bars = 1',
+      'click copy-part-section[verse2]',
+      'click copy-part-confirm',
+    ]);
+    expect(CLICK_PATHS.copy_part!.check).toBe('exact');
+  });
+
+  it('copy_part refuses what the menu and the dialog cannot do', () => {
+    const copy = (a: Record<string, unknown>) => () => CLICK_PATHS.copy_part!.steps({ track: 'Keys', from: 'verse1', to: ['verse2'], ...a }, partSong);
+    // no clip to right-click: Keys is silent in verse2
+    expect(copy({ from: 'verse2', to: ['verse1'] })).toThrow(/Keys has no clip in verse2/u);
+    expect(copy({ track: 'Drums' })).toThrow(/Drums/u);
+    expect(copy({ to: ['verse1'] })).toThrow(/verse1.*itself/u);
+    expect(copy({ to: ['nowhere'] })).toThrow(/nowhere/u);
+    expect(copy({ to: [] })).toThrow(/no section/u);
+    expect(copy({ bars: 3 })).toThrow(/verse1 has 2 bars/u);
+    // a part the engine expands itself: the menu item is disabled, with why
+    const arp = {
+      ...partSong,
+      arrangement: { ...partSong.arrangement, verse1: { ...partSong.arrangement.verse1, overrides: { Keys: { bars: [{ notes: { '0.0': [{ type: 'EDMArpeggiator', chord: 'C', duration: 4 }] } }] } } } },
+    } as unknown as Song;
+    expect(() => CLICK_PATHS.copy_part!.steps({ track: 'Keys', from: 'verse1', to: ['verse2'] }, arp)).toThrow(/EDMArpeggiator/u);
   });
 });

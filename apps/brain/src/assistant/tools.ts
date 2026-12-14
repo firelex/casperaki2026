@@ -6,7 +6,7 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addPartNote, addSection, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
@@ -587,6 +587,21 @@ export const TOOLS = [
       requireTrack(ctx.song, a.track);
       const song = arrangementEdit(() => deletePartNotes(asEdited(ctx.song), { track: a.track, section: a.section, starts: a.notes.map((n) => n.start), midis: a.notes.map((n) => n.midi) }));
       return edited(ctx, song, `Deleted ${a.notes.length} note${a.notes.length === 1 ? '' : 's'} of ${a.track} in ${a.section}.`);
+    },
+  }),
+
+  tool({
+    name: 'copy_part',
+    description:
+      'Copy one melodic track\'s part (Synths, Keys, Pad, PluckedSynths, Bass, Strings, Brass; not Drums, the vocal tracks, guitars or audio tracks) from one section into other sections, as "Copy part to…" on its clip does. Each target section gets the first bars of the source as they play (a part played from a generated pattern is copied as the notes it plays), and the track is switched on there. bars: how many bars from the start of the source to copy; left out, as many as the shorter of the source and that target has. A target longer than what is copied keeps the rest of what it played. The copy is kept when the chords change, like notes drawn by hand.',
+    params: z.object({ track: z.string(), from: z.string(), to: z.array(z.string()).min(1), bars: z.number().int().min(1).optional() }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.from);
+      for (const s of a.to) requireSection(ctx.song, s);
+      requireTrack(ctx.song, a.track);
+      const edit = { track: a.track, from: a.from, to: a.to, ...(a.bars !== undefined ? { bars: a.bars } : {}) };
+      const song = asEdited(ctx.song);
+      return arrangementEdit(() => edited(ctx, copyPart(song, edit), copyPartSummary(song, edit)));
     },
   }),
 

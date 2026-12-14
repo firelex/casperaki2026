@@ -8,6 +8,7 @@
   "change_sound",
   "check_loudness",
   "clean_track",
+  "copy_part",
   "delete_notes",
   "delete_section",
   "draw_notes",

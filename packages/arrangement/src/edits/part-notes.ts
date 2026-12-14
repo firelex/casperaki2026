@@ -23,8 +23,9 @@ export function isHandWrittenPart(song: Song, section: string, track: string): b
   return (song.arrangement[section]?.overrides?.[track] as Record<string, unknown> | undefined)?.[HAND_WRITTEN] === true;
 }
 
-/** The part's notes with their events; a section the song does not have or a pattern that is not notes refused (400). */
-function resolvedPart(song: Song, track: string, section: string): PlacedPartNote[] {
+/** The part's notes with their events; a section the song does not have or a pattern that is not notes refused (400).
+ *  (Also part-copy.ts.) */
+export function resolvedPart(song: Song, track: string, section: string): PlacedPartNote[] {
   try {
     return partEventsOf(song, track, section);
   } catch (err) {
@@ -35,7 +36,7 @@ function resolvedPart(song: Song, track: string, section: string): PlacedPartNot
 
 /** Refuses a track whose parts are not notes: drums, the vocal tracks, audio tracks, guitars (strums): song-schema
  *  partTrackRefusal, the rule the Studio and the AI producer's click paths keep too. */
-function requireNoteTrack(song: Song, track: string): void {
+export function requireNoteTrack(song: Song, track: string): void {
   const refusal = partTrackRefusal(song, track);
   if (refusal) throw new TrackEditError(400, refusal.code, refusal.message);
 }
@@ -55,9 +56,9 @@ function requireNote(song: Song, section: string, n: { readonly start: number; r
   }
 }
 
-/** The song with `track`'s part in `section` set to `notes` (explicit bars of `note` events), the track switched on
- *  there. */
-function withPart(song: Song, track: string, section: string, notes: readonly PlacedPartNote[]): Song {
+/** The song with `track`'s part in `section` set to `notes` (explicit bars of `note` events, one per section bar), the
+ *  track switched on there, marked hand-written. (Also part-copy.ts.) */
+export function withPart(song: Song, track: string, section: string, notes: readonly PlacedPartNote[]): Song {
   const seg = song.songStructure.find((s) => s.name === section)!;
   const bars: Record<string, PartEvent[]>[] = seg.bars.map(() => ({}));
   for (const n of withoutTwins(notes).sort((a, b) => a.start - b.start)) {

@@ -2,7 +2,7 @@
 // window): each dry run gives exactly the song the Studio control's own edit gives.
 import { describe, expect, it } from 'vitest';
 
-import { addPartNote, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
+import { addPartNote, copyPart, copyPartSummary, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
 import { applyCommand, initEditState } from '@casperaki/song-edit';
 import { vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
@@ -109,5 +109,13 @@ describe('Studio control tools', () => {
     expect(partNotesOf(d.song, 'Synths', 'verse1')).toContainEqual(notes[0]);
     expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow('Drums take drum hits, not notes');
     expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow(ToolError);
+  });
+  it('copy_part gives what copyPart gives, and says how many bars it copied (Plan 2 Task 3)', () => {
+    const [from, to] = fresh.songStructure.filter((x) => fresh.arrangement[x.name]!.instruments.Bass === true).map((x) => x.name) as [string, string];
+    const r = runTool('copy_part', { track: 'Bass', from, to: [to], bars: 2 }, ctxOf(fresh)) as { song: Song; summary: string };
+    expect(r.song).toEqual(copyPart(withLineParts(fresh), { track: 'Bass', from, to: [to], bars: 2 }));
+    expect(r.summary).toBe(copyPartSummary(withLineParts(fresh), { track: 'Bass', from, to: [to], bars: 2 }));
+    expect(() => runTool('copy_part', { track: 'Bass', from, to: [from] }, ctxOf(fresh))).toThrow(ToolError);
+    expect(() => runTool('copy_part', { track: 'Bass', from: 'nowhere', to: [to] }, ctxOf(fresh))).toThrow(/nowhere/u);
   });
 });

@@ -337,4 +337,35 @@ describe('the click paths on the Studio (live)', () => {
     console.log(`[live] the new clip's roll: ${shot}`);
     await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'draw_notes');
   });
+  it("copy_part copies Synths 2 from bridge2 into bridge1 of Nobody knows' starting song (Plan 2 Task 3)", async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    const song = (await studio.snapshot()).song;
+    const track = 'Synths 2';
+    const plays = (s: Song, section: string) => (s.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[section]?.instruments?.[track] === true;
+    const bars = (section: string) => {
+      const seg = song.songStructure.find((x) => x.name === section);
+      if (!seg) throw new Error(`The song has no ${section} (sections: ${song.songStructure.map((x) => x.name).join(', ')})`);
+      return seg.bars.length;
+    };
+    if (!plays(song, 'bridge2')) throw new Error(`${track} does not play in bridge2`);
+    const n = Math.min(bars('bridge2'), bars('bridge1'));
+    console.log(`[live] copy_part ${track} bridge2 (${bars('bridge2')} bars) -> bridge1 (${bars('bridge1')} bars, ${track} ${plays(song, 'bridge1') ? 'playing' : 'silent'})`);
+    // performTool checks the page's song against the brain's dry run, exactly.
+    const copied = await performTool(deps, 'copy_part', { track, from: 'bridge2', to: ['bridge1'] });
+    expect(copied).toMatchObject({ kind: 'done' });
+    const after = (await studio.snapshot()).song;
+    expect(plays(after, 'bridge1')).toBe(true);
+    expect(partNotesOf(after, track, 'bridge1')).toEqual(
+      partNotesOf(song, track, 'bridge2')
+        .filter((x) => x.start < n * 4)
+        .map((x) => ({ ...x, duration: Math.min(x.duration, n * 4 - x.start) })),
+    );
+    await perform(studio, [{ do: 'rightClick', target: { label: 'clip', key: `${track}/bridge1` } }, { do: 'click', target: { label: 'track-menu-open' } }, { do: 'waitFor', target: { label: 'piano-roll' } }], () => {}, 'copy_part');
+    const shot = join(outDir, 'synths2-copied-bridge1.png');
+    await studio.page.screenshot({ path: shot });
+    console.log(`[live] bridge1's copied roll: ${shot}`);
+    await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'copy_part');
+  });
 });

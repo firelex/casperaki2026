@@ -57,6 +57,10 @@
 //                                          written out as explicit notes first
 //       | { kind: 'deletePartNotes', track, section, starts, midis }  notes of a melodic track taken out (starts[i], midis[i])
 //       | { kind: 'movePartNote', track, section, start, midi, to: { start, duration, midi } }  one such note moved
+//       | { kind: 'copyPart', track, from, to, bars? }  a melodic track's part in `from` copied into the sections `to`
+//                                          (Plan 2 Task 3): each gets the source's first `bars` bars (default: the
+//                                          shorter of the two sections) as it plays them, marked hand-written; the
+//                                          answer adds `summary` (how many bars went where)
 //       | { kind: 'setSectionChords', sections, bars }  those sections' chords (one list a bar: 1, 2 or a chord a beat),
 //                                          every track there but the lead made again over them
 //     The edit is recorded in the song's generator block and only the edited
@@ -114,6 +118,8 @@ import {
   addPartNote,
   deletePartNotes,
   movePartNote,
+  copyPart,
+  copyPartSummary,
   setSectionChords,
   songDrumSounds,
   TrackEditError,
@@ -170,6 +176,7 @@ const VocalEditSchema = z.union([
   // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
   z.object({ kind: z.literal('addLeadNote'), section: z.string().min(1), start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
   z.object({ kind: z.literal('addPartNote'), track: z.string().min(1), section: z.string().min(1), start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
+  z.object({ kind: z.literal('copyPart'), track: z.string().min(1), from: z.string().min(1), to: z.array(z.string().min(1)).min(1), bars: z.number().int().positive().optional() }).strict(),
   z.object({ kind: z.literal('deletePartNotes'), track: z.string().min(1), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), midis: z.array(z.number().int()).min(1) }).strict(),
   z
     .object({
@@ -342,6 +349,10 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'addPartNote') return run(res, () => ({ song: addPartNote(song, { track: op.track, section: op.section, start: op.start, duration: op.duration, midi: op.midi }), track: op.track }));
     if (op.kind === 'deletePartNotes') return run(res, () => ({ song: deletePartNotes(song, { track: op.track, section: op.section, starts: op.starts, midis: op.midis }), track: op.track }));
     if (op.kind === 'movePartNote') return run(res, () => ({ song: movePartNote(song, { track: op.track, section: op.section, start: op.start, midi: op.midi, to: op.to }), track: op.track }));
+    if (op.kind === 'copyPart') {
+      const edit = { track: op.track, from: op.from, to: op.to, ...(op.bars !== undefined ? { bars: op.bars } : {}) };
+      return run(res, () => ({ song: copyPart(song, edit), track: op.track, summary: copyPartSummary(song, edit) }));
+    }
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
     if (op.kind === 'moveLeadNotes') return run(res, () => ({ song: moveLeadNotes(song, { section: op.section, starts: op.starts, rows: op.rows, shift: op.shift }), track: 'Vocal' }));
     if (op.kind === 'setDrumPattern') return run(res, () => ({ song: setDrumPattern(song, { sections: op.sections, pattern: op.pattern }), track: 'Drums' }));
