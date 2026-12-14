@@ -340,6 +340,7 @@ export function ProBar({
       <button
         type="button"
         onClick={() => setPro(!pro.pro)}
+        data-producer={pro.pro ? 'mixer-pro-on' : 'mixer-pro-off'}
         aria-pressed={pro.pro}
         disabled={!pro.songId || locked !== undefined}
         title={locked ?? (pro.songId ? 'Pro mode: change faders, sends and plugin settings' : 'Save the song first to change its mix')}

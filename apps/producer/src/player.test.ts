@@ -172,6 +172,7 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
   it('dragInRoll asks the bridge where both places are, presses at the first, moves and lets go at the second', async () => {
     element();
     const asked = withRoll();
+    noteDrawn(null);
     const { studio, page } = fakeStudio();
     const order: string[] = [];
     page.mouse.down.mockImplementation(async () => void order.push('down'));
@@ -189,12 +190,45 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     expect(log).toContain('click piano-roll');
   });
 
-  it('clickInRoll clicks where the bridge says the place is', async () => {
+  /** The page's note at a point: a drawn box (wider than its length when the note is short), or none. */
+  function noteDrawn(box: { left: number; right: number; top: number; bottom: number } | null) {
+    const at: { x: number; y: number }[] = [];
+    (globalThis as unknown as { document: unknown }).document = {
+      elementFromPoint: (x: number, y: number) => {
+        at.push({ x, y });
+        return { closest: (sel: string) => (sel === '[data-note]' && box ? { getBoundingClientRect: () => box } : null) };
+      },
+    };
+    return at;
+  }
+  afterEach(() => {
+    delete (globalThis as { document?: unknown }).document;
+  });
+
+  it('clickInRoll clicks the middle of the note drawn where the bridge says the place is (a short note is drawn wider than its length: its edges would take the click as a resize; rehearsal of Plan 2)', async () => {
     element();
     withRoll();
+    const at = noteDrawn({ left: 118, right: 126, top: -105, bottom: -95 });
     const { studio, page } = fakeStudio();
     await perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'delete_notes');
-    expect(page.mouse.click).toHaveBeenCalledWith(120, -100);
+    expect(at).toEqual([{ x: 120, y: -100 }]);
+    expect(page.mouse.click).toHaveBeenCalledWith(122, -100);
+  });
+
+  it('dragInRoll refuses to press where a note is drawn (the press would take that note, not draw one; rehearsal of Plan 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn({ left: 170, right: 190, top: -175, bottom: -165 });
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } }], () => {}, 'draw_notes')).rejects.toThrow(/draw_notes, step 1 .*a note is drawn where the drag starts/u);
+  });
+
+  it('clickInRoll throws when no note is drawn at the place', async () => {
+    element();
+    withRoll();
+    noteDrawn(null);
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'delete_notes')).rejects.toThrow(/delete_notes, step 1 .*no note is drawn/u);
   });
 
   it('a place the bridge cannot show throws naming the step', async () => {

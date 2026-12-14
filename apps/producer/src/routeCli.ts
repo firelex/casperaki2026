@@ -1,6 +1,7 @@
 // The route check from the command line (Plan 2 Task 6):
 //
-//   PRODUCER_BRAIN_URL=http://localhost:16599 PRODUCER_OUT_DIR=… pnpm -C apps/producer route -- <projectId> [--no-detour]
+//   PRODUCER_BRAIN_URL=http://localhost:16599 PRODUCER_OUT_DIR=… pnpm -C apps/producer route -- <projectId> [--detour]
+//   … PRODUCER_CHROME=… pnpm -C apps/producer route -- <projectId> --rehearse   (then performs the route by clicks)
 //
 // Plans the route from today's New song (the finished song's seed) to the finished song of the project, dry-runs it on
 // the brain (use the test brain: scripts/test-brain.sh), writes the steps to <PRODUCER_OUT_DIR>/route-<projectId>/
@@ -10,9 +11,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { required } from './config.js';
+import { loadConfig, required } from './config.js';
 import { checkRoute, type RouteCheck } from './route/check.js';
 import { GROUPS } from './route/plan.js';
+import { rehearsalSummary, rehearseRoute } from './route/rehearse.js';
 
 /** Seconds on screen a fully shown step takes (the range the summary gives). */
 const FULL_STEP_SECONDS = [20, 40] as const;
@@ -49,19 +51,35 @@ export function routeSummary(r: RouteCheck): string {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2).filter((a) => a !== '--');
-  const detour = !args.includes('--no-detour');
+  // The melody detour is looked for only when asked (as in the live test); it throws when one qualifies, as lead-note
+  // edits cannot be clicked yet.
+  const detour = args.includes('--detour');
+  // The dress rehearsal: the checked route performed by clicks (needs PRODUCER_CHROME too).
+  const rehearse = args.includes('--rehearse');
   const ids = args.filter((a) => !a.startsWith('--'));
-  if (ids.length !== 1) throw new Error('usage: pnpm -C apps/producer route -- <projectId> [--no-detour]');
+  if (ids.length !== 1) throw new Error('usage: pnpm -C apps/producer route -- <projectId> [--detour] [--rehearse]');
   const projectId = ids[0]!;
   const brainUrl = required(process.env, 'PRODUCER_BRAIN_URL');
-  const outDir = join(required(process.env, 'PRODUCER_OUT_DIR'), `route-${projectId}${detour ? '' : '-no-detour'}`);
+  const outDir = join(required(process.env, 'PRODUCER_OUT_DIR'), `route-${projectId}${detour ? '-detour' : ''}`);
   const r = await checkRoute({ brainUrl }, projectId, { detour });
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, 'route.json');
   writeFileSync(file, `${JSON.stringify({ projectId, templateProjectId: r.templateProjectId, detour: r.detour, steps: r.steps, refused: r.refused, left: r.left }, null, 2)}\n`);
+  writeFileSync(join(outDir, 'end-song.json'), `${JSON.stringify(r.end, null, 2)}\n`);
+  writeFileSync(join(outDir, 'finished-song.json'), `${JSON.stringify(r.finished, null, 2)}\n`);
   console.log(routeSummary(r));
   console.log(`route.json: ${file}`);
-  if (r.left.length > 0 || r.refused.length > 0) process.exitCode = 1;
+  if (r.left.length > 0 || r.refused.length > 0) {
+    process.exitCode = 1;
+    if (rehearse) console.log('No rehearsal: the dry-run route does not land on the finished song.');
+    return;
+  }
+  if (rehearse) {
+    const rh = await rehearseRoute(loadConfig(), r, join(outDir, 'rehearsal'));
+    writeFileSync(join(outDir, 'rehearsal.json'), `${JSON.stringify(rh, null, 2)}\n`);
+    console.log(rehearsalSummary(rh));
+    if (rh.left === undefined || rh.left.length > 0 || rh.steps.some((s) => s.outcome !== 'passed')) process.exitCode = 1;
+  }
 }
 
 main().catch((err: unknown) => {

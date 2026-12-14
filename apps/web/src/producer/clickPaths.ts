@@ -21,7 +21,7 @@ import { editablePart, partNotesOf, partTrackRefusal, type PartNote } from '@cas
 
 import { ROLL_LANES, snareRollAt, type RollPattern, type RollRise, type RollStepsPerBar } from '@casperaki/song-schema/snare-rolls';
 
-import { END_FILL_SLOT, FILL_CELLS, fillCellOf, type FillCell } from '@casperaki/song-edit';
+import { DRUM_PITCH, END_FILL_SLOT, FILL_CELLS, fillCellOf, type FillCell } from '@casperaki/song-edit';
 
 import { draftOf, withLength, withSteps } from '../editor/sequencer/rollDraft';
 import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
@@ -48,7 +48,7 @@ export type Step =
    *  (draws a note). Places are beats from the section start and notes as the song stores them; the producer bridge
    *  says where they are on the page (bridge.ts pianoRollPoints). */
   | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint }
-  /** In the open piano roll (the target): a click at `at` (on a note: selects it). */
+  /** In the open piano roll (the target): a click on the note drawn at `at`, in the middle of what is drawn (selects it). */
   | { readonly do: 'clickInRoll'; readonly target: Target; readonly at: RollPoint };
 
 /** A check: null when it holds, otherwise what is wrong. It reads the page before and after the steps. */
@@ -158,13 +158,6 @@ function transitionClicks(a: TransitionArgs, song: Song, sections: readonly stri
 
 /** The drum track's name (the arrangement's drums lane). */
 const DRUMS = 'Drums';
-/** Engine drum parts → General MIDI notes: the same table as the assistant's set_drum_hits (apps/brain/src/assistant/
- *  tools.ts DRUM_PITCH), which the web cannot import. */
-export const DRUM_PITCH: Readonly<Record<string, number>> = {
-  bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
-  hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
-  shaker: 70, tom1: 50, tom2: 47, tom3: 43,
-};
 
 /**
  * The drum grid's cells for one drum part, in the order the steps are clicked, as the window shows them before each
@@ -698,7 +691,9 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       const step = 4 / grid;
       const drags = a.notes.map((n): Step => {
         if (!(n.duration > 0)) throw new Error(`draw_notes: the note at beat ${n.start} lasts ${n.duration} beats`);
-        const from = n.start + step / 4;
+        // the middle of its first grid cell: clear of a note just before it (a short note is drawn a few pixels wider
+        // than its length, and a press on it would take it)
+        const from = n.start + step / 2;
         const covered = noteCovering(part, from, n.midi);
         if (covered) throw new Error(`draw_notes: in ${a.section} the ${a.track} note at ${n.midi} from beat ${covered.start} (${covered.duration} beats) covers beat ${n.start}, so a press there would take that note: delete it first`);
         part.push({ start: n.start, duration: n.duration, midi: n.midi });
@@ -827,6 +822,12 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
 };
 
 /** Tools the producer may use with nothing shown (they only read). */
+/** The Pro tools (set_bus_setting, reset_bus_setting, set_track_mix) need Pro mode on before their dry run (the tool
+ *  refuses otherwise): the mixer's PRO button, pressed when it is off. */
+export const PRO_MODE_ON: readonly Step[] = [click('mixer-pro-off')];
+/** The tools that need Pro mode on. */
+export const PRO_TOOLS: readonly string[] = ['set_track_mix', 'set_bus_setting', 'reset_bus_setting'];
+
 export const OFF_SCREEN_TOOLS: readonly string[] = [
   'get_song',
   'get_track_options',

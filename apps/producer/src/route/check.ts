@@ -34,6 +34,9 @@ export interface RouteCheck {
   readonly left: Difference[];
   readonly refused: readonly { readonly step: RouteStep; readonly error: string }[];
   readonly detour?: DetourReport;
+  /** Where the dry runs ended (the song and its mix), and the finished song and its mix, to compare with a rehearsal. */
+  readonly end: { readonly song: Song; readonly mix: MixOverrides | null };
+  readonly finished: { readonly song: Song; readonly mix: MixOverrides | null; readonly standard: readonly RackChain[] };
 }
 
 /** The most note edits a melody detour may need (owner 2026-12-14: a note or two; at most 4). */
@@ -125,6 +128,14 @@ async function runStep(brain: Brain, projectId: string, standard: readonly RackC
     const { status, json } = await brain.call('POST', '/api/tracks/edit', { song: state.song, op: leadOp(section, edit) }, [200, 400, 409]);
     if (status !== 200) return { error: `${json.error}: ${json.message}` };
     return { state: { ...state, song: json.song as Song } };
+  }
+  if (step.tool === 'add_track' && step.args.soundId !== undefined) {
+    // The Add track dialog picks the sound from a list: the family's sounds the Studio offers for this song.
+    const { family, soundId } = step.args as { family: string; soundId: string };
+    const options = (await brain.call('POST', '/api/tracks/options', { song: state.song })).json as { families: { family: string; sounds: { id: string }[] }[] };
+    const offered = options.families.find((f) => f.family === family)?.sounds.map((x) => x.id);
+    if (offered === undefined) return { error: `The Add track dialog offers no ${family} family` };
+    if (!offered.includes(soundId)) return { error: `The Add track dialog does not list the sound ${soundId} for ${family} (it lists ${offered.length})` };
   }
   const snapshot: ProducerSnapshot = {
     songId: projectId,
@@ -223,18 +234,22 @@ async function findDetour(brain: Brain, projectId: string, standard: readonly Ra
       }
       const from = leadOf(c.song, section);
       const words = c.edits!.map((e) => leadEditWords(e, from));
-      tried.push(`variant ${c.v}: ${c.edits!.length} note edits, lands on variant ${finalVariant}'s song (vocal tracks aside): taken`);
-      reports.push({ kind, section, finalVariant, chosen: { variant: c.v, edits: c.edits!, words }, tried });
-      return { detour: { kind, variant: c.v, section, targetLead }, report: reports };
+      // Gate (review 2026-12-14): a detour needs lead-note edits, which the producer cannot click yet.
+      throw new Error(
+        `A melody detour qualifies: ${kind} variant ${c.v}, then ${c.edits!.length} lead-note edit${c.edits!.length === 1 ? '' : 's'} in ${section} (${words.join('; ')}) land on variant ${finalVariant}'s song. Lead-note edits have no assistant tool or click path (${LEAD_EDIT_TOOL}): build them before the route can take it`,
+      );
     }
     reports.push({ kind, section, finalVariant, tried });
   }
   return { detour: undefined, report: reports };
 }
 
-/** The names of the transition sounds the finished song plays (the route picks them by name in the Sound… picker). */
-async function transitionSoundNames(brain: Brain, song: Song): Promise<Record<string, string>> {
+/** The names of the sounds the route picks by searching: the finished song's transition sounds (the Sound… picker) and
+ *  the sounds its track edits change to (Change sound). */
+async function searchedSoundNames(brain: Brain, song: Song): Promise<Record<string, string>> {
   const ids = new Set<string>();
+  const edits = ((song.generator?.params as { params?: { trackEdits?: readonly { kind?: string; soundId?: unknown }[] } } | undefined)?.params?.trackEdits ?? []);
+  for (const e of edits) if (e.kind === 'changeSound' && typeof e.soundId === 'string') ids.add(e.soundId);
   for (const s of Object.values(song.arrangement)) {
     // set_transition reaches only a type's plain key (planRoute transitionSteps)
     for (const [key, t] of Object.entries((s.transitions ?? {}) as Record<string, { type?: unknown; soundId?: unknown }>)) if (key === t.type && typeof t.soundId === 'string') ids.add(t.soundId);
@@ -267,7 +282,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   const final = finished.song;
   const finalProject = { id: projectId, mix: finished.mix };
   const standard = ((await brain.call('GET', `/api/songs/${finished.songId}/playback`)).json as { standardRackChains: RackChain[] }).standardRackChains;
-  const soundNames = await transitionSoundNames(brain, final);
+  const soundNames = await searchedSoundNames(brain, final);
   const gen = final.generator?.params as { genre?: string; key?: string; bpm?: number } | undefined;
   const seed = final.generator?.seed;
   if (gen?.genre === undefined || gen.key === undefined || gen.bpm === undefined || seed === undefined) {
@@ -312,6 +327,8 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
     steps: assignShow(steps),
     left,
     refused,
+    end: { song: state.song, mix: state.mix },
+    finished: { song: final, mix: finished.mix, standard },
     ...(detourReport !== undefined ? { detour: chosen ?? { kind: 'none', section: '', finalVariant: 0, tried: detourReport.flatMap((r) => r.tried.map((t) => `${r.kind}: ${t}`)) } } : {}),
   };
 }

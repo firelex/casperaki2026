@@ -9,7 +9,7 @@ import type { Song } from '@casperaki/song-schema/schemas';
 
 import assistantTools from './assistantTools.json';
 import type { ProducerSnapshot } from './bridge';
-import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_STEP, sliderPresses, type Step } from './clickPaths';
+import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_MODE_ON, PRO_STEP, sliderPresses, type Step } from './clickPaths';
 
 const SRC = fileURLToPath(new URL('..', import.meta.url));
 
@@ -209,6 +209,7 @@ describe('the click paths', () => {
       ...CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129 }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'endOfSegment', on: true, soundId: 'pf-2', soundName: 'Big Fill' }, studioSong),
+      ...PRO_MODE_ON,
     ]) {
       used.add(step.target.label);
     }
@@ -680,8 +681,8 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
     const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }, { start: 4.5, duration: 0.25, midi: 64 }] }, partSong);
     expect(targets(steps)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
     expect(steps.filter((s) => s.do === 'dragInRoll')).toEqual([
-      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } },
-      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.5625, midi: 64 }, to: { beat: 4.75, midi: 64 } },
+      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.125, midi: 67 }, to: { beat: 3, midi: 67 } },
+      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.625, midi: 64 }, to: { beat: 4.75, midi: 64 } },
     ]);
     expect(CLICK_PATHS.draw_notes!.check).toBe('exact');
   });
@@ -689,7 +690,7 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
   it('draw_notes takes the 32nd-note grid for a note off the 16ths, and refuses what the roll cannot draw', () => {
     const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 2.125, duration: 0.375, midi: 67 }] }, partSong);
     expect(targets(steps)).toContain('click roll-grid[32]');
-    expect(steps.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 2.15625 }, to: { beat: 2.5 } });
+    expect(steps.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 2.1875 }, to: { beat: 2.5 } });
     const draw = (notes: unknown, track = 'Keys', section = 'verse1') => () => CLICK_PATHS.draw_notes!.steps({ track, section, notes }, partSong);
     expect(draw([{ start: 2.1, duration: 1, midi: 67 }])).toThrow(/32nd/u);
     // the press would take the C4 lasting from beat 0 to 1, not draw

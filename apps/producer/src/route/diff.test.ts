@@ -47,6 +47,62 @@ describe('diffSongs', () => {
     expect(diffSongs(a, b)).toEqual([]);
   });
 
+  // Review of Task 6 (controller ruling): "plays the same notes" only between a chord-relative part and a written-out
+  // one, and only when no event carries anything else the engine plays (a velocity, a level).
+  const keysSong = () => {
+    const a = fixtureSong() as any;
+    a.instrumentDefinitions.push({ id: 'k1', name: 'Keys', instrumentGroup: 'keys', lowLevelType: 'keysAcousticPiano', type: 'keysAcousticPiano' });
+    a.arrangement.bridge1.instruments.Keys = true;
+    a.arrangement.bridge1.overrides.Keys = { bars: [bar({ '0': [{ type: 'noteRelative', chord: 'C', distanceFromMiddleC: 0, duration: 1 } as any] }), bar({})] };
+    return a;
+  };
+
+  it('compares two chord-relative parts as stored, even when they would play the same notes', () => {
+    const a = keysSong();
+    const b = clone(a);
+    // C major from E: the same note 64 can be reached from another distance stored
+    b.arrangement.bridge1.overrides.Keys.bars[0].notes['0'][0] = { type: 'noteRelative', chord: 'C', distanceFromMiddleC: 0, duration: 1, octave: 0 };
+    expect(diffSongs(a, b).map((d) => d.where)).toEqual(['bridge1 / Keys (part)']);
+  });
+
+  it('does not count a written-out part with a velocity as the chord-relative part without one', () => {
+    const a = keysSong();
+    const b = clone(a);
+    b.arrangement.bridge1.overrides.Keys = { bars: [bar({ '0': [{ ...synthNote(60), velocity: 0.5 } as any] }), bar({})] };
+    expect(diffSongs(a, b).map((d) => d.where)).toEqual(['bridge1 / Keys (part)']);
+  });
+
+  it('compares two written-out parts as stored, the hand-drawn mark aside (the engine does not read it)', () => {
+    const a = keysSong();
+    a.arrangement.bridge1.overrides.Keys = { bars: [bar({ '0': [synthNote(60)] }), bar({})] };
+    const b = clone(a);
+    b.arrangement.bridge1.overrides.Keys.handWritten = true;
+    expect(diffSongs(a, b)).toEqual([]);
+    b.arrangement.bridge1.overrides.Keys.bars[0].notes['0'][0].duration = 2;
+    expect(diffSongs(a, b).map((d) => d.where)).toEqual(['bridge1 / Keys (part)']);
+  });
+
+  it('counts the order of the tracks', () => {
+    const a = fixtureSong() as any;
+    const b = clone(a);
+    b.instrumentDefinitions = [...b.instrumentDefinitions].reverse();
+    expect(diffSongs(a, b).map((d) => d.where)).toEqual(['tracks (order)']);
+  });
+
+  it('compares the generator settings that change what is heard, and only those', () => {
+    const a = fixtureSong() as any;
+    const heard = { noteLevels: { verse1: { '0': -3 } }, vocalSendLifts: { chorus: { reverb: 4 } }, sungMelody: { verse: [1] }, lyrics: { verse1: ['la'] }, lyricRhythms: { verse: 'x' }, subPhrases: { verse: [1] }, lyricLineStarts: { verse1: [0] }, vocalFxRejected: ['fx1'] };
+    for (const [k, v] of Object.entries(heard)) {
+      const b = clone(a);
+      b.generator.params.params[k] = v;
+      expect(diffSongs(a, b).map((d) => d.where)).toEqual([`generator ${k}`]);
+    }
+    const b = clone(a);
+    b.generator.params.params.melodyVariants = { verse: 3 };
+    b.generator.seed = 'other';
+    expect(diffSongs(a, b)).toEqual([]);
+  });
+
   it('refuses one mix without the other', () => {
     expect(() => diffSongs(fixtureSong(), fixtureSong(), effectiveMix(null, STANDARD))).toThrow(/both mixes/);
   });

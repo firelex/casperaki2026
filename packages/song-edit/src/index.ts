@@ -437,12 +437,16 @@ export function fillCellOf(ch: string): FillCell | undefined {
 }
 /** The fill slot a section's end fill is stored under. */
 export const END_FILL_SLOT = 'patternEndOfSegment';
-/** The drums a fill names, by the note the drum grid shows them at (the engine adapter's DRUM_MIDI; the pedal hi-hat
- *  shares its note with the second closed hi-hat and is not played). */
-export const FILL_DRUM_BY_PITCH: Readonly<Record<number, string>> = {
-  36: 'bassDrum1', 35: 'bassDrum2', 38: 'snareDrum1', 40: 'snareDrum2', 39: 'clap', 31: 'snap', 42: 'hiHatClosed1', 44: 'hiHatClosed2',
-  46: 'hiHatOpen', 51: 'ride', 49: 'crash1', 57: 'crash2', 70: 'shaker', 50: 'tom1', 47: 'tom2', 43: 'tom3',
+/** The drum parts by name and the note each plays (the engine adapter's DRUM_MIDI, General MIDI; the pedal hi-hat
+ *  shares its note with the second closed hi-hat and is not played). The one table the assistant's tools, the producer's
+ *  click paths and its route planner name drums by. */
+export const DRUM_PITCH: Readonly<Record<string, number>> = {
+  bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
+  hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
+  shaker: 70, tom1: 50, tom2: 47, tom3: 43,
 };
+/** The drum part a note plays (DRUM_PITCH the other way round): the lanes a fill names. */
+export const FILL_DRUM_BY_PITCH: Readonly<Record<number, string>> = Object.fromEntries(Object.entries(DRUM_PITCH).map(([name, pitch]) => [pitch, name]));
 
 function setFillCell(song: Song, segment: string, pitch: number, step: number, cell: FillCell): Song {
   if (!song.songStructure.some((x) => x.name === segment)) throw new Error(`segment '${segment}' not found in songStructure`);

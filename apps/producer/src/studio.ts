@@ -87,10 +87,20 @@ export async function openStudio(cfg: ProducerConfig, opts: { songId?: string; h
       page,
       snapshot: () => readSnapshot(page),
       async waitSettled(timeoutMs) {
+        // A click that opens another song (New song, Open) reloads the Studio: while it loads, the bridge says so
+        // (LOADING) and the wait goes on; any other error is thrown.
         const deadline = Date.now() + timeoutMs;
         for (;;) {
-          if (!(await readSnapshot(page)).settling) return;
-          if (Date.now() > deadline) throw new Error(`The Studio did not settle within ${timeoutMs} ms`);
+          let waiting: string;
+          try {
+            if (!(await readSnapshot(page)).settling) return;
+            waiting = 'the Studio is still settling';
+          } catch (err) {
+            const msg = messageOf(err);
+            if (!LOADING.some((re) => re.test(msg))) throw err;
+            waiting = msg;
+          }
+          if (Date.now() > deadline) throw new Error(`The Studio did not settle within ${timeoutMs} ms (last: ${waiting})`);
           await new Promise((r) => setTimeout(r, POLL_MS));
         }
       },

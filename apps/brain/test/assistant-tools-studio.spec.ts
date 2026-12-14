@@ -149,6 +149,15 @@ describe('Studio control tools', () => {
     expect(() => runTool('set_fill_hits', { section: drop, hits: [hits[0], hits[0]] }, ctxOf(fresh))).toThrow(ToolError);
   });
 
+  it('change_sound takes the sound\'s name for the on-screen search, and refuses a name that is not that sound\'s (review of Task 6)', () => {
+    const def = fresh.instrumentDefinitions.find((d) => d.name === 'Bass')!;
+    const other = searchSounds({ useAs: 'bass', cursor: 0, limit: 50 }).items.find((i) => i.id !== String(def.id))!;
+    const plain = runTool('change_sound', { track: 'Bass', soundId: other.id }, ctxOf(fresh)) as { song: Song };
+    const named = runTool('change_sound', { track: 'Bass', soundId: other.id, soundName: other.name }, ctxOf(fresh)) as { song: Song };
+    expect(named.song).toEqual(plain.song);
+    expect(() => runTool('change_sound', { track: 'Bass', soundId: other.id, soundName: 'Not its name' }, ctxOf(fresh))).toThrow(new RegExp(other.name, 'u'));
+  });
+
   it('set_transition with a sound takes the sound\'s name for the on-screen search, and refuses a name that is not that sound\'s (Plan 2 Task 6b)', () => {
     const found = fresh.songStructure
       .flatMap((s) => Object.entries((fresh.arrangement[s.name]!.transitions ?? {}) as Record<string, { type: string; placement: string; soundId?: string }>).map(([key, t]) => ({ section: s.name, key, t })))

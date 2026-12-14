@@ -1,7 +1,8 @@
 // What still differs between two songs (Plan 2 Task 6): the route check's verdict on whether the producer's steps land
 // exactly on the finished song. Compared per section and track (the part as it plays, the clip on or off, mutes, fills,
-// section effects), per transition, per track's sound, per AI artifact (by id, order ignored), the vocal switches, the
-// song-level fields and the mix. The generator block is ignored: it records how a song was made, not what it plays.
+// section effects), per transition, per track's sound and the tracks' order, per AI artifact (by id, order ignored), the
+// vocal switches, the song-level fields and the mix. Of the generator block only the settings that change what is heard
+// are compared (HEARD_GENERATOR_PARAMS); the rest records how a song was made, not what it plays.
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { partNotesOf, PartNotesError, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
@@ -68,6 +69,8 @@ function normalPart(part: unknown): unknown {
   if (part === undefined || part === null || typeof part !== 'object') return part;
   const p = part as { bars?: readonly { notes?: Record<string, readonly unknown[] | undefined> }[] };
   if (p.bars === undefined) return sorted(part);
+  // the hand-drawn mark is not played (UNHEARD_PART_FIELDS)
+  const { handWritten: _mark, ...rest } = p as Record<string, unknown>;
   const bars = p.bars.map((b) => ({
     ...b,
     notes: Object.entries(b.notes ?? {})
@@ -75,20 +78,46 @@ function normalPart(part: unknown): unknown {
       .filter(([, events]) => events.length > 0)
       .sort((x, y) => x[0] - y[0]),
   }));
-  return sorted({ ...p, bars });
+  return sorted({ ...rest, bars });
 }
 
 const noteText = (n: PartNote) => `${n.midi}@${n.start}+${n.duration}`;
 
-/** Why the part of `track` in `section` plays differently in a and b, or undefined when it plays the same. A part
- *  stored as written-out notes equals one stored chord-relative when the notes it plays are the same (partNotesOf). */
+/** The generator settings that change what is heard (review of Task 6, controller ruling): note levels, the vocal sends,
+ *  and the singing (sung melody, words and their rhythm, phrases, line starts, rejected vocal effects). */
+export const HEARD_GENERATOR_PARAMS = ['noteLevels', 'vocalSendLifts', 'sungMelody', 'lyrics', 'lyricRhythms', 'subPhrases', 'lyricLineStarts', 'vocalFxRejected'] as const;
+
+/** The event fields that only say which note plays and how long (a written note's MIDI number, a chord-relative
+ *  note's chord and place in it): what partNotesOf resolves. Any other field (a velocity, a level…) is played too. */
+const PITCH_FIELDS: ReadonlySet<string> = new Set(['type', 'note', 'duration', 'chord', 'chordType', 'distanceFromMiddleC', 'octave', 'direction']);
+/** Part fields the engine does not read: the hand-drawn mark (arrangement part-notes.ts HAND_WRITTEN) only keeps the
+ *  notes when the chords change. */
+const UNHEARD_PART_FIELDS: ReadonlySet<string> = new Set(['bars', 'handWritten']);
+
+type StoredPart = { readonly bars?: readonly { readonly notes?: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[] | undefined>> }[] } & Readonly<Record<string, unknown>>;
+const eventsOf = (p: StoredPart | undefined) => (p?.bars ?? []).flatMap((bar) => Object.values(bar.notes ?? {}).flatMap((e) => e ?? []));
+/** How a part is stored: every event a written note, or chord-relative (at least one chord-relative event). */
+const writtenOut = (p: StoredPart | undefined) => eventsOf(p).every((e) => e.type === 'note');
+const relative = (p: StoredPart | undefined) => eventsOf(p).some((e) => e.type === 'noteRelative' || e.type === 'chord');
+/** Fields of the part or its events that are played beyond the notes themselves. */
+const extraFields = (p: StoredPart | undefined) => [
+  ...Object.keys(p ?? {}).filter((k) => !UNHEARD_PART_FIELDS.has(k)),
+  ...eventsOf(p).flatMap((e) => Object.keys(e).filter((k) => !PITCH_FIELDS.has(k))),
+];
+
+/** Why the part of `track` in `section` plays differently in a and b, or undefined when it plays the same. Parts are
+ *  compared as stored; only a chord-relative part against a written-out one is compared by the notes it plays
+ *  (partNotesOf: pitch, start, length), and only when neither carries anything else the engine plays. */
 function partDifference(a: Song, b: Song, track: string, section: string): string | undefined {
-  const pa = a.arrangement[section]?.overrides?.[track];
-  const pb = b.arrangement[section]?.overrides?.[track];
+  const pa = a.arrangement[section]?.overrides?.[track] as StoredPart | undefined;
+  const pb = b.arrangement[section]?.overrides?.[track] as StoredPart | undefined;
   if (same(normalPart(pa), normalPart(pb))) return undefined;
-  if (partTrackRefusal(a, track) !== undefined || partTrackRefusal(b, track) !== undefined) {
-    return `the stored parts differ (${short(normalPart(pa), 100)} / ${short(normalPart(pb), 100)})`;
-  }
+  const stored = `the stored parts differ (${short(normalPart(pa), 100)} / ${short(normalPart(pb), 100)})`;
+  if (partTrackRefusal(a, track) !== undefined || partTrackRefusal(b, track) !== undefined) return stored;
+  const oneOfEach = (relative(pa) && writtenOut(pb)) || (writtenOut(pa) && relative(pb));
+  if (!oneOfEach) return stored;
+  const extra = [...extraFields(pa), ...extraFields(pb)];
+  if (extra.length > 0) return `${stored}; one is chord-relative and one written out, but they carry ${[...new Set(extra)].join(', ')}, which the notes alone do not compare`;
   let na: PartNote[];
   let nb: PartNote[];
   try {
@@ -133,6 +162,19 @@ export function diffSongs(a: Song, b: Song, mixA?: EffectiveMix, mixB?: Effectiv
   for (const s of a.songStructure) {
     const t = b.songStructure.find((x) => x.name === s.name);
     if (t !== undefined && !same(s, t)) add(`${s.name} (bars and chords)`, `${short(s.bars.map((x) => x.chords))} / ${short(t.bars.map((x) => x.chords))}`);
+  }
+
+  // the tracks, in order (the order the Studio shows and the mixer lists them; a name twice is two tracks)
+  const orderA = a.instrumentDefinitions.map((d) => d.name);
+  const orderB = b.instrumentDefinitions.map((d) => d.name);
+  if (!same(orderA, orderB)) add('tracks (order)', `${orderA.join(', ')} / ${orderB.join(', ')}`);
+  for (const [i, n] of orderA.entries()) if (orderA.indexOf(n) !== i) add(`track ${n}`, 'twice in the first song');
+  for (const [i, n] of orderB.entries()) if (orderB.indexOf(n) !== i) add(`track ${n}`, 'twice in the second song');
+
+  // the generator settings that change what is heard
+  const gen = (s: Song) => ((s.generator?.params as { params?: Record<string, unknown> } | undefined)?.params ?? {});
+  for (const k of HEARD_GENERATOR_PARAMS) {
+    if (!same(gen(a)[k], gen(b)[k])) add(`generator ${k}`, `${short(gen(a)[k] ?? 'none')} / ${short(gen(b)[k] ?? 'none')}`);
   }
 
   // the tracks' sounds

@@ -7,7 +7,7 @@
 // ClientAction the page carries out.
 
 import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setRoll, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
-import { applyCommand, FILL_CELLS, initEditState, type EditCommand, type FillCell } from '@casperaki/song-edit';
+import { applyCommand, DRUM_PITCH, FILL_CELLS, initEditState, type EditCommand, type FillCell } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
@@ -90,12 +90,6 @@ interface ToolDef<S extends z.ZodTypeAny> {
 
 const tool = <S extends z.ZodTypeAny>(def: ToolDef<S>) => def;
 
-// Engine drum parts → General MIDI notes, as the engine adapter maps them (the pedal hi-hat is not played).
-const DRUM_PITCH: Readonly<Record<string, number>> = {
-  bassDrum1: 36, bassDrum2: 35, snareDrum1: 38, snareDrum2: 40, clap: 39, snap: 31,
-  hiHatClosed1: 42, hiHatClosed2: 44, hiHatOpen: 46, ride: 51, crash1: 49, crash2: 57,
-  shaker: 70, tom1: 50, tom2: 47, tom3: 43,
-};
 
 /** A Pro setting counts as changed (and gets its "Back to standard" button) when it is this far from its standard value
  *  (web ProParams). */
@@ -115,6 +109,13 @@ const soundName = (id: string) => {
   const item = soundCatalog().byId.get(id);
   if (!item) throw new Error(`sound ${id} was accepted by the edit but is not in the sound library`);
   return `"${item.name}"`;
+};
+
+/** A sound's name as given with its id must be its name in the library (the producer searches for it by that name). */
+const requireSoundName = (id: string, name: string) => {
+  const item = soundCatalog().byId.get(id);
+  if (!item) throw new ToolError(`There is no sound "${id}".`);
+  if (item.name !== name) throw new ToolError(`The sound ${id} is called "${item.name}", not "${name}".`);
 };
 
 const sectionNames = (song: Song) => song.songStructure.map((s) => s.name);
@@ -417,10 +418,11 @@ export const TOOLS = [
   // ---- tracks ----
   tool({
     name: 'change_sound',
-    description: 'Give a track another sound of its kind (find the id with search_sounds, useAs = the track kind). The part keeps its notes.',
-    params: z.object({ track: z.string(), soundId: z.string() }).strict(),
+    description: "Give a track another sound of its kind (find the id with search_sounds, useAs = the track kind). The part keeps its notes. soundName: the sound's name as search_sounds gives it (on screen the sound is found by its name in the Change sound window).",
+    params: z.object({ track: z.string(), soundId: z.string(), soundName: z.string().min(1).optional() }).strict(),
     run: (a, ctx) => {
       requireTrack(ctx.song, a.track);
+      if (a.soundName !== undefined) requireSoundName(a.soundId, a.soundName);
       const { song } = arrangementEdit(() => editTrack(ctx.song, { kind: 'changeSound', track: a.track, soundId: a.soundId }));
       return edited(ctx, song, `${a.track} now plays ${soundName(a.soundId)}.`);
     },
@@ -553,9 +555,7 @@ export const TOOLS = [
       for (const s of a.sections) requireSection(ctx.song, s);
       if (a.soundName !== undefined) {
         if (a.soundId === undefined) throw new ToolError('soundName names the sound given as soundId: give soundId too.');
-        const item = soundCatalog().byId.get(a.soundId);
-        if (!item) throw new ToolError(`There is no sound "${a.soundId}".`);
-        if (item.name !== a.soundName) throw new ToolError(`The sound ${a.soundId} is called "${item.name}", not "${a.soundName}".`);
+        requireSoundName(a.soundId, a.soundName);
       }
       const song = arrangementEdit(() =>
         setTransition(ctx.song, { segments: a.sections, type: a.type, placement: a.placement, on: a.on, ...(a.soundId ? { soundId: a.soundId } : {}) }),

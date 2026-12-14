@@ -11,9 +11,7 @@ import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { baseGenre } from '@casperaki/song-schema/genres';
 import { partNotesOf, PartNotesError, partTrackRefusal, type PartNote } from '@casperaki/song-schema/part-notes';
 
-import { END_FILL_SLOT, fillCellOf, type FillCell } from '@casperaki/song-edit';
-
-import { DRUM_PITCH } from '../../../web/src/producer/clickPaths';
+import { DRUM_PITCH, END_FILL_SLOT, fillCellOf, type FillCell } from '@casperaki/song-edit';
 import { effectiveMix, sorted, type RackChain } from './diff.js';
 
 // The vocals come in right after the tracks, before the parts: bringing them in regenerates the parts that follow the
@@ -66,7 +64,7 @@ export interface PlanContext {
    *  chains (the brain's playback payload standardRackChains): a bus setting goes back to its standard value. */
   readonly mix: { readonly current: MixOverrides | null; readonly standard: readonly RackChain[] };
   readonly melodyDetour?: MelodyDetour;
-  /** Sound id → its name, for the transition sounds the route picks (the Sound… picker finds a sound by its name). */
+  /** Sound id → its name, for the sounds the route picks by searching (Change sound, a transition's Sound… picker). */
   readonly soundNames?: Readonly<Record<string, string>>;
 }
 
@@ -202,19 +200,6 @@ export function leadEditWords(e: LeadEdit, from: readonly LeadNote[]): string {
   if (e.op === 'pitch') return `the note on beat ${e.start + 1} from ${was === undefined ? '?' : noteName(was.midi)} to ${noteName(e.midi)}`;
   if (e.op === 'timing') return `the note on beat ${e.start + 1} moved to beat ${e.to + 1}, ${e.duration} beats long`;
   return `a new ${noteName(e.midi)} on beat ${e.start + 1}, ${e.duration} beats long`;
-}
-
-function leadEditWhy(e: LeadEdit, from: readonly LeadNote[], to: readonly LeadNote[]): string {
-  if (e.op === 'pitch') {
-    const last = to[to.length - 1];
-    const isLast = last !== undefined && Math.abs(last.start - e.start) < EPS;
-    const was = from.find((n) => Math.abs(n.start - e.start) < EPS);
-    if (isLast) return 'The suggestion was close, but ending the line on this note sounds more final.';
-    if (was !== undefined && Math.abs(was.midi - e.midi) >= 3) return `The suggestion was close, but a ${e.midi > was.midi ? 'higher' : 'lower'} note here gives the line a clearer shape.`;
-    return 'The suggestion was close, but one note sits better a step away, so I nudge it by hand.';
-  }
-  if (e.op === 'timing') return 'The suggestion was close, but this note lands better on a different beat, so the words sit more naturally.';
-  return 'The suggestion was close, but one more note fills the gap and makes the line flow.';
 }
 
 // ---- parts ----
@@ -590,12 +575,15 @@ function melodySteps(current: Song, final: Song, detour: MelodyDetour | undefine
     const from = leadOf(current, detour.section);
     const edits = leadEdits(from, detour.targetLead);
     if (edits === undefined) throw new Error(`The lead of ${detour.section} has more notes than the one aimed at: no tool deletes a lead note`);
-    for (const e of edits) out.push(step(LEAD_EDIT_TOOL, { section: detour.section, edit: e }, 'melody', leadEditWhy(e, from, detour.targetLead)));
+    // Gate (review 2026-12-14): the route plans only steps the producer can click.
+    throw new Error(
+      `A melody detour in ${detour.section} would need ${edits.length} lead-note edit${edits.length === 1 ? '' : 's'} (${edits.map((e) => leadEditWords(e, from)).join('; ')}), but lead-note edits have no assistant tool or click path (${LEAD_EDIT_TOOL}): build them before planning a detour`,
+    );
   }
   return out;
 }
 
-function trackSteps(current: Song, final: Song): RouteStep[] {
+function trackSteps(current: Song, final: Song, soundNames: Readonly<Record<string, string>>): RouteStep[] {
   const done = (innerParams(current).trackEdits ?? []) as readonly Record<string, unknown>[];
   const all = (innerParams(final).trackEdits ?? []) as readonly Record<string, unknown>[];
   if (!same(all.slice(0, done.length), done)) throw new Error(`The song's track edits (${JSON.stringify(done)}) are not the start of the finished song's (${JSON.stringify(all)})`);
@@ -606,7 +594,10 @@ function trackSteps(current: Song, final: Song): RouteStep[] {
     }
     if (e.kind === 'changeSound') {
       const track = String(e.track);
-      return step('change_sound', { track: e.track, soundId: e.soundId }, 'tracks', `The ${trackWords(track)} sounds better as ${soundName(final, track)}, which sits more warmly under the vocal.`);
+      const soundId = String(e.soundId);
+      const name = soundNames[soundId];
+      if (name === undefined) throw new Error(`The route changes the sound of ${track} to ${soundId}, but its name (to search for it in the Change sound window) was not given`);
+      return step('change_sound', { track: e.track, soundId, soundName: name }, 'tracks', `The ${trackWords(track)} sounds better as ${soundName(final, track)}, which sits more warmly under the vocal.`);
     }
     throw new Error(`The planner has no step for the track edit ${JSON.stringify(e)}`);
   });
@@ -619,7 +610,7 @@ function trackSteps(current: Song, final: Song): RouteStep[] {
 export function planRoute(template: Song, final: Song, finalProject: { readonly id: string; readonly mix: MixOverrides | null }, ctx: PlanContext): RouteStep[] {
   const steps = [
     ...melodySteps(template, final, ctx.melodyDetour),
-    ...trackSteps(template, final),
+    ...trackSteps(template, final, ctx.soundNames ?? {}),
     ...vocalSteps(template, final, finalProject.id),
     ...partSteps(template, final),
     ...drumSteps(template, final),

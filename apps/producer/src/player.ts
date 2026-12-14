@@ -193,6 +193,16 @@ function rollPointsInPage(places: readonly RollPoint[]): { x: number; y: number 
   return bridge.pianoRollPoints(places);
 }
 
+/** Runs in the page: the middle of the note drawn at a point of the piano roll, or null when no note is drawn there. A
+ *  short note is drawn wider than its length (ClipDetail: a few pixels at least), and a press near a drawn note's edge
+ *  takes its length, so a click that selects it goes to the middle of what is drawn, as a hand does. */
+function noteMiddleAt(x: number, y: number): { x: number; y: number } | null {
+  const note = document.elementFromPoint(x, y)?.closest('[data-note]');
+  if (!note) return null;
+  const b = note.getBoundingClientRect();
+  return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
+}
+
 /** Where each page's mouse is (the cursor starts in the middle of the screen). */
 const mouseAt = new WeakMap<Page, Point>();
 
@@ -246,7 +256,14 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       } catch (err) {
         throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
       }
-      const [first, second] = points as [Point, Point | undefined];
+      let [first, second] = points as [Point, Point | undefined];
+      if (step.do === 'clickInRoll') {
+        const middle = await page.evaluate(noteMiddleAt, first.x, first.y);
+        if (middle === null) throw new PlayerError(tool, i, step, `no note is drawn at beat ${step.at.beat}, note ${step.at.midi} of the piano roll`);
+        first = middle;
+      } else if ((await page.evaluate(noteMiddleAt, first.x, first.y)) !== null) {
+        throw new PlayerError(tool, i, step, `a note is drawn where the drag starts (beat ${step.from.beat}, note ${step.from.midi}): the press would take that note instead of drawing one`);
+      }
       await moveTo(page, first, label, log);
       log({ atMs: Date.now(), kind: 'click', label });
       if (step.do === 'clickInRoll') {
