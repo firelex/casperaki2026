@@ -152,16 +152,18 @@ describe('the producer desk', () => {
     mkdirSync(crashed);
     writeFileSync(join(crashed, 'index.jsonl'), `${JSON.stringify({ kind: 'frame', file: join(crashed, 'frames', '000001.jpg'), atMs: 150 })}\n${JSON.stringify({ kind: 'frame', file: join(crashed, 'frames', '000002.jpg'), atMs: 320 })}\n`);
     appendLog(episodeDir, { t: 'segment', dir: crashed, startMs: 200, endMs: 300 });
+    // The screen stood still after the last frame: a later segment ends after it.
+    appendLog(episodeDir, { t: 'segment', dir: crashed, startMs: 330, endMs: 400 });
     const f = fakes({ snaps: [snap({ songId: 'song-7' })] });
     const { desk } = await open(f.deps, episodeDir);
     expect(f.studio.openSong).toHaveBeenCalledWith('song-7');
     expect(f.perform).not.toHaveBeenCalled();
-    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-7', words: 4, lastStep: { index: 3 } });
-    expect(JSON.parse(readFileSync(join(crashed, 'recording.json'), 'utf8'))).toMatchObject({ endMs: 320, frames: [{ atMs: 150 }, { atMs: 320 }] });
+    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-7', words: 4, lastStep: { index: 4 } });
+    expect(JSON.parse(readFileSync(join(crashed, 'recording.json'), 'utf8'))).toMatchObject({ endMs: 400, frames: [{ atMs: 150 }, { atMs: 320 }] });
     expect((await tool(desk, 'say', { text: 'Next line.' })).json.kind).toBe('done');
     const log = readLog(episodeDir);
-    expect(log.slice(0, 4).map((e) => e.t)).toEqual(['song', 'say', 'tool', 'segment']);
-    expect(log[4]).toMatchObject({ t: 'say', id: 'line-2', text: 'Next line.' });
+    expect(log.slice(0, 5).map((e) => e.t)).toEqual(['song', 'say', 'tool', 'segment', 'segment']);
+    expect(log[5]).toMatchObject({ t: 'say', id: 'line-2', text: 'Next line.' });
   });
 
   it('listen saves, plays the stretch on screen, stops and logs the answer', async () => {

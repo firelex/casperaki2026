@@ -157,30 +157,44 @@ export async function startRecording(studio: Studio, segmentDir: string): Promis
 }
 
 /**
- * A recording that was never stopped, rebuilt from its index: its frames and audio chunks with their times, ending at
- * the last time written (a frame's or a chunk's start). A last line cut short by the crash is ignored; any other broken
- * line throws, naming it.
+ * A recording that was never stopped, rebuilt from its index: its frames and audio chunks with their times. It ends at
+ * the latest of the last time written (a frame's or a chunk's start) and `loggedEndMs`, the latest end of the session
+ * log's segments in it (null when none): the screencast sends no frame while the screen stands still, so the last frame
+ * can be earlier than what the log shows. A last line without its newline is kept when it is a whole entry; one cut
+ * short by the crash is dropped and reported. Any other broken line throws, naming it.
  */
-export function recoverRecording(segmentDir: string): SegmentFiles {
+export function recoverRecording(segmentDir: string, loggedEndMs: number | null): SegmentFiles {
   const file = join(segmentDir, INDEX_FILE);
   const text = readFileSync(file, 'utf8');
-  const lines = text.split('\n').slice(0, -1);
-  const frames: { file: string; atMs: number }[] = [];
-  const audio: { file: string; atMs: number }[] = [];
-  lines.forEach((l, i) => {
+  const lines = text.split('\n');
+  // Text after the last newline: the line being written when the process died (empty when it ended cleanly).
+  const tail = lines.pop()!;
+  const parse = (l: string, n: number): IndexLine => {
     let line: IndexLine;
     try {
       line = JSON.parse(l) as IndexLine;
     } catch (err) {
-      throw new Error(`recoverRecording: ${file} line ${i + 1} is not JSON: ${messageOf(err)}`, { cause: err });
+      throw new Error(`recoverRecording: ${file} line ${n} is not JSON: ${messageOf(err)}`, { cause: err });
     }
     if ((line.kind !== 'frame' && line.kind !== 'audio') || typeof line.file !== 'string' || typeof line.atMs !== 'number') {
-      throw new Error(`recoverRecording: ${file} line ${i + 1} is not a frame or audio entry: ${l}`);
+      throw new Error(`recoverRecording: ${file} line ${n} is not a frame or audio entry: ${l}`);
     }
-    (line.kind === 'frame' ? frames : audio).push({ file: line.file, atMs: line.atMs });
-  });
+    return line;
+  };
+  const entries = lines.map((l, i) => parse(l, i + 1));
+  if (tail !== '') {
+    try {
+      entries.push(parse(tail, lines.length + 1));
+    } catch {
+      // Expected after a crash, not an error: the half line is reported and left out.
+      console.error(`[recorder] ${file}: the last line was never finished and is dropped: ${tail}`);
+    }
+  }
+  const frames: { file: string; atMs: number }[] = [];
+  const audio: { file: string; atMs: number }[] = [];
+  for (const e of entries) (e.kind === 'frame' ? frames : audio).push({ file: e.file, atMs: e.atMs });
   if (frames.length === 0) throw new Error(`recoverRecording: ${file} lists no frames`);
-  const endMs = Math.max(frames[frames.length - 1]!.atMs, audio.length > 0 ? audio[audio.length - 1]!.atMs : -Infinity);
+  const endMs = Math.max(frames[frames.length - 1]!.atMs, audio.length > 0 ? audio[audio.length - 1]!.atMs : -Infinity, loggedEndMs ?? -Infinity);
   return { frames, audio, endMs };
 }
 

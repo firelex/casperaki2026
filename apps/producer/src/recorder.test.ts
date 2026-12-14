@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { framesToConcatList, recoverRecording, startRecording } from './recorder.js';
 
@@ -88,7 +88,7 @@ describe('a recording that was never stopped', () => {
     f.frame(1001.25);
     // The process dies here: stop() is never called. A crash can also leave a half-written last line.
     appendFileSync(join(dir, 'index.jsonl'), '{"kind":"fra');
-    const got = recoverRecording(dir);
+    const got = recoverRecording(dir, null);
     expect(got.frames).toEqual([
       { file: join(dir, 'frames', '000001.jpg'), atMs: 1_000_000 },
       { file: join(dir, 'frames', '000002.jpg'), atMs: 1_000_500 },
@@ -100,5 +100,39 @@ describe('a recording that was never stopped', () => {
     ]);
     expect(got.endMs).toBe(1_001_250);
     expect(existsSync(got.frames[2]!.file)).toBe(true);
+  });
+
+  it('ends at the latest logged segment end when the screen stood still after the last frame', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    await startRecording(f.studio, dir);
+    f.frame(1000);
+    f.chunk(1_000_200);
+    // No frame for a still screen; a segment was logged up to 1_004_000.
+    expect(recoverRecording(dir, 1_004_000).endMs).toBe(1_004_000);
+    // A logged end before the last frame or chunk does not pull the end back.
+    expect(recoverRecording(dir, 999_000).endMs).toBe(1_000_200);
+  });
+
+  it('keeps a last line that is whole but lacks its newline, and reports a dropped half line', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const f = fakeStudio();
+    await startRecording(f.studio, dir);
+    f.frame(1000);
+    appendFileSync(join(dir, 'index.jsonl'), JSON.stringify({ kind: 'frame', file: join(dir, 'frames', '000002.jpg'), atMs: 1_000_700 }));
+    expect(recoverRecording(dir, null).frames.map((x) => x.atMs)).toEqual([1_000_000, 1_000_700]);
+
+    const half = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    const g = fakeStudio();
+    await startRecording(g.studio, half);
+    g.frame(1000);
+    appendFileSync(join(half, 'index.jsonl'), '{"kind":"frame","fi');
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(recoverRecording(half, null).frames).toHaveLength(1);
+      expect(errors).toHaveBeenCalledWith(expect.stringMatching(/never finished and is dropped: \{"kind":"frame","fi/));
+    } finally {
+      errors.mockRestore();
+    }
   });
 });

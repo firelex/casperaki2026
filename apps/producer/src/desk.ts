@@ -166,10 +166,13 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     if (counts.finished) throw new Error(`The session in ${dir} has already finished`);
     // An earlier run that died before finish left its recording without the times file: rebuilt from its index, so the
     // log's segments in it can still be cut.
-    for (const recDir of new Set(earlier.flatMap((e) => (e.t === 'segment' ? [e.dir] : [])))) {
+    // It ends no earlier than the last segment logged in it (a still screen sends no frames).
+    const loggedEnds = new Map<string, number>();
+    for (const e of earlier) if (e.t === 'segment') loggedEnds.set(e.dir, Math.max(loggedEnds.get(e.dir) ?? e.endMs, e.endMs));
+    for (const [recDir, loggedEndMs] of loggedEnds) {
       const times = join(recDir, RECORDING_FILE);
       if (!existsSync(times)) {
-        writeFileSync(times, JSON.stringify(recoverRecording(recDir)));
+        writeFileSync(times, JSON.stringify(recoverRecording(recDir, loggedEndMs)));
         console.error(`[desk] recovered the recording ${recDir} from its index`);
       }
     }
