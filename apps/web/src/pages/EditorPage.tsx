@@ -15,6 +15,7 @@ import { TimelineView } from '../editor/TimelineView';
 import { HistoryView } from '../editor/HistoryView';
 import { songsApi, songsQueryKeys } from '../api/songs';
 import { useSession } from '../state/session';
+import { projectAddressFor } from '../editor/songAddress';
 
 export type EditorTab = 'timeline' | 'video' | 'history';
 
@@ -44,6 +45,13 @@ export function EditorPage({ tab }: { tab: EditorTab }) {
     staleTime: 0,
     gcTime: 0,
   });
+
+  // A song opened by its version id (New song) moves to the song's own address at once.
+  useEffect(() => {
+    if (!songId) return;
+    const address = projectAddressFor(songId, activeSong);
+    if (address !== undefined) navigate(`/editor/${address}/${tab}`, { replace: true });
+  }, [songId, activeSong, tab, navigate]);
 
   useEffect(() => {
     if (!deepLink.data || open) return;

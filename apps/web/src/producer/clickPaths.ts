@@ -271,6 +271,12 @@ const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: 
 
 /** The piano roll's grids (ClipDetail GRIDS), coarsest first: notes per bar. */
 const ROLL_GRIDS = [16, 32] as const;
+/** A section's length in beats (4 a bar). */
+function sectionBeats(song: Song, section: string): number {
+  const seg = song.songStructure.find((x) => x.name === section);
+  if (!seg) throw new Error(`The song has no section ${section}`);
+  return seg.bars.length * 4;
+}
 
 /**
  * The part of `track` in `section` as the piano roll shows it, and the clicks that open its roll, after checking that
@@ -457,7 +463,9 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** The Save button shows while the song has unsaved edits. Saving leaves none and does not change the song. */
   save: {
     tool: 'save',
-    steps: () => [click('save')],
+    /** Save shows only while there are unsaved edits: once the autosave (2 s after an edit) has saved them, there is
+     *  nothing to click, and the check sees the song saved either way. */
+    steps: () => [{ do: 'clickIfShown', target: t('save'), withinMs: ASK_MS }],
     check: ((before, after) => {
       if (after.unsaved) return 'The song still has unsaved edits';
       if (JSON.stringify(after.song) !== JSON.stringify(before.song)) return 'Saving changed the song';
@@ -681,23 +689,42 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   // start and length is on the 16ths, 1/32 otherwise.
   draw_notes: {
     tool: 'draw_notes',
+    /** A note on the roll's grid is drawn with one drag. A note whose start or length is off every grid is drawn on the
+     *  grid (from the grid step its start falls in, about as long), selected, and its exact start and length typed in the
+     *  note properties (one movePartNote, as a drag of it makes). */
     steps: (a: DrawNotesArgs, song) => {
       if (a.notes.length === 0) throw new Error('draw_notes: no notes given');
       const roll = rollPart('draw_notes', song, a.track, a.section);
+      const beats = sectionBeats(song, a.section);
       const part = [...roll.part];
       const onGrid = (x: number, perBar: number) => Math.abs(x * (perBar / 4) - Math.round(x * (perBar / 4))) < 1e-9;
-      const grid = ROLL_GRIDS.find((g) => a.notes.every((n) => onGrid(n.start, g) && onGrid(n.duration, g)));
-      if (grid === undefined) throw new Error(`draw_notes: the piano roll's finest grid is a 32nd note (0.125 beats): ${a.notes.filter((n) => !onGrid(n.start, 32) || !onGrid(n.duration, 32)).map((n) => `${n.start} + ${n.duration}`).join(', ')} is off it`);
+      const fits = (n: DrawNotesArgs['notes'][number], g: number) => onGrid(n.start, g) && onGrid(n.duration, g);
+      const gridded = a.notes.filter((n) => fits(n, ROLL_GRIDS[ROLL_GRIDS.length - 1]!));
+      const grid = ROLL_GRIDS.find((g) => gridded.every((n) => fits(n, g)))!;
       const step = 4 / grid;
-      const drags = a.notes.map((n): Step => {
+      const round6 = (x: number) => Math.round(x * 1e6) / 1e6;
+      const drags = a.notes.flatMap((n): Step[] => {
         if (!(n.duration > 0)) throw new Error(`draw_notes: the note at beat ${n.start} lasts ${n.duration} beats`);
+        if (n.start < 0) throw new Error(`draw_notes: the note at beat ${n.start} starts before ${a.section}`);
+        if (n.start + n.duration > beats + 1e-9) throw new Error(`draw_notes: the note at beat ${n.start} lasting ${n.duration} beats ends at beat ${round6(n.start + n.duration)}, past the end of ${a.section} (beat ${beats})`);
+        const exact = fits(n, grid);
+        const drawStart = exact ? n.start : Math.floor(n.start / step + 1e-9) * step;
+        const drawLength = exact ? n.duration : Math.min(Math.max(step, Math.round(n.duration / step) * step), beats - drawStart);
         // the middle of its first grid cell: clear of a note just before it (a short note is drawn a few pixels wider
         // than its length, and a press on it would take it)
-        const from = n.start + step / 2;
+        const from = drawStart + step / 2;
         const covered = noteCovering(part, from, n.midi);
-        if (covered) throw new Error(`draw_notes: in ${a.section} the ${a.track} note at ${n.midi} from beat ${covered.start} (${covered.duration} beats) covers beat ${n.start}, so a press there would take that note: delete it first`);
+        if (covered) throw new Error(`draw_notes: in ${a.section} the ${a.track} note at ${n.midi} from beat ${covered.start} (${covered.duration} beats) covers beat ${drawStart}, so a press there would take that note: delete it first`);
+        const drag: Step = { do: 'dragInRoll', target: t('piano-roll'), from: { beat: from, midi: n.midi }, to: { beat: drawStart + drawLength, midi: n.midi } };
         part.push({ start: n.start, duration: n.duration, midi: n.midi });
-        return { do: 'dragInRoll', target: t('piano-roll'), from: { beat: from, midi: n.midi }, to: { beat: n.start + n.duration, midi: n.midi } };
+        if (exact) return [drag];
+        return [
+          drag,
+          { do: 'clickInRoll', target: t('piano-roll'), at: { beat: drawStart + drawLength / 2, midi: n.midi } },
+          { do: 'type', target: t('note-start'), text: String(n.start) },
+          { do: 'type', target: t('note-length'), text: String(n.duration) },
+          { do: 'press', target: t('note-length'), key: 'Enter' },
+        ];
       });
       return [
         ...roll.open,

@@ -31,6 +31,11 @@ export class PlayerError extends Error {
 
 export const TARGET_TIMEOUT_MS = 10_000;
 const POLL_MS = 100;
+/** The shortest drag the player makes in the piano roll (pixels): the roll takes a drag under 4 px as a click
+ *  (ClipDetail DRAG_THRESHOLD), and the cursor's path is not exact to a pixel. */
+const MIN_DRAG_PX = 10;
+/** How many times Zoom + may be pressed for one drag. */
+const MAX_ZOOMS = 12;
 /** Each point of the cursor's path takes this long (a 20 to 45 point path: about 0.3 to 0.7 s). */
 const MOVE_POINT_MS = 14;
 const KEY_MIN_MS = 60;
@@ -58,8 +63,10 @@ type Probe =
   | { readonly state: 'covered'; readonly by: string }
   | { readonly state: 'ready'; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-/** Runs in the page: where the one visible, enabled element matching the selector is (scrolled into view if needed). */
-function probeTarget(selector: string, scrollIfCovered: boolean): Probe {
+/** Runs in the page: where the one visible, enabled element matching the selector is (scrolled into view if needed).
+ *  `whole`: an area aimed into at a place of its own (the piano roll; the bridge scrolls the place into view), so its
+ *  middle need not show: a zoomed-in roll is wider than the window. */
+function probeTarget(selector: string, scrollIfCovered: boolean, whole: boolean): Probe {
   const all = [...document.querySelectorAll<HTMLElement>(selector)];
   if (all.length === 0) return { state: 'missing' };
   const visible = all.filter((el) => {
@@ -72,6 +79,7 @@ function probeTarget(selector: string, scrollIfCovered: boolean): Probe {
   const el = visible[0]!;
   if ((el as HTMLButtonElement).disabled === true || el.hasAttribute('data-disabled') || el.getAttribute('aria-disabled') === 'true') return { state: 'disabled' };
   const r = el.getBoundingClientRect();
+  if (whole) return { state: 'ready', x: r.left, y: r.top, w: r.width, h: r.height };
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   // Off the screen, or cut off by a scrolled box it sits in: scrolled to (as a person would scroll to it).
@@ -102,13 +110,13 @@ function probeTarget(selector: string, scrollIfCovered: boolean): Probe {
 
 /** Waits until the target shows (one, visible, enabled) and has stopped moving (menus and dialogs animate in). Returns
  *  its centre, or the last state seen when `withinMs` ran out. */
-async function waitForTarget(page: Page, target: Target, withinMs: number): Promise<{ at: Point } | { last: Probe }> {
+async function waitForTarget(page: Page, target: Target, withinMs: number, whole = false): Promise<{ at: Point } | { last: Probe }> {
   const selector = selectorOf(target);
   const deadline = Date.now() + withinMs;
   let previous: Probe | undefined;
   let scrolledForCover = false;
   for (;;) {
-    const probe = await page.evaluate(probeTarget, selector, !scrolledForCover);
+    const probe = await page.evaluate(probeTarget, selector, !scrolledForCover, whole);
     if (probe.state === 'scrolled') scrolledForCover = true;
     if (probe.state === 'ready' && previous?.state === 'ready' && probe.x === previous.x && probe.y === previous.y && probe.w === previous.w && probe.h === previous.h) {
       return { at: { x: probe.x + probe.w / 2, y: probe.y + probe.h / 2 } };
@@ -203,6 +211,11 @@ function noteMiddleAt(x: number, y: number): { x: number; y: number } | null {
   return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
 }
 
+/** Runs in the page: whether a point is on the piano roll's note area (not under the key labels or a menu). */
+function onRollAt(x: number, y: number): boolean {
+  return document.elementFromPoint(x, y)?.closest('[data-producer="piano-roll"]') != null;
+}
+
 /** Where each page's mouse is (the cursor starts in the middle of the screen). */
 const mouseAt = new WeakMap<Page, Point>();
 
@@ -238,7 +251,7 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
     const within = step.do === 'clickIfShown' ? step.withinMs : TARGET_TIMEOUT_MS;
     let found: Awaited<ReturnType<typeof waitForTarget>>;
     try {
-      found = await waitForTarget(page, step.target, within);
+      found = await waitForTarget(page, step.target, within, step.do === 'dragInRoll' || step.do === 'clickInRoll');
     } catch (err) {
       throw new PlayerError(tool, i, step, `reading the page failed: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
     }
@@ -256,11 +269,29 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       } catch (err) {
         throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
       }
+      if (step.do === 'dragInRoll') {
+        // A drag shorter than the roll's drag threshold is a click (it draws nothing): the roll is zoomed in first
+        // (Zoom +), as a hand does with a note too small to draw.
+        for (let zooms = 0; Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX; zooms++) {
+          if (zooms === MAX_ZOOMS) throw new PlayerError(tool, i, step, `the drag is ${Math.abs(points[1]!.x - points[0]!.x).toFixed(1)} px long after ${MAX_ZOOMS} presses of Zoom +: too short to draw`);
+          await perform(studio, [{ do: 'click', target: { label: 'roll-zoom-in' } }], log, tool);
+          points = await page.evaluate(rollPointsInPage, [step.from, step.to]);
+        }
+      }
       let [first, second] = points as [Point, Point | undefined];
       if (step.do === 'clickInRoll') {
-        const middle = await page.evaluate(noteMiddleAt, first.x, first.y);
-        if (middle === null) throw new PlayerError(tool, i, step, `no note is drawn at beat ${step.at.beat}, note ${step.at.midi} of the piano roll`);
+        // A note just drawn shows once its edit is in: waited for, as a hand waits to see it.
+        const deadline = Date.now() + TARGET_TIMEOUT_MS;
+        let middle = await page.evaluate(noteMiddleAt, first.x, first.y);
+        while (middle === null) {
+          if (Date.now() > deadline) throw new PlayerError(tool, i, step, `no note is drawn at beat ${step.at.beat}, note ${step.at.midi} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
+          await sleep(POLL_MS);
+          [first] = (await page.evaluate(rollPointsInPage, [step.at])) as [Point];
+          middle = await page.evaluate(noteMiddleAt, first.x, first.y);
+        }
         first = middle;
+      } else if (!(await page.evaluate(onRollAt, first.x, first.y))) {
+        throw new PlayerError(tool, i, step, `the place where the drag starts (beat ${step.from.beat}, note ${step.from.midi}) is not on the piano roll's notes: something covers it there`);
       } else if ((await page.evaluate(noteMiddleAt, first.x, first.y)) !== null) {
         throw new PlayerError(tool, i, step, `a note is drawn where the drag starts (beat ${step.from.beat}, note ${step.from.midi}): the press would take that note instead of drawing one`);
       }

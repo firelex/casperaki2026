@@ -75,7 +75,7 @@ async function main(): Promise<void> {
     return;
   }
   if (rehearse) {
-    const rh = await rehearseRoute(loadConfig(), r, join(outDir, 'rehearsal'));
+    const rh = await rehearseRoute(loadConfig(), r, projectId, join(outDir, 'rehearsal'));
     writeFileSync(join(outDir, 'rehearsal.json'), `${JSON.stringify(rh, null, 2)}\n`);
     console.log(rehearsalSummary(rh));
     if (rh.left === undefined || rh.left.length > 0 || rh.steps.some((s) => s.outcome !== 'passed')) process.exitCode = 1;

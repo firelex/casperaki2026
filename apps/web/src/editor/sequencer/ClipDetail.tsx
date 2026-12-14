@@ -519,6 +519,13 @@ export function ClipDetail({
           onMoveLeadNotes(starts, rows, shift).catch((err: unknown) => setPitchError(`Moving the notes failed: ${err instanceof Error ? err.message : String(err)}`));
         }
       : undefined;
+  const setNoteProps = partEditable
+    ? (i: number, to: { start: number; length: number; midi: number }) => {
+        const n = partNote(i);
+        setPitchError(undefined);
+        partEditable.onMove(n.start, n.midi, { start: to.start, duration: to.length, midi: to.midi }).catch(partFailed('Changing the note'));
+      }
+    : undefined;
   const deleteNotes = partEditable
     ? (idx: readonly number[]) => {
         setPitchError(undefined);
@@ -900,7 +907,7 @@ export function ClipDetail({
           <span className="flex items-center gap-1">
             <span className="mr-1 text-white/55">Zoom</span>
             <SmallButton label="Zoom out" onClick={() => setPxPerBeat((z) => Math.max(MIN_PX_PER_BEAT, Math.round(z / 1.4)))}>−</SmallButton>
-            <SmallButton label="Zoom in" onClick={() => setPxPerBeat((z) => Math.min(MAX_PX_PER_BEAT, Math.round(z * 1.4)))}>+</SmallButton>
+            <SmallButton label="Zoom in" producer="roll-zoom-in" onClick={() => setPxPerBeat((z) => Math.min(MAX_PX_PER_BEAT, Math.round(z * 1.4)))}>+</SmallButton>
             <span className="ml-2 mr-1 text-white/55">Height</span>
             <SmallButton label="Rows smaller" onClick={() => setVZoom((z) => Math.max(MIN_V_ZOOM, z / 1.25))}>−</SmallButton>
             <SmallButton label="Rows taller" onClick={() => setVZoom((z) => Math.min(MAX_V_ZOOM, z * 1.25))}>+</SmallButton>
@@ -1167,6 +1174,7 @@ export function ClipDetail({
               {...(moveGroup ? { onMoveNotes: moveGroup } : {})}
               {...(addNote ? { onAdd: addNote } : {})}
               {...(deleteNotes ? { onDelete: deleteNotes } : {})}
+              {...(setNoteProps ? { onNoteProps: setNoteProps } : {})}
               aimOffset={partShift}
               {...(part ? { fullRange: true } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
@@ -1352,9 +1360,9 @@ export function SoloButton({ solo, onSolo, locked }: { solo: boolean; onSolo(on:
   );
 }
 
-export function SmallButton({ label, onClick, children }: { label: string; onClick(): void; children: string }) {
+export function SmallButton({ label, onClick, children, producer }: { label: string; onClick(): void; children: string; producer?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className="h-7 w-7 rounded-[6px] border border-line text-[14px] text-white/85 hover:border-white/50">
+    <button type="button" onClick={onClick} {...(producer ? { 'data-producer': producer } : {})} aria-label={label} title={label} className="h-7 w-7 rounded-[6px] border border-line text-[14px] text-white/85 hover:border-white/50">
       {children}
     </button>
   );
@@ -1510,7 +1518,77 @@ export function centreRowInView(el: HTMLElement, y: number): void {
 
 /** Scrolls the boxes `el` sits in so every point (page coordinates) shows, as a person scrolls to where they will
  *  click: each scrolled box that cuts a point off is scrolled to centre the points. */
-export function scrollPointsIntoView(el: HTMLElement, points: readonly { x: number; y: number }[]): void {
+/** Beats as typed and shown in the note properties (sums of beats rounded to a millionth). */
+const beatText = (x: number) => String(Math.round(x * 1e6) / 1e6);
+
+/**
+ * The note properties as typed (start and length in beats from the section start, the pitch as the song stores it):
+ * the note they set, or why not, naming the field (review ruling of Plan 2 Task 6: exact values off the roll's grid,
+ * as in a DAW's note properties). `beats`: the section's length.
+ */
+export function notePropsEdit(typed: { readonly start: string; readonly length: string; readonly midi: string }, beats: number): { start: number; length: number; midi: number } | { error: string } {
+  const num = (what: string, text: string) => {
+    const v = text.trim() === '' ? Number.NaN : Number(text);
+    return Number.isFinite(v) ? v : `The ${what} "${text}" is not a number.`;
+  };
+  const start = num('start', typed.start);
+  if (typeof start === 'string') return { error: start };
+  const length = num('length', typed.length);
+  if (typeof length === 'string') return { error: length };
+  const midi = num('pitch', typed.midi);
+  if (typeof midi === 'string') return { error: midi };
+  if (start < 0) return { error: `The start ${beatText(start)} is before the section: it starts at beat 0.` };
+  if (!(length > 0)) return { error: `The length ${beatText(length)} beats is not a note: a length must be more than 0 beats.` };
+  const end = start + length;
+  if (end > beats + 1e-9) return { error: `The note ends at beat ${beatText(end)}, past the section's end (beat ${beatText(beats)}).` };
+  if (!Number.isInteger(midi) || midi < 0 || midi > 127) return { error: `The pitch ${typed.midi} is not a MIDI note (a whole number from 0 to 127).` };
+  return { start, length, midi };
+}
+
+/** A selected note's properties (a melodic part): its start, length and pitch, typed and set with Enter. */
+export function NoteProps({ note, beats, onSet }: { note: { readonly start: number; readonly length: number; readonly midi: number }; beats: number; onSet(to: { start: number; length: number; midi: number }): void }) {
+  const [draft, setDraft] = useState({ start: beatText(note.start), length: beatText(note.length), midi: String(note.midi) });
+  const [error, setError] = useState<string | undefined>(undefined);
+  const commit = () => {
+    const r = notePropsEdit(draft, beats);
+    if ('error' in r) return setError(r.error);
+    setError(undefined);
+    onSet(r);
+  };
+  const field = (key: 'start' | 'length' | 'midi', label: string, producer: string) => (
+    <label className="flex items-center gap-1">
+      <span className="text-white/55">{label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        data-producer={producer}
+        value={draft[key]}
+        onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') commit();
+        }}
+        className="h-6 w-16 rounded-[3px] border border-white/20 bg-[#1d1e22] px-1 font-mono text-[11px] text-white"
+      />
+    </label>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-[11px]" data-producer="note-props" onPointerDown={(e) => e.stopPropagation()}>
+      <span className="font-semibold text-white/80">Note</span>
+      {field('start', 'Start (beats)', 'note-start')}
+      {field('length', 'Length (beats)', 'note-length')}
+      {field('midi', 'Pitch (MIDI)', 'note-pitch')}
+      <span className="text-white/40">Enter sets it</span>
+      {error ? (
+        <span className="text-err" data-producer="note-props-error">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function scrollPointsIntoView(el: HTMLElement, points: readonly { x: number; y: number }[], gutter = 0): void {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const [midX, midY] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
@@ -1518,7 +1596,9 @@ export function scrollPointsIntoView(el: HTMLElement, points: readonly { x: numb
     const o = getComputedStyle(a);
     if (!/auto|scroll/u.test(`${o.overflowX} ${o.overflowY}`)) continue;
     const r = a.getBoundingClientRect();
-    if (xs.some((x) => x < r.left || x > r.right)) a.scrollLeft += midX - (r.left + r.width / 2);
+    // the key labels (`gutter` px, sticky at the left) cover the roll's left edge: a place there does not show
+    const left = r.left + gutter;
+    if (xs.some((x) => x < left || x > r.right)) a.scrollLeft += midX - (left + r.right) / 2;
     if (ys.some((y) => y < r.top || y > r.bottom)) a.scrollTop += midY - (r.top + r.height / 2);
   }
 }
@@ -2057,10 +2137,13 @@ export function PianoRoll({
   leadIn,
   pickups,
   onDelete,
+  onNoteProps,
   aimOffset = 0,
   fullRange = false,
   ...selection
 }: SelectionProps & {
+  /** A melodic part: the one selected note's start, length and pitch (as stored) typed in its properties (its index). */
+  onNoteProps?: (i: number, to: { start: number; length: number; midi: number }) => void;
   /** A melodic part: every MIDI note has a row (its notes shown `aimOffset` higher), the roll scrolled to the part's
    *  notes when it opens, so any pitch can be reached by scrolling, as in a DAW (an empty part: around middle C). */
   fullRange?: boolean;
@@ -2212,7 +2295,7 @@ export function PianoRoll({
           const box = area.getBoundingClientRect();
           return points.map((p, i) => ({ x: box.left + p.beat * pxPerBeat, y: box.top + (rowsOf[i]! + 0.5) * KEY_ROW_H }));
         };
-        scrollPointsIntoView(area, at());
+        scrollPointsIntoView(area, at(), LABEL_W);
         return at();
       };
       aimRef.current = aim;
@@ -2224,6 +2307,11 @@ export function PianoRoll({
   useEffect(() => () => clearPianoRollAim(aimRef.current), []);
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} leadW={leadW} {...selection}>
+      {onNoteProps && picked.length === 1 && notes[picked[0]!]?.pitch != null ? (
+        <div className="sticky left-0 top-0 z-20 bg-[#2a2b30]">
+          <NoteProps key={`${notesKey}/${picked[0]}`} note={{ start: notes[picked[0]!]!.start, length: notes[picked[0]!]!.length, midi: notes[picked[0]!]!.pitch! - aimOffset }} beats={beats} onSet={(to) => onNoteProps(picked[0]!, to)} />
+        </div>
+      ) : null}
       {above}
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>

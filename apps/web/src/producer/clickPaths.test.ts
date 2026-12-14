@@ -692,12 +692,46 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
     expect(targets(steps)).toContain('click roll-grid[32]');
     expect(steps.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 2.1875 }, to: { beat: 2.5 } });
     const draw = (notes: unknown, track = 'Keys', section = 'verse1') => () => CLICK_PATHS.draw_notes!.steps({ track, section, notes }, partSong);
-    expect(draw([{ start: 2.1, duration: 1, midi: 67 }])).toThrow(/32nd/u);
     // the press would take the C4 lasting from beat 0 to 1, not draw
     expect(draw([{ start: 0.5, duration: 1, midi: 60 }])).toThrow(/covers/u);
     expect(draw([{ start: 0, duration: 1, midi: 36 }], 'Drums')).toThrow(/Drums/u);
     expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Vocal')).toThrow(/Vocal/u);
     expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Guitar')).toThrow(/strummed chords/u);
+  });
+
+  it('save clicks Save only when it shows: the autosave may have saved the song already (dress rehearsal of Plan 2)', () => {
+    expect(CLICK_PATHS.save!.steps({}, song)).toEqual([{ do: 'clickIfShown', target: { label: 'save' }, withinMs: expect.any(Number) }]);
+  });
+
+  it('draw_notes draws a note off the grid on the grid, then types its exact start and length in the note properties (ruling of Task 6 review)', () => {
+    const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }, { start: 4.5, duration: 0.3, midi: 64 }, { start: 5.75, duration: 0.2, midi: 64 }, { start: 6.1, duration: 0.5, midi: 65 }] }, partSong);
+    const shown = steps.slice(2).map((s) => `${s.do} ${s.target.label}${'text' in s ? ` "${s.text}"` : ''}${'key' in s ? ` ${s.key}` : ''}${'from' in s ? ` ${s.from.beat}-${s.to.beat}` : ''}${'at' in s ? ` @${s.at.beat}` : ''}`);
+    expect(shown).toEqual([
+      'click roll-grid',
+      'dragInRoll piano-roll 2.125-3',
+      // 4.5 + 0.3: drawn 4.5 to 4.75 (16ths), then typed
+      'dragInRoll piano-roll 4.625-4.75',
+      'clickInRoll piano-roll @4.625',
+      'type note-start "4.5"',
+      'type note-length "0.3"',
+      'press note-length Enter',
+      'dragInRoll piano-roll 5.875-6',
+      'clickInRoll piano-roll @5.875',
+      'type note-start "5.75"',
+      'type note-length "0.2"',
+      'press note-length Enter',
+      // a start off the grid: drawn from 6 (the grid step it falls in), then moved
+      'dragInRoll piano-roll 6.125-6.5',
+      'clickInRoll piano-roll @6.25',
+      'type note-start "6.1"',
+      'type note-length "0.5"',
+      'press note-length Enter',
+      'press clip-detail Escape',
+    ]);
+    const draw = (notes: unknown) => () => CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes }, partSong);
+    expect(draw([{ start: 1, duration: 0, midi: 67 }])).toThrow(/lasts 0 beats/u);
+    expect(draw([{ start: 1, duration: -0.3, midi: 67 }])).toThrow(/lasts -0.3 beats/u);
+    expect(draw([{ start: 7.9, duration: 0.3, midi: 67 }])).toThrow(/ends at beat 8.2, past the end of verse1 \(beat 8\)/u);
   });
 
   it('draw_notes where the track has no clip opens an empty roll with Draw notes here (review round 1)', () => {

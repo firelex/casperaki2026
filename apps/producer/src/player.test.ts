@@ -191,12 +191,12 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
   });
 
   /** The page's note at a point: a drawn box (wider than its length when the note is short), or none. */
-  function noteDrawn(box: { left: number; right: number; top: number; bottom: number } | null) {
+  function noteDrawn(box: { left: number; right: number; top: number; bottom: number } | null, inRoll = true) {
     const at: { x: number; y: number }[] = [];
     (globalThis as unknown as { document: unknown }).document = {
       elementFromPoint: (x: number, y: number) => {
         at.push({ x, y });
-        return { closest: (sel: string) => (sel === '[data-note]' && box ? { getBoundingClientRect: () => box } : null) };
+        return { closest: (sel: string) => (sel === '[data-note]' && box ? { getBoundingClientRect: () => box } : sel === '[data-producer="piano-roll"]' && inRoll ? {} : null) };
       },
     };
     return at;
@@ -211,8 +211,57 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     const at = noteDrawn({ left: 118, right: 126, top: -105, bottom: -95 });
     const { studio, page } = fakeStudio();
     await perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'delete_notes');
-    expect(at).toEqual([{ x: 120, y: -100 }]);
+    expect(at[0]).toEqual({ x: 120, y: -100 });
     expect(page.mouse.click).toHaveBeenCalledWith(122, -100);
+  });
+
+  it('dragInRoll zooms the roll in (Zoom +) until the drag is long enough to draw, as a hand does (a short drag is a click; rehearsal of Plan 2)', async () => {
+    element();
+    noteDrawn(null);
+    // 8 px a beat at first; each Zoom + makes it 1.4 times wider
+    let px = 8;
+    (globalThis as unknown as { window: unknown }).window = {
+      __casperakiProducer: { pianoRollPoints: (points: { beat: number; midi: number }[]) => points.map((p) => ({ x: 100 + px * p.beat, y: 500 - 10 * p.midi })) },
+    };
+    const { studio, page } = fakeStudio();
+    const zooms: string[] = [];
+    page.evaluate.mockImplementation(async (fn: (...a: unknown[]) => unknown, ...args: unknown[]) => {
+      if (fn.name !== 'probeTarget') return fn(...args);
+      zooms.push(String(args[0]));
+      return { state: 'ready', x: 10, y: 10, w: 20, h: 10 };
+    });
+    page.mouse.click.mockImplementation(async () => {
+      px *= 1.4;
+    });
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.625, midi: 60 }, to: { beat: 0.75, midi: 60 } }], () => {}, 'draw_notes');
+    // 0.125 beats: 1 px, then 1.4, 2, 2.7, 3.8, 5.4, 7.5, 10.5 px after 7 presses of Zoom +
+    expect(page.mouse.click).toHaveBeenCalledTimes(7);
+    expect(zooms.some((z) => z.includes('roll-zoom-in'))).toBe(true);
+    expect(page.mouse.down).toHaveBeenCalledTimes(1);
+  }, 30_000);
+
+  it('a roll step waits for the roll without scrolling its middle into view (a zoomed-in roll is wider than the window; rehearsal of Plan 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn({ left: 118, right: 126, top: -105, bottom: -95 });
+    const { studio, page } = fakeStudio();
+    const wholeFlags: unknown[] = [];
+    page.evaluate.mockImplementation(async (fn: (...a: unknown[]) => unknown, ...args: unknown[]) => {
+      if (fn.name !== 'probeTarget') return fn(...args);
+      wholeFlags.push(args[2]);
+      return { state: 'ready', x: 10, y: 10, w: 20, h: 10 };
+    });
+    await perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }, { do: 'click', target: { label: 'roll-grid' } }], () => {}, 'draw_notes');
+    expect(new Set(wholeFlags.slice(0, 2))).toEqual(new Set([true]));
+    expect(wholeFlags.at(-1)).toBe(false);
+  });
+
+  it('dragInRoll refuses to press where something covers the roll (the key labels; rehearsal of Plan 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn(null, false);
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } }], () => {}, 'draw_notes')).rejects.toThrow(/draw_notes, step 1 .*not on the piano roll's notes/u);
   });
 
   it('dragInRoll refuses to press where a note is drawn (the press would take that note, not draw one; rehearsal of Plan 2)', async () => {
@@ -223,13 +272,27 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } }], () => {}, 'draw_notes')).rejects.toThrow(/draw_notes, step 1 .*a note is drawn where the drag starts/u);
   });
 
+  it('clickInRoll waits for the note to be drawn (a note just drawn comes once its edit is in; rehearsal of Plan 2)', async () => {
+    element();
+    withRoll();
+    const box = { left: 118, right: 126, top: -105, bottom: -95 };
+    let probes = 0;
+    (globalThis as unknown as { document: unknown }).document = {
+      elementFromPoint: () => ({ closest: () => (++probes >= 3 ? { getBoundingClientRect: () => box } : null) }),
+    };
+    const { studio, page } = fakeStudio();
+    await perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'draw_notes');
+    expect(probes).toBe(3);
+    expect(page.mouse.click).toHaveBeenCalledWith(122, -100);
+  });
+
   it('clickInRoll throws when no note is drawn at the place', async () => {
     element();
     withRoll();
     noteDrawn(null);
     const { studio } = fakeStudio();
     await expect(perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'delete_notes')).rejects.toThrow(/delete_notes, step 1 .*no note is drawn/u);
-  });
+  }, 20_000);
 
   it('a place the bridge cannot show throws naming the step', async () => {
     element();
