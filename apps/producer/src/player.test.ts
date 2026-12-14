@@ -6,12 +6,16 @@ import type { Step } from '../../web/src/producer/clickPaths';
 import { perform, PlayerError } from './player.js';
 import type { Studio } from './studio.js';
 
-/** A stand-in for one labelled element: a list box with options, or any focusable control. */
-function element(options?: readonly string[]) {
+/** A stand-in for one labelled element: a list box with options, a slider (`range`), or any focusable control. */
+function element(options?: readonly string[], range?: { value: string; step: string; min: string; max: string }) {
   const el = {
     tagName: options ? 'SELECT' : 'INPUT',
+    type: range ? 'range' : 'text',
+    step: range?.step ?? '',
+    min: range?.min ?? '',
+    max: range?.max ?? '',
     options: (options ?? []).map((value) => ({ value })),
-    value: options?.[0] ?? '',
+    value: range?.value ?? options?.[0] ?? '',
     events: [] as string[],
     seenOnChange: undefined as string | undefined,
     getBoundingClientRect: () => ({ width: 20, height: 10, left: 0, top: 0 }),
@@ -31,7 +35,7 @@ function element(options?: readonly string[]) {
   return el;
 }
 
-function fakeStudio() {
+function fakeStudio(onKey?: (key: string) => void) {
   const keys: string[] = [];
   const page = {
     // The target is always shown at one place; every other in-page function runs on the stand-in document.
@@ -39,8 +43,16 @@ function fakeStudio() {
       fn.name === 'probeTarget' ? { state: 'ready', x: 10, y: 10, w: 20, h: 10 } : fn(...args),
     ),
     viewport: () => ({ width: 800, height: 600 }),
-    mouse: { move: vi.fn(async () => {}), click: vi.fn(async () => {}) },
-    keyboard: { press: vi.fn(async (k: string) => void keys.push(k)), down: vi.fn(), up: vi.fn(), type: vi.fn() },
+    mouse: { move: vi.fn(async (_x: number, _y: number) => {}), click: vi.fn(async () => {}) },
+    keyboard: {
+      press: vi.fn(async (k: string) => {
+        keys.push(k);
+        onKey?.(k);
+      }),
+      down: vi.fn(),
+      up: vi.fn(),
+      type: vi.fn(),
+    },
   };
   return { studio: { page } as unknown as Studio, page, keys };
 }
@@ -85,5 +97,56 @@ describe('the player', () => {
     const { studio, keys } = fakeStudio();
     await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'set_drum_hits');
     expect(keys).toEqual(['Escape']);
+  });
+
+  it('slideTo counts the presses from the value the slider has when it runs, and checks where it lands', async () => {
+    // The page's slider stands at 130 (not the genre's 128): two presses left reach 128.
+    const el = element(undefined, { value: '130', step: '1', min: '115', max: '150' });
+    const { studio, keys } = fakeStudio((k) => {
+      el.value = String(Number(el.value) + (k === 'ArrowRight' ? 1 : -1));
+    });
+    await perform(studio, [{ do: 'slideTo', target: { label: 'new-song-tempo' }, value: 128 }], () => {}, 'new_song');
+    expect(keys).toEqual(['ArrowLeft', 'ArrowLeft']);
+    expect(el.value).toBe('128');
+  });
+
+  it('slideTo between steps starts from the nearest step, and refuses a value off the slider', async () => {
+    const el = element(undefined, { value: '0.3333', step: '0.005', min: '0', max: '1' });
+    const { studio, keys } = fakeStudio((k) => {
+      const at = Math.round(Number(el.value) / 0.005);
+      el.value = String((at + (k === 'ArrowRight' ? 1 : -1)) * 0.005);
+    });
+    await perform(studio, [{ do: 'slideTo', target: { label: 'pro-param', key: '0' }, value: 0.345 }], () => {}, 'set_bus_setting');
+    expect(keys).toEqual(['ArrowRight', 'ArrowRight']);
+    element(undefined, { value: '128', step: '1', min: '115', max: '150' });
+    const off = fakeStudio();
+    await expect(perform(off.studio, [{ do: 'slideTo', target: { label: 'new-song-tempo' }, value: 160 }], () => {}, 'new_song')).rejects.toThrow(/115 to 150/u);
+  });
+
+  it('slideTo throws when the slider does not land on the value', async () => {
+    // A slider that ignores the keys.
+    element(undefined, { value: '128', step: '1', min: '115', max: '150' });
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'slideTo', target: { label: 'new-song-tempo' }, value: 130 }], () => {}, 'new_song')).rejects.toThrow(/stands at 128, not 130/u);
+  });
+
+  it('after hovering a submenu trigger, the move into the submenu keeps to the trigger\'s row, then goes down to the item', async () => {
+    element();
+    const { studio, page } = fakeStudio();
+    // The trigger at (300, 680), the submenu item at (520, 720).
+    const at: Record<string, { x: number; y: number }> = { trigger: { x: 290, y: 675 }, item: { x: 510, y: 715 } };
+    page.evaluate.mockImplementation(async (fn: (...a: unknown[]) => unknown, ...args: unknown[]) => {
+      if (fn.name !== 'probeTarget') return fn(...args);
+      const label = /data-producer="([^"]+)"/u.exec(String(args[0]))![1]!;
+      return { state: 'ready', ...at[label]!, w: 20, h: 10 };
+    });
+    await perform(studio, [{ do: 'hover', target: { label: 'trigger' }, ms: 1 }, { do: 'click', target: { label: 'item' } }], () => {}, 'add_track');
+    const moves = page.mouse.move.mock.calls.map(([x, y]) => ({ x, y }));
+    const start = moves.findIndex((p) => p.x === 300 && p.y === 680);
+    const into = moves.slice(start + 1);
+    const turn = into.findIndex((p) => p.y !== 680);
+    expect(into.slice(0, turn).every((p) => p.y === 680)).toBe(true);
+    expect(into.slice(turn).every((p) => p.x === 520)).toBe(true);
+    expect(into[into.length - 1]).toEqual({ x: 520, y: 720 });
   });
 });

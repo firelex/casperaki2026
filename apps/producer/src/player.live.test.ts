@@ -83,7 +83,7 @@ async function run(tool: string, args: unknown): Promise<ProducerSnapshot> {
   await studio.waitSettled(SETTLE_MS);
   const before = await studio.snapshot();
   const t0 = Date.now();
-  await performShown(tool, path.steps(args, before.song, before));
+  await performShown(tool, path.steps(args, before.song));
   console.log(`[live] ${tool}: clicked through in ${Date.now() - t0} ms`);
   return before;
 }

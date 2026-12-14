@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
+import { seedValue } from '@casperaki/song-schema/seed';
 import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
@@ -68,7 +69,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         genre,
         key,
         bpm,
-        seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed,
+        seed: seedValue(seed),
         ...(title.trim() ? { title: title.trim() } : {}),
         ...melodyStyleParams(genre, melody),
       }),

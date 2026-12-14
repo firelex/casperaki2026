@@ -41,6 +41,26 @@ export function cursorPath(from: Point, to: Point, rng: () => number): Point[] {
   return points;
 }
 
+/** Points from `from` to `to` on a straight line, easing out (each step shorter), `to` last and `from` left out. */
+function easedLine(from: Point, to: Point, n: number): Point[] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = 1 - (1 - (i + 1) / n) ** 2;
+    return i === n - 1 ? { x: to.x, y: to.y } : { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+  });
+}
+
+/**
+ * The path from a submenu's trigger into one of its items: along the trigger's row until it is over the item's column,
+ * then straight up or down to it. A menu closes an open submenu when the pointer crosses its other items, which a
+ * curved path can; this one stays on the trigger until it is in the submenu.
+ */
+export function submenuPath(from: Point, to: Point): Point[] {
+  const corner = { x: to.x, y: from.y };
+  const across = Math.max(6, Math.min(24, Math.round(Math.abs(to.x - from.x) / 12)));
+  const down = Math.max(4, Math.min(16, Math.round(Math.abs(to.y - from.y) / 12)));
+  return [{ x: from.x, y: from.y }, ...easedLine(from, corner, across), ...(to.y === from.y ? [] : easedLine(corner, to, down))];
+}
+
 const CURSOR_ID = '__producer-cursor';
 
 /** Runs in the page: draws a 28 px arrow that follows the mouse (pointer events pass through it). */

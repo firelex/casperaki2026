@@ -8,7 +8,7 @@
 
 import { addSection, approveVocalFx, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
-import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
+import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -36,7 +36,7 @@ export type ClientAction =
   | { kind: 'openTab'; tab: 'timeline' | 'video' }
   | { kind: 'goTo'; section?: string; bar?: number }
   | { kind: 'revert' }
-  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string }
+  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string | number }
   // Pro mode (the mixer's own code applies them; tracks of one type move together)
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
@@ -819,7 +819,7 @@ export const TOOLS = [
       }
       return {
         summary: `Writing a new ${genreLabel(a.genre)} song in ${a.key} at ${a.bpm} bpm${a.seed !== undefined ? ` with the seed ${a.seed}` : ''} and opening it.`,
-        action: { kind: 'newSong', genre: a.genre, key: a.key, bpm: a.bpm, ...(a.seed !== undefined ? { seed: a.seed } : {}) },
+        action: { kind: 'newSong', genre: a.genre, key: a.key, bpm: a.bpm, ...(a.seed !== undefined ? { seed: seedValue(a.seed) } : {}) },
       };
     },
   }),

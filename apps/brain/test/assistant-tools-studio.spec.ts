@@ -92,6 +92,10 @@ describe('Studio control tools', () => {
     expect(() => runTool('set_vocal_fx', { id: 'vocal-fx:nowhere', decision: 'approve' }, ctxOf(song))).toThrow(ToolError);
   });
 
+  it('new_song sends an all-digit seed as a number, as the New song dialog does', () => {
+    expect(runTool('new_song', { genre: 'edm', key: 'Eb', bpm: 128, seed: '12345' }, ctxOf(fresh)).action).toEqual({ kind: 'newSong', genre: 'edm', key: 'Eb', bpm: 128, seed: 12345 });
+  });
+
   it('new_song passes the seed on to the page', () => {
     expect(runTool('new_song', { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' }, ctxOf(fresh)).action).toEqual({ kind: 'newSong', genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' });
   });

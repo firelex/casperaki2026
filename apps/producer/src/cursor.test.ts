@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cursorPath, type Point } from './cursor.js';
+import { cursorPath, submenuPath, type Point } from './cursor.js';
 
 /** A seeded generator, so each case is the same every run. */
 function rng(seed: number): () => number {
@@ -51,5 +51,25 @@ describe('cursorPath', () => {
     const to = { x: 1000, y: 0 };
     const path = cursorPath(from, to, rng(7));
     expect(Math.max(...path.map((p) => Math.abs(p.y)))).toBeGreaterThan(5);
+  });
+});
+
+describe('submenuPath', () => {
+  const from = { x: 300, y: 680 };
+  const to = { x: 520, y: 720 };
+  it('stays in the trigger\'s row until it is over the submenu item\'s column, then goes straight down to it', () => {
+    const path = submenuPath(from, to);
+    expect(path[0]).toEqual(from);
+    expect(path[path.length - 1]).toEqual(to);
+    const turn = path.findIndex((p) => p.y !== from.y);
+    expect(turn).toBeGreaterThan(0);
+    // Before the turn: the trigger's row, moving towards the item; from the turn on: the item's column.
+    expect(path.slice(0, turn).every((p) => p.y === from.y && p.x >= from.x && p.x <= to.x)).toBe(true);
+    expect(path.slice(turn).every((p) => p.x === to.x)).toBe(true);
+  });
+  it('goes left as well, for a submenu that opens to the left', () => {
+    const path = submenuPath({ x: 900, y: 400 }, { x: 700, y: 380 });
+    expect(path.filter((p) => p.y === 400).every((p) => p.x <= 900 && p.x >= 700)).toBe(true);
+    expect(path[path.length - 1]).toEqual({ x: 700, y: 380 });
   });
 });

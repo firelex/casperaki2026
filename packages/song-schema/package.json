@@ -35,6 +35,10 @@
       "types": "./dist/melody-styles.d.ts",
       "import": "./dist/melody-styles.js"
     },
+    "./seed": {
+      "types": "./dist/seed.d.ts",
+      "import": "./dist/seed.js"
+    },
     "./genres": {
       "types": "./dist/genres.d.ts",
       "import": "./dist/genres.js"

@@ -70,9 +70,20 @@ const fxArtifact = (id: string, segment: string, more: Record<string, unknown> =
 const studioSong = {
   ...song,
   genre: 'edm',
-  songStructure: [{ name: 'verse1' }, { name: 'verse2' }, { name: 'chorus1' }, { name: 'bridge1' }],
+  songStructure: [{ name: 'verse1', lengthInBars: 2 }, { name: 'verse2', lengthInBars: 2 }, { name: 'chorus1', lengthInBars: 2 }, { name: 'bridge1', lengthInBars: 2 }],
   instrumentDefinitions: [...song.instrumentDefinitions, { id: 'drums-1', name: 'Drums' }],
-  arrangement: { ...(song.arrangement as object), bridge1: { instruments: { Keys: true } } },
+  // Drums: a kick on beat 1 and a clap on beat 4 (step 24) in the first bar, the second bar empty; a percussion fill at
+  // the end of each verse.
+  arrangement: Object.fromEntries(
+    Object.entries({ ...(song.arrangement as object), bridge1: { instruments: { Keys: true } } }).map(([name, sec]) => [
+      name,
+      {
+        ...(sec as object),
+        overrides: { ...((sec as { overrides?: object }).overrides ?? {}), Drums: { bars: [{ notes: { '0.0': [{ type: 'note', note: 36 }], '3.0': [{ type: 'note', note: 39 }] } }, { notes: {} }] } },
+        ...(name.startsWith('verse') ? { transitions: { percussionFill: { type: 'percussionFill', placement: 'endOfSegment' } } } : {}),
+      },
+    ]),
+  ),
   aiArtifacts: [
     fxArtifact('fx-a', 'chorus1', {}, { group: 'g1' }),
     fxArtifact('fx-b', 'chorus1', { muted: true }, { group: 'g1' }),
@@ -108,7 +119,7 @@ describe('the click paths', () => {
       export_audio: {},
       write_melody: {},
       new_melody: { section: 'verse1' },
-      set_drum_hits: { sections: ['verse1'], drum: 'clap', steps: [24, 26], on: false },
+      set_drum_hits: { sections: ['verse1'], drum: 'clap', steps: [26, 28], on: true },
       set_transition: { sections: ['verse1', 'verse2'], type: 'percussionFill', placement: 'endOfSegment', on: false },
       set_tightening: { on: false },
       set_vocal_fx: { id: 'fx-c', decision: 'approve' },
@@ -119,16 +130,16 @@ describe('the click paths', () => {
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
       const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : studioSong;
-      for (const step of path.steps(args[tool], s, snap(s, { mix: proMix }))) used.add(step.target.label);
+      for (const step of path.steps(args[tool], s)) used.add(step.target.label);
     }
     // The other branches of the paths that have them.
     for (const step of [
-      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1', 'verse2'], drum: 'clap', steps: [24], on: true }, studioSong),
+      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1', 'verse2'], drum: 'clap', steps: [30], on: true }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
       ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-a', decision: 'reject' }, studioSong),
       ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-b', decision: 'unmute' }, studioSong),
       ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-a', decision: 'mute' }, studioSong),
-      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true }, studioSong),
+      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [30], on: true }, studioSong),
       ...CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129 }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
     ]) {
@@ -250,8 +261,7 @@ describe('the click paths', () => {
     ]);
   });
 
-  it('new_song types the seed under More options, picks the key and moves the tempo slider from the genre\'s own tempo', () => {
-    // Dance (edm) starts at 128 bpm (song-schema GENRE_TEMPO_RANGES: 115-150): no press for 128, one right for 129.
+  it('new_song types the seed under More options, picks the key and slides the tempo to the bpm', () => {
     expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' }, song))).toEqual([
       'click songs',
       'click new-song',
@@ -259,19 +269,18 @@ describe('the click paths', () => {
       'click new-song-more-options',
       'type new-song-seed "seed-ieawq1"',
       'select new-song-key = Eb',
+      'slideTo new-song-tempo = 128',
       'click new-song-create',
     ]);
-    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129, seed: 'seed-ieawq1' }, song))).toContain('press new-song-tempo ArrowRight x1');
-    // Techno starts at 127 (its recipe's range 125-138): 128 is one press right, 125 two left; no seed keeps More options shut.
-    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'Eb', bpm: 128 }, song))).toEqual([
+    // No seed: More options stays shut. (The presses are counted by the player from where the slider stands.)
+    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'C', bpm: 125 }, song))).toEqual([
       'click songs',
       'click new-song',
       'click new-song-genre[casperakiTechno]',
-      'select new-song-key = Eb',
-      'press new-song-tempo ArrowRight x1',
+      'select new-song-key = C',
+      'slideTo new-song-tempo = 125',
       'click new-song-create',
     ]);
-    expect(targets(CLICK_PATHS.new_song!.steps({ genre: 'casperakiTechno', key: 'C', bpm: 125 }, song))).toContain('press new-song-tempo ArrowLeft x2');
   });
 
   it('new_song refuses a tempo the genre\'s slider cannot reach, naming its range', () => {
@@ -295,7 +304,7 @@ describe('the click paths', () => {
 
   it('set_drum_hits opens the Drums clip, clicks the cells and answers which sections the edit is for', () => {
     // One verse of two: this one only, asked after the first cell.
-    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [26, 28], on: false }, studioSong))).toEqual([
+    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [26, 28], on: true }, studioSong))).toEqual([
       'rightClick clip[Drums/verse1]',
       'click track-menu-open',
       'click drum-cell[39/26]',
@@ -319,6 +328,18 @@ describe('the click paths', () => {
     expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [0], on: true }, song)).toThrow(/no Drums track/u);
   });
 
+  it('set_drum_hits refuses a cell that already holds the asked state in the bar the grid shows, naming bar and step', () => {
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true }, studioSong)).toThrow(/verse1, bar 1 .*step 24 is on already/u);
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [26], on: false }, studioSong)).toThrow(/step 26 is off already/u);
+    // A step asked twice: the first click sets it in every bar, so the second would undo it.
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'shaker', steps: [4, 4], on: true }, studioSong)).toThrow(/step 4 is on already/u);
+    // A part the grid shows from a later bar: its first bar with a hit is the one shown.
+    const later = structuredClone(studioSong) as unknown as { arrangement: Record<string, { overrides: Record<string, { bars: { notes: Record<string, unknown[]> }[] }> }> };
+    later.arrangement.verse1!.overrides.Drums!.bars[1]!.notes['1.0'] = [{ type: 'note', note: 70 }];
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'shaker', steps: [8], on: true }, later as unknown as Song)).toThrow(/bar 2 .*step 8 is on already/u);
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['chorus1'], drum: 'clap', steps: [8], on: true }, song)).toThrow();
+  });
+
   it('set_transition removes or adds in the Transitions window, all of a kind together or one section at a time', () => {
     expect(targets(CLICK_PATHS.set_transition!.steps({ sections: ['verse1', 'verse2'], type: 'percussionFill', placement: 'endOfSegment', on: false }, studioSong))).toEqual([
       'rightClick section[verse1]',
@@ -338,6 +359,9 @@ describe('the click paths', () => {
       'click transitions-done',
     ]);
     expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'riser', placement: 'endOfSegment', on: true, soundId: 's' }, studioSong)).toThrow(/sound/u);
+    // Remove takes it out where it is: a placement other than the one present, or none present, is refused.
+    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['verse1'], type: 'percussionFill', placement: 'midSegment', on: false }, studioSong)).toThrow(/verse1 is at endOfSegment, not at midSegment/u);
+    expect(() => CLICK_PATHS.set_transition!.steps({ sections: ['chorus1'], type: 'percussionFill', placement: 'endOfSegment', on: false }, studioSong)).toThrow(/none of chorus1/u);
   });
 
   it('set_tightening clicks Tight/Loose, and refuses a switch already as asked', () => {
@@ -359,24 +383,22 @@ describe('the click paths', () => {
     expect(() => run('fx-z', 'approve')).toThrow(/fx-z/u);
   });
 
-  it('set_bus_setting opens the plugin from the mixer and moves its Pro slider from where the page has it', () => {
-    const page = snap(studioSong, { mix: proMix });
-    expect(targets(CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.32 }, studioSong, page))).toEqual([
+  it('set_bus_setting opens the plugin from the mixer, slides its Pro setting to the value and closes it', () => {
+    expect(targets(CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.32 }, studioSong))).toEqual([
       'click mixer-insert[leadSynths/1]',
-      'press pro-param[0] ArrowRight x4',
+      'slideTo pro-param[0] = 0.32',
       'click device-close',
     ]);
-    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.32 }, studioSong)).toThrow(/needs the page/u);
-    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'leadSynths', slot: 1, param: 0, value: 0.3 }, studioSong, page)).toThrow(/already/u);
-    expect(() => CLICK_PATHS.set_bus_setting!.steps({ bus: 'drums', slot: 1, param: 0, value: 0.5 }, studioSong, page)).toThrow(/no bus "drums"/u);
   });
 
   it('sliderPresses lands on the step nearest the value, from on or between steps', () => {
     expect(sliderPresses(0.3, 0.32, PRO_STEP)).toBe(4);
     expect(sliderPresses(0.3, 0.28, PRO_STEP)).toBe(-4);
-    // 0.3333 is between steps: the first press goes to 0.335 (up) or 0.33 (down).
-    expect(sliderPresses(0.3333, 0.345, PRO_STEP)).toBe(3);
+    // 0.3333 is between steps: the browser puts it on the nearest one (0.335) and the arrows move from there.
+    expect(sliderPresses(0.3333, 0.345, PRO_STEP)).toBe(2);
     expect(sliderPresses(0.3333, 0.32, PRO_STEP)).toBe(-3);
+    // A tie goes up (0.3325 is step 66.5 → 67).
+    expect(sliderPresses(0.3325, 0.335, PRO_STEP)).toBe(0);
     expect(sliderPresses(127, 128, 1)).toBe(1);
   });
 
@@ -417,6 +439,9 @@ describe('the click paths', () => {
     expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128 })).toBeNull();
     expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128, seed: 'seed-1' })).toBeNull();
     expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128, seed: 'seed-2' })).toMatch(/seed-2/u);
+    // An all-digit seed is sent as a number (song-schema seedValue), as the dialog sends it.
+    const digits = { ...techno, generator: { seed: 12345 } } as unknown as Song;
+    expect(newSong(snap(song), snap(digits, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128, seed: '12345' })).toBeNull();
     expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Em', bpm: 128 })).toMatch(/Em/u);
     expect(newSong(snap(song), snap(techno, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 130 })).toMatch(/130/u);
     expect(newSong(snap(song), snap(song, { songId: 'y' }), { genre: 'techno', key: 'Am', bpm: 128 })).toMatch(/techno/u);

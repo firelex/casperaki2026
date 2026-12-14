@@ -4,8 +4,8 @@
 
 import type { Page } from 'puppeteer-core';
 
-import type { Step, Target } from '../../web/src/producer/clickPaths';
-import { cursorPath, type Point } from './cursor.js';
+import { sliderPresses, type Step, type Target } from '../../web/src/producer/clickPaths';
+import { cursorPath, submenuPath, type Point } from './cursor.js';
 import type { Studio } from './studio.js';
 
 export interface StepEvent {
@@ -156,6 +156,23 @@ function selectInPage(selector: string, value: string): { readonly ok: true } | 
   return { ok: true };
 }
 
+/** Runs in the page: focuses the one visible slider (`<input type="range">`) matching the selector and reads it (the
+ *  browser keeps its value on a step), or says what is wrong. */
+function sliderInPage(selector: string): { readonly value: number; readonly step: number; readonly min: number; readonly max: number } | { readonly problem: string } {
+  const el = [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  if (!el) return { problem: 'no visible element has this label' };
+  const input = el as HTMLInputElement;
+  if (el.tagName !== 'INPUT' || input.type !== 'range') return { problem: 'the control is not a slider' };
+  const [value, step, min, max] = [input.value, input.step, input.min, input.max].map(Number) as [number, number, number, number];
+  if (![value, step, min, max].every(Number.isFinite) || !(step > 0)) return { problem: `the slider has no numeric value, step, min and max (${input.value}, ${input.step}, ${input.min}, ${input.max})` };
+  input.focus();
+  if (document.activeElement !== input) return { problem: 'the slider could not take the keyboard focus' };
+  return { value, step, min, max };
+}
+
 /** Runs in the page: focuses the one visible element matching the selector; whether it has the focus now. */
 function focusInPage(selector: string): boolean {
   const el = [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
@@ -170,12 +187,14 @@ function focusInPage(selector: string): boolean {
 /** Where each page's mouse is (the cursor starts in the middle of the screen). */
 const mouseAt = new WeakMap<Page, Point>();
 
-async function moveTo(page: Page, to: Point, label: string, log: (e: StepEvent) => void): Promise<void> {
+/** Moves the mouse to `to`: along a curve, or (`intoSubmenu`, from a submenu trigger just hovered) along the trigger's
+ *  row and then straight to the item (submenuPath), so the submenu stays open. */
+async function moveTo(page: Page, to: Point, label: string, log: (e: StepEvent) => void, intoSubmenu = false): Promise<void> {
   const viewport = page.viewport();
   if (!viewport) throw new Error('The Studio page has no viewport');
   const from = mouseAt.get(page) ?? { x: viewport.width / 2, y: viewport.height / 2 };
   log({ atMs: Date.now(), kind: 'move', label });
-  for (const p of cursorPath(from, to, Math.random).slice(1)) {
+  for (const p of (intoSubmenu ? submenuPath(from, to) : cursorPath(from, to, Math.random)).slice(1)) {
     await page.mouse.move(p.x, p.y);
     await sleep(MOVE_POINT_MS);
   }
@@ -195,6 +214,8 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
   await showMouse(page);
   for (const [i, step] of steps.entries()) {
     const label = step.target.label;
+    // A hover opens a submenu (clickPaths.ts): the next control is in it.
+    const intoSubmenu = steps[i - 1]?.do === 'hover';
     const within = step.do === 'clickIfShown' ? step.withinMs : TARGET_TIMEOUT_MS;
     let found: Awaited<ReturnType<typeof waitForTarget>>;
     try {
@@ -208,7 +229,7 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       throw new PlayerError(tool, i, step, `not ready after ${within} ms: ${lastSeen(found.last)}`);
     }
     if (step.do === 'waitFor') continue;
-    await moveTo(page, found.at, label, log);
+    await moveTo(page, found.at, label, log, intoSubmenu);
     switch (step.do) {
       case 'click':
       case 'clickIfShown':
@@ -230,6 +251,23 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         log({ atMs: Date.now(), kind: 'click', label });
         const done = await page.evaluate(selectInPage, selectorOf(step.target), step.value);
         if ('problem' in done) throw new PlayerError(tool, i, step, done.problem);
+        await sleep(AFTER_CLICK_MS);
+        break;
+      }
+      case 'slideTo': {
+        const at = await page.evaluate(sliderInPage, selectorOf(step.target));
+        if ('problem' in at) throw new PlayerError(tool, i, step, at.problem);
+        if (step.value < at.min || step.value > at.max) throw new PlayerError(tool, i, step, `the slider goes from ${at.min} to ${at.max}, so it cannot be set to ${step.value}`);
+        // Counted from where the slider stands now.
+        const moves = sliderPresses(at.value, step.value, at.step);
+        log({ atMs: Date.now(), kind: 'key', label });
+        for (let n = 0; n < Math.abs(moves); n++) {
+          await page.keyboard.press(moves > 0 ? 'ArrowRight' : 'ArrowLeft');
+          await sleep(KEY_MIN_MS + Math.random() * (KEY_MAX_MS - KEY_MIN_MS));
+        }
+        const now = await page.evaluate(sliderInPage, selectorOf(step.target));
+        if ('problem' in now) throw new PlayerError(tool, i, step, now.problem);
+        if (Math.abs(now.value - step.value) > at.step / 2 + 1e-9) throw new PlayerError(tool, i, step, `the slider stands at ${now.value}, not ${step.value} (after ${Math.abs(moves)} presses ${moves > 0 ? 'right' : 'left'} from ${at.value})`);
         await sleep(AFTER_CLICK_MS);
         break;
       }

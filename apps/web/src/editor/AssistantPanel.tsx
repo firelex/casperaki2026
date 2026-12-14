@@ -45,7 +45,7 @@ type ClientAction =
   | { kind: 'openTab'; tab: 'timeline' | 'video' }
   | { kind: 'goTo'; section?: string; bar?: number }
   | { kind: 'revert' }
-  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string }
+  | { kind: 'newSong'; genre: string; key: string; bpm: number; seed?: string | number }
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
   | { kind: 'resetMix' }

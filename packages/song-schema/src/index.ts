@@ -38,3 +38,4 @@ export {
   type DiagnosticSeverity,
   type DiagnosticAction,
 } from './errors.js';
+export { seedValue } from './seed.js';

@@ -12,6 +12,7 @@
 
 import { GENRE_VARIANTS, genreTempoRange } from '@casperaki/song-schema/genres';
 import { OWN_WORDS_TYPES } from '@casperaki/song-schema/section-types';
+import { seedValue } from '@casperaki/song-schema/seed';
 import type { AIArtifact, Song } from '@casperaki/song-schema/schemas';
 import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
@@ -31,17 +32,19 @@ export type Step =
   | { readonly do: 'clickIfShown'; readonly target: Target; readonly withinMs: number }
   /** Picks an option of a list box (a native `<select>`) by its value, as choosing it from the list does. */
   | { readonly do: 'select'; readonly target: Target; readonly value: string }
-  /** Presses a key on the control (focused first), `times` times (once when absent): a slider moves a step per arrow. */
-  | { readonly do: 'press'; readonly target: Target; readonly key: string; readonly times?: number };
+  /** Presses a key on the control (focused first), `times` times (once when absent). */
+  | { readonly do: 'press'; readonly target: Target; readonly key: string; readonly times?: number }
+  /** Moves a slider (`<input type="range">`) to `value` by arrow presses, counted from the value the slider has when the
+   *  step runs (sliderPresses); it must land within half a step of `value`. */
+  | { readonly do: 'slideTo'; readonly target: Target; readonly value: number };
 
 /** A check: null when it holds, otherwise what is wrong. It reads the page before and after the steps. */
 export type Check<A> = (before: ProducerSnapshot, after: ProducerSnapshot, args: A) => string | null;
 
 export interface ClickPath<A> {
   readonly tool: string;
-  /** The clicks, for these tool arguments on the page's current song (and the page as it is: the paths that set a
-   *  slider read where it stands from it, and throw without it). Throws when the song does not allow them. */
-  steps(args: A, song: Song, page?: ProducerSnapshot): readonly Step[];
+  /** The clicks, for these tool arguments on the page's current song. Throws when the song does not allow them. */
+  steps(args: A, song: Song): readonly Step[];
   /** What must be true after the steps, compared with the dry run (Task 5). 'exact': page song deep-equals the dry run's song. */
   readonly check: 'exact' | 'none' | Check<A>;
 }
@@ -50,9 +53,7 @@ const t = (label: string, key?: string): Target => (key === undefined ? { label 
 const click = (label: string, key?: string): Step => ({ do: 'click', target: t(label, key) });
 const rightClick = (label: string, key?: string): Step => ({ do: 'rightClick', target: t(label, key) });
 const select = (label: string, value: string, key?: string): Step => ({ do: 'select', target: t(label, key), value });
-/** Arrow presses that move a slider `moves` steps (none for 0). */
-const slide = (label: string, moves: number, key?: string): Step[] =>
-  moves === 0 ? [] : [{ do: 'press', target: t(label, key), key: moves > 0 ? 'ArrowRight' : 'ArrowLeft', times: Math.abs(moves) }];
+const slideTo = (label: string, value: number, key?: string): Step => ({ do: 'slideTo', target: t(label, key), value });
 
 /** The lead vocal's track name (types/song.ts LEAD_VOCAL_NAME). */
 const VOCAL = 'Vocal';
@@ -129,16 +130,46 @@ const DRUM_PITCH: Readonly<Record<string, number>> = {
   shaker: 70, tom1: 50, tom2: 47, tom3: 43,
 };
 
+/**
+ * The drum grid's cells for one drum part, in the order the steps are clicked, as the window shows them before each
+ * click: the bar the grid shows for a part is the first bar it plays in (ClipDetail drumBarPattern), and a click sets
+ * the hit in every bar of the section (song-edit setDrumHit). Throws naming the section, bar and step of a cell that
+ * already holds the asked state (a click would turn it the other way).
+ */
+function checkDrumCells(song: Song, section: string, pitch: number, steps: readonly number[], on: boolean): void {
+  const seg = song.songStructure.find((s) => s.name === section) as { readonly lengthInBars?: number; readonly bars?: readonly unknown[] } | undefined;
+  const barCount = seg?.lengthInBars ?? seg?.bars?.length;
+  if (barCount === undefined) throw new Error(`set_drum_hits: the section ${section} has no length in bars`);
+  const written = (song.arrangement as unknown as Record<string, { overrides?: Record<string, { bars?: readonly { notes?: Record<string, readonly { type?: string; note?: unknown }[]> }[] }> } | undefined>)[section]?.overrides?.[DRUMS]?.bars;
+  if (written === undefined) throw new Error(`set_drum_hits: ${section} has no written drum part to read the grid from`);
+  // Per bar, the steps where this part plays.
+  const bars = Array.from({ length: barCount }, (_, i) => {
+    const out = new Set<number>();
+    for (const [beat, events] of Object.entries(written[i]?.notes ?? {})) {
+      if (events.some((e) => e.type === 'note' && e.note === pitch)) out.add(Math.round(Number.parseFloat(beat) * 8));
+    }
+    return out;
+  });
+  for (const step of steps) {
+    const shown = bars.findIndex((b) => b.size > 0);
+    const held = shown >= 0 && bars[shown]!.has(step);
+    if (held === on) throw new Error(`set_drum_hits: in ${section}, bar ${(shown >= 0 ? shown : 0) + 1} (the bar the grid shows), step ${step} is ${on ? 'on' : 'off'} already, so a click would turn it ${on ? 'off' : 'on'}`);
+    for (const b of bars) {
+      if (on) b.add(step);
+      else b.delete(step);
+    }
+  }
+}
+
 /** The Pro settings' sliders move in steps of this (devices/ProParams.tsx). */
 export const PRO_STEP = 0.005;
 
-/** Arrow presses that take a slider with steps of `step` from `current` to the step nearest `target`. A value between
- *  steps (a standard setting) goes to the next step in the direction of the first press, as the browser moves it. */
+/** Arrow presses (positive: right) that take a slider with steps of `step` from `current` to the step nearest
+ *  `target`. The browser puts a value between steps (a standard setting) on its nearest step (ties up) and the arrows
+ *  move from there, so both are counted in whole steps from the nearest one. */
 export function sliderPresses(current: number, target: number, step: number): number {
-  const at = current / step;
-  const to = Math.round(target / step);
-  if (Math.abs(at - Math.round(at)) < 1e-6) return to - Math.round(at);
-  return to > at ? to - Math.ceil(at) + 1 : -(Math.floor(at) - to + 1);
+  if (!(step > 0)) throw new Error(`sliderPresses: the slider's step must be above 0, not ${step}`);
+  return Math.round(target / step) - Math.round(current / step);
 }
 
 /** Whether the song's Vocal melody is hidden (a new song's: generator param vocalMelody false), as TimelineView tells it. */
@@ -192,8 +223,8 @@ const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: 
 });
 
 export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
-  /** The dialog's tempo slider starts at the genre's own tempo when the genre is picked (GenerateDialog pickGenre), and
-   *  moves one bpm per arrow press; the seed sits under "More options". */
+  /** The dialog's tempo slider moves one bpm per arrow press (counted from where it stands as it is moved); the seed
+   *  sits under "More options". */
   new_song: {
     tool: 'new_song',
     steps: (a: NewSongArgs) => {
@@ -205,7 +236,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
         click('new-song-genre', a.genre),
         ...(a.seed !== undefined ? [click('new-song-more-options'), { do: 'type', target: t('new-song-seed'), text: a.seed } as const] : []),
         select('new-song-key', a.key),
-        ...slide('new-song-tempo', a.bpm - range.defaultBpm),
+        slideTo('new-song-tempo', a.bpm),
         click('new-song-create'),
       ];
     },
@@ -218,7 +249,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       if (!allowed.includes(genre)) return `The new song is ${genre}, not ${allowed.join(' or ')}`;
       if (after.song.key !== a.key) return `The new song is in ${after.song.key}, not ${a.key}`;
       if (after.song.bpm !== a.bpm) return `The new song is at ${after.song.bpm} bpm, not ${a.bpm}`;
-      if (a.seed !== undefined && after.song.generator?.seed !== a.seed) return `The new song's seed is ${JSON.stringify(after.song.generator?.seed)}, not ${a.seed}`;
+      if (a.seed !== undefined && after.song.generator?.seed !== seedValue(a.seed)) return `The new song's seed is ${JSON.stringify(after.song.generator?.seed)}, not ${a.seed}`;
       return null;
     }) satisfies Check<NewSongArgs>,
   } satisfies ClickPath<NewSongArgs>,
@@ -360,10 +391,9 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     },
     check: 'exact',
   } satisfies ClickPath<{ section: string }>,
-  /** The drum grid of the Drums clip (its menu's Open): one cell per step, in the bar the section repeats; the first
+  /** The drum grid of the Drums clip (its menu's Open): one cell per step, in the one bar the grid shows; the first
    *  click asks whether the edit is for this section only or every section of its kind (when it has several). A cell
-   *  turns its hit on when it is off and off when it is on: a step whose hit already is as asked in the shown bar is
-   *  clicked the wrong way, which the exact check then names. */
+   *  turns its hit on when it is off and off when it is on, so a cell already as asked throws (checkDrumCells). */
   set_drum_hits: {
     tool: 'set_drum_hits',
     steps: (a: DrumHitArgs, song) => {
@@ -372,6 +402,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       if (!song.instrumentDefinitions.some((d) => d.name === DRUMS)) throw new Error('set_drum_hits: the song has no Drums track');
       if (a.steps.length === 0) throw new Error('set_drum_hits: no steps given');
       return windowsFor(song, a.sections).flatMap((w) => {
+        checkDrumCells(song, w.section, pitch, a.steps, a.on);
         const cells = a.steps.map((step) => click('drum-cell', `${pitch}/${step}`));
         return [
           rightClick('clip', `${DRUMS}/${w.section}`),
@@ -392,6 +423,16 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     tool: 'set_transition',
     steps: (a: TransitionArgs, song) => {
       if (a.soundId !== undefined) throw new Error('set_transition: choosing a transition\'s sound has no click path yet');
+      if (!a.on) {
+        // Remove takes the transition out at the place it is: it must be at the place asked.
+        const present = a.sections.flatMap((s) => {
+          const tr = (song.arrangement as unknown as Record<string, { transitions?: Record<string, { placement?: string }> } | undefined>)[s]?.transitions?.[a.type];
+          return tr === undefined ? [] : [{ section: s, placement: tr.placement }];
+        });
+        if (present.length === 0) throw new Error(`set_transition: none of ${a.sections.join(', ')} has a ${a.type} to remove`);
+        const elsewhere = present.filter((p) => p.placement !== a.placement);
+        if (elsewhere.length > 0) throw new Error(`set_transition: the ${a.type} in ${elsewhere.map((p) => `${p.section} is at ${String(p.placement)}`).join(', ')}, not at ${a.placement}`);
+      }
       const windows = windowsFor(song, a.sections);
       const first = windows[0];
       if (first === undefined) throw new Error('set_transition: no sections given');
@@ -457,17 +498,11 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     check: 'exact',
   } satisfies ClickPath<VocalFxArgs>,
   /** Pro mode: the plugin opened from its bus strip in the mixer (the mixer shown), its Pro setting's slider moved by
-   *  arrow presses, the window closed. The slider moves in steps of PRO_STEP, so the setting lands on the step nearest
-   *  the value: the check allows half a step. */
+   *  arrow presses (counted from where it stands), the window closed. The slider moves in steps of PRO_STEP, so the
+   *  setting lands on the step nearest the value: the check allows half a step. */
   set_bus_setting: {
     tool: 'set_bus_setting',
-    steps: (a: BusSettingArgs, _song, page) => {
-      if (page === undefined) throw new Error('set_bus_setting: the path needs the page (its mix) to know where the slider stands');
-      if (page.mix === undefined) throw new Error(`set_bus_setting: the page has no mix yet${page.problems.mix !== undefined ? ` (${page.problems.mix})` : ''}`);
-      const moves = sliderPresses(busSettingOf(page.mix, a.bus, a.slot, a.param).value, a.value, PRO_STEP);
-      if (moves === 0) throw new Error(`set_bus_setting: ${a.bus} slot ${a.slot} setting ${a.param} is at ${a.value} already (to the slider's step)`);
-      return [click('mixer-insert', `${a.bus}/${a.slot}`), ...slide('pro-param', moves, String(a.param)), click('device-close')];
-    },
+    steps: (a: BusSettingArgs) => [click('mixer-insert', `${a.bus}/${a.slot}`), slideTo('pro-param', a.value, String(a.param)), click('device-close')],
     check: ((before, after, a) => {
       if (after.mix === undefined) return `The page has no mix${after.problems.mix !== undefined ? ` (${after.problems.mix})` : ''}`;
       const now = busSettingOf(after.mix, a.bus, a.slot, a.param).value;
