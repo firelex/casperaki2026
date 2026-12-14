@@ -99,6 +99,7 @@ export function Transport() {
           className={`${btn} ${playing ? 'text-emerald-300' : ''}`}
           aria-label={playing ? 'Pause' : 'Play'}
           title={playing ? 'Pause (stays here)' : 'Play (Space)'}
+          data-producer="play"
         >
           {loading ? '…' : playing ? <PauseIcon /> : <PlayIcon />}
         </button>

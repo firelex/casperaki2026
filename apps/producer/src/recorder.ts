@@ -1,0 +1,140 @@
+// The recorder: what the Studio shows (CDP screencast frames, each saved with the time it was drawn) and what it plays
+// (the page's own audio, from the bridge's audio tap: 1-second WebM/Opus chunks with the time each started). All times
+// are epoch milliseconds on this machine's clock, so frames and audio line up.
+
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { Protocol } from 'puppeteer-core';
+
+import type { Studio } from './studio.js';
+
+export interface SegmentFiles {
+  readonly frames: { file: string; atMs: number }[];
+  /** In order; only together are they one WebM file (the first chunk holds the header). */
+  readonly audio: { file: string; atMs: number }[];
+  /** When the recording stopped (the last frame lasts until then). */
+  readonly endMs: number;
+}
+
+export interface Recording {
+  stop(): Promise<SegmentFiles>;
+}
+
+/** How long stop() waits for the audio chunk that covers the recording's end. */
+const LAST_CHUNK_TIMEOUT_MS = 5000;
+
+/** The pages that have recorded: the bridge's audio tap runs once per page, so one recording per Studio. */
+const recorded = new WeakSet<object>();
+
+const pad = (n: number) => String(n).padStart(6, '0');
+
+/**
+ * Starts recording the Studio's screen and audio into `segmentDir` (made if missing; it must be empty): frames/*.jpg
+ * and audio/*.webm.
+ */
+export async function startRecording(studio: Studio, segmentDir: string): Promise<Recording> {
+  const { page } = studio;
+  if (recorded.has(page)) throw new Error('startRecording: this Studio has already recorded (its audio tap runs once per page)');
+  recorded.add(page);
+  mkdirSync(segmentDir, { recursive: true });
+  if (readdirSync(segmentDir).length > 0) throw new Error(`startRecording: ${segmentDir} is not empty`);
+  const framesDir = join(segmentDir, 'frames');
+  const audioDir = join(segmentDir, 'audio');
+  mkdirSync(framesDir);
+  mkdirSync(audioDir);
+
+  const frames: { file: string; atMs: number }[] = [];
+  const audio: { file: string; atMs: number }[] = [];
+  // The first thing that went wrong while recording: stop() throws it.
+  let failure: Error | undefined;
+  let stopped = false;
+  let onChunk: (() => void) | undefined;
+
+  const cdp = await page.createCDPSession();
+  cdp.on('Page.screencastFrame', (e: Protocol.Page.ScreencastFrameEvent) => {
+    if (e.metadata.timestamp === undefined) {
+      failure ??= new Error('the screencast sent a frame without a timestamp');
+    } else {
+      const file = join(framesDir, `${pad(frames.length + 1)}.jpg`);
+      writeFileSync(file, Buffer.from(e.data, 'base64'));
+      frames.push({ file, atMs: e.metadata.timestamp * 1000 });
+    }
+    // Chrome sends the next frame only after this one is acknowledged.
+    cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch((err: unknown) => {
+      if (!stopped) failure ??= new Error(`acknowledging a screencast frame failed: ${String(err)}`);
+    });
+  });
+
+  await page.exposeFunction('__producerAudioChunk', (base64: string, startedAtMs: number) => {
+    // The tap cannot be stopped (it runs as long as the page): what it sends after the recording is not part of it.
+    if (stopped) return;
+    const file = join(audioDir, `${pad(audio.length + 1)}.webm`);
+    writeFileSync(file, Buffer.from(base64, 'base64'));
+    audio.push({ file, atMs: startedAtMs });
+    onChunk?.();
+  });
+
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+  await page.evaluate(() => {
+    const bridge = window.__casperakiProducer;
+    if (!bridge) throw new Error('The Studio has no producer bridge (was the casperakiProducer session flag set before it loaded?)');
+    bridge.startAudioTap();
+  });
+
+  return {
+    async stop() {
+      // The end is read after the screencast stopped, so no frame is after it.
+      await cdp.send('Page.stopScreencast');
+      const endMs = await page.evaluate(() => performance.timeOrigin + performance.now());
+      // The chunk that covers endMs is complete once the chunk after it (starting after endMs) has arrived.
+      await new Promise<void>((resolve, reject) => {
+        const done = () => audio.length > 0 && audio[audio.length - 1]!.atMs > endMs;
+        if (done()) return resolve();
+        const timer = setTimeout(() => {
+          onChunk = undefined;
+          reject(new Error(`stop: no audio chunk starting after the recording's end arrived within ${LAST_CHUNK_TIMEOUT_MS} ms (${audio.length} chunks in all)`));
+        }, LAST_CHUNK_TIMEOUT_MS);
+        onChunk = () => {
+          if (!done()) return;
+          clearTimeout(timer);
+          onChunk = undefined;
+          resolve();
+        };
+      });
+      stopped = true;
+      await cdp.detach();
+      if (failure) throw new Error(`The recording failed: ${failure.message}`, { cause: failure });
+      // A failed audio tap makes every bridge call throw: this surfaces it.
+      await studio.snapshot();
+      if (frames.length === 0) throw new Error('The recording has no frames: the screencast sent none');
+      return { frames, audio, endMs };
+    },
+  };
+}
+
+/** ffconcat's quoting: inside '…', a ' is written '\''. */
+const quote = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+
+/**
+ * An ffmpeg concat list (ffconcat) that shows each frame until the next one, and the last one until `endMs`. Throws for
+ * no frames, frames out of time order, or an `endMs` not after the last frame.
+ */
+export function framesToConcatList(frames: readonly { file: string; atMs: number }[], endMs: number): string {
+  if (frames.length === 0) throw new Error('framesToConcatList: there are no frames');
+  const lines = ['ffconcat version 1.0'];
+  frames.forEach((f, i) => {
+    const next = i + 1 < frames.length ? frames[i + 1]!.atMs : endMs;
+    if (next <= f.atMs) {
+      throw new Error(
+        i + 1 < frames.length
+          ? `framesToConcatList: frames out of time order: ${frames[i + 1]!.file} (${next} ms) is not after ${f.file} (${f.atMs} ms)`
+          : `framesToConcatList: endMs ${endMs} is not after the last frame ${f.file} (${f.atMs} ms)`,
+      );
+    }
+    lines.push(`file ${quote(f.file)}`, `duration ${((next - f.atMs) / 1000).toFixed(3)}`);
+  });
+  // The concat reader ignores the last entry's duration: list the last frame once more so it is held until endMs.
+  lines.push(`file ${quote(frames[frames.length - 1]!.file)}`);
+  return `${lines.join('\n')}\n`;
+}

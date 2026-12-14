@@ -1,0 +1,26 @@
+{
+  "name": "@casperaki/producer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The AI producer: drives the real Studio in headless Chromium and records its screen and audio for episodes.",
+  "scripts": {
+    "test": "vitest run",
+    "test:live": "TEST_SET=live vitest run",
+    "typecheck": "tsc --noEmit",
+    "desk": "tsx src/deskCli.ts",
+    "do": "tsx src/deskCli.ts do",
+    "cut": "tsx src/cutCli.ts"
+  },
+  "dependencies": {
+    "@casperaki/song-schema": "workspace:*",
+    "puppeteer-core": "^25.19.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsx": "^4.19.2",
+    "typescript": "~5.8.3",
+    "vitest": "^2.1.9"
+  }
+}

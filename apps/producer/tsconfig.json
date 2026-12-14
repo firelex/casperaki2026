@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    // The bridge's types (../web/src/producer/bridge.ts) bring in the web app's modules, which tsc reads as the web does.
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*", "../web/src/engine-version.d.ts"],
+  "exclude": ["node_modules"]
+}
