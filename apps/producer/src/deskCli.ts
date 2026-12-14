@@ -78,6 +78,11 @@ async function runDesk(episodeDir: string, brief: string, songId: string | undef
   const cfg = loadConfig();
   const studio = await openStudio(cfg, { headless: true });
   try {
+    // tsx compiles this program with esbuild's keepNames, which wraps named functions in a call to a `__name` helper;
+    // functions sent to the page (the cursor's) carry those calls, so the page gets the same helper.
+    const nameHelper = "globalThis.__name = (fn, value) => Object.defineProperty(fn, 'name', { value, configurable: true });";
+    await studio.page.evaluateOnNewDocument(nameHelper);
+    await studio.page.evaluate(nameHelper);
     await installCursor(studio.page);
     if (songId !== undefined) {
       await studio.openSong(songId);
