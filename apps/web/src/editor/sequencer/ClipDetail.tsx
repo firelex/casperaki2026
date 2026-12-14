@@ -28,6 +28,7 @@ import { ChordProposalButtons, ChordProposalStrip, SectionChordLane, sectionChor
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { inSelection, notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
+import { setPianoRollAim } from '../../producer/bridge';
 
 /** Default row heights; vertical zoom scales them. */
 export const DRUM_ROW_BASE = 26;
@@ -175,6 +176,7 @@ export function ClipDetail({
   noteLevels,
   onMoveLeadNotes,
   onSetLeadMelody,
+  part,
   lead,
   vocalFx,
   asSung,
@@ -247,6 +249,10 @@ export function ClipDetail({
   /** The lead vocal (MIDI keyboard step entry): its melody in `sections` set to `notes` (beats from the section start),
    *  as one undoable edit; rejects with why when the edit is refused. */
   onSetLeadMelody?: ((sections: readonly string[], notes: readonly Note[]) => Promise<void>) | undefined;
+  /** A melodic track's own notes (Plan 2 Task 2: the piano roll of every instrument part): drawn, moved and deleted as
+   *  on the lead. The edits take pitches as stored in the song; the roll shows them `octaveShift` octaves higher, where
+   *  the sound plays them. Each rejects with why when refused. */
+  part?: PartEdit | undefined;
   /** The lead vocal, with onSetLeadMelody: every section's lead (to find the ones an edit changes with this one),
    *  whether this section has a played melody (Refit lyrics), whether it needs Sing (undefined: not known yet), the
    *  piano the keys sound on (or why it could not load), Refit lyrics, the player a take is recorded along with
@@ -433,8 +439,24 @@ export function ClipDetail({
   const lyric = useLyricEdit(shownNotes, onEditLyrics);
   /** A note moved up or down (the piano roll by a semitone a row, the score by a step of the key), or why it was not. */
   const [pitchError, setPitchError] = useState<string | undefined>(undefined);
-  const movePitch =
-    onSetLeadPitch && !entering && !busy
+  /** A melodic part's notes are stored this many semitones below where the roll shows them. */
+  const partShift = part ? part.octaveShift * 12 : 0;
+  /** Note i of the roll as the part's edits name it: its start and its pitch as stored in the song. */
+  const partNote = (i: number) => {
+    const n = shownNotes[i];
+    if (!n || n.pitch === null) throw new Error(`change a note: there is no note ${i}`);
+    return { start: n.start, midi: n.pitch - partShift, length: n.length };
+  };
+  const partFailed = (what: string) => (err: unknown) => setPitchError(`${what} failed: ${err instanceof Error ? err.message : String(err)}`);
+  /** The part's edits while they can be made (not while an edit is on its way). */
+  const partEditable = part !== undefined && !busy ? part : undefined;
+  const movePitch = partEditable
+    ? (i: number, midi: number) => {
+        const n = partNote(i);
+        setPitchError(undefined);
+        partEditable.onMove(n.start, n.midi, { start: n.start, duration: n.length, midi: midi - partShift }).catch(partFailed('Moving the note'));
+      }
+    : onSetLeadPitch && !entering && !busy
       ? (i: number, midi: number) => {
           const n = shownNotes[i];
           if (!n) throw new Error(`move a note: there is no note ${i}`);
@@ -442,8 +464,13 @@ export function ClipDetail({
           onSetLeadPitch(n.start, midi).catch((err: unknown) => setPitchError(`Moving the note failed: ${err instanceof Error ? err.message : String(err)}`));
         }
       : undefined;
-  const moveTiming =
-    onSetLeadTiming && !entering && !busy
+  const moveTiming = partEditable
+    ? (i: number, to: number, duration: number) => {
+        const n = partNote(i);
+        setPitchError(undefined);
+        partEditable.onMove(n.start, n.midi, { start: to, duration, midi: n.midi }).catch(partFailed('Changing the note'));
+      }
+    : onSetLeadTiming && !entering && !busy
       ? (i: number, to: number, duration: number) => {
           const n = shownNotes[i];
           if (!n) throw new Error(`move a note: there is no note ${i}`);
@@ -451,8 +478,12 @@ export function ClipDetail({
           onSetLeadTiming(n.start, to, duration).catch((err: unknown) => setPitchError(`Changing the note failed: ${err instanceof Error ? err.message : String(err)}`));
         }
       : undefined;
-  const addNote =
-    onAddLeadNote && !entering && !busy
+  const addNote = partEditable
+    ? (start: number, duration: number, midi: number) => {
+        setPitchError(undefined);
+        partEditable.onAdd(start, duration, midi - partShift).catch(partFailed('Adding the note'));
+      }
+    : onAddLeadNote && !entering && !busy
       ? (start: number, duration: number, midi: number) => {
           setPitchError(undefined);
           onAddLeadNote(start, duration, midi).catch((err: unknown) => setPitchError(`Adding the note failed: ${err instanceof Error ? err.message : String(err)}`));
@@ -470,6 +501,12 @@ export function ClipDetail({
           onMoveLeadNotes(starts, rows, shift).catch((err: unknown) => setPitchError(`Moving the notes failed: ${err instanceof Error ? err.message : String(err)}`));
         }
       : undefined;
+  const deleteNotes = partEditable
+    ? (idx: readonly number[]) => {
+        setPitchError(undefined);
+        partEditable.onDelete(idx.map((i) => partNote(i))).catch(partFailed(idx.length === 1 ? 'Deleting the note' : 'Deleting the notes'));
+      }
+    : undefined;
   const draft = lyric?.draft;
   // Stable notes for the score (re-engraving only when the notes or the typed words change).
   const scoreNotes = useMemo(
@@ -830,6 +867,7 @@ export function ClipDetail({
           <>
           <Segmented<Grid>
             label="Grid"
+            producer="roll-grid"
             value={grid}
             options={GRIDS.map((g) => ({ value: g, label: `1/${g}` }))}
             onChange={setGrid}
@@ -1041,7 +1079,7 @@ export function ClipDetail({
                 );
               })()
             )
-          ) : shownNotes.length > 0 || leadOn ? (
+          ) : shownNotes.length > 0 || leadOn || part ? (
             // The lead shows its roll even with no notes yet: the cursor goes there for the keys.
             <PianoRoll
               notes={shownNotes}
@@ -1056,6 +1094,8 @@ export function ClipDetail({
               {...(moveTiming ? { onTiming: moveTiming } : {})}
               {...(moveGroup ? { onMoveNotes: moveGroup } : {})}
               {...(addNote ? { onAdd: addNote } : {})}
+              {...(deleteNotes ? { onDelete: deleteNotes } : {})}
+              aimOffset={partShift}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
               {...(noteLevels && !entering && !busy
                 ? {
@@ -1102,7 +1142,9 @@ export function ClipDetail({
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
               ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab (or a "-" ending the syllable, as in "Of-") goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${onAddLeadNote ? ' Drag on empty space to draw a note (double-click: a note one grid step long); it has no word of its own (it holds the syllable before it) until you type one. Right-drag selects.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
-              : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
+              : part
+                ? `The part’s notes, where the sound plays them${part.octaveShift !== 0 ? ` (${Math.abs(part.octaveShift)} octave${Math.abs(part.octaveShift) === 1 ? '' : 's'} ${part.octaveShift > 0 ? 'above' : 'below'} the notes as written)` : ''}. Drag on empty space to draw a note (double-click: one grid step long); drag a note up, down or sideways to move it, its edge to change its length; click a note to select it (Shift+click adds), Delete takes the selected notes out. A section that played a pattern keeps its notes: the first change writes them out. Space plays and pauses.`
+                : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
         {pending ? (
@@ -1171,8 +1213,11 @@ export function Segmented<T extends string | number>({
   options,
   onChange,
   locked,
+  producer,
 }: {
   label: string;
+  /** The AI producer's label for its buttons (each keyed by its value). */
+  producer?: string;
   value: T | undefined;
   options: readonly { value: T; label: string }[];
   onChange(v: T): void;
@@ -1188,6 +1233,7 @@ export function Segmented<T extends string | number>({
             key={String(o.value)}
             type="button"
             aria-pressed={value === o.value}
+            {...(producer !== undefined ? { 'data-producer': producer, 'data-producer-key': String(o.value) } : {})}
             onClick={() => onChange(o.value)}
             disabled={locked !== undefined}
             title={locked}
@@ -1378,6 +1424,21 @@ export function drawnNote(from: number, to: number, grid: Grid, exact: boolean, 
   const start = Math.max(0 - pickupBeats, exact ? from : Math.floor(from / step + 1e-9) * step);
   const end = Math.min(beats, exact ? Math.max(start + 1 / 16, to) : Math.max(start + step, Math.round(to / step) * step));
   return end - start > 1e-9 ? { start, length: end - start } : undefined;
+}
+
+/** Scrolls the boxes `el` sits in so every point (page coordinates) shows, as a person scrolls to where they will
+ *  click: each scrolled box that cuts a point off is scrolled to centre the points. */
+export function scrollPointsIntoView(el: HTMLElement, points: readonly { x: number; y: number }[]): void {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [midX, midY] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const o = getComputedStyle(a);
+    if (!/auto|scroll/u.test(`${o.overflowX} ${o.overflowY}`)) continue;
+    const r = a.getBoundingClientRect();
+    if (xs.some((x) => x < r.left || x > r.right)) a.scrollLeft += midX - (r.left + r.width / 2);
+    if (ys.some((y) => y < r.top || y > r.bottom)) a.scrollTop += midY - (r.top + r.height / 2);
+  }
 }
 
 /** The key row under a point `y` px below the top of the note area (the highest row `high`, rows `rowH` px tall). */
@@ -1811,8 +1872,16 @@ export function PianoRoll({
   resingOn,
   leadIn,
   pickups,
+  onDelete,
+  aimOffset = 0,
   ...selection
 }: SelectionProps & {
+  /** A melodic part (Plan 2 Task 2): a click on a note selects it (Shift+click adds or takes it out), Delete or
+   *  Backspace takes the selected notes out (their indices). */
+  onDelete?: (idx: readonly number[]) => void;
+  /** Semitones from the notes as the song stores them to the rows they are shown on (a sound the engine plays an
+   *  octave up: 12): the AI producer aims at stored notes (producer/bridge.ts pianoRollPoints). */
+  aimOffset?: number;
   /** The lead vocal: a note drawn on empty space, as in Reaper (owner 2026-12-13): a left drag draws it, a double-click
    *  adds one a grid step long; its start, length (beats) and pitch. A right drag there selects. */
   onAdd?: (start: number, length: number, midi: number) => void;
@@ -1909,6 +1978,47 @@ export function PianoRoll({
   /** The row a note is being dragged up or down to, or drawn on: marked across the roll and on its key (owner
    *  2026-12-13: the keys are far from the note dragged). */
   const targetPitch = dragTargetPitch(notes, drag, drawn);
+  /** A melodic part: the notes clicked (selected for Delete), cleared when the notes change. */
+  const [picked, setPicked] = useState<readonly number[]>([]);
+  useEffect(() => setPicked([]), [notesKey]);
+  useEffect(() => {
+    if (!onDelete || picked.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'Delete' && e.key !== 'Backspace') || e.repeat || !keyIsTheViews(e.target as Element | null)) return;
+      if (document.querySelector('[role="menu"]') !== null) return;
+      // the page would ask to delete the track
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onDelete(picked);
+      setPicked([]);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onDelete, picked]);
+  // The AI producer aims at the roll by beat and stored note (producer/bridge.ts): where they are on the page, the roll
+  // scrolled first so they show.
+  const areaRef = useRef<HTMLDivElement | null>(null);
+  useEffect(
+    () =>
+      setPianoRollAim((points) => {
+        const area = areaRef.current;
+        if (!area) throw new Error('The piano roll is not on the page.');
+        const rowsOf = points.map((p) => {
+          const row = high - (p.midi + aimOffset);
+          if (row < 0 || row >= rows) throw new Error(`The piano roll shows ${midiName(low)} to ${midiName(high)}: the note ${p.midi} (shown as ${midiName(p.midi + aimOffset)}) is not on it.`);
+          if (p.beat < 0 || p.beat > beats) throw new Error(`The piano roll shows beats 0 to ${beats}: beat ${p.beat} is not on it.`);
+          return row;
+        });
+        const at = () => {
+          const box = area.getBoundingClientRect();
+          return points.map((p, i) => ({ x: box.left + p.beat * pxPerBeat, y: box.top + (rowsOf[i]! + 0.5) * KEY_ROW_H }));
+        };
+        scrollPointsIntoView(area, at());
+        return at();
+      }),
+    [high, low, rows, beats, pxPerBeat, KEY_ROW_H, aimOffset],
+  );
+  useEffect(() => () => setPianoRollAim(undefined), []);
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} leadW={leadW} {...selection}>
       {above}
@@ -1929,11 +2039,17 @@ export function PianoRoll({
         {/* Notes that ring past the section's end are cut at its edge. */}
         <FxMenu fx={fx} resing={fxNotes !== undefined && resingOn ? (resingOn(fxNotes) ?? resing) : resing} levels={levels} notes={notes} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
-          className={pickupBeats > 0 ? 'relative' : 'relative overflow-hidden'}
+          ref={areaRef}
+          data-producer="piano-roll"
+          // the AI producer waits while an edit is on its way (its notes would not be drawn)
+          {...(busy ? { 'aria-disabled': true } : {})}
+          tabIndex={-1}
+          className={`outline-none ${pickupBeats > 0 ? 'relative' : 'relative overflow-hidden'}`}
           // with pickups the notes show over the bar before the section too (clipped there, not at the section's start)
           style={{ width: gridW, height, ...(pickupBeats > 0 ? { clipPath: `inset(0 0 0 -${leadW}px)` } : {}) }}
           onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
             if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
+            if (picked.length > 0) setPicked([]);
             const area = e.currentTarget;
             if (e.button === 2) {
               // Reaper: a right drag on empty space selects; a right click opens the menu (on its button-up).
@@ -2046,6 +2162,7 @@ export function PianoRoll({
               key={i}
               data-note={i}
               {...(grey ? { 'data-stale': '' } : {})}
+              {...(picked.includes(i) ? { 'data-picked': '' } : {})}
               {...(lyric && n.label !== undefined && !busy
                 ? {
                     'data-word': '',
@@ -2084,11 +2201,16 @@ export function PianoRoll({
                       const moved = axis === 'time' ? dx / pxPerBeat : 0;
                       if (axis !== drag.axis || rows !== drag.rows || moved !== drag.beats) setDrag({ ...drag, ...(axis ? { axis } : {}), rows, beats: moved });
                     },
-                    onPointerUp: () => {
+                    onPointerUp: (e: React.PointerEvent) => {
                       if (drag?.i !== i || drag.held !== undefined) return;
                       // drawn where it was let go until the edit's notes come (see notesKey)
                       const hold = () => setDrag({ ...drag, held: notesKey });
                       setDrag(undefined);
+                      // a melodic part: a click (no drag) selects the note, Shift+click adds it or takes it out
+                      if (onDelete && drag.axis === undefined) {
+                        setPicked((p) => (e.shiftKey ? (p.includes(i) ? p.filter((k) => k !== i) : [...p, i]) : [i]));
+                        return;
+                      }
                       if (drag.group) {
                         const shift = drag.axis === 'time' ? groupShift(drag) : 0;
                         const rows = drag.axis === 'pitch' ? drag.rows : 0;
@@ -2125,7 +2247,7 @@ export function PianoRoll({
                 width: Math.max(4, (n.length + (drag?.i === i && !drag.group && drag.grip !== 'move' ? (drag.grip === 'end' ? 1 : -1) * timeShift(drag) : 0)) * pxPerBeat - 2),
                 top: (high - n.pitch! - (inDrag(i) ? drag!.rows : 0)) * KEY_ROW_H + 0.5,
                 // the selected notes: outlined, so it shows which ones a drag takes
-                ...(selected.length > 1 && selected.includes(i) ? { outline: '1px solid white', outlineOffset: 0 } : {}),
+                ...((selected.length > 1 && selected.includes(i)) || picked.includes(i) ? { outline: '1px solid white', outlineOffset: 0 } : {}),
                 height: KEY_ROW_H - 1,
                 background: grey ? SILENT_CLIP_COLOR : color,
                 ...(movable || retimable || selected.length > 1 ? { cursor: inDrag(i) ? (drag!.grip !== 'move' ? 'ew-resize' : 'grabbing') : 'grab' } : {}),
@@ -2167,6 +2289,14 @@ type PianoRollFx = { menu(starts: number[]): AddEffectMenu; onPlace(plan: PlaceP
 
 /** The lead's notes made quieter (owner 2026-12-13): their levels by start (beats from the section start, dB below 0),
  *  "every Chorus" when the section has others of its kind, and setting them (null: the note's level again). */
+/** A melodic part's note edits (ClipDetail `part`): pitches as stored in the song. */
+export interface PartEdit {
+  readonly octaveShift: number;
+  onAdd(start: number, duration: number, midi: number): Promise<void>;
+  onMove(start: number, midi: number, to: { start: number; duration: number; midi: number }): Promise<void>;
+  onDelete(notes: readonly { start: number; midi: number }[]): Promise<void>;
+}
+
 export type NoteLevelsProps = {
   levels: ReadonlyMap<number, number>;
   every: string | undefined;

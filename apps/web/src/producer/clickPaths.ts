@@ -17,7 +17,9 @@ import type { AIArtifact, Song } from '@casperaki/song-schema/schemas';
 import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 
-import { busSettingOf, type ProducerSnapshot } from './bridge';
+import { partNotesOf, type PartNote } from '@casperaki/song-schema/part-notes';
+
+import { busSettingOf, type ProducerSnapshot, type RollPoint } from './bridge';
 
 export type Target = { readonly label: string; readonly key?: string };
 export type Step =
@@ -36,7 +38,13 @@ export type Step =
   | { readonly do: 'press'; readonly target: Target; readonly key: string; readonly times?: number }
   /** Moves a slider (`<input type="range">`) to `value` by arrow presses, counted from the value the slider has when the
    *  step runs (sliderPresses); it must land within half a step of `value`. */
-  | { readonly do: 'slideTo'; readonly target: Target; readonly value: number };
+  | { readonly do: 'slideTo'; readonly target: Target; readonly value: number }
+  /** In the open piano roll (the target): presses the left button at `from` and lets go at `to`, a drag along the way
+   *  (draws a note). Places are beats from the section start and notes as the song stores them; the producer bridge
+   *  says where they are on the page (bridge.ts pianoRollPoints). */
+  | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint }
+  /** In the open piano roll (the target): a click at `at` (on a note: selects it). */
+  | { readonly do: 'clickInRoll'; readonly target: Target; readonly at: RollPoint };
 
 /** A check: null when it holds, otherwise what is wrong. It reads the page before and after the steps. */
 export type Check<A> = (before: ProducerSnapshot, after: ProducerSnapshot, args: A) => string | null;
@@ -221,6 +229,38 @@ const mixerButton = (tool: string, label: string, list: 'muted' | 'soloed', on: 
     return null;
   }) satisfies Check<TrackArgs>,
 });
+
+/** The piano roll's grids (ClipDetail GRIDS), coarsest first: notes per bar. */
+const ROLL_GRIDS = [16, 32] as const;
+
+/**
+ * The part of `track` in `section` as the piano roll shows it, after checking that the roll can be opened there: the
+ * track's parts are notes (not drums, vocals or audio) and it has a clip in the section (a silent section has none to
+ * open). Throws naming what is wrong.
+ */
+function rollPart(tool: string, song: Song, track: string, section: string): PartNote[] {
+  if (!song.instrumentDefinitions.some((d) => d.name === track)) throw new Error(`${tool}: the song has no track "${track}"`);
+  if (track === DRUMS) throw new Error(`${tool}: Drums take drum hits, not notes (set_drum_hits)`);
+  if (/vocal/iu.test(track)) throw new Error(`${tool}: ${track} is a vocal track, whose notes are edited in the lead's own piano roll`);
+  kindOf(song, section);
+  const s = sectionsOf(song)[section];
+  if (s?.instruments?.[track] !== true && s?.overrides?.[track] === undefined) throw new Error(`${tool}: ${track} has no clip in ${section} to open (it is silent there)`);
+  return partNotesOf(song, track, section);
+}
+
+/** The note of `part` at `midi` whose length covers `beat` (a press there takes that note), or undefined. */
+const noteCovering = (part: readonly PartNote[], beat: number, midi: number) => part.find((n) => n.midi === midi && n.start <= beat + 1e-9 && beat < n.start + n.duration - 1e-9);
+
+interface DrawNotesArgs {
+  readonly track: string;
+  readonly section: string;
+  readonly notes: readonly { readonly start: number; readonly duration: number; readonly midi: number }[];
+}
+interface DeleteNotesArgs {
+  readonly track: string;
+  readonly section: string;
+  readonly notes: readonly { readonly start: number; readonly midi: number }[];
+}
 
 export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   /** The dialog's tempo slider moves one bpm per arrow press (counted from where it stands as it is moved); the seed
@@ -512,6 +552,57 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     }) satisfies Check<BusSettingArgs>,
   } satisfies ClickPath<BusSettingArgs>,
   /** Opens the export window, as the tool says. */
+  // A note is drawn as a person draws one (ClipDetail pressDraw): pressed inside its first grid cell (the press takes
+  // the cell's start) and let go at its end (the grid line nearest the pointer). The grid is set first: 1/16 when every
+  // start and length is on the 16ths, 1/32 otherwise.
+  draw_notes: {
+    tool: 'draw_notes',
+    steps: (a: DrawNotesArgs, song) => {
+      if (a.notes.length === 0) throw new Error('draw_notes: no notes given');
+      const part = [...rollPart('draw_notes', song, a.track, a.section)];
+      const onGrid = (x: number, perBar: number) => Math.abs(x * (perBar / 4) - Math.round(x * (perBar / 4))) < 1e-9;
+      const grid = ROLL_GRIDS.find((g) => a.notes.every((n) => onGrid(n.start, g) && onGrid(n.duration, g)));
+      if (grid === undefined) throw new Error(`draw_notes: the piano roll's finest grid is a 32nd note (0.125 beats): ${a.notes.filter((n) => !onGrid(n.start, 32) || !onGrid(n.duration, 32)).map((n) => `${n.start} + ${n.duration}`).join(', ')} is off it`);
+      const step = 4 / grid;
+      const drags = a.notes.map((n): Step => {
+        if (!(n.duration > 0)) throw new Error(`draw_notes: the note at beat ${n.start} lasts ${n.duration} beats`);
+        const from = n.start + step / 4;
+        const covered = noteCovering(part, from, n.midi);
+        if (covered) throw new Error(`draw_notes: in ${a.section} the ${a.track} note at ${n.midi} from beat ${covered.start} (${covered.duration} beats) covers beat ${n.start}, so a press there would take that note: delete it first`);
+        part.push({ start: n.start, duration: n.duration, midi: n.midi });
+        return { do: 'dragInRoll', target: t('piano-roll'), from: { beat: from, midi: n.midi }, to: { beat: n.start + n.duration, midi: n.midi } };
+      });
+      return [
+        rightClick('clip', `${a.track}/${a.section}`),
+        click('track-menu-open'),
+        click('roll-grid', String(grid)),
+        ...drags,
+        { do: 'press', target: t('clip-detail'), key: 'Escape' },
+      ];
+    },
+    check: 'exact',
+  } satisfies ClickPath<DrawNotesArgs>,
+  // Each note clicked in its middle (it is selected) and Delete pressed, one note at a time.
+  delete_notes: {
+    tool: 'delete_notes',
+    steps: (a: DeleteNotesArgs, song) => {
+      if (a.notes.length === 0) throw new Error('delete_notes: no notes given');
+      const part = rollPart('delete_notes', song, a.track, a.section);
+      const picks = a.notes.flatMap((n): Step[] => {
+        const note = part.find((x) => Math.abs(x.start - n.start) < 1e-9 && x.midi === n.midi);
+        if (!note) throw new Error(`delete_notes: ${a.section} has no ${a.track} note at ${n.midi} starting at beat ${n.start}`);
+        const mid = note.start + note.duration / 2;
+        const others = part.filter((x) => x !== note && noteCovering([x], mid, n.midi) !== undefined);
+        if (others.length > 0) throw new Error(`delete_notes: the ${a.track} note at ${n.midi} from beat ${n.start} lies under another at the same pitch (from beat ${others[0]!.start}): a click cannot tell them apart`);
+        return [
+          { do: 'clickInRoll', target: t('piano-roll'), at: { beat: mid, midi: n.midi } },
+          { do: 'press', target: t('piano-roll'), key: 'Delete' },
+        ];
+      });
+      return [rightClick('clip', `${a.track}/${a.section}`), click('track-menu-open'), ...picks, { do: 'press', target: t('clip-detail'), key: 'Escape' }];
+    },
+    check: 'exact',
+  } satisfies ClickPath<DeleteNotesArgs>,
   export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
 };
 

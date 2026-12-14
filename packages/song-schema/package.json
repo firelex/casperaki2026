@@ -63,6 +63,10 @@
       "types": "./dist/note-levels.d.ts",
       "import": "./dist/note-levels.js"
     },
+    "./part-notes": {
+      "types": "./dist/part-notes.d.ts",
+      "import": "./dist/part-notes.js"
+    },
     "./sung-melody": {
       "types": "./dist/sung-melody.d.ts",
       "import": "./dist/sung-melody.js"

@@ -16,7 +16,7 @@ export interface TrackSound {
 export interface TrackOptions {
   /** Per track in the song: its family, current sound, and whether the
    *  generator can rewrite it (vocals, transitions and loops it can't). */
-  readonly tracks: Record<string, { readonly family: InstrumentFamily | null; readonly soundId: string | null; readonly editable: boolean; /** Its sound's playable range (MIDI), when the recording is silent outside it. */ readonly range?: { readonly low: number; readonly high: number } }>;
+  readonly tracks: Record<string, { readonly family: InstrumentFamily | null; readonly soundId: string | null; readonly editable: boolean; /** Its sound's playable range (MIDI), when the recording is silent outside it. */ readonly range?: { readonly low: number; readonly high: number }; /** Melodic tracks: the octaves the engine shifts their sound by (its notes sound that much above the song's). */ readonly octaveShift?: number }>;
   /** The sounds this song's genre offers, per family. Drums list none: the
    *  kit is built per genre, so only its pattern can change. */
   readonly families: readonly { readonly family: InstrumentFamily; readonly label: string; readonly sounds: readonly TrackSound[] }[];
@@ -78,6 +78,11 @@ export type TrackEdit =
   | { readonly kind: 'moveLeadNotes'; readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }
   | { readonly kind: 'addLeadNote'; readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }
   | { readonly kind: 'setLeadTiming'; readonly section: string; readonly start: number; readonly to: number; readonly duration: number }
+  /** A melodic track's notes (Plan 2 Task 2): one drawn, some taken out, one moved. Beats from the section start; midi as
+   *  stored in the song (before the sound's octave shift, TrackOptions octaveShift). */
+  | { readonly kind: 'addPartNote'; readonly track: string; readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }
+  | { readonly kind: 'deletePartNotes'; readonly track: string; readonly section: string; readonly starts: readonly number[]; readonly midis: readonly number[] }
+  | { readonly kind: 'movePartNote'; readonly track: string; readonly section: string; readonly start: number; readonly midi: number; readonly to: { readonly start: number; readonly duration: number; readonly midi: number } }
   /** Lead notes played quieter (null: their level again), here or in every section of its kind (owner 2026-12-13). */
   | { readonly kind: 'setNoteLevel'; readonly section: string; readonly starts: readonly number[]; readonly gainDb: number | null; readonly everywhere: boolean }
   /** Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections` in order; the answer's

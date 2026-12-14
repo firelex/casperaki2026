@@ -53,10 +53,27 @@ export interface ProducerSnapshot {
   readonly unsaved: boolean;
 }
 
+/** A place in the open piano roll: beats from the section's start, and a note as the song stores it (MIDI). */
+export interface RollPoint {
+  readonly beat: number;
+  readonly midi: number;
+}
+
 export interface ProducerBridge {
   snapshot(): ProducerSnapshot;
   /** Starts sending the player's output as 1-second WebM/Opus chunks to window.__producerAudioChunk(base64, startedAtMs). */
   startAudioTap(): void;
+  /** Where these places of the open piano roll are on the page (viewport pixels), the roll scrolled first so they all
+   *  show. Throws when no piano roll is open or a place is not on it. */
+  pianoRollPoints(points: readonly RollPoint[]): { x: number; y: number }[];
+}
+
+/** The open piano roll's aim (ClipDetail PianoRoll sets it while it is on the page). */
+type RollAim = (points: readonly RollPoint[]) => { x: number; y: number }[];
+let rollAim: RollAim | undefined;
+/** The piano roll on the page puts its aim here, and takes it away (undefined) when it goes. */
+export function setPianoRollAim(aim: RollAim | undefined): void {
+  rollAim = aim;
 }
 
 declare global {
@@ -220,6 +237,10 @@ export function installProducerBridge(env: ProducerEnv): (() => void) | undefine
     stopTap();
   };
   const bridge: ProducerBridge = {
+    pianoRollPoints: (points) => {
+      if (!rollAim) throw new Error('Producer bridge: no piano roll is open');
+      return rollAim(points);
+    },
     snapshot: () => {
       if (failure) throw new Error(`Producer bridge: the audio tap failed: ${failure.message}`, { cause: failure });
       return buildSnapshot(env.read());

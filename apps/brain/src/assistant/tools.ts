@@ -6,7 +6,7 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addSection, approveVocalFx, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addPartNote, addSection, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
@@ -563,6 +563,30 @@ export const TOOLS = [
       let song = ctx.song;
       for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on });
       return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}.`);
+    },
+  }),
+
+  tool({
+    name: 'draw_notes',
+    description:
+      'Draw notes on a melodic track (Synths, Keys, Pad, PluckedSynths, Bass, Strings, Brass; not Drums, not the vocal tracks, not guitars or audio tracks) in one section, as the piano roll does: one note per entry, drawn in the order given. start and duration are in beats from the start of the section (4 beats a bar); midi is the MIDI note as the song stores it (60 = middle C; a sound the engine plays an octave higher still stores the written note). A note must end inside the section and must not have the same start and pitch as one already there. A section that played a generated pattern keeps every note it played: the pattern is written out as notes first.',
+    params: z.object({ track: z.string(), section: z.string(), notes: z.array(z.object({ start: z.number(), duration: z.number(), midi: z.number().int() }).strict()).min(1) }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      requireTrack(ctx.song, a.track);
+      const song = arrangementEdit(() => a.notes.reduce((s, n) => addPartNote(s, { track: a.track, section: a.section, start: n.start, duration: n.duration, midi: n.midi }), asEdited(ctx.song)));
+      return edited(ctx, song, `Drew ${a.notes.length} note${a.notes.length === 1 ? '' : 's'} on ${a.track} in ${a.section}.`);
+    },
+  }),
+  tool({
+    name: 'delete_notes',
+    description: 'Delete notes of a melodic track in one section, as selecting them in the piano roll and pressing Delete does. Each note is named by its start (beats from the start of the section) and its MIDI note as the song stores it.',
+    params: z.object({ track: z.string(), section: z.string(), notes: z.array(z.object({ start: z.number(), midi: z.number().int() }).strict()).min(1) }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      requireTrack(ctx.song, a.track);
+      const song = arrangementEdit(() => deletePartNotes(asEdited(ctx.song), { track: a.track, section: a.section, starts: a.notes.map((n) => n.start), midis: a.notes.map((n) => n.midi) }));
+      return edited(ctx, song, `Deleted ${a.notes.length} note${a.notes.length === 1 ? '' : 's'} of ${a.track} in ${a.section}.`);
     },
   }),
 

@@ -448,6 +448,7 @@ export { copyLeadMelody, pitchAt } from './edits/lead-melody-copy.js';
 export { newSectionFill, setDrumPattern } from './edits/drum-sections.js';
 export { DRUM_OVERRIDES_PARAM, DRUM_PATTERN_CHOICES, type DrumPatternChoice } from './arrangement-polish/overrides.js';
 export { addLeadNote, moveLeadNotes, setLeadPitch, setLeadTiming } from './edits/lead-pitch.js';
+export { addPartNote, deletePartNotes, movePartNote, partNotesOf, type PartNote } from './edits/part-notes.js';
 export { setSectionChords } from './edits/section-chords.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
 export { AUDIT_TERMS, setTermsOffForAudit, type AuditTerm } from './vocals/catchy/rule-audit.js';

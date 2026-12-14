@@ -9,12 +9,15 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { genreTempoRange } from '@casperaki/song-schema/genres';
+import { partNotesOf } from '@casperaki/song-schema/part-notes';
 import type { Song } from '@casperaki/song-schema/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { ProducerSnapshot } from '../../web/src/producer/bridge';
 import { CLICK_PATHS } from '../../web/src/producer/clickPaths';
+import { brainClient, cookieOf } from './brainClient.js';
 import { loadConfig } from './config.js';
+import { performTool } from './perform.js';
 import { installCursor } from './cursor.js';
 import { perform, type StepEvent } from './player.js';
 import { openStudio, type Studio } from './studio.js';
@@ -273,5 +276,40 @@ describe('the click paths on the Studio (live)', () => {
     expect(after.song.bpm).toBe(128);
     expect(after.song.generator?.seed).toBe('seed-ieawq1');
     console.log(`[live] new_song: opened ${after.songId} (${String(after.song.genre)}, ${after.song.key}, ${after.song.bpm} bpm, seed ${String(after.song.generator?.seed)}) "${after.title}"`);
+  });
+  it("draw_notes draws two notes on Synths in a section of Nobody knows' starting song, delete_notes takes one out (Plan 2 Task 2)", async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    const song = (await studio.snapshot()).song;
+    const track = 'Synths';
+    const section = song.songStructure.map((x) => x.name).find((n) => (song.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[n]?.instruments?.[track] === true);
+    if (!section) throw new Error(`The song has no section with ${track}`);
+    const part = partNotesOf(song, track, section);
+    if (part.length === 0) throw new Error(`${track} plays nothing in ${section}`);
+    // Two notes near the part's own (so they are on the roll), where no note of their pitch is.
+    const midi = part[0]!.midi;
+    const free = (m: number, d: number) => {
+      for (let s = 0; s + d <= 16; s += 0.5) if (!part.some((n) => n.midi === m && n.start < s + d && s < n.start + n.duration)) return s;
+      throw new Error(`No free place for ${m} in the first 4 bars of ${section}`);
+    };
+    const notes = [{ start: free(midi + 2, 0.5), duration: 0.5, midi: midi + 2 }, { start: free(midi - 1, 1), duration: 1, midi: midi - 1 }];
+    const args = { track, section, notes };
+    console.log(`[live] draw_notes ${JSON.stringify(args)} (the part had ${part.length} notes)`);
+    // performTool checks the page's song against the brain's dry run, exactly.
+    const drawn = await performTool(deps, 'draw_notes', args);
+    expect(drawn).toMatchObject({ kind: 'done' });
+    const after = (await studio.snapshot()).song;
+    const sortKey = (n: { start: number; midi: number }) => n.start * 1000 + n.midi;
+    expect(partNotesOf(after, track, section).sort((a, b) => sortKey(a) - sortKey(b))).toEqual([...part, ...notes].sort((a, b) => sortKey(a) - sortKey(b)));
+    // The roll with the notes drawn, for the report.
+    await perform(studio, [{ do: 'rightClick', target: { label: 'clip', key: `${track}/${section}` } }, { do: 'click', target: { label: 'track-menu-open' } }, { do: 'waitFor', target: { label: 'piano-roll' } }], () => {}, 'draw_notes');
+    const shot = join(outDir, 'synths-piano-roll.png');
+    await studio.page.screenshot({ path: shot });
+    console.log(`[live] the piano roll: ${shot}`);
+    await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'draw_notes');
+    const deleted = await performTool(deps, 'delete_notes', { track, section, notes: [{ start: notes[0]!.start, midi: notes[0]!.midi }] });
+    expect(deleted).toMatchObject({ kind: 'done' });
+    expect(partNotesOf((await studio.snapshot()).song, track, section)).not.toContainEqual(notes[0]);
   });
 });

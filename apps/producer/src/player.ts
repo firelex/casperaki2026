@@ -4,6 +4,7 @@
 
 import type { Page } from 'puppeteer-core';
 
+import type { RollPoint } from '../../web/src/producer/bridge';
 import { sliderPresses, type Step, type Target } from '../../web/src/producer/clickPaths';
 import { cursorPath, submenuPath, type Point } from './cursor.js';
 import type { Studio } from './studio.js';
@@ -184,6 +185,14 @@ function focusInPage(selector: string): boolean {
   return document.activeElement === el;
 }
 
+/** Runs in the page: where places of the open piano roll are (viewport pixels), the roll scrolled so they show (the
+ *  Studio's producer bridge, bridge.ts pianoRollPoints; it throws when no roll is open or a place is not on it). */
+function rollPointsInPage(places: readonly RollPoint[]): { x: number; y: number }[] {
+  const bridge = window.__casperakiProducer;
+  if (!bridge) throw new Error('the Studio has no producer bridge (window.__casperakiProducer)');
+  return bridge.pianoRollPoints(places);
+}
+
 /** Where each page's mouse is (the cursor starts in the middle of the screen). */
 const mouseAt = new WeakMap<Page, Point>();
 
@@ -229,6 +238,33 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       throw new PlayerError(tool, i, step, `not ready after ${within} ms: ${lastSeen(found.last)}`);
     }
     if (step.do === 'waitFor') continue;
+    if (step.do === 'dragInRoll' || step.do === 'clickInRoll') {
+      // Aimed at a beat and a note of the open piano roll, not at the roll's middle.
+      let points: { x: number; y: number }[];
+      try {
+        points = await page.evaluate(rollPointsInPage, step.do === 'dragInRoll' ? [step.from, step.to] : [step.at]);
+      } catch (err) {
+        throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+      }
+      const [first, second] = points as [Point, Point | undefined];
+      await moveTo(page, first, label, log);
+      log({ atMs: Date.now(), kind: 'click', label });
+      if (step.do === 'clickInRoll') {
+        await page.mouse.click(first.x, first.y);
+      } else {
+        if (second === undefined) throw new PlayerError(tool, i, step, 'the producer bridge gave one place for a drag');
+        // Pressed, drawn along to the end with the button held, let go there.
+        await page.mouse.down();
+        for (const p of cursorPath(first, second, Math.random).slice(1)) {
+          await page.mouse.move(p.x, p.y);
+          await sleep(MOVE_POINT_MS);
+        }
+        await page.mouse.up();
+        mouseAt.set(page, second);
+      }
+      await sleep(AFTER_CLICK_MS);
+      continue;
+    }
     await moveTo(page, found.at, label, log, intoSubmenu);
     switch (step.do) {
       case 'click':

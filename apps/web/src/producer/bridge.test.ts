@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '@casperaki/song-schema/schemas';
 
-import { busSettingOf, installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
+import { busSettingOf, installProducerBridge, setPianoRollAim, jobsOf, tasksOnSong, type ProducerEditState, type ProducerEnv, type ProducerInputs, type SongFacts } from './bridge';
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
@@ -31,6 +31,19 @@ describe('the producer bridge', () => {
     const { win, env } = envWith(null);
     expect(installProducerBridge(env)).toBeUndefined();
     expect(win.__casperakiProducer).toBeUndefined();
+  });
+
+  it('pianoRollPoints asks the open piano roll where its places are, and throws when none is open (Plan 2 Task 2)', () => {
+    const { win, env } = envWith('1');
+    installProducerBridge(env);
+    expect(() => win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toThrow(/no piano roll is open/u);
+    setPianoRollAim((points) => points.map((p) => ({ x: p.beat * 10, y: 127 - p.midi })));
+    try {
+      expect(win.__casperakiProducer!.pianoRollPoints([{ beat: 1.5, midi: 60 }, { beat: 2, midi: 62 }])).toEqual([{ x: 15, y: 67 }, { x: 20, y: 65 }]);
+    } finally {
+      setPianoRollAim(undefined);
+    }
+    expect(() => win.__casperakiProducer!.pianoRollPoints([{ beat: 0, midi: 60 }])).toThrow(/no piano roll/u);
   });
 
   it('is taken off again when the page lets go of it', () => {

@@ -2,7 +2,7 @@
 // window): each dry run gives exactly the song the Studio control's own edit gives.
 import { describe, expect, it } from 'vitest';
 
-import { applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
+import { addPartNote, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
 import { applyCommand, initEditState } from '@casperaki/song-edit';
 import { vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
@@ -98,5 +98,16 @@ describe('Studio control tools', () => {
 
   it('new_song passes the seed on to the page', () => {
     expect(runTool('new_song', { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' }, ctxOf(fresh)).action).toEqual({ kind: 'newSong', genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' });
+  });
+  it('draw_notes gives what addPartNote gives, note by note in order; delete_notes what deletePartNotes gives (Plan 2 Task 2)', () => {
+    const notes = [{ start: 0, duration: 0.5, midi: 74 }, { start: 0.5, duration: 1, midi: 77 }];
+    const r = runTool('draw_notes', { track: 'Synths', section: 'verse1', notes }, ctxOf(fresh)) as { song: Song };
+    const want = notes.reduce((s, n) => addPartNote(s, { track: 'Synths', section: 'verse1', ...n }), withLineParts(fresh));
+    expect(r.song).toEqual(want);
+    const d = runTool('delete_notes', { track: 'Synths', section: 'verse1', notes: [{ start: 0.5, midi: 77 }] }, ctxOf(r.song)) as { song: Song };
+    expect(d.song).toEqual(deletePartNotes(withLineParts(r.song), { track: 'Synths', section: 'verse1', starts: [0.5], midis: [77] }));
+    expect(partNotesOf(d.song, 'Synths', 'verse1')).toContainEqual(notes[0]);
+    expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow('Drums take drum hits, not notes');
+    expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow(ToolError);
   });
 });

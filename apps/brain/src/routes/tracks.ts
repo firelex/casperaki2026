@@ -1,8 +1,8 @@
 // Sequencer track editing (any signed-in user; the /api session gate applies).
 //
 //   POST /api/tracks/options  { song }      -> { tracks, families }
-//     every track's family / sound / whether it can be regenerated, and per
-//     instrument family the sounds the song's genre allows (public names).
+//     every track's family / sound / whether it can be regenerated (melodic tracks: the octaves the engine shifts their
+//     sound by, octaveShift), and per instrument family the sounds the song's genre allows (public names).
 //   POST /api/tracks/edit     { song, op }  -> { song, track }
 //     op: { kind: 'changeSound', track, soundId }
 //       | { kind: 'newPattern', track }
@@ -51,6 +51,12 @@
 //       | { kind: 'refitLyrics', section, sections }  the lyrics put onto the played notes of `sections` (Refit lyrics,
 //                                          owner 2026-12-11); the answer adds `dropped` (syllables left over) and
 //                                          `spare` (notes without a syllable)
+//       | { kind: 'addPartNote', track, section, start, duration, midi }  a note drawn on a melodic track (Synths, Keys,
+//                                          Bass…; Plan 2 Task 2): start and duration in beats from the section start,
+//                                          midi as stored in the song (before the sound's octave shift); the part is
+//                                          written out as explicit notes first
+//       | { kind: 'deletePartNotes', track, section, starts, midis }  notes of a melodic track taken out (starts[i], midis[i])
+//       | { kind: 'movePartNote', track, section, start, midi, to: { start, duration, midi } }  one such note moved
 //       | { kind: 'setSectionChords', sections, bars }  those sections' chords (one list a bar: 1, 2 or a chord a beat),
 //                                          every track there but the lead made again over them
 //     The edit is recorded in the song's generator block and only the edited
@@ -105,6 +111,9 @@ import {
   setLeadTiming,
   setNoteLevel,
   addLeadNote,
+  addPartNote,
+  deletePartNotes,
+  movePartNote,
   setSectionChords,
   songDrumSounds,
   TrackEditError,
@@ -115,7 +124,7 @@ import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, reje
 import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
 import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
-import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
+import { octaveAdjustmentFor, resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
@@ -160,6 +169,18 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setLeadPitch'), section: z.string().min(1), start: z.number().finite(), midi: z.number().int() }).strict(),
   // A lead note made longer or shorter and moved in time (owner 2026-12-12): its pitch and word go with it.
   z.object({ kind: z.literal('addLeadNote'), section: z.string().min(1), start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
+  z.object({ kind: z.literal('addPartNote'), track: z.string().min(1), section: z.string().min(1), start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
+  z.object({ kind: z.literal('deletePartNotes'), track: z.string().min(1), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), midis: z.array(z.number().int()).min(1) }).strict(),
+  z
+    .object({
+      kind: z.literal('movePartNote'),
+      track: z.string().min(1),
+      section: z.string().min(1),
+      start: z.number().finite(),
+      midi: z.number().int(),
+      to: z.object({ start: z.number().finite(), duration: z.number().finite(), midi: z.number().int() }).strict(),
+    })
+    .strict(),
   z.object({ kind: z.literal('setLeadTiming'), section: z.string().min(1), start: z.number().finite(), to: z.number().finite(), duration: z.number().finite() }).strict(),
   // Several lead notes moved together (owner 2026-12-12): up or down, or in time.
   z.object({ kind: z.literal('moveLeadNotes'), section: z.string().min(1), starts: z.array(z.number().finite()).min(1), rows: z.number().int(), shift: z.number().finite() }).strict(),
@@ -265,7 +286,14 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     const song = songOf(body.data.song, res);
     if (!song) return;
     return run(res, () => {
-      const o = trackOptions(song);
+      const base = trackOptions(song);
+      // the octaves the engine shifts a melodic track's sound by: its piano roll shows the notes where they sound
+      const o = {
+        ...base,
+        tracks: Object.fromEntries(
+          Object.entries(base.tracks).map(([name, t]) => [name, t.family !== null && t.family !== 'drums' && t.soundId !== null ? { ...t, octaveShift: octaveAdjustmentFor(t.soundId) } : t]),
+        ),
+      };
       if (soundRange === undefined) return o;
       // each track's sound's playable range: Change sound compares a new sound's against it (owner 2026-12-13)
       const tracks = Object.fromEntries(
@@ -311,6 +339,9 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'setNoteLevel') return run(res, () => ({ song: setNoteLevel(song, { section: op.section, starts: op.starts, gainDb: op.gainDb, everywhere: op.everywhere }), track: 'Vocal' }));
     if (op.kind === 'setLeadPitch') return run(res, () => ({ song: setLeadPitch(song, { section: op.section, start: op.start, midi: op.midi }), track: 'Vocal' }));
     if (op.kind === 'addLeadNote') return run(res, () => ({ song: addLeadNote(song, { section: op.section, start: op.start, duration: op.duration, midi: op.midi }), track: 'Vocal' }));
+    if (op.kind === 'addPartNote') return run(res, () => ({ song: addPartNote(song, { track: op.track, section: op.section, start: op.start, duration: op.duration, midi: op.midi }), track: op.track }));
+    if (op.kind === 'deletePartNotes') return run(res, () => ({ song: deletePartNotes(song, { track: op.track, section: op.section, starts: op.starts, midis: op.midis }), track: op.track }));
+    if (op.kind === 'movePartNote') return run(res, () => ({ song: movePartNote(song, { track: op.track, section: op.section, start: op.start, midi: op.midi, to: op.to }), track: op.track }));
     if (op.kind === 'setLeadTiming') return run(res, () => ({ song: setLeadTiming(song, { section: op.section, start: op.start, to: op.to, duration: op.duration }), track: 'Vocal' }));
     if (op.kind === 'moveLeadNotes') return run(res, () => ({ song: moveLeadNotes(song, { section: op.section, starts: op.starts, rows: op.rows, shift: op.shift }), track: 'Vocal' }));
     if (op.kind === 'setDrumPattern') return run(res, () => ({ song: setDrumPattern(song, { sections: op.sections, pattern: op.pattern }), track: 'Drums' }));

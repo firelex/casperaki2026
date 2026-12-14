@@ -8,6 +8,7 @@ import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { noteLevelsOfSong } from '@casperaki/song-schema/note-levels';
+import { partNotesOf, PartNotesError } from '@casperaki/song-schema/part-notes';
 import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import { ADLIBS_TRACK, adlibsOf } from '@casperaki/song-schema/adlibs';
@@ -800,6 +801,21 @@ export function TimelineView() {
   const detail = dialog?.kind === 'detail' ? dialog : undefined;
   const detailTrack = detail ? model.tracks.find((t) => t.name === detail.track) : undefined;
   const detailClip = detail && detailTrack ? detailTrack.clips.find((c) => c.section === detail.section) : undefined;
+  // A melodic track's part (Plan 2 Task 2): its notes as the song writes them (a pattern as the engine resolves it),
+  // shown where the sound plays them and edited note by note. A pattern the engine expands itself (an arpeggiator)
+  // shows the engine's notes, and cannot be edited. Known once the track options say the sound's octave shift.
+  const partView = (() => {
+    if (!detail || !detailTrack || !viewSong || detailTrack.isVocal || detailTrack.isDrums || detailTrack.userAudio) return undefined;
+    const octaveShift = edits.options.data?.tracks[detailTrack.name]?.octaveShift;
+    if (octaveShift === undefined) return undefined;
+    const section = model.sections[detail.section]!.name;
+    try {
+      return { octaveShift, section, notes: partNotesOf(viewSong, detailTrack.name, section) };
+    } catch (err) {
+      if (err instanceof PartNotesError && err.code === 'pattern_not_notes') return undefined;
+      throw err;
+    }
+  })();
 
   const newPattern = (track: string) => edits.runShown({ kind: 'newPattern', track }, `New pattern for ${track}`);
   /** A new melody for every section of the clicked section's type ("chorus2" → all choruses). */
@@ -2248,7 +2264,9 @@ export function TimelineView() {
           engineNotes={
             detailTrack.isVocal
               ? { notes: detailClip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - detailClip.startBar * BEATS_PER_BAR })) }
-              : engineNotes && engineNotes.key === preview?.key
+              : partView
+                ? { notes: partView.notes.map((n) => ({ start: n.start, length: n.duration, pitch: n.midi + 12 * partView.octaveShift, kind: 'note' as const })) }
+                : engineNotes && engineNotes.key === preview?.key
                 ? engineNotes
                 : undefined
           }
@@ -2302,6 +2320,26 @@ export function TimelineView() {
               ? async (starts, rows, shift) => {
                   const section = model.sections[detail.section]!.name;
                   await edits.run({ kind: 'moveLeadNotes', section, starts, rows, shift }, `Moving notes of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
+          part={
+            partView
+              ? {
+                  octaveShift: partView.octaveShift,
+                  onAdd: async (start, duration, midi) => {
+                    await edits.run({ kind: 'addPartNote', track: detailTrack.name, section: partView.section, start, duration, midi }, `Adding a note to ${detailTrack.name} in ${partView.section}`, activeSong?.id);
+                  },
+                  onMove: async (start, midi, to) => {
+                    await edits.run({ kind: 'movePartNote', track: detailTrack.name, section: partView.section, start, midi, to }, `Moving a note of ${detailTrack.name} in ${partView.section}`, activeSong?.id);
+                  },
+                  onDelete: async (notes) => {
+                    await edits.run(
+                      { kind: 'deletePartNotes', track: detailTrack.name, section: partView.section, starts: notes.map((n) => n.start), midis: notes.map((n) => n.midi) },
+                      `Deleting ${notes.length === 1 ? 'a note' : `${notes.length} notes`} of ${detailTrack.name} in ${partView.section}`,
+                      activeSong?.id,
+                    );
+                  },
                 }
               : undefined
           }

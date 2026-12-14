@@ -3,8 +3,9 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, type Song } from '@casperaki/song-schema';
+import { addPartNote, applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, movePartNote, orchestrate, partNotesOf, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
+import { octaveAdjustmentFor } from '@casperaki/engine-adapter';
+import { ADLIBS_TRACK, adlibsOf, laneSungNotes, noteLevelsOfSong, userAudioTracks, vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { sectionChords } from '../src/hum/sectionChords.js';
@@ -262,6 +263,35 @@ describe('track editing routes', () => {
     const c = (await (await post(`${h.url}/api/tracks/edit`, { song: ((await b.json()) as { song: Song }).song, op: { kind: 'addTrack', family: 'keys', segments: chorus } })).json()) as { song: Song; track: string };
     expect(c.track).toMatch(/^Keys( \d+)?$/u);
     for (const seg of s0.songStructure) expect(c.song.arrangement[seg.name]!.instruments[c.track]).toBe(chorus.includes(seg.name));
+  });
+
+  it('addPartNote, movePartNote and deletePartNotes edit a melodic track note by note (Plan 2 Task 2)', async () => {
+    const s0 = song();
+    const section = s0.songStructure.find((x) => s0.arrangement[x.name]!.instruments.Bass === true)!.name;
+    const edit = async (s: Song, op: unknown) => {
+      const res = await post(`${h.url}/api/tracks/edit`, { song: s, op });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { song: Song; track: string };
+      expect(body.track).toBe('Bass');
+      return body.song;
+    };
+    const added = await edit(s0, { kind: 'addPartNote', track: 'Bass', section, start: 1.5, duration: 0.5, midi: 41 });
+    expect(added).toEqual(addPartNote(withLineParts(s0), { track: 'Bass', section, start: 1.5, duration: 0.5, midi: 41 }));
+    const to = { start: 2.5, duration: 1, midi: 43 };
+    const moved = await edit(added, { kind: 'movePartNote', track: 'Bass', section, start: 1.5, midi: 41, to });
+    expect(moved).toEqual(movePartNote(withLineParts(added), { track: 'Bass', section, start: 1.5, midi: 41, to }));
+    const deleted = await edit(moved, { kind: 'deletePartNotes', track: 'Bass', section, starts: [2.5], midis: [43] });
+    expect(partNotesOf(deleted, 'Bass', section)).toEqual(partNotesOf(s0, 'Bass', section));
+    const refused = await post(`${h.url}/api/tracks/edit`, { song: s0, op: { kind: 'addPartNote', track: 'Drums', section, start: 0, duration: 1, midi: 36 } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { message: string }).message).toBe('Drums take drum hits, not notes.');
+  });
+
+  it("gives each melodic track its sound's octave shift, which the piano roll shows its notes by (Plan 2 Task 2)", async () => {
+    const o = (await (await post(`${h.url}/api/tracks/options`, { song: song() })).json()) as { tracks: Record<string, { soundId: string | null; octaveShift?: number }> };
+    expect(o.tracks.Bass!.octaveShift).toBe(octaveAdjustmentFor(o.tracks.Bass!.soundId));
+    expect(o.tracks.Drums!.octaveShift).toBeUndefined();
+    expect(o.tracks.Vocal!.octaveShift).toBeUndefined();
   });
 
   it('fails loudly on bad requests', async () => {

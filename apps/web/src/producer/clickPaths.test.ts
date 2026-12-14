@@ -28,6 +28,8 @@ function labelsInSource(): Set<string> {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/data-producer="([^"]+)"/gu)) labels.add(m[1]!);
     for (const m of text.matchAll(/data-producer=\{([^}]+)\}/gu)) for (const q of m[1]!.matchAll(/'([^']+)'/gu)) labels.add(q[1]!);
+    // a component that labels its own buttons (Segmented producer="…")
+    for (const m of text.matchAll(/\sproducer="([^"]+)"/gu)) labels.add(m[1]!);
   }
   return labels;
 }
@@ -91,6 +93,26 @@ const studioSong = {
     fxArtifact('fx-d', 'verse2', {}, { approved: true }),
   ],
 } as unknown as Song;
+// A song with written parts (Plan 2 Task 2): Keys plays C4 for a beat at bar 1 and E4 at beat 2 in verse1 (2 bars),
+// nothing in verse2; Drums and a Vocal too.
+const twoBars = [{ chords: ['C', 'C', 'C', 'C'] }, { chords: ['F', 'F', 'F', 'F'] }];
+const partSong = {
+  ...song,
+  key: 'C',
+  songStructure: [{ name: 'verse1', bars: twoBars }, { name: 'verse2', bars: twoBars }],
+  instrumentDefinitions: [...song.instrumentDefinitions, { id: 'drums-1', name: 'Drums' }],
+  arrangement: {
+    verse1: {
+      instruments: { Keys: true, Drums: true, Vocal: true },
+      overrides: {
+        Keys: { bars: [{ notes: { '0.0': [{ type: 'note', note: 60, duration: 1 }], '1.0': [{ type: 'note', note: 64, duration: 0.5 }] } }, { notes: {} }] },
+        Drums: { bars: [{ notes: { '0.0': [{ type: 'note', note: 36 }] } }, { notes: {} }] },
+      },
+    },
+    verse2: { instruments: {}, overrides: {} },
+  },
+} as unknown as Song;
+
 const proMix = {
   tracks: [],
   buses: [{ bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', role: 'Glue.', params: [{ index: 0, name: 'Threshold', value: 0.3, shown: '-12 dB', standard: 0.3 }] }] }],
@@ -124,12 +146,15 @@ describe('the click paths', () => {
       set_tightening: { on: false },
       set_vocal_fx: { id: 'fx-c', decision: 'approve' },
       set_bus_setting: { bus: 'leadSynths', slot: 1, param: 0, value: 0.4 },
+      draw_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }] },
+      delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
+    const onParts = new Set(['draw_notes', 'delete_notes']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
       if (!(tool in args)) throw new Error(`The test has no arguments for the click path of ${tool}`);
-      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : studioSong;
+      const s = onPlain.has(tool) ? ({ ...song, arrangement: { verse1: { instruments: { Keys: true } } } } as unknown as Song) : onParts.has(tool) ? partSong : studioSong;
       for (const step of path.steps(args[tool], s)) used.add(step.target.label);
     }
     // The other branches of the paths that have them.
@@ -159,6 +184,7 @@ describe('the click paths', () => {
       [
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
+        'draw_notes', 'delete_notes',
       ].sort(),
     );
   });
@@ -485,5 +511,43 @@ describe('the click paths', () => {
     expect(c(snap(song, { unsaved: true }), snap(song), {})).toBeNull();
     expect(c(snap(song, { unsaved: true }), snap(song, { unsaved: true }), {})).toMatch(/unsaved/u);
     expect(c(snap(song, { unsaved: true }), snap({ ...song, bpm: 99 } as Song), {})).toMatch(/changed the song/u);
+  });
+});
+
+describe('notes on a melodic track (Plan 2 Task 2)', () => {
+  const open = ['rightClick clip[Keys/verse1]', 'click track-menu-open'];
+
+  it('draw_notes opens the clip, sets the grid, and draws each note with one drag from inside its first grid cell to its end', () => {
+    const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }, { start: 4.5, duration: 0.25, midi: 64 }] }, partSong);
+    expect(targets(steps)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
+    expect(steps.filter((s) => s.do === 'dragInRoll')).toEqual([
+      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } },
+      { do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.5625, midi: 64 }, to: { beat: 4.75, midi: 64 } },
+    ]);
+    expect(CLICK_PATHS.draw_notes!.check).toBe('exact');
+  });
+
+  it('draw_notes takes the 32nd-note grid for a note off the 16ths, and refuses what the roll cannot draw', () => {
+    const steps = CLICK_PATHS.draw_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 2.125, duration: 0.375, midi: 67 }] }, partSong);
+    expect(targets(steps)).toContain('click roll-grid[32]');
+    expect(steps.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 2.15625 }, to: { beat: 2.5 } });
+    const draw = (notes: unknown, track = 'Keys', section = 'verse1') => () => CLICK_PATHS.draw_notes!.steps({ track, section, notes }, partSong);
+    expect(draw([{ start: 2.1, duration: 1, midi: 67 }])).toThrow(/32nd/u);
+    // the press would take the C4 lasting from beat 0 to 1, not draw
+    expect(draw([{ start: 0.5, duration: 1, midi: 60 }])).toThrow(/covers/u);
+    expect(draw([{ start: 0, duration: 1, midi: 36 }], 'Drums')).toThrow(/Drums/u);
+    expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Vocal')).toThrow(/Vocal/u);
+    expect(draw([{ start: 0, duration: 1, midi: 60 }], 'Keys', 'verse2')).toThrow(/no clip.*verse2/u);
+  });
+
+  it('delete_notes opens the clip, then clicks each note and presses Delete', () => {
+    const steps = CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }, { start: 1, midi: 64 }] }, partSong);
+    expect(targets(steps)).toEqual([...open, 'clickInRoll piano-roll', 'press piano-roll Delete x1', 'clickInRoll piano-roll', 'press piano-roll Delete x1', 'press clip-detail Escape x1']);
+    expect(steps.filter((s) => s.do === 'clickInRoll')).toEqual([
+      { do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } },
+      { do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 1.25, midi: 64 } },
+    ]);
+    expect(() => CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 3, midi: 60 }] }, partSong)).toThrow(/no Keys note/u);
+    expect(CLICK_PATHS.delete_notes!.check).toBe('exact');
   });
 });

@@ -43,7 +43,7 @@ function fakeStudio(onKey?: (key: string) => void) {
       fn.name === 'probeTarget' ? { state: 'ready', x: 10, y: 10, w: 20, h: 10 } : fn(...args),
     ),
     viewport: () => ({ width: 800, height: 600 }),
-    mouse: { move: vi.fn(async (_x: number, _y: number) => {}), click: vi.fn(async () => {}) },
+    mouse: { move: vi.fn(async (_x: number, _y: number) => {}), click: vi.fn(async (_x: number, _y: number, _o?: unknown) => {}), down: vi.fn(async () => {}), up: vi.fn(async () => {}) },
     keyboard: {
       press: vi.fn(async (k: string) => {
         keys.push(k);
@@ -148,5 +148,59 @@ describe('the player', () => {
     expect(into.slice(0, turn).every((p) => p.y === 680)).toBe(true);
     expect(into.slice(turn).every((p) => p.x === 520)).toBe(true);
     expect(into[into.length - 1]).toEqual({ x: 520, y: 720 });
+  });
+});
+
+describe('the player in the piano roll (Plan 2 Task 2)', () => {
+  /** The producer bridge's aim: beat b, note m at (100 + 40 b, 500 - 10 m); the places asked, in order. */
+  function withRoll() {
+    const asked: unknown[] = [];
+    (globalThis as unknown as { window: unknown }).window = {
+      __casperakiProducer: {
+        pianoRollPoints: (points: { beat: number; midi: number }[]) => {
+          asked.push(points);
+          return points.map((p) => ({ x: 100 + 40 * p.beat, y: 500 - 10 * p.midi }));
+        },
+      },
+    };
+    return asked;
+  }
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it('dragInRoll asks the bridge where both places are, presses at the first, moves and lets go at the second', async () => {
+    element();
+    const asked = withRoll();
+    const { studio, page } = fakeStudio();
+    const order: string[] = [];
+    page.mouse.down.mockImplementation(async () => void order.push('down'));
+    page.mouse.up.mockImplementation(async () => void order.push('up'));
+    page.mouse.move.mockImplementation(async (x: number, y: number) => void order.push(`move ${Math.round(x)},${Math.round(y)}`));
+    const log: string[] = [];
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } }], (e) => log.push(`${e.kind} ${e.label}`), 'draw_notes');
+    expect(asked).toEqual([[{ beat: 2.0625, midi: 67 }, { beat: 3, midi: 67 }]]);
+    const down = order.indexOf('down');
+    expect(order[down - 1]).toBe('move 183,-170');
+    expect(order.at(-2)).toBe('move 220,-170');
+    expect(order.at(-1)).toBe('up');
+    // the drag moves through several points, as a hand does
+    expect(order.slice(down + 1, -1).length).toBeGreaterThan(3);
+    expect(log).toContain('click piano-roll');
+  });
+
+  it('clickInRoll clicks where the bridge says the place is', async () => {
+    element();
+    withRoll();
+    const { studio, page } = fakeStudio();
+    await perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0.5, midi: 60 } }], () => {}, 'delete_notes');
+    expect(page.mouse.click).toHaveBeenCalledWith(120, -100);
+  });
+
+  it('a place the bridge cannot show throws naming the step', async () => {
+    element();
+    (globalThis as unknown as { window: unknown }).window = { __casperakiProducer: { pianoRollPoints: () => { throw new Error('the note 20 is not on it'); } } };
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'clickInRoll', target: { label: 'piano-roll' }, at: { beat: 0, midi: 20 } }], () => {}, 'delete_notes')).rejects.toThrow(/delete_notes, step 1 .*not on it/u);
   });
 });
