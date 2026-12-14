@@ -20,8 +20,12 @@ describe('genre forms', () => {
       for (const [i, bpm] of [r.min, r.max, Math.round((r.min + r.max) / 2)].entries()) {
         for (const seed of ['a', 'b', 'c']) {
           const { song, sec } = lengthOf(genre, bpm, `${seed}${i}`);
-          expect(sec, `${genre} ${bpm} bpm`).toBeGreaterThanOrEqual(minSec);
-          expect(sec, `${genre} ${bpm} bpm`).toBeLessThanOrEqual(maxSec);
+          // A genre that becomes a recipe by chance (Bright pop: Candidate, 2026-12-07) takes the recipe's own forms and
+          // window.
+          const recipe = song.genre !== genre ? RECIPE_WINDOWS[song.genre] : undefined;
+          expect(sec, `${genre} ${bpm} bpm`).toBeGreaterThanOrEqual(recipe?.minSec ?? minSec);
+          expect(sec, `${genre} ${bpm} bpm`).toBeLessThanOrEqual(recipe?.maxSec ?? maxSec);
+          if (recipe) continue;
           forms.add(song.songStructure.map((s) => `${s.name}:${s.bars.length}`).join(' '));
           // a sung section type keeps one length within a song
           for (const type of ['verse', 'preChorus', 'chorus']) {
