@@ -116,6 +116,8 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const optionTile = (name: string, value: string, selected: boolean, label: string, blurb: string, pick: () => void) => (
     <label
       key={value}
+      data-producer={name === 'genre' ? 'new-song-genre' : 'new-song-melody'}
+      data-producer-key={value}
       className={`flex cursor-pointer flex-col gap-1 rounded-[10px] border px-3 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/70 ${
         selected ? 'border-accent bg-accent/10' : 'border-line bg-panel-2/60 hover:border-line-2'
       }`}
@@ -292,6 +294,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </button>
             <button
               type="submit"
+              data-producer="new-song-create"
               disabled={mutation.isPending}
               className="h-11 rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#e00000] disabled:opacity-60"
             >

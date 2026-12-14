@@ -12,7 +12,7 @@ import { useProducerBridge } from './useProducerBridge';
 
 const song = { title: 'Night Drive' } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
-const idle: ProducerEditState = { playing: false, editing: false, saveState: 'saved', applying: false, loading: false };
+const idle: ProducerEditState = { playing: false, editing: false, saveState: 'saved', applying: false, loading: false, unsaved: false, muted: [], soloed: [] };
 
 function Probe(p: { state: ProducerEditState }) {
   useProducerBridge(facts, p.state, [{ id: 't', kind: 'sing', title: 'Night Drive', state: 'running' }]);

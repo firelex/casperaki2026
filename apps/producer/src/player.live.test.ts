@@ -1,0 +1,249 @@
+// Live: the click paths performed on a real Studio in headless Chromium against a running test brain
+// (scripts/test-brain.sh start), on a copy of a demo song so the original stays as it was. For each path with a check
+// it clicks through the path and asserts the result on the page: for the 'exact' paths the field they promise (the
+// brain's dry run comes in a later task), for the others their check function. The jobs (Write lyrics, Sing) are only
+// checked to be queued, then cancelled so the test brain's GPU queue is not used.
+// Needs PRODUCER_BRAIN_URL, PRODUCER_CHROME and PRODUCER_OUT_DIR.
+
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { Song } from '@casperaki/song-schema/schemas';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import type { ProducerSnapshot } from '../../web/src/producer/bridge';
+import { CLICK_PATHS } from '../../web/src/producer/clickPaths';
+import { loadConfig } from './config.js';
+import { installCursor } from './cursor.js';
+import { perform, type StepEvent } from './player.js';
+import { openStudio, type Studio } from './studio.js';
+
+// "Hold Me Now", a demo account song in the copied songs database (its address id).
+const DEMO_SONG = 'd724578b40a02ef0';
+const SETTLE_MS = 180_000;
+const CHECK_MS = 60_000;
+// What the bridge says while a song is loading (as studio.ts openSong): retried while waiting, anything else throws.
+const LOADING = [/no song is open in the Studio/, /has not loaded its tasks yet/, /The Studio has no producer bridge yet/];
+
+let studio: Studio;
+let outDir: string;
+const events: StepEvent[] = [];
+
+async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await studio.page.evaluate(
+    async (m, p, b) => {
+      const r = await fetch(p, { method: m, credentials: 'same-origin', ...(b === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }) });
+      return { status: r.status, text: await r.text() };
+    },
+    method,
+    path,
+    body,
+  );
+  if (res.status < 200 || res.status >= 300) throw new Error(`${method} ${path} answered ${res.status}: ${res.text}`);
+  return JSON.parse(res.text) as T;
+}
+
+/** Polls the page until it has settled and `test` holds (null); throws with the last answer after `ms`. */
+async function until(what: string, test: (s: ProducerSnapshot) => string | null, ms = CHECK_MS): Promise<ProducerSnapshot> {
+  const deadline = Date.now() + ms;
+  let last = 'not read yet';
+  for (;;) {
+    try {
+      const s = await studio.snapshot();
+      const problem = s.settling ? 'the Studio is still settling' : test(s);
+      if (problem === null) return s;
+      last = problem;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!LOADING.some((re) => re.test(msg))) throw err;
+      last = msg;
+    }
+    if (Date.now() > deadline) throw new Error(`${what}: not true after ${ms} ms (last: ${last})`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+/** Performs the steps; when they fail, a screenshot of the page is saved (its path added to the error) and the error
+ *  is thrown on. */
+async function performShown(tool: string, steps: Parameters<typeof perform>[1]): Promise<void> {
+  try {
+    await perform(studio, steps, (e) => events.push(e), tool);
+  } catch (err) {
+    const shot = join(outDir, `${tool}-failed.png`);
+    await studio.page.screenshot({ path: shot });
+    throw new Error(`${err instanceof Error ? err.message : String(err)} (screenshot: ${shot})`, { cause: err });
+  }
+}
+
+/** Performs a tool's click path on the page's current song; returns the snapshot from before. */
+async function run(tool: string, args: unknown): Promise<ProducerSnapshot> {
+  const path = CLICK_PATHS[tool];
+  if (!path) throw new Error(`No click path for ${tool}`);
+  await studio.waitSettled(SETTLE_MS);
+  const before = await studio.snapshot();
+  const t0 = Date.now();
+  await performShown(tool, path.steps(args, before.song));
+  console.log(`[live] ${tool}: clicked through in ${Date.now() - t0} ms`);
+  return before;
+}
+
+/** Runs the path's check function until it holds. */
+async function checked(tool: string, before: ProducerSnapshot, args: unknown, ms = CHECK_MS): Promise<ProducerSnapshot> {
+  const check = CLICK_PATHS[tool]!.check;
+  if (typeof check !== 'function') throw new Error(`${tool} has no check function`);
+  return until(`${tool}'s check`, (s) => check(before, s, args), ms);
+}
+
+const songText = (s: Song) => JSON.stringify(s);
+const soundOf = (s: Song, track: string) => {
+  const def = s.instrumentDefinitions.find((d) => d.name === track);
+  if (!def) throw new Error(`The song has no track ${track}`);
+  return String(def.id);
+};
+const vocalSung = (s: Song) =>
+  s.songStructure
+    .map((x) => x.name)
+    .filter((n) => {
+      const bars = (s.arrangement as Record<string, { overrides?: Record<string, { bars?: { notes?: Record<string, unknown[]> }[] }> }>)[n]?.overrides?.Vocal?.bars ?? [];
+      return bars.some((b) => Object.values(b.notes ?? {}).some((e) => e.length > 0));
+    });
+
+interface TrackOptions {
+  tracks: Record<string, { family: string | null; soundId: string | null; editable: boolean }>;
+  families: { family: string; label: string; sounds: { id: string; name: string }[] }[];
+}
+
+/** Cancels the job the check found new and waits until the page shows it ended. */
+async function cancelNewJob(before: ProducerSnapshot, after: ProducerSnapshot, kind: string): Promise<void> {
+  const known = new Set(before.jobs.map((j) => j.id));
+  const job = after.jobs.find((j) => !known.has(j.id) && j.label.startsWith(`${kind}: `));
+  if (!job) throw new Error(`No new ${kind} job to cancel`);
+  await api('POST', `/api/tasks/${encodeURIComponent(job.id)}/cancel`, {});
+  console.log(`[live] cancelled ${job.label} (${job.id})`);
+  await until(`${kind} job ${job.id} ended`, (s) => {
+    const j = s.jobs.find((x) => x.id === job.id);
+    return j === undefined || j.state !== 'running' ? null : `${job.id} is ${j.state}`;
+  });
+}
+
+describe('the click paths on the Studio (live)', () => {
+  let track: string;
+  let options: TrackOptions;
+
+  beforeAll(async () => {
+    const cfg = loadConfig();
+    mkdirSync(cfg.outRoot, { recursive: true });
+    outDir = mkdtempSync(join(cfg.outRoot, 'player-live-'));
+    studio = await openStudio(cfg, { headless: true });
+    // A copy of the demo song: a new project (an empty song of the same style), then the demo's song saved into it with
+    // a title of its own inside the song, so the copy is a version of its own (songs are stored by their content).
+    const demo = await api<{ song: Song; project: { title: string } }>('GET', `/api/projects/${DEMO_SONG}`);
+    const stamp = new Date().toISOString();
+    const empty = await api<{ id: string }>('POST', '/api/songs/empty', { genre: demo.song.genre, key: demo.song.key, bpm: demo.song.bpm, title: `Producer test ${stamp}` });
+    const copy = await api<{ id: string; project: { projectId: string } }>('PUT', `/api/songs/${empty.id}`, { song: { ...demo.song, title: `Producer test ${stamp}` }, title: `Producer test ${stamp}` });
+    console.log(`[live] copied ${demo.project.title} (${DEMO_SONG}) to project ${copy.project.projectId} (song ${copy.id})`);
+    await installCursor(studio.page);
+    await studio.openSong(copy.project.projectId);
+    await studio.waitSettled(SETTLE_MS);
+    const song = (await studio.snapshot()).song;
+    options = await api<TrackOptions>('POST', '/api/tracks/options', { song });
+    // A track whose sound and pattern can change: a pitched instrument (not the drums, not the vocal).
+    const pick = Object.entries(options.tracks).find(([name, o]) => o.editable && o.family !== null && o.family !== 'drums' && name !== 'Vocal' && song.instrumentDefinitions.some((d) => d.name === name));
+    if (!pick) throw new Error(`The demo song has no editable pitched track (tracks: ${Object.keys(options.tracks).join(', ')})`);
+    track = pick[0];
+    console.log(`[live] working on the track ${track} (${pick[1].family})`);
+  });
+
+  afterAll(async () => {
+    console.log(`[live] ${events.length} step events (${events.filter((e) => e.kind === 'click').length} clicks, ${events.filter((e) => e.kind === 'type').length} typed fields)`);
+    await studio?.close();
+  });
+
+  it('mute, unmute, solo and unsolo change the mixer only', async () => {
+    const before = await run('mute_track', { track });
+    await until('muted', (s) => (s.mixer.muted.includes(track) ? null : `muted: ${s.mixer.muted.join(', ') || 'none'}`));
+    await run('unmute_track', { track });
+    await until('unmuted', (s) => (s.mixer.muted.includes(track) ? `${track} is still muted` : null));
+    await run('solo_track', { track });
+    await until('soloed', (s) => (s.mixer.soloed.includes(track) ? null : `soloed: ${s.mixer.soloed.join(', ') || 'none'}`));
+    await run('unsolo_track', { track });
+    const after = await until('unsoloed', (s) => (s.mixer.soloed.includes(track) ? `${track} is still soloed` : null));
+    expect(songText(after.song)).toBe(songText(before.song));
+  });
+
+  it('change_sound puts the sound on the track', async () => {
+    const song = (await studio.snapshot()).song;
+    const current = soundOf(song, track);
+    const family = options.tracks[track]!.family!;
+    const sound = options.families.find((f) => f.family === family)?.sounds.find((s) => s.id !== current);
+    if (!sound) throw new Error(`No other ${family} sound to change ${track} to`);
+    await run('change_sound', { track, soundId: sound.id, soundName: sound.name });
+    await until('the new sound', (s) => (soundOf(s.song, track) === sound.id ? null : `${track} plays ${soundOf(s.song, track)}, not ${sound.id}`));
+    console.log(`[live] change_sound: ${track} ${current} → ${sound.id} (${sound.name})`);
+  });
+
+  it('new_pattern writes new notes for the track', async () => {
+    const args = { track };
+    const before = await run('new_pattern', args);
+    await checked('new_pattern', before, args);
+  });
+
+  let added: string;
+  it('add_track adds one track of the kind in the named sections, remove_track takes it out', async () => {
+    const song = (await studio.snapshot()).song;
+    const family = options.families.find((f) => f.family !== 'drums' && f.family !== options.tracks[track]!.family)?.family;
+    if (!family) throw new Error('No other kind of track to add');
+    const sections = song.songStructure.slice(0, 2).map((s) => s.name);
+    const args = { family, sections };
+    const before = await run('add_track', args);
+    const after = await checked('add_track', before, args);
+    const had = new Set(before.song.instrumentDefinitions.map((d) => d.name));
+    added = after.song.instrumentDefinitions.map((d) => d.name).find((n) => !had.has(n))!;
+    console.log(`[live] add_track: added ${added} (${family}) in ${sections.join(', ')}`);
+
+    await run('remove_track', { track: added });
+    await until('the track gone', (s) => (s.song.instrumentDefinitions.some((d) => d.name === added) ? `${added} is still there` : null));
+  });
+
+  it('save saves the edits (clicked before the autosave)', async () => {
+    await run('new_pattern', { track });
+    // No wait for the edit: Save shows once it is in, and the autosave comes 2 s later.
+    await performShown('save', CLICK_PATHS.save!.steps({}, (await studio.snapshot()).song));
+    await until('saved', (s) => (s.unsaved ? 'the song has unsaved edits' : null));
+  });
+
+  it('write_lyrics queues the job (then it is cancelled)', async () => {
+    const song = (await studio.snapshot()).song;
+    const sung = vocalSung(song);
+    if (sung.length === 0) throw new Error('The demo copy has no sung sections');
+    const kind = /^([A-Za-z]+?)\d*$/u.exec(sung[sung.length - 1]!)![1]!;
+    const args = { sectionKinds: [kind], about: 'driving home alone after a long night' };
+    const before = await run('write_lyrics', args);
+    const after = await checked('write_lyrics', before, args);
+    await cancelNewJob(before, after, 'writeLyrics');
+  });
+
+  it('sing queues the job (then it is cancelled)', async () => {
+    const song = (await studio.snapshot()).song;
+    const sung = vocalSung(song);
+    const singers = await api<{ singers: { id: string; name: string }[] }>('GET', '/api/singers');
+    const singer = singers.singers[0];
+    if (!singer) throw new Error('The test brain has no singers');
+    const args = { sections: [sung[0]!], singerId: singer.id };
+    const before = await run('sing', args);
+    const after = await checked('sing', before, args);
+    await cancelNewJob(before, after, 'sing');
+    console.log(`[live] sing: ${singer.name} on ${sung[0]}`);
+  });
+
+  it('new_song writes a song of the genre and opens it', async () => {
+    const before = await studio.snapshot();
+    const genre = before.song.genre === 'ballad' ? 'edm' : 'ballad';
+    const args = { genre, key: 'C', bpm: 100 };
+    await run('new_song', args);
+    const after = await checked('new_song', before, args, SETTLE_MS);
+    console.log(`[live] new_song: opened ${after.songId} (${String(after.song.genre)}, ${after.song.key}, ${after.song.bpm} bpm) "${after.title}"`);
+    // The cursor survives the route change.
+    expect(await studio.page.evaluate(() => document.getElementById('__producer-cursor') !== null)).toBe(true);
+  });
+});

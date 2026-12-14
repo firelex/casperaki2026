@@ -45,6 +45,10 @@ export interface ProducerSnapshot {
   /** An edit is being applied or rendered: the player waits until false. */
   readonly settling: boolean;
   readonly jobs: readonly ProducerJob[];
+  /** The tracks muted and soloed in the Studio's mixer (live player state, not part of the song). */
+  readonly mixer: { readonly muted: readonly string[]; readonly soloed: readonly string[] };
+  /** The song has edits not saved yet (the editor's Save button shows). */
+  readonly unsaved: boolean;
 }
 
 export interface ProducerBridge {
@@ -72,6 +76,11 @@ export interface ProducerEditState {
   readonly applying: boolean;
   /** The live player is preparing (rendering) the song. */
   readonly loading: boolean;
+  /** The editor has edits not saved yet (session editorDirty). */
+  readonly unsaved: boolean;
+  /** The tracks (lanes) muted and soloed in the live player. */
+  readonly muted: readonly string[];
+  readonly soloed: readonly string[];
 }
 
 /** An edit is being applied or rendered. A failed autosave is not in progress: its edits wait unsaved. */
@@ -142,6 +151,8 @@ export function buildSnapshot(i: ProducerInputs): ProducerSnapshot {
     playing: state.playing,
     settling: isSettling(state),
     jobs: jobsOf(tasks),
+    mixer: { muted: [...state.muted], soloed: [...state.soloed] },
+    unsaved: state.unsaved,
   };
 }
 

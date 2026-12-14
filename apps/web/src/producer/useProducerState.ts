@@ -12,7 +12,7 @@ import { editsInFlight, subscribeEditsInFlight } from './editsInFlight';
 export function useProducerState(): { state: ProducerEditState; tasks: ProducerInputs['tasks'] } {
   const live = useLiveState();
   const { saver, status } = useSaver();
-  const { activeSong } = useSession();
+  const { activeSong, editorDirty } = useSession();
   const applying = useApplying();
   const editing = useSyncExternalStore(subscribeEditsInFlight, editsInFlight) > 0;
   const { data: tasks } = useTasks();
@@ -24,6 +24,9 @@ export function useProducerState(): { state: ProducerEditState; tasks: ProducerI
       saveState: status.state,
       applying: openId !== undefined && applying.songId !== undefined && saver.versionOf(applying.songId) === openId,
       loading: live.status === 'loading',
+      unsaved: editorDirty,
+      muted: live.muted,
+      soloed: live.solo,
     },
     tasks: tasks && (openId !== undefined ? tasksOnSong(tasks, openId, (id) => saver.versionOf(id)) : []),
   };

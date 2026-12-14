@@ -46,7 +46,8 @@ export function SingerDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {list.map((s) => (
             <label key={s.id} className={`flex flex-col gap-2 rounded-[10px] border p-3 ${selected === s.id ? 'border-white/50 bg-white/5' : 'border-line'}`}>
-              <span className="flex items-center gap-3">
+              {/* The radio's row, not the whole card: a click in the card's middle could land on its sample player. */}
+              <span className="flex items-center gap-3" data-producer="singer" data-producer-key={s.id}>
                 <input type="radio" name="singer" checked={selected === s.id} onChange={() => setChosen(s.id)} />
                 <span className="font-semibold">{s.name}</span>
               </span>
@@ -62,7 +63,7 @@ export function SingerDialog({
             </span>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {sections.map((n) => (
-                <label key={n} className="flex items-center gap-2">
+                <label key={n} data-producer="sing-section" data-producer-key={n} className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={ticked.includes(n)}
@@ -81,6 +82,7 @@ export function SingerDialog({
           <button
             type="button"
             disabled={!selected || ticked.length === 0}
+            data-producer="sing-start"
             onClick={() => selected && onStart(selected, ticked)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >

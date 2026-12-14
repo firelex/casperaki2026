@@ -96,6 +96,8 @@ export function ChangeSoundDialog({
                 ) : null}
                 <button
                   type="button"
+                  data-producer="sound-use"
+                  data-producer-key={s.id}
                   onClick={() => (otherKind ? onPickKind(kind, s.id, s.name) : warning ? setAsking({ id: s.id, name: s.name, warning }) : onPick(s.id))}
                   className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white hover:bg-white hover:text-black"
                   title={otherKind ? `Replace ${track} with a ${family.label.toLowerCase()} track playing ${s.name}` : warning ? `${s.name}: ${warning}` : `Put ${s.name} on ${track}`}
@@ -115,7 +117,7 @@ export function ChangeSoundDialog({
             <button type="button" className="h-7 rounded-full border border-white/25 px-4 text-[12px] text-white hover:border-white" onClick={() => setAsking(undefined)}>
               Cancel
             </button>
-            <button type="button" className="h-7 rounded-full bg-white px-4 text-[12px] text-black hover:bg-white/85" onClick={() => onPick(asking.id)}>
+            <button type="button" data-producer="sound-use-anyway" className="h-7 rounded-full bg-white px-4 text-[12px] text-black hover:bg-white/85" onClick={() => onPick(asking.id)}>
               Use it anyway
             </button>
           </div>
@@ -274,6 +276,8 @@ export function AddTrackDialog({
                   disabled={f.family === 'drums' && hasDrums}
                   title={f.family === 'drums' && hasDrums ? 'The song already has drums: right-click them for a new pattern' : undefined}
                   aria-pressed={family === f.family}
+                  data-producer="add-track-family"
+                  data-producer-key={f.family}
                   onClick={() => {
                     setFamily(f.family);
                     setSoundId('');
@@ -313,7 +317,7 @@ export function AddTrackDialog({
                 <button type="button" className="text-white/70 hover:text-white" onClick={() => setChosen(new Set(sections.map((s) => s.name)))}>
                   All
                 </button>
-                <button type="button" className="text-white/70 hover:text-white" onClick={() => setChosen(new Set())}>
+                <button type="button" data-producer="add-track-none" className="text-white/70 hover:text-white" onClick={() => setChosen(new Set())}>
                   None
                 </button>
               </span>
@@ -324,6 +328,8 @@ export function AddTrackDialog({
                   key={s.name}
                   type="button"
                   aria-pressed={chosen.has(s.name)}
+                  data-producer="add-track-section"
+                  data-producer-key={s.name}
                   onClick={() => toggle(s.name)}
                   className={`h-8 rounded-[6px] border px-3 text-[13px] ${chosen.has(s.name) ? 'text-white' : 'border-line text-white/45'}`}
                   style={chosen.has(s.name) ? { borderColor: s.color, background: `color-mix(in srgb, ${s.color} 35%, transparent)` } : undefined}
@@ -342,6 +348,7 @@ export function AddTrackDialog({
           <button
             type="button"
             disabled={!ready}
+            data-producer="add-track-confirm"
             onClick={() => family && onAdd(family, sections.filter((s) => chosen.has(s.name)).map((s) => s.name), soundId || undefined)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >

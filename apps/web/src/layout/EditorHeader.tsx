@@ -60,6 +60,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
         <button
           type="button"
           onClick={() => navigate('/studio')}
+          data-producer="songs"
           className="shrink-0 rounded-[6px] border border-black/60 bg-[#1f2023] px-2.5 py-1 text-[12px] font-semibold text-[#e2e3e7] hover:bg-[#2c2d32]"
           title="Back to your songs"
         >
@@ -108,7 +109,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
             <button type="button" onClick={() => applyEdit({ kind: 'revertToOriginal' })} className={pill} title="Discard the edits made since the last save">
               Revert
             </button>
-            <button type="button" onClick={() => save.mutate()} disabled={save.isPending || saveStatus.state === 'saving'} className={pill} title="Save the edited song now (it also saves by itself 2 seconds after the last change)">
+            <button type="button" data-producer="save" onClick={() => save.mutate()} disabled={save.isPending || saveStatus.state === 'saving'} className={pill} title="Save the edited song now (it also saves by itself 2 seconds after the last change)">
               Save
             </button>
           </>
@@ -116,6 +117,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
         <button
           type="button"
           onClick={() => setExportOpen(true)}
+          data-producer="export"
           disabled={!activeSong}
           className="h-8 rounded-[5px] border border-black/60 bg-gradient-to-b from-[#e0322b] to-[#b5221d] px-3.5 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] hover:from-[#ec3d35] disabled:opacity-50"
           title="Mix, stems, MIDI, REAPER and Logic exports"

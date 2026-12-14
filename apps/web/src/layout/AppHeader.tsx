@@ -47,6 +47,7 @@ function StudioNav() {
           <button
             type="button"
             onClick={() => navigate('/studio?create=1')}
+            data-producer="new-song"
             className="h-8 whitespace-nowrap rounded-full bg-accent px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#e00000]"
           >
             New song

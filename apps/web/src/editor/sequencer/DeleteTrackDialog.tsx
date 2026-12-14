@@ -36,7 +36,7 @@ export function DeleteTrackDialog({
               Just the clip in {section}
             </button>
           ) : null}
-          <button type="button" onClick={onTrack} className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000]">
+          <button type="button" data-producer="delete-whole-track" onClick={onTrack} className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000]">
             The whole track
           </button>
         </div>

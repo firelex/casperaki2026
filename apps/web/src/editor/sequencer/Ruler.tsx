@@ -214,6 +214,8 @@ export function Ruler({
           <ContextMenuTrigger asChild>
           <button
             type="button"
+            data-producer="section"
+            data-producer-key={s.name}
             onPointerDown={(e) => startSectionDrag(e, i)}
             onContextMenu={(e) => e.stopPropagation()}
             onClick={() => {
@@ -246,8 +248,8 @@ export function Ruler({
             <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">
               {s.name} · {s.bars} bar{s.bars === 1 ? '' : 's'}
             </ContextMenuLabel>
-            <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('play', s.name, i)}>Play from here</ContextMenuItem>
-            <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('loop', s.name, i)}>Loop this section</ContextMenuItem>
+            <ContextMenuItem className={ITEM} data-producer="section-play-from-here" onSelect={() => onSectionAction('play', s.name, i)}>Play from here</ContextMenuItem>
+            <ContextMenuItem className={ITEM} data-producer="section-loop" onSelect={() => onSectionAction('loop', s.name, i)}>Loop this section</ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('transitions', s.name, i)}>Transitions…</ContextMenuItem>
             <ContextMenuItem className={ITEM} onSelect={() => onSectionAction('rename', s.name, i)}>Rename…</ContextMenuItem>

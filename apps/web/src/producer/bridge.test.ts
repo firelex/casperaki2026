@@ -7,7 +7,7 @@ import { installProducerBridge, jobsOf, tasksOnSong, type ProducerEditState, typ
 
 const song = { title: 'Night Drive', bpm: 120 } as unknown as Song;
 const facts: SongFacts = { songId: 's1', song, title: 'Night Drive', pro: true, mix: undefined, levels: undefined, parts: undefined, problems: { mix: undefined, levels: undefined } };
-const idle: ProducerEditState = { playing: false, editing: false, saveState: 'saved', applying: false, loading: false };
+const idle: ProducerEditState = { playing: false, editing: false, saveState: 'saved', applying: false, loading: false, unsaved: false, muted: [], soloed: [] };
 
 function envWith(flag: string | null, inputs: Partial<ProducerInputs> = {}) {
   const win = {} as Window;
@@ -42,6 +42,14 @@ describe('the producer bridge', () => {
     const s = win.__casperakiProducer!.snapshot();
     expect(s).toMatchObject({ songId: 's1', song, title: 'Night Drive', pro: true, playing: true, settling: false, jobs: [], problems: {} });
     expect('mix' in s).toBe(false);
+  });
+
+  it("snapshot carries the mixer's muted and soloed tracks and whether the song has unsaved edits", () => {
+    const { win, env } = envWith('1', { state: { ...idle, muted: ['Bass'], soloed: ['Keys', 'Pad'], unsaved: true } });
+    installProducerBridge(env);
+    const s = win.__casperakiProducer!.snapshot();
+    expect(s.mixer).toEqual({ muted: ['Bass'], soloed: ['Keys', 'Pad'] });
+    expect(s.unsaved).toBe(true);
   });
 
   it('snapshot says so when no song is open', () => {

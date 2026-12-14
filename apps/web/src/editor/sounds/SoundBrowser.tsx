@@ -106,6 +106,7 @@ export function SoundBrowser({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={`Search ${title.toLowerCase()}`}
           aria-label="Search sounds"
+          data-producer="sound-search"
           className="h-8 w-[200px] rounded-[7px] border border-black/60 bg-[#151619] px-3 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-white/40"
         />
         <div className="flex flex-wrap gap-1" role="group" aria-label="Style">
@@ -113,6 +114,7 @@ export function SoundBrowser({
             <button
               type="button"
               onClick={() => setSuits((v) => !v)}
+              data-producer="sounds-suit-song"
               aria-pressed={suits}
               title={`Only the sounds that suit this ${songStyleLabel} song (tagged ${songStyleLabel}; all, when none is)`}
               className={`mr-2 h-7 rounded-full border px-3 text-[12px] ${suits ? 'border-emerald-300 bg-emerald-300 text-black' : 'border-black/60 bg-[#2a2b30] text-white/75 hover:text-white'}`}

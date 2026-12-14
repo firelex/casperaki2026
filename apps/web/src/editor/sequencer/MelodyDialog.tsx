@@ -89,7 +89,7 @@ export function SectionKindsDialog({
         </div>
         <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 pb-5 pt-3 text-[14px]">
           {types.map((t) => (
-            <label key={t} className="flex items-center gap-2">
+            <label key={t} data-producer="section-kind" data-producer-key={t} className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={ticked.includes(t)}
@@ -107,6 +107,7 @@ export function SectionKindsDialog({
           <button
             type="button"
             disabled={ticked.length === 0}
+            data-producer="section-kinds-start"
             onClick={() => onStart(ticked)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >
@@ -155,6 +156,7 @@ export function LyricsDialog({ types, ticked, about, onStart, onClose }: { types
       <label className="block px-5 pb-5 text-[13px] text-white/60">
         <span>About</span>
         <textarea
+          data-producer="lyrics-about"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={LYRICS_ABOUT_MAX}

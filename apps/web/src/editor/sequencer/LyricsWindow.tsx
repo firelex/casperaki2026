@@ -302,7 +302,7 @@ export function LyricsWindow({
           <span className={error ? 'text-err' : 'text-white/55'} role={error ? 'alert' : 'status'}>
             {error ?? sending ?? ''}
           </span>
-          <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
+          <button type="button" data-producer="lyrics-done" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done
           </button>
         </div>

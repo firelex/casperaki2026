@@ -1679,6 +1679,8 @@ export function TimelineView() {
               >
                 <div className="flex" style={{ height: rowH }}>
                 <div
+                  data-producer="track-header"
+                  data-producer-key={t.name}
                   className={`sticky left-0 z-10 flex shrink-0 cursor-default items-center gap-2.5 border-b border-r border-line/40 pr-3 ${
                     selectedTrack === t.name ? 'bg-[#3a3c43]' : 'bg-[#2a2b30]'
                   }`}
@@ -2697,10 +2699,10 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={!onOverview} onSelect={() => onOverview?.()}>
               Show whole track… <span className="ml-auto pl-6 text-[12px] text-white/40">roll / score</span>
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={!soundChangeable || busy} onSelect={onChangeSound}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-change-sound" disabled={!soundChangeable || busy} onSelect={onChangeSound}>
               Change sound…
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={!editable || busy} onSelect={onNewPattern}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-new-pattern" disabled={!editable || busy} onSelect={onNewPattern}>
               New pattern
             </ContextMenuItem>
           </>
@@ -2710,16 +2712,16 @@ function TrackMenu({
             Clean up… <span className="ml-auto pl-6 text-[12px] text-white/40">de-reverb, vocal chain</span>
           </ContextMenuItem>
         ) : null}
-        <ContextMenuItem className={`${ITEM} text-err`} disabled={busy} onSelect={() => onRemove(section)}>
+        <ContextMenuItem className={`${ITEM} text-err`} data-producer="track-menu-delete" disabled={busy} onSelect={() => onRemove(section)}>
           Delete… <span className="ml-auto pl-6 text-[12px] text-white/40">Del</span>
         </ContextMenuItem>
         <ContextMenuSeparator className="my-1 h-px bg-line" />
         <ContextMenuSub>
-          <ContextMenuSubTrigger className={ITEM} disabled={busy}>
+          <ContextMenuSubTrigger className={ITEM} data-producer="track-menu-add-track" disabled={busy}>
             Add track
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className={MENU}>
-            <ContextMenuItem className={ITEM} disabled={noMidi} onSelect={() => onAdd(section)}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-add-midi-track" disabled={noMidi} onSelect={() => onAdd(section)}>
               MIDI track… <MenuHint text={noMidi ? 'not in an empty song' : 'an instrument playing notes'} />
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={aceLayer.disabled} onSelect={aceLayer.onSelect}>
@@ -2759,7 +2761,7 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.writeMelody.disabled} onSelect={vocal.onWriteMelody}>
               Write melody <MenuHint text={vocal.menu.writeMelody.hint} />
             </ContextMenuItem>
-            <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.writeLyrics.disabled} onSelect={vocal.onWriteLyrics}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-write-lyrics" disabled={busy || vocal.menu.writeLyrics.disabled} onSelect={vocal.onWriteLyrics}>
               Write lyrics <MenuHint text={vocal.menu.writeLyrics.hint} />
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={busy} onSelect={vocal.onLyrics}>
@@ -2770,7 +2772,7 @@ function TrackMenu({
             </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
             <MenuHeading>Sing</MenuHeading>
-            <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.sing.disabled} onSelect={vocal.onSing}>
+            <ContextMenuItem className={ITEM} data-producer="track-menu-sing" disabled={busy || vocal.menu.sing.disabled} onSelect={vocal.onSing}>
               {vocal.menu.sing.label} <MenuHint text={vocal.menu.sing.hint} />
             </ContextMenuItem>
             <ContextMenuSeparator className="my-1 h-px bg-line" />
@@ -2998,6 +3000,8 @@ function MuteSolo({ lane, muted, solo, anySolo }: { lane: string; muted: boolean
           livePlayer.setMuted(lane, !muted);
         }}
         aria-pressed={muted}
+        data-producer={muted ? 'track-unmute' : 'track-mute'}
+        data-producer-key={lane}
         aria-label={`${muted ? 'Unmute' : 'Mute'} ${lane}`}
         title={muted ? 'Unmute' : 'Mute'}
         className={`${btn} ${muted ? 'border-yellow-400 bg-yellow-400 text-black' : anySolo && !solo ? 'border-line text-white/30' : 'border-line text-white/60 hover:text-white'}`}
@@ -3011,6 +3015,8 @@ function MuteSolo({ lane, muted, solo, anySolo }: { lane: string; muted: boolean
           livePlayer.setSolo(lane, !solo);
         }}
         aria-pressed={solo}
+        data-producer={solo ? 'track-unsolo' : 'track-solo'}
+        data-producer-key={lane}
         aria-label={`${solo ? 'Unsolo' : 'Solo'} ${lane}`}
         title={solo ? 'Unsolo' : 'Solo (hear only soloed tracks)'}
         className={`${btn} ${solo ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-line text-white/60 hover:text-white'}`}

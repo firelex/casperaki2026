@@ -85,6 +85,7 @@ export function Transport() {
           type="button"
           onClick={() => stop(false)}
           onDoubleClick={() => stop(true)}
+          data-producer="stop"
           disabled={!loaded}
           className={btn}
           aria-label="Stop"
@@ -99,7 +100,7 @@ export function Transport() {
           className={`${btn} ${playing ? 'text-emerald-300' : ''}`}
           aria-label={playing ? 'Pause' : 'Play'}
           title={playing ? 'Pause (stays here)' : 'Play (Space)'}
-          data-producer="play"
+          data-producer={playing ? 'pause' : 'play'}
         >
           {loading ? '…' : playing ? <PauseIcon /> : <PlayIcon />}
         </button>
