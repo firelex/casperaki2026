@@ -60,6 +60,7 @@ import { exportApprovedPatterns, PATTERN_LIBRARY_DIRS, setPrecedentEdits, type P
 import { commitAndPush, type Committer } from './git.js';
 import { PlaybackService } from './render/playbackService.js';
 import { openSongsStore, type SongsStore } from './store.js';
+import { savedSongOf } from './edits/bring-in.js';
 import { openAuthDb } from './auth/authDb.js';
 import { SessionBundleRepo } from './auth/SessionBundleRepo.js';
 import { OidcClient } from './auth/OidcClient.js';
@@ -497,7 +498,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createAdlibsRouter(lyricModel ? { chat: lyricModel } : {}));
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
   const soundRange = deps.soundRange ?? (config.sampleLibraryRoot ? playableRanges(config.sampleLibraryRoot) : undefined);
-  app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId), ...(soundRange ? { soundRange } : {}) }));
+  app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId), ...(soundRange ? { soundRange } : {}), savedSong: (owner, key) => savedSongOf(store, owner, key) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));

@@ -125,6 +125,14 @@ describe('Studio control tools', () => {
     expect(() => runTool('set_roll', { section: plain, rise: a.rise }, ctxOf(song))).toThrow(new RegExp(plain, 'u'));
   });
 
+  it('set_drum_hits with bars changes only those bars, as the drum grid\'s bar choice does (Plan 2 Task 5)', () => {
+    const verses = fresh.songStructure.map((s) => s.name).filter((n) => segmentType(n) === 'verse');
+    const r = runTool('set_drum_hits', { sections: verses, drum: 'bassDrum1', steps: [24], on: true, bars: [2, 4, 6] }, ctxOf(fresh)) as { song: Song; summary: string };
+    expect(r.song).toEqual(applyCommand(initEditState(fresh), { kind: 'setDrumHit', segments: verses, pitch: 36, step: 24, on: true, bars: [2, 4, 6] }).working);
+    for (const v of verses) expect(r.song.arrangement[v]!.overrides.Drums!.bars![7]).toEqual(fresh.arrangement[v]!.overrides.Drums!.bars![7]);
+    expect(r.summary).toMatch(/bars 2, 4, 6/u);
+  });
+
   it('copy_part gives what copyPart gives, and says how many bars it copied (Plan 2 Task 3)', () => {
     const [from, to] = fresh.songStructure.filter((x) => fresh.arrangement[x.name]!.instruments.Bass === true).map((x) => x.name) as [string, string];
     const r = runTool('copy_part', { track: 'Bass', from, to: [to], bars: 2 }, ctxOf(fresh)) as { song: Song; summary: string };

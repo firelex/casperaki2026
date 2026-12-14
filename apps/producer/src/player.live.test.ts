@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { genreTempoRange } from '@casperaki/song-schema/genres';
 import { partNotesOf } from '@casperaki/song-schema/part-notes';
 import { snareRollAt } from '@casperaki/song-schema/snare-rolls';
+import { isTakeFresh } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -399,5 +400,52 @@ describe('the click paths on the Studio (live)', () => {
     await studio.page.screenshot({ path: shot });
     console.log(`[live] the Roll panel: ${shot}`);
     await perform(studio, [{ do: 'click', target: { label: 'transitions-done' } }], () => {}, 'set_roll');
+  });
+
+  it("Nobody knows' vocals and Vocal chops brought in by clicks after Write melody and the six New melody clicks, and the verse drum edit in bars 2, 4 and 6 (Plan 2 Task 5)", async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    // The approved song, trimmed (apps/brain/test/fixtures/nobody-knows-final.json, from songs.canonical of project
+    // bedec9e1c9f98954, the demo account's "Nobody knows" in the copied songs database).
+    const final = JSON.parse(readFileSync(new URL('../../brain/test/fixtures/nobody-knows-final.json', import.meta.url), 'utf8')) as Song;
+    const NOBODY_KNOWS = 'bedec9e1c9f98954';
+    const step = async (tool: string, args: unknown) => {
+      const t0 = Date.now();
+      const out = await performTool(deps, tool, args);
+      console.log(`[live] ${tool} ${JSON.stringify(args).slice(0, 120)}: ${out.kind} in ${Date.now() - t0} ms`);
+      expect(out).toMatchObject({ kind: 'done' });
+    };
+    // A new seed-ieawq1 Dance song (as the new_song test opens it: the page loads a new song).
+    const opened = await studio.snapshot();
+    const args = { genre: 'edm', key: 'Eb', bpm: 128, seed: 'seed-ieawq1' };
+    await run('new_song', args);
+    await checked('new_song', opened, args, SETTLE_MS);
+    await step('write_melody', {});
+    // The finished song's melody variants: verse 3, preChorus 2, chorus 1.
+    const variants = (final.generator!.params as { params: { melodyVariants: Record<string, number> } }).params.melodyVariants;
+    for (const [kind, section] of [['verse', 'verse1'], ['preChorus', 'preChorus1'], ['chorus', 'chorus1']] as const) {
+      for (let i = 0; i < variants[kind]!; i++) await step('new_melody', { section });
+    }
+    await step('bring_in_from_song', { project: NOBODY_KNOWS, vocals: true, userAudio: ['Vocal chops'] });
+    let after = (await studio.snapshot()).song;
+    for (const name of Object.keys(final.arrangement)) {
+      for (const lane of ['Vocal', 'Backing vocals 1', 'Backing vocals 2']) expect(after.arrangement[name]?.overrides?.[lane], `${name} ${lane}`).toEqual(final.arrangement[name]?.overrides?.[lane]);
+    }
+    const takes = final.aiArtifacts.filter((a) => a.kind === 'soulx-vocal');
+    expect(takes.filter((t) => isTakeFresh(after, t)).length).toBe(10);
+    expect(after.aiArtifacts.filter((a) => a.kind === 'user-audio')).toEqual(final.aiArtifacts.filter((a) => a.kind === 'user-audio' && a.attachedTo.scope === 'track' && a.attachedTo.instrument === 'Vocal chops'));
+    // The owner's verse edit: a kick on beat 4, the clap off on the three 16ths after it, in bars 2, 4 and 6 only.
+    const sung = after;
+    await step('set_drum_hits', { sections: ['verse1', 'verse2'], drum: 'bassDrum1', steps: [24], on: true, bars: [2, 4, 6] });
+    await step('set_drum_hits', { sections: ['verse1', 'verse2'], drum: 'clap', steps: [26, 28, 30], on: false, bars: [2, 4, 6] });
+    after = (await studio.snapshot()).song;
+    const before8 = (s: Song, v: string) => s.arrangement[v]!.overrides!.Drums!.bars![7];
+    for (const v of ['verse1', 'verse2']) expect(before8(after, v)).toEqual(before8(sung, v));
+    await perform(studio, [{ do: 'rightClick', target: { label: 'clip', key: 'Drums/verse1' } }, { do: 'click', target: { label: 'track-menu-open' } }, { do: 'select', target: { label: 'drum-bar' }, value: '2' }], () => {}, 'set_drum_hits');
+    const shot = join(outDir, 'verse1-drums-bar2.png');
+    await studio.page.screenshot({ path: shot });
+    console.log(`[live] verse1's drum grid, bar 2: ${shot}`);
+    await perform(studio, [{ do: 'press', target: { label: 'clip-detail' }, key: 'Escape' }], () => {}, 'set_drum_hits');
   });
 });

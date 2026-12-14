@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { drumKitView, transitionState } from '../routes/tracks.js';
+import { bringIn, type SavedSongs } from '../edits/bring-in.js';
 import { searchSounds, soundCatalog } from '../sounds/soundCatalog.js';
 import { explainChords, explainMelody, explainSection, levelsText, partText, type Levels, type Parts } from './explain.js';
 import { guideTopics } from './guide.js';
@@ -74,6 +75,8 @@ interface ToolContext {
   readonly jobs?: JobsContext | undefined;
   /** The loudness check of this song (render/loudnessCheck.ts; absent: rendering is not set up). */
   readonly loudness?: { run(song: Song, groups: readonly CheckGroup[]): Promise<CheckResult> } | undefined;
+  /** The owner's saved songs, for bring_in_from_song (absent: it refuses). */
+  readonly songs?: SavedSongs | undefined;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -578,15 +581,15 @@ export const TOOLS = [
   }),
   tool({
     name: 'set_drum_hits',
-    description: `Turn drum hits on or off in sections (the drums play one repeating bar per section). drum: a part name (${Object.keys(DRUM_PITCH).join(', ')}). steps: positions in 32nd notes from the start of the bar (0 = beat 1, 8 = beat 2, 16 = beat 3, 24 = beat 4).`,
-    params: z.object({ sections: z.array(z.string()).min(1), drum: z.string(), steps: z.array(z.number().int().min(0).max(31)).min(1), on: z.boolean() }).strict(),
+    description: `Turn drum hits on or off in sections, in every bar of them or only in the bars given (the drum grid's bar choice). drum: a part name (${Object.keys(DRUM_PITCH).join(', ')}). steps: positions in 32nd notes from the start of the bar (0 = beat 1, 8 = beat 2, 16 = beat 3, 24 = beat 4). bars: the bars to change, counted from 1 at the start of each section (e.g. [2, 4, 6]); left out, every bar.`,
+    params: z.object({ sections: z.array(z.string()).min(1), drum: z.string(), steps: z.array(z.number().int().min(0).max(31)).min(1), on: z.boolean(), bars: z.array(z.number().int().min(1)).min(1).optional() }).strict(),
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
       const pitch = DRUM_PITCH[a.drum];
       if (pitch === undefined) throw new ToolError(`Unknown drum part "${a.drum}". Parts: ${Object.keys(DRUM_PITCH).join(', ')}.`);
       let song = ctx.song;
-      for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on });
-      return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}.`);
+      for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on, ...(a.bars !== undefined ? { bars: a.bars } : {}) });
+      return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}${a.bars !== undefined ? ` (bars ${a.bars.join(', ')} only)` : ''}.`);
     },
   }),
 
@@ -626,6 +629,25 @@ export const TOOLS = [
       const edit = { track: a.track, from: a.from, to: a.to, ...(a.bars !== undefined ? { bars: a.bars } : {}) };
       const song = asEdited(ctx.song);
       return arrangementEdit(() => edited(ctx, copyPart(song, edit), copyPartSummary(song, edit)));
+    },
+  }),
+
+  tool({
+    name: 'bring_in_from_song',
+    description:
+      'Bring material in from another of the user\'s saved songs, exactly as it is there, as "Bring in from another song…" in the Song menu does. vocals: its vocals (the words, the sung melody, the sung takes and their vocal effects, Tight/Loose); they replace this song\'s, and are refused (naming the sections) where this song\'s melody is not that song\'s or the takes would not fit (another tempo or other chords). userAudio: its uploaded tracks to bring in, by track name (the same recording, start and level). project: the song\'s title or id.',
+    params: z.object({ project: z.string().min(1), vocals: z.boolean(), userAudio: z.array(z.string().min(1)) }).strict(),
+    run: (a, ctx) => {
+      if (!ctx.songs) throw new ToolError('Songs cannot be brought in from here: the saved songs are not available.');
+      const all = ctx.songs.list();
+      const byId = all.filter((p) => p.id === a.project);
+      const matches = byId.length > 0 ? byId : all.filter((p) => p.title.toLowerCase() === a.project.toLowerCase());
+      if (matches.length === 0) throw new ToolError(`The user has no song "${a.project}". Their songs: ${all.map((p) => `"${p.title}" (${p.id})`).join(', ') || 'none'}.`);
+      if (matches.length > 1) throw new ToolError(`The user has ${matches.length} songs called "${a.project}": give one of their ids (${matches.map((p) => p.id).join(', ')}).`);
+      const from = matches[0]!;
+      const song = arrangementEdit(() => bringIn(asEdited(ctx.song), ctx.songs!.load(from.id), { vocals: a.vocals, userAudio: a.userAudio }));
+      const what = [...(a.vocals ? ['the vocals'] : []), ...a.userAudio.map((t) => `"${t}"`)];
+      return edited(ctx, song, `Brought in ${what.join(', ')} from "${from.title}".`);
     },
   }),
 

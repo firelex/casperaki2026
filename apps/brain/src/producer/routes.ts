@@ -24,6 +24,7 @@ import { LevelsSchema, PartsSchema } from '../assistant/explain.js';
 import type { JobsContext } from '../assistant/jobTools.js';
 import { MixSnapshotSchema } from '../assistant/mixTools.js';
 import { runTool, ToolError, toolSpecs, type ToolContext } from '../assistant/tools.js';
+import { savedSongsOf } from '../edits/bring-in.js';
 import type { AssistantJobsDeps } from '../assistant/route.js';
 import type { MusicListener } from '../casting/listening.js';
 import type { LineRequest } from '../casting/voices.js';
@@ -130,7 +131,7 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
       : undefined;
     const checks = deps.loudness;
     const loudness = checks ? { run: (s: Song, groups: Parameters<LoudnessChecks['check']>[3]) => checks.check(checkKey(owner, project.createdAt), s, snapshot.mixOverrides, groups) } : undefined;
-    const ctx: ToolContext = { song, title: snapshot.title, pro: snapshot.pro, mix: snapshot.mix, levels: snapshot.levels, parts: snapshot.parts, problems: snapshot.problems, jobs, loudness };
+    const ctx: ToolContext = { song, title: snapshot.title, pro: snapshot.pro, mix: snapshot.mix, levels: snapshot.levels, parts: snapshot.parts, problems: snapshot.problems, jobs, loudness, songs: savedSongsOf(deps.store, owner) };
     try {
       res.json(await runTool(body.data.name, body.data.args, ctx));
     } catch (err) {

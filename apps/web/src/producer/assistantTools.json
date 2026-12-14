@@ -4,6 +4,7 @@
   "add_section",
   "add_track",
   "add_vocal_fx",
+  "bring_in_from_song",
   "cancel_job",
   "change_sound",
   "check_loudness",

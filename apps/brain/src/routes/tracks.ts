@@ -61,6 +61,9 @@
 //                                          (Plan 2 Task 3): each gets the source's first `bars` bars (default: the
 //                                          shorter of the two sections) as it plays them, marked hand-written; the
 //                                          answer adds `summary` (how many bars went where)
+//       | { kind: 'bringIn', fromProjectId, vocals, userAudio }  the vocals (words, sung melody, takes, effects) and/or the
+//                                          uploaded tracks named of another of the owner's saved songs, as they are
+//                                          (Plan 2 Task 5, edits/bring-in.ts); another owner's project is not found
 //       | { kind: 'setSectionChords', sections, bars }  those sections' chords (one list a bar: 1, 2 or a chord a beat),
 //                                          every track there but the lead made again over them
 //     The edit is recorded in the song's generator block and only the edited
@@ -136,6 +139,7 @@ import { octaveAdjustmentFor, resolveSnareRollSamples, storedSnareRollSamples } 
 import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
+import { bringIn } from '../edits/bring-in.js';
 
 
 const OptionsBody = z.object({ song: z.unknown() }).strict();
@@ -233,6 +237,7 @@ const VocalEditSchema = z.union([
   // A finished Sing ad-libs result put into the editor's working song (its unsaved edits kept).
   z.object({ kind: z.literal('applyAdlibTakes'), result: SingResultSchema }).strict(),
   z.object({ kind: z.literal('setTrackOrder'), order: z.array(z.string().min(1)) }).strict(),
+  z.object({ kind: z.literal('bringIn'), fromProjectId: z.string().min(1), vocals: z.boolean(), userAudio: z.array(z.string().min(1)) }).strict(),
   z
     .object({
       kind: z.literal('setUserAudioNotes'),
@@ -289,6 +294,9 @@ export interface TracksRouterDeps {
   /** The notes a sound can play (MIDI; undefined: every note), from the sound library; absent when no library is set
    *  up (nothing can be heard then either), and the tracks are listed without ranges. */
   readonly soundRange?: (soundId: string) => PlayableRange | undefined;
+  /** The owner's saved song of a project (by its id, or a version's song id), or undefined when the owner has no such
+   *  project (Bring in from another song). */
+  readonly savedSong: (ownerId: string, projectId: string) => Song | undefined;
 }
 
 /** Refuses (409) an edit that changes a section being sung (`sung`): its tempo, chords or vocal lanes, as the sing's
@@ -301,7 +309,7 @@ function keepSung(before: Song, after: Song, sung: readonly string[]): void {
   if (changed.length > 0) throw new TrackEditError(409, 'already_singing', `Sing is singing ${changed.join(', ')}: this change would alter ${changed.length === 1 ? 'it' : 'them'}. Change it once Sing is in, or change another part.`);
 }
 
-export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }: TracksRouterDeps): Router {
+export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange, savedSong }: TracksRouterDeps): Router {
   const router = Router();
 
   router.post('/api/tracks/options', (req, res) => {
@@ -414,6 +422,11 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'moveUserAudio') return run(res, () => ({ song: moveUserAudio(song, op.track, op.startSec), track: op.track }));
     if (op.kind === 'setUserAudioTake') return run(res, () => ({ song: setUserAudioTake(song, op.track, op), track: op.track }));
     if (op.kind === 'deleteUserAudio') return run(res, () => ({ song: deleteUserAudioTrack(song, op.track), track: op.track }));
+    if (op.kind === 'bringIn') {
+      const source = savedSong(ownerOf(req), op.fromProjectId);
+      if (source === undefined) return res.status(404).json({ error: 'not_found', message: `You have no saved song ${op.fromProjectId}.` });
+      return run(res, () => ({ song: bringIn(song, source, { vocals: op.vocals, userAudio: op.userAudio }), track: op.vocals ? 'Vocal' : op.userAudio[0]! }));
+    }
     if (op.kind === 'setTrackOrder') return run(res, () => ({ song: setTrackOrder(song, op.order), track: op.order[0] ?? '' }));
     if (op.kind === 'setUserAudioNotes') return run(res, () => ({ song: setUserAudioNotes(song, op.track, op.notes), track: op.track }));
     if (op.kind === 'applyVocalFx') return run(res, () => ({ song: applyVocalFx(song, op.result), track: 'Vocal' }));

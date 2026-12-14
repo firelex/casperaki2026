@@ -175,6 +175,7 @@ describe('the click paths', () => {
       delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
       copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
       set_roll: { section: 'chorus1', pattern: { snareDrum1: lane([0, 32], 64) }, rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-c', soundId2: 'snare-a' },
+      bring_in_from_song: { project: 'p-nobody', vocals: true, userAudio: ['Vocal chops'] },
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
@@ -193,6 +194,7 @@ describe('the click paths', () => {
       ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-b', decision: 'unmute' }, studioSong),
       ...CLICK_PATHS.set_vocal_fx!.steps({ id: 'fx-a', decision: 'mute' }, studioSong),
       ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [30], on: true }, studioSong),
+      ...CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [30], on: true, bars: [2] }, studioSong),
       ...CLICK_PATHS.new_song!.steps({ genre: 'edm', key: 'Eb', bpm: 129 }, studioSong),
       ...CLICK_PATHS.set_transition!.steps({ sections: ['verse2', 'chorus1'], type: 'riser', placement: 'endOfSegment', on: true }, studioSong),
     ]) {
@@ -212,7 +214,7 @@ describe('the click paths', () => {
       [
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
-        'draw_notes', 'delete_notes', 'copy_part', 'set_roll',
+        'draw_notes', 'delete_notes', 'copy_part', 'set_roll', 'bring_in_from_song',
       ].sort(),
     );
   });
@@ -392,6 +394,48 @@ describe('the click paths', () => {
     later.arrangement.verse1!.overrides.Drums!.bars[1]!.notes['1.0'] = [{ type: 'note', note: 70 }];
     expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'shaker', steps: [8], on: true }, later as unknown as Song)).toThrow(/bar 2 .*step 8 is on already/u);
     expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['chorus1'], drum: 'clap', steps: [8], on: true }, song)).toThrow();
+  });
+
+  it('set_drum_hits with bars picks each bar in the grid\'s bar choice and clicks the cells there (Plan 2 Task 5)', () => {
+    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1', 'verse2'], drum: 'bassDrum1', steps: [24, 28], on: true, bars: [1, 2] }, studioSong))).toEqual([
+      'rightClick clip[Drums/verse1]',
+      'click track-menu-open',
+      'select drum-bar = 1',
+      'click drum-cell[36/24]',
+      'click drum-scope-all',
+      'click drum-cell[36/28]',
+      'select drum-bar = 2',
+      'click drum-cell[36/24]',
+      'click drum-cell[36/28]',
+      'press clip-detail Escape x1',
+    ]);
+    // The grid shows the bar chosen: bar 1's clap at step 24 is on already, bar 2's is not.
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true, bars: [2, 1] }, studioSong)).toThrow(/verse1, bar 1 .*step 24 is on already/u);
+    expect(targets(CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true, bars: [2] }, studioSong))).toContain('select drum-bar = 2');
+    expect(() => CLICK_PATHS.set_drum_hits!.steps({ sections: ['verse1'], drum: 'clap', steps: [24], on: true, bars: [3] }, studioSong)).toThrow(/verse1 has 2 bars/u);
+  });
+
+  it('bring_in_from_song opens Bring in from another song… in the Add track menu, picks the song by its id and ticks what to bring', () => {
+    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: true, userAudio: ['Vocal chops', 'Guitar'] }, song))).toEqual([
+      'click add-track',
+      'click add-track-bring-in',
+      'select bring-in-song = p-nobody',
+      'waitFor bring-in-vocals',
+      'click bring-in-vocals',
+      'click bring-in-upload[Vocal chops]',
+      'click bring-in-upload[Guitar]',
+      'click bring-in-confirm',
+    ]);
+    expect(targets(CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: false, userAudio: ['Guitar'] }, song))).toEqual([
+      'click add-track',
+      'click add-track-bring-in',
+      'select bring-in-song = p-nobody',
+      'waitFor bring-in-upload[Guitar]',
+      'click bring-in-upload[Guitar]',
+      'click bring-in-confirm',
+    ]);
+    expect(() => CLICK_PATHS.bring_in_from_song!.steps({ project: 'p-nobody', vocals: false, userAudio: [] }, song)).toThrow(/nothing/u);
+    expect(CLICK_PATHS.bring_in_from_song!.check).toBe('exact');
   });
 
   it('set_transition removes or adds in the Transitions window, all of a kind together or one section at a time', () => {

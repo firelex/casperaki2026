@@ -85,6 +85,9 @@ export type TrackEdit =
   /** A melodic track's part in `from` copied into the sections `to` (Plan 2 Task 3): the first `bars` bars (default: the
    *  shorter of the two sections) as it plays them; the answer's `summary` says how many bars went where. */
   | { readonly kind: 'copyPart'; readonly track: string; readonly from: string; readonly to: readonly string[]; readonly bars?: number }
+  /** The vocals and/or uploaded tracks (by name) of another of the owner's saved songs (its project id), as they are
+   *  there (Plan 2 Task 5: Bring in from another song…). */
+  | { readonly kind: 'bringIn'; readonly fromProjectId: string; readonly vocals: boolean; readonly userAudio: readonly string[] }
   | { readonly kind: 'deletePartNotes'; readonly track: string; readonly section: string; readonly starts: readonly number[]; readonly midis: readonly number[] }
   | { readonly kind: 'movePartNote'; readonly track: string; readonly section: string; readonly start: number; readonly midi: number; readonly to: { readonly start: number; readonly duration: number; readonly midi: number } }
   /** Lead notes played quieter (null: their level again), here or in every section of its kind (owner 2026-12-13). */

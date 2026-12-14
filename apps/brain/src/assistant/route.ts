@@ -19,6 +19,7 @@ import { songSummary } from './summary.js';
 import { MixSnapshotSchema } from './mixTools.js';
 import { MAX_ROUNDS, runToolLoop } from './loop.js';
 import { runTool, toolSpecs, type ToolContext } from './tools.js';
+import { savedSongsOf } from '../edits/bring-in.js';
 import type { JobsContext } from './jobTools.js';
 import type { LoudnessChecks } from '../render/loudnessCheck.js';
 import { checkKey } from '../routes/loudness.js';
@@ -123,7 +124,7 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     const project = deps.store.getProject(owner, body.data.songId)!;
     const mixOverrides = body.data.mixOverrides;
     const loudness = checks ? { run: (s: Song, groups: Parameters<LoudnessChecks['check']>[3]) => checks.check(checkKey(owner, project.createdAt), s, mixOverrides, groups) } : undefined;
-    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems, jobs, loudness };
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems, jobs, loudness, songs: savedSongsOf(deps.store, owner) };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },

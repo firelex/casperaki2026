@@ -144,15 +144,17 @@ const DRUM_PITCH: Readonly<Record<string, number>> = {
 /**
  * The drum grid's cells for one drum part, in the order the steps are clicked, as the window shows them before each
  * click: the bar the grid shows for a part is the first bar it plays in (ClipDetail drumBarPattern), and a click sets
- * the hit in every bar of the section (song-edit setDrumHit). Throws naming the section, bar and step of a cell that
- * already holds the asked state (a click would turn it the other way).
+ * the hit in every bar of the section (song-edit setDrumHit); with `bar` (1-based, the grid's bar choice) the grid shows
+ * that bar and a click changes only it. Throws naming the section, bar and step of a cell that already holds the asked
+ * state (a click would turn it the other way).
  */
-function checkDrumCells(song: Song, section: string, pitch: number, steps: readonly number[], on: boolean): void {
+function checkDrumCells(song: Song, section: string, pitch: number, steps: readonly number[], on: boolean, bar?: number): void {
   const seg = song.songStructure.find((s) => s.name === section) as { readonly lengthInBars?: number; readonly bars?: readonly unknown[] } | undefined;
   const barCount = seg?.lengthInBars ?? seg?.bars?.length;
   if (barCount === undefined) throw new Error(`set_drum_hits: the section ${section} has no length in bars`);
   const written = (song.arrangement as unknown as Record<string, { overrides?: Record<string, { bars?: readonly { notes?: Record<string, readonly { type?: string; note?: unknown }[]> }[] }> } | undefined>)[section]?.overrides?.[DRUMS]?.bars;
   if (written === undefined) throw new Error(`set_drum_hits: ${section} has no written drum part to read the grid from`);
+  if (bar !== undefined && (!Number.isInteger(bar) || bar < 1 || bar > barCount)) throw new Error(`set_drum_hits: ${section} has ${barCount} bars, so the grid's bar choice has no bar ${bar}`);
   // Per bar, the steps where this part plays.
   const bars = Array.from({ length: barCount }, (_, i) => {
     const out = new Set<number>();
@@ -162,10 +164,11 @@ function checkDrumCells(song: Song, section: string, pitch: number, steps: reado
     return out;
   });
   for (const step of steps) {
-    const shown = bars.findIndex((b) => b.size > 0);
+    // With a bar chosen the grid shows that bar, and a click changes only it.
+    const shown = bar !== undefined ? bar - 1 : bars.findIndex((b) => b.size > 0);
     const held = shown >= 0 && bars[shown]!.has(step);
     if (held === on) throw new Error(`set_drum_hits: in ${section}, bar ${(shown >= 0 ? shown : 0) + 1} (the bar the grid shows), step ${step} is ${on ? 'on' : 'off'} already, so a click would turn it ${on ? 'off' : 'on'}`);
-    for (const b of bars) {
+    for (const b of bar !== undefined ? [bars[bar - 1]!] : bars) {
       if (on) b.add(step);
       else b.delete(step);
     }
@@ -216,7 +219,8 @@ function jobQueued(kind: string): Check<unknown> {
 type TrackArgs = { readonly track: string };
 type NoArgs = Record<string, never>;
 type NewSongArgs = { readonly genre: string; readonly key: string; readonly bpm: number; readonly seed?: string };
-type DrumHitArgs = { readonly sections: readonly string[]; readonly drum: string; readonly steps: readonly number[]; readonly on: boolean };
+type DrumHitArgs = { readonly sections: readonly string[]; readonly drum: string; readonly steps: readonly number[]; readonly on: boolean; readonly bars?: readonly number[] };
+type BringInArgs = { readonly project: string; readonly vocals: boolean; readonly userAudio: readonly string[] };
 type RollArgs = {
   readonly section: string;
   readonly atBar?: number;
@@ -469,15 +473,23 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       if (pitch === undefined) throw new Error(`set_drum_hits: no drum part "${a.drum}" (parts: ${Object.keys(DRUM_PITCH).join(', ')})`);
       if (!song.instrumentDefinitions.some((d) => d.name === DRUMS)) throw new Error('set_drum_hits: the song has no Drums track');
       if (a.steps.length === 0) throw new Error('set_drum_hits: no steps given');
+      if (a.bars !== undefined && a.bars.length === 0) throw new Error('set_drum_hits: no bars given');
+      if (a.bars !== undefined && new Set(a.bars).size !== a.bars.length) throw new Error(`set_drum_hits: a bar is given twice (${a.bars.join(', ')})`);
       return windowsFor(song, a.sections).flatMap((w) => {
-        checkDrumCells(song, w.section, pitch, a.steps, a.on);
-        const cells = a.steps.map((step) => click('drum-cell', `${pitch}/${step}`));
+        // Every bar at once, or each bar chosen in the grid's bar choice in turn; the window asks which sections the
+        // edit is for at the first cell.
+        const passes: readonly (number | undefined)[] = a.bars ?? [undefined];
+        const clicks = passes.flatMap((bar): Step[] => {
+          checkDrumCells(song, w.section, pitch, a.steps, a.on, bar);
+          return [...(bar !== undefined ? [select('drum-bar', String(bar))] : []), ...a.steps.map((step) => click('drum-cell', `${pitch}/${step}`))];
+        });
+        const first = clicks.findIndex((s) => s.do === 'click');
         return [
           rightClick('clip', `${DRUMS}/${w.section}`),
           click('track-menu-open'),
-          cells[0]!,
+          ...clicks.slice(0, first + 1),
           ...(w.scope !== undefined ? [click(`drum-scope-${w.scope}`)] : []),
-          ...cells.slice(1),
+          ...clicks.slice(first + 1),
           { do: 'press', target: t('clip-detail'), key: 'Escape' } as const,
         ];
       });
@@ -707,6 +719,19 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     check: 'exact',
   } satisfies ClickPath<DeleteNotesArgs>,
   export_audio: { tool: 'export_audio', steps: () => [click('export')], check: 'none' } satisfies ClickPath<NoArgs>,
+  /** "+ Add track" → Bring in from another song…: the song picked in the dialog's list by its project id (`project`
+   *  must be the id: the list picks by it), then the Vocals tick and one tick per uploaded track, shown once that song
+   *  is read. */
+  bring_in_from_song: {
+    tool: 'bring_in_from_song',
+    steps: (a: BringInArgs) => {
+      if (!a.vocals && a.userAudio.length === 0) throw new Error('bring_in_from_song: nothing to bring in (no vocals, no uploaded track)');
+      const ticks = [...(a.vocals ? [click('bring-in-vocals')] : []), ...a.userAudio.map((name) => click('bring-in-upload', name))];
+      const firstTick = ticks[0]!.target;
+      return [click('add-track'), click('add-track-bring-in'), select('bring-in-song', a.project), { do: 'waitFor', target: firstTick } as const, ...ticks, click('bring-in-confirm')];
+    },
+    check: 'exact',
+  } satisfies ClickPath<BringInArgs>,
 };
 
 /** Tools the producer may use with nothing shown (they only read). */

@@ -110,6 +110,7 @@ import type { SetSectionChords } from './sequencer/chordProposal';
 import type { Note } from './sequencer/noteEntry';
 import { isEmptySong, sectionChopsOf, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
+import { BringInDialog } from './sequencer/BringInDialog';
 
 type Dialog =
   | { kind: 'detail'; track: string; section: number; /** Draw notes here: a section where the track has no clip. */ draw?: true }
@@ -119,7 +120,9 @@ type Dialog =
   | { kind: 'kit'; track: string }
   | { kind: 'add'; sections: string[] }
   /** Copy part to… on a clip (Plan 2 Task 3). */
-  | { kind: 'copyPart'; track: string; section: number };
+  | { kind: 'copyPart'; track: string; section: number }
+  /** Bring in from another song… (Plan 2 Task 5). */
+  | { kind: 'bringIn' };
 
 /** Tracks 60 % / mixer 40 % of the view by default. */
 const DEFAULT_MIXER_SHARE = 0.4;
@@ -1519,6 +1522,8 @@ export function TimelineView() {
           <AddTrackMenu
             onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
             onUserTrack={(kind) => openUserTrack(kind, undefined)}
+            onBringIn={() => setDialog({ kind: 'bringIn' })}
+            producer="add-track"
             noMidi={emptySong}
             ai={aceLayerItem}
             disabled={!edits.options.data || Boolean(edits.busy)}
@@ -1892,6 +1897,7 @@ export function TimelineView() {
               <AddTrackMenu
                 onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
                 onUserTrack={(kind) => openUserTrack(kind, undefined)}
+                onBringIn={() => setDialog({ kind: 'bringIn' })}
                 noMidi={emptySong}
                 ai={aceLayerItem}
                 disabled={!edits.options.data || Boolean(edits.busy)}
@@ -2289,7 +2295,7 @@ export function TimelineView() {
           clip={detailClip}
           section={model.sections[detail.section]!}
           sameKind={model.sections.filter((x) => x.kind === model.sections[detail.section]!.kind).map((x) => x.name)}
-          onSetDrumHit={(segments, pitch, step, on) => applyEdit({ kind: 'setDrumHit', segments, pitch, step, on })}
+          onSetDrumHit={(segments, pitch, step, on, bars) => applyEdit({ kind: 'setDrumHit', segments, pitch, step, on, ...(bars !== undefined ? { bars } : {}) })}
           editError={editor?.lastError}
           engineNotes={
             detailTrack.isVocal
@@ -2594,6 +2600,16 @@ export function TimelineView() {
           onPickKind={(family, soundId, name) => {
             setDialog(undefined);
             void replaceTrackKind(dialog.track, family, soundId, name);
+          }}
+        />
+      ) : null}
+      {dialog?.kind === 'bringIn' ? (
+        <BringInDialog
+          currentProjectId={activeSong?.project.projectId}
+          onClose={() => setDialog(undefined)}
+          onBring={({ fromProjectId, title, vocals, userAudio }) => {
+            setDialog(undefined);
+            edits.runShown({ kind: 'bringIn', fromProjectId, vocals, userAudio }, `Bringing in from ${title}`);
           }}
         />
       ) : null}
@@ -2981,11 +2997,11 @@ interface AceLayerItem {
 
 /** "+ Add track": a MIDI track (an instrument playing notes, the add-track dialog) or an AI track (a part an AI
  *  model plays over the song). Owner 2026-11-28: "the Add track should offer either Midi track or AI track". */
-function AddTrackMenu({ onMidi, noMidi, onUserTrack, ai, disabled, className }: { onMidi(): void; noMidi: boolean; onUserTrack(kind: 'upload' | 'record'): void; ai: AceLayerItem; disabled: boolean; className: string }) {
+function AddTrackMenu({ onMidi, noMidi, onUserTrack, onBringIn, ai, disabled, className, producer }: { onMidi(): void; noMidi: boolean; onUserTrack(kind: 'upload' | 'record'): void; onBringIn(): void; ai: AceLayerItem; disabled: boolean; className: string; /** The producer's label (one of the two menus has it). */ producer?: 'add-track' }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <button type="button" disabled={disabled} className={className}>
+        <button type="button" disabled={disabled} className={className} {...(producer ? { 'data-producer': producer } : {})}>
           + Add track
         </button>
       </DropdownMenuTrigger>
@@ -3001,6 +3017,9 @@ function AddTrackMenu({ onMidi, noMidi, onUserTrack, ai, disabled, className }: 
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} onSelect={() => onUserTrack('record')}>
           Record track… <span className="ml-auto pl-6 text-[12px] text-white/40">from the microphone</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} data-producer="add-track-bring-in" onSelect={onBringIn}>
+          Bring in from another song… <span className="ml-auto pl-6 text-[12px] text-white/40">its vocals or uploads</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
