@@ -4,6 +4,10 @@
 //   play after the last one, over its held last frame;
 // - when the narration is longer than its action, the action's last frame is held until it ends;
 // - a wait becomes 2 s at speed 8 (its first 16 s), music off;
+// - a stretch of clicking with no narration longer than 20 s (one tool or several in a row, or what is left of a tool
+//   after its lines have been said) is sped up, as much as needed to last about 15 s but at most 16 times, with no
+//   page sound (never sped-up music); every sped-up clip shows its speed on screen ("8×"), so nothing is passed off as
+//   real time;
 // - a refused tool's stretch is cut;
 // - a listen keeps at most its first 20 s;
 // - the music under narration is ducked by 12 dB;
@@ -29,6 +33,8 @@ export interface Clip {
   readonly holdS: number;
   readonly narration?: readonly Narration[];
   readonly music: 'full' | 'ducked' | 'off';
+  /** The speed shown on screen while the clip moves, e.g. "8×": every clip faster than real time has one. */
+  readonly label?: string;
 }
 
 export interface EditPlan {
@@ -42,6 +48,13 @@ export const WAIT_SPEED = 8;
 export const WAIT_SHOWN_S = 2;
 export const LISTEN_MAX_S = 20;
 export const DUCK_DB = 12;
+/** A stretch of clicking with no narration longer than this is sped up. */
+export const SILENT_RUN_S = 20;
+/** How long a sped-up stretch should last at most, and the fastest it may go. */
+export const FAST_TARGET_S = 15;
+export const FAST_MAX_SPEED = 16;
+/** The speed label shown on a clip faster than real time. */
+export const speedLabel = (speed: number) => `${speed}×`;
 const DEFAULT_MIN_S = 300;
 const DEFAULT_MAX_S = 600;
 
@@ -50,7 +63,7 @@ export const clipSeconds = (c: Pick<Clip, 'fromMs' | 'toMs' | 'speed' | 'holdS'>
 
 /** A line said after its action (a closing line) starts once the action has been shown. */
 type Line = { id: string; file: string; seconds: number; afterAction?: true };
-type Shown = { dir: string; fromMs: number; toMs: number; speed: number; music: 'full' | 'off'; lines: Line[] };
+type Shown = { dir: string; fromMs: number; toMs: number; speed: number; music: 'full' | 'off'; lines: Line[]; clicks: boolean };
 
 export function planEdit(
   log: readonly LogEntry[],
@@ -83,13 +96,13 @@ export function planEdit(
     } else if (e.t === 'tool') {
       if (e.outcome.kind === 'refused') continue;
       const p = shownPart(`the tool ${e.name}`, e.outcome.startMs, e.outcome.endMs);
-      if (p) clip = { ...p, speed: 1, music: 'full' };
+      if (p) clip = { ...p, speed: 1, music: 'full', clicks: true };
     } else if (e.t === 'listen') {
       const p = shownPart('a listen', e.startMs, e.endMs);
-      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full' };
+      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full', clicks: false };
     } else if (e.t === 'wait') {
       const p = shownPart(`the wait for ${e.what}`, e.startMs, e.endMs);
-      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + WAIT_SHOWN_S * WAIT_SPEED * 1000), speed: WAIT_SPEED, music: 'off' };
+      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + WAIT_SHOWN_S * WAIT_SPEED * 1000), speed: WAIT_SPEED, music: 'off', clicks: false };
     }
     if (clip) {
       shown.push({ ...clip, lines: pending });
@@ -102,7 +115,7 @@ export function planEdit(
     last.lines.push(...pending.map((l) => ({ ...l, afterAction: true as const })));
   }
 
-  const clips: Clip[] = shown.map((s) => {
+  const clips: Clip[] = speedUpSilentRuns(splitSilentTails(shown)).map((s) => {
     const shownS = (s.toMs - s.fromMs) / 1000 / s.speed;
     let atS = 0;
     const narration = s.lines.map((l) => {
@@ -112,9 +125,62 @@ export function planEdit(
       return n;
     });
     const music = s.music === 'off' ? 'off' : narration.length > 0 ? 'ducked' : 'full';
-    return { dir: s.dir, fromMs: s.fromMs, toMs: s.toMs, speed: s.speed, holdS: Math.max(0, atS - shownS), music, ...(narration.length > 0 ? { narration } : {}) };
+    return {
+      dir: s.dir,
+      fromMs: s.fromMs,
+      toMs: s.toMs,
+      speed: s.speed,
+      holdS: Math.max(0, atS - shownS),
+      music,
+      ...(s.speed === 1 ? {} : { label: speedLabel(s.speed) }),
+      ...(narration.length > 0 ? { narration } : {}),
+    };
   });
   const totalS = clips.reduce((sum, c) => sum + clipSeconds(c), 0);
   if (totalS < minS || totalS > maxS) throw new Error(`planEdit: the cut is ${totalS.toFixed(1)} s, outside ${minS}–${maxS} s`);
   return { clips, totalS, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } };
+}
+
+/** The lines said before the action (not the closing lines), and how long they last together. */
+const linesBeforeS = (s: Shown) => s.lines.filter((l) => !l.afterAction).reduce((sum, l) => sum + l.seconds, 0);
+
+/**
+ * A narrated click clip whose clicks go on more than SILENT_RUN_S after its lines are said is cut in two: the part its
+ * lines are said over, at real speed, and the silent rest (which then is sped up with the clicks after it).
+ */
+function splitSilentTails(shown: readonly Shown[]): Shown[] {
+  return shown.flatMap((s) => {
+    const saidS = linesBeforeS(s);
+    if (!s.clicks || s.speed !== 1 || saidS === 0 || (s.toMs - s.fromMs) / 1000 - saidS <= SILENT_RUN_S) return [s];
+    const cutMs = s.fromMs + saidS * 1000;
+    return [
+      { ...s, toMs: cutMs, lines: s.lines.filter((l) => !l.afterAction) },
+      { ...s, fromMs: cutMs, lines: s.lines.filter((l) => l.afterAction) },
+    ];
+  });
+}
+
+/**
+ * Runs of click clips with no line before them (closing lines come after the clicks, over the held frame), one after
+ * the other, lasting more than SILENT_RUN_S together, are sped up to last about FAST_TARGET_S, at most FAST_MAX_SPEED
+ * times, without the page's sound.
+ */
+function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
+  const out = [...shown];
+  const silent = (s: Shown) => s.clicks && s.speed === 1 && linesBeforeS(s) === 0;
+  for (let i = 0; i < out.length; ) {
+    if (!silent(out[i]!)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < out.length && silent(out[j]!)) j++;
+    const runS = out.slice(i, j).reduce((sum, s) => sum + (s.toMs - s.fromMs) / 1000, 0);
+    if (runS > SILENT_RUN_S) {
+      const speed = Math.min(FAST_MAX_SPEED, Math.ceil(runS / FAST_TARGET_S));
+      for (let k = i; k < j; k++) out[k] = { ...out[k]!, speed, music: 'off' };
+    }
+    i = j;
+  }
+  return out;
 }

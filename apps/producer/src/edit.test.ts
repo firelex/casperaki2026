@@ -30,7 +30,7 @@ describe('planEdit', () => {
 
   it('a wait becomes two seconds at speed 8 without music', () => {
     const plan = planEdit([SEG, { t: 'wait', startMs: 10_000, endMs: 70_000, what: 'render' }], voices, NO_MIN);
-    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 10_000, toMs: 26_000, speed: 8, holdS: 0, music: 'off' }]);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 10_000, toMs: 26_000, speed: 8, holdS: 0, music: 'off', label: '8×' }]);
     expect(plan.totalS).toBeCloseTo(2);
   });
 
@@ -51,8 +51,10 @@ describe('planEdit', () => {
   });
 
   it('throws when the cut is shorter than 5 minutes', () => {
-    expect(() => planEdit([SEG, done('a', 1000, 61_000)], voices)).toThrow(/60\.0 s/);
-    expect(() => planEdit([SEG, done('a', 0, 700_000)], voices)).toThrow(/700\.0 s/);
+    expect(() => planEdit([SEG, done('a', 1000, 16_000)], voices)).toThrow(/15\.0 s/);
+    // (a long silent clip is sped up: a line held over the action makes the cut long)
+    const huge = new Map([...voices, ['huge', { file: '/v/huge.wav', seconds: 695 }]]);
+    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'huge', text: 'x' }, done('a', 0, 5000)], huge)).toThrow(/695\.0 s/);
   });
 
   it('thinking time outside the recording is not in the video, and a say line with no voice throws by id', () => {
@@ -76,5 +78,45 @@ describe('planEdit', () => {
       done('b', 90_000, 95_000),
     ];
     expect(planEdit(log, voices, NO_MIN).clips.map((c) => c.dir)).toEqual(['/ep/recording-1', '/ep/recording-2']);
+  });
+
+  it('a silent click run longer than 20 s is sped up to about 15 s, its speed shown, without the music', () => {
+    const plan = planEdit([SEG, done('draw', 0, 60_000)], voices, NO_MIN);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 60_000, speed: 4, holdS: 0, music: 'off', label: '4×' }]);
+    expect(plan.totalS).toBeCloseTo(15);
+  });
+
+  it('a sped-up run is at most 16 times as fast', () => {
+    const plan = planEdit([SEG, done('draw', 0, 750_000)], voices, NO_MIN);
+    expect(plan.clips[0]).toMatchObject({ speed: 16, label: '16×', music: 'off' });
+    expect(plan.totalS).toBeCloseTo(46.875);
+  });
+
+  it('a click run of 20 s or less plays at real speed', () => {
+    const plan = planEdit([SEG, done('draw', 0, 20_000)], voices, NO_MIN);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 20_000, speed: 1, holdS: 0, music: 'full' }]);
+  });
+
+  it('silent clicks one after the other make one run; a line breaks the run', () => {
+    const three = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), done('c', 20_000, 30_000)], voices, NO_MIN);
+    expect(three.clips.map((c) => [c.speed, c.label, c.music])).toEqual([[2, '2×', 'off'], [2, '2×', 'off'], [2, '2×', 'off']]);
+    expect(three.totalS).toBeCloseTo(15);
+    // The line before c starts a new stretch: a (10 s) and b (10 s) run 20 s, not longer than 20 s.
+    const broken = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), { t: 'say', atMs: 20_000, id: 'short', text: 'x' }, done('c', 20_000, 23_000)], voices, NO_MIN);
+    expect(broken.clips.map((c) => c.speed)).toEqual([1, 1, 1]);
+  });
+
+  it('a narrated click clip plays at real speed while its lines last, then its silent rest is sped up', () => {
+    const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'Now the keys.' }, done('draw', 1000, 64_000)], voices, NO_MIN);
+    expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 1000, toMs: 4000, speed: 1, holdS: 0, music: 'ducked', narration: [{ id: 'short', file: '/v/short.wav', atS: 0 }] },
+      { dir: '/rec', fromMs: 4000, toMs: 64_000, speed: 4, holdS: 0, music: 'off', label: '4×' },
+    ]);
+    expect(plan.totalS).toBeCloseTo(18);
+  });
+
+  it('a closing line after a sped-up run holds its last frame', () => {
+    const plan = planEdit([SEG, done('draw', 0, 60_000), { t: 'say', atMs: 61_000, id: 'short', text: 'Done.' }], voices, NO_MIN);
+    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 60_000, speed: 4, holdS: 3, music: 'off', label: '4×', narration: [{ id: 'short', file: '/v/short.wav', atS: 15 }] }]);
   });
 });

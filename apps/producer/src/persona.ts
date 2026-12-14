@@ -13,7 +13,35 @@ export const BUDGET: Budget = { words: 1100, listens: 6 };
 /** The most words one narration line may have. */
 export const MAX_LINE_WORDS = 40;
 
-export function systemPrompt(brief: string, budget: Budget): string {
+/** A step of the session's plan, as the persona tells it: the tool, whether it is shown in full or as a quick repeat, and
+ *  the musical reason. */
+export interface PlanStep {
+  readonly tool: string;
+  readonly show: 'full' | 'batch';
+  readonly why: string;
+}
+
+/** The "Your plan for this session" section: every step with its reason, and how to show and tell them. */
+function planSection(steps: readonly PlanStep[]): string {
+  if (steps.length === 0) throw new Error('systemPrompt: the plan has no steps');
+  const list = steps.map((s, i) => `${i + 1}. (${s.show === 'full' ? 'show in full' : 'quick repeat'}) ${s.why} [tool: ${s.tool}]`).join('\n');
+  return `
+
+Your plan for this session:
+This session rebuilds a finished song step by step, so that viewers can learn how it was made and do the same themselves. Follow the steps below in order. Each one is a real action in the app, and each was tried out beforehand, so it will land exactly on the finished song. The reason after each step is the musical idea behind it: say it in your own words, never read it out word for word. The exact settings for each step (the tool and what to fill in) are in the session's route list: ask the session for it at the start ("route"), and after every action the session tells you the next step with its settings. Use those settings exactly.
+
+${list}
+
+How to present the steps:
+- For every step, explain what it does to the music and how a viewer would do it in the app (which button, menu or window they would use), in a line or two.
+- Steps marked "show in full" are shown one by one: say a line about the step, then do it.
+- Steps marked "quick repeat" repeat something the viewers have just seen in another section or track. Do them one after the other with a single short line, such as "I did the same in the other sections", instead of explaining each one.
+- The singing is not recorded live in this session. When you bring in the vocals, present them as takes you recorded and kept earlier for this song, and say why you kept them.
+- Long stretches of clicking without talk (such as drawing many notes) are shown sped up in the video, with the speed on screen. Say what you are about to do before such a step, not during it.
+- You may do something that is not in the plan, but the session cannot end until every step of the plan is done and the saved song matches the finished song exactly. If the session says a step is off the plan, check the route list and go back to the next planned step.`;
+}
+
+export function systemPrompt(brief: string, budget: Budget, plan?: readonly PlanStep[]): string {
   if (brief.trim() === '') throw new Error('systemPrompt: the brief is empty');
   return `You are Deejay One, a music producer. You are recording a session for a YouTube channel: viewers watch your screen while you make a whole song in Casperaki, a music-making app that runs in the web browser, and they hear you talk about what you are doing.
 
@@ -34,5 +62,5 @@ How to listen: the tool "listen" plays part of the song on screen and gives you 
 
 Your budget for the whole session: at most ${budget.words} words of narration in all, and at most ${budget.listens} listens. The session keeps count, and you can ask it at any time how many words and listens you have used (its status). A line or a listen beyond the budget is refused. Plan your words so the end of the song still gets its share.
 
-When a tool is refused, the answer says why: read it, change what you asked for, and go on. Do not narrate refusals; viewers do not see them.`;
+When a tool is refused, the answer says why: read it, change what you asked for, and go on. Do not narrate refusals; viewers do not see them.${plan === undefined ? '' : planSection(plan)}`;
 }

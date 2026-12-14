@@ -3,16 +3,23 @@
 //   pnpm -C apps/producer desk start --slug <slug> --song <songId> --brief "<text>"
 //       makes a new episode folder under PRODUCER_OUT_DIR, opens the Studio on the starting song, starts the recording
 //       and the desk (port 16590), prints the folder; runs until the producer calls finish
+//   pnpm -C apps/producer desk start --slug <slug> --route <route.json> --brief "<text>"
+//       the same, following a route (from the route CLI; test brain only): copies the route into the episode folder,
+//       clears the test brain's earlier rehearsal and episode projects and the route's template, opens an empty song
+//       in the finished song's style, key and tempo, and starts the desk on it; the route's first step is New song
 //   pnpm -C apps/producer desk resume <episodeDir>
-//       reopens the log's song in a new Studio, records into a new recording folder and goes on with the log
-//   pnpm -C apps/producer desk tools | persona | status
+//       reopens the log's song in a new Studio, records into a new recording folder and goes on with the log (and the
+//       episode's route, if it has one); prints the mutes and solos the reload lost
+//   pnpm -C apps/producer desk tools | persona | status | route
 //       prints what the desk's GET route answers
 //   pnpm -C apps/producer do <tool> '<json args>'
 //       carries out one tool at the running desk and prints its outcome as JSON; exit 1 when the desk answers an error
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+
+import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 
 import { brainClient, cookieOf } from './brainClient.js';
 import { loadConfig } from './config.js';
@@ -22,16 +29,21 @@ import { newEpisodeDir } from './episode.js';
 import { performTool } from './perform.js';
 import { perform } from './player.js';
 import { startRecording } from './recorder.js';
+import { pageCall, prepareStart, recordProject, requireTestBrain } from './route/rehearse.js';
+import { loadRoute, type DeskRoute } from './route/session.js';
 import { lastFinishedStep, logFile } from './sessionLog.js';
-import { openStudio } from './studio.js';
+import { openStudio, type Studio } from './studio.js';
 
 const BRIEF_FILE = 'brief.txt';
+/** The route an episode follows, copied into its folder (with the finished song beside it) so a resume has it. */
+const ROUTE_FILE = 'route.json';
+const FINISHED_FILE = 'finished-song.json';
 const SETTLE_MS = 60_000;
 const CONNECT_TIMEOUT_MS = 5000;
 
 function usage(): never {
   throw new Error(
-    'Usage: desk start --slug <slug> --song <songId> --brief "<text>" | desk resume <episodeDir> | desk tools|persona|status | do <tool> \'<json args>\'',
+    'Usage: desk start --slug <slug> (--song <songId> | --route <route.json>) --brief "<text>" | desk resume <episodeDir> | desk tools|persona|status|route | do <tool> \'<json args>\'',
   );
 }
 
@@ -74,8 +86,18 @@ function nextRecordingDir(episodeDir: string): string {
   }
 }
 
-/** Opens the Studio (on `songId` for a new session), runs the desk on the episode folder until finish, then closes. */
-async function runDesk(episodeDir: string, brief: string, songId: string | undefined): Promise<void> {
+/** The page's song as saved: its project, song and mix (what finish compares with the route's finished song). */
+async function savedSong(studio: Studio): Promise<{ projectId: string; song: Song; mix: MixOverrides | null }> {
+  const { songId } = await studio.snapshot();
+  const saved = await pageCall<{ song: Song; project: { projectId: string; mixOverrides: MixOverrides | null } }>(studio, 'GET', `/api/projects/${encodeURIComponent(songId)}`);
+  return { projectId: saved.project.projectId, song: saved.song, mix: saved.project.mixOverrides };
+}
+
+/**
+ * Opens the Studio (on `start.songId` for a new session; on an empty song ready for the route's New song for a new
+ * session with a route), runs the desk on the episode folder until finish, then closes.
+ */
+async function runDesk(episodeDir: string, brief: string, start: { songId?: string; newRoute?: true }, route: DeskRoute | undefined): Promise<void> {
   const cfg = loadConfig();
   const studio = await openStudio(cfg, { headless: true });
   try {
@@ -85,8 +107,13 @@ async function runDesk(episodeDir: string, brief: string, songId: string | undef
     await studio.page.evaluateOnNewDocument(nameHelper);
     await studio.page.evaluate(nameHelper);
     await installCursor(studio.page);
-    if (songId !== undefined) {
-      await studio.openSong(songId);
+    // A route is followed on the test brain only: New song and the saved songs make and change projects there.
+    if (route !== undefined) requireTestBrain((await pageCall<{ path: string }>(studio, 'GET', '/api/producer/songs-db')).path);
+    if (start.newRoute === true) {
+      if (route === undefined) throw new Error('runDesk: a new route session needs its route');
+      await prepareStart(studio, { final: route.finished.song, templateProjectId: route.templateProjectId, finishedProjectId: route.projectId, title: `Episode start ${new Date().toISOString()}` });
+    } else if (start.songId !== undefined) {
+      await studio.openSong(start.songId);
       await studio.waitSettled(SETTLE_MS);
     }
     const brain = brainClient(cfg, await cookieOf(studio, cfg));
@@ -95,7 +122,13 @@ async function runDesk(episodeDir: string, brief: string, songId: string | undef
       {
         studio,
         brain,
-        perform: performTool,
+        // The project New song makes is recorded on the test brain, so the next rehearsal or episode clears it.
+        perform: async (deps, name, args) => {
+          const outcome = await performTool(deps, name, args);
+          if (route !== undefined && name === 'new_song' && outcome.kind === 'done') recordProject((await savedSong(studio)).projectId);
+          return outcome;
+        },
+        savedSong: () => savedSong(studio),
         player: perform,
         now: () => Date.now(),
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -104,10 +137,11 @@ async function runDesk(episodeDir: string, brief: string, songId: string | undef
           return { dir: recordingDir, stop: () => rec.stop() };
         },
       },
-      { episodeDir, brief, port: DESK_PORT },
+      { episodeDir, brief, port: DESK_PORT, ...(route === undefined ? {} : { route }) },
     );
     console.log(`episode folder: ${episodeDir}`);
     console.log(`desk: ${desk.url} (recording into ${recordingDir})`);
+    if (route !== undefined) console.log(`route: ${route.steps.length} steps to the finished project ${route.projectId} (desk route)`);
     await desk.finished;
     await desk.close();
     console.log(`finished: ${episodeDir}`);
@@ -120,21 +154,32 @@ async function main(argv: readonly string[]): Promise<void> {
   const [command, ...rest] = argv;
   if (command === 'start') {
     const brief = flag(rest, 'brief');
-    const songId = flag(rest, 'song');
     const slug = flag(rest, 'slug');
+    const hasRoute = rest.includes('--route');
+    if (hasRoute === rest.includes('--song')) throw new Error('desk start: give either --song <songId> or --route <route.json>');
+    const routeFile = hasRoute ? flag(rest, 'route') : undefined;
+    // Read (and checked) before the episode folder is made.
+    const route = routeFile === undefined ? undefined : loadRoute(routeFile);
     const cfg = loadConfig();
     const episodeDir = newEpisodeDir(cfg.outRoot, new Date(), slug);
     writeFileSync(join(episodeDir, BRIEF_FILE), brief);
-    await runDesk(episodeDir, brief, songId);
+    if (routeFile !== undefined) {
+      copyFileSync(routeFile, join(episodeDir, ROUTE_FILE));
+      copyFileSync(join(dirname(routeFile), FINISHED_FILE), join(episodeDir, FINISHED_FILE));
+      await runDesk(episodeDir, brief, { newRoute: true }, route);
+    } else {
+      await runDesk(episodeDir, brief, { songId: flag(rest, 'song') }, undefined);
+    }
   } else if (command === 'resume') {
     const episodeDir = rest[0] ?? usage();
     if (!existsSync(logFile(episodeDir))) throw new Error(`desk resume: ${episodeDir} has no session log`);
     const brief = readFileSync(join(episodeDir, BRIEF_FILE), 'utf8');
     const last = lastFinishedStep(episodeDir);
     console.log(`resuming after step ${last === undefined ? 'none' : `${last.index + 1} (${JSON.stringify(last.entry)})`}`);
+    const routeFile = join(episodeDir, ROUTE_FILE);
     // The desk reopens the log's song itself.
-    await runDesk(episodeDir, brief, undefined);
-  } else if (command === 'tools' || command === 'persona' || command === 'status') {
+    await runDesk(episodeDir, brief, {}, existsSync(routeFile) ? loadRoute(routeFile) : undefined);
+  } else if (command === 'tools' || command === 'persona' || command === 'status' || command === 'route') {
     const { status, text } = await deskRequest('GET', `/${command}`);
     const json = JSON.parse(text) as { prompt?: string };
     console.log(command === 'persona' && status === 200 ? json.prompt : JSON.stringify(json, null, 2));

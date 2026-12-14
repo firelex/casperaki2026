@@ -18,7 +18,9 @@ export type LogEntry =
   | { readonly t: 'segment'; readonly dir: string; readonly startMs: number; readonly endMs: number }
   | { readonly t: 'song'; readonly songId: string }
   /** A failed job the desk has reported (wait_for_jobs raises each failed job once, also across a resume). */
-  | { readonly t: 'jobFailed'; readonly id: string; readonly label: string };
+  | { readonly t: 'jobFailed'; readonly id: string; readonly label: string }
+  /** A tool done in a session that follows a route: the route step it was (its index), or null when it was off the route. */
+  | { readonly t: 'route'; readonly tool: string; readonly step: number | null };
 
 const Outcome = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('done'), summary: z.string(), startMs: z.number(), endMs: z.number() }).strict(),
@@ -32,6 +34,7 @@ const Entry: z.ZodType<LogEntry> = z.discriminatedUnion('t', [
   z.object({ t: z.literal('segment'), dir: z.string(), startMs: z.number(), endMs: z.number() }).strict(),
   z.object({ t: z.literal('song'), songId: z.string() }).strict(),
   z.object({ t: z.literal('jobFailed'), id: z.string(), label: z.string() }).strict(),
+  z.object({ t: z.literal('route'), tool: z.string(), step: z.number().int().min(0).nullable() }).strict(),
 ]) as z.ZodType<LogEntry>;
 
 export const logFile = (dir: string) => join(dir, 'session.jsonl');

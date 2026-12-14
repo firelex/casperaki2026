@@ -1,10 +1,10 @@
 // Renders an episode from its edit plan (edit.ts) and the session's one recording (recorder.ts): each clip is made on
-// its own (video: the recording's frames in that stretch, sped up and with the last frame held; audio: the page's
-// sound, ducked or off, mixed with the narration lines), then the clips are joined: 1920×1080, 30 fps, H.264 + AAC.
+// its own (video: the recording's frames in that stretch, sped up with its speed shown, and with the last frame held;
+// audio: the page's sound, ducked or off, mixed with the narration lines), then the clips are joined: 1920×1080, 30 fps, H.264 + AAC.
 // Also voices the narration through the brain (voiceNarration), downloading each line's file.
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { BrainClient, VoiceLine } from './brainClient.js';
@@ -17,6 +17,8 @@ export const WIDTH = 1920;
 export const HEIGHT = 1080;
 export const FPS = 30;
 const RATE = 48_000;
+/** The font of the speed label on sped-up clips. */
+export const LABEL_FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
 
 function ffmpeg(args: string[]): void {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { encoding: 'utf8' });
@@ -96,6 +98,27 @@ function clipFrames(seg: SegmentFiles, clip: Clip, index: number): { file: strin
 }
 
 /**
+ * The video filter of one clip: its frames at its speed, scaled and padded to 1920×1080, its last frame held for holdS,
+ * and the speed label in the top left corner while it moves (a sped-up clip; not over the held frame).
+ */
+export function clipVideoFilter(clip: Clip): string {
+  const movingS = (clip.toMs - clip.fromMs) / 1000 / clip.speed;
+  return [
+    `setpts=(PTS-STARTPTS)/${clip.speed}`,
+    `fps=${FPS}`,
+    `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease`,
+    `pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2`,
+    'setsar=1',
+    // Held past the end by more than needed; -frames:v cuts it to the clip's length.
+    `tpad=stop_mode=clone:stop_duration=${(clip.holdS + 1).toFixed(3)}`,
+    // After the hold, so the held frame (a clone of the last one) is shown without it.
+    ...(clip.label === undefined
+      ? []
+      : [`drawtext=fontfile=${LABEL_FONT}:text='${clip.label}':x=48:y=48:fontsize=56:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=16:enable='lt(t\\,${movingS.toFixed(3)})'`]),
+  ].join(',');
+}
+
+/**
  * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
  * (removed once the episode is made).
  */
@@ -105,6 +128,9 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     const rec = recordings.get(clip.dir);
     if (!rec) throw new Error(`renderEpisode: clip ${i} is cut from the recording ${clip.dir}, which was not given (given: ${[...recordings.keys()].join(', ') || 'none'})`);
     if (rec.audio.length === 0) throw new Error(`renderEpisode: the recording ${clip.dir} has no audio`);
+    if (clip.speed !== 1 && clip.music !== 'off') throw new Error(`renderEpisode: clip ${i} is sped up (${clip.label ?? `${clip.speed}×`}) but keeps the page sound (${clip.music}): sped-up music is never played`);
+    if (clip.speed !== 1 && clip.label === undefined) throw new Error(`renderEpisode: clip ${i} is sped up (${clip.speed}×) but has no speed label`);
+    if (clip.label !== undefined && !existsSync(LABEL_FONT)) throw new Error(`renderEpisode: the font of the speed label, ${LABEL_FONT}, is missing (apt install fonts-dejavu-core)`);
   });
   const work = `${outFile}.parts`;
   rmSync(work, { recursive: true, force: true });
@@ -140,15 +166,7 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     const video = join(work, `clip-${i}.mp4`);
     ffmpeg([
       '-f', 'concat', '-safe', '0', '-i', list,
-      '-vf', [
-        `setpts=(PTS-STARTPTS)/${clip.speed}`,
-        `fps=${FPS}`,
-        `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease`,
-        `pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2`,
-        'setsar=1',
-        // Held past the end by more than needed; -frames:v cuts it to the clip's length.
-        `tpad=stop_mode=clone:stop_duration=${(clip.holdS + 1).toFixed(3)}`,
-      ].join(','),
+      '-vf', clipVideoFilter(clip),
       '-frames:v', String(frames), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-an',
       video,

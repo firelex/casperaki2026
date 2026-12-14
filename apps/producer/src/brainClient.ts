@@ -7,7 +7,7 @@ import type { Song } from '@casperaki/song-schema/schemas';
 
 import type { ProducerSnapshot } from '../../web/src/producer/bridge';
 import type { ProducerConfig } from './config.js';
-import { GATEWAY_HEADER, type Studio } from './studio.js';
+import { DEMO_LOGIN, GATEWAY_HEADER, type Studio } from './studio.js';
 
 const ToolsAnswer = z.object({ tools: z.array(z.unknown()) });
 const ListenAnswer = z.object({ text: z.string(), clip: z.object({ fromS: z.number(), toS: z.number() }) });
@@ -48,6 +48,20 @@ export async function cookieOf(studio: Studio, cfg: ProducerConfig): Promise<str
   const cookies = await studio.page.cookies(cfg.brainUrl);
   if (cookies.length === 0) throw new Error(`The Studio page holds no cookies for ${cfg.brainUrl}: it is not signed in`);
   return cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+}
+
+/** Signs in to the brain with the demo account (for work without a Studio: the route check, the cut) and returns the
+ *  Cookie header value. Throws when the sign-in fails or sets no cookie. */
+export async function demoCookie(brainUrl: string): Promise<string> {
+  const res = await fetch(new URL('/api/auth/login', brainUrl), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...GATEWAY_HEADER },
+    body: JSON.stringify(DEMO_LOGIN),
+  });
+  if (res.status !== 200) throw new Error(`The demo sign-in at ${brainUrl} answered ${res.status}: ${await res.text()}`);
+  const cookies = res.headers.getSetCookie().map((c) => c.split(';')[0]!);
+  if (cookies.length === 0) throw new Error(`The demo sign-in at ${brainUrl} set no cookie`);
+  return cookies.join('; ');
 }
 
 export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {

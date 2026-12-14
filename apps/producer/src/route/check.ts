@@ -9,8 +9,8 @@
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 
 import type { ProducerSnapshot } from '../../../web/src/producer/bridge';
-import { brainClient, type BrainClient } from '../brainClient.js';
-import { DEMO_LOGIN, GATEWAY_HEADER } from '../studio.js';
+import { brainClient, demoCookie, type BrainClient } from '../brainClient.js';
+import { GATEWAY_HEADER } from '../studio.js';
 import { diffSongs, effectiveMix, type Difference, type RackChain } from './diff.js';
 import { assignShow, GROUPS, kindOf, LEAD_EDIT_TOOL, leadEdits, leadEditWords, leadOf, melodyVariantOf, planRoute, type LeadEdit, type MelodyDetour, type PlanContext, type RouteStep } from './plan.js';
 
@@ -60,15 +60,7 @@ class Brain {
   ) {}
 
   static async signIn(cfg: RouteCheckConfig): Promise<Brain> {
-    const res = await fetch(new URL('/api/auth/login', cfg.brainUrl), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...GATEWAY_HEADER },
-      body: JSON.stringify(DEMO_LOGIN),
-    });
-    if (res.status !== 200) throw new Error(`The demo sign-in at ${cfg.brainUrl} answered ${res.status}: ${await res.text()}`);
-    const cookies = res.headers.getSetCookie().map((c) => c.split(';')[0]!);
-    if (cookies.length === 0) throw new Error(`The demo sign-in at ${cfg.brainUrl} set no cookie`);
-    const cookie = cookies.join('; ');
+    const cookie = await demoCookie(cfg.brainUrl);
     return new Brain(cfg.brainUrl, cookie, brainClient({ brainUrl: cfg.brainUrl, chromePath: 'unused', outRoot: 'unused' }, cookie));
   }
 

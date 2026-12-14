@@ -4,16 +4,19 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CLICK_PATHS, OFF_SCREEN_TOOLS } from '../../web/src/producer/clickPaths';
+import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_MODE_ON } from '../../web/src/producer/clickPaths';
 import { startDesk, type Desk, type DeskDeps } from './desk.js';
 import type { ToolOutcome } from './perform.js';
+import { clone, fixtureSong } from './route/fixtures.js';
+import type { DeskRoute } from './route/session.js';
 import { appendLog, readLog } from './sessionLog.js';
 
 const brainTool = (name: string) => ({ type: 'function', function: { name, description: `the ${name} tool`, parameters: { type: 'object', properties: {} } } });
 const ALLOWED = [...Object.keys(CLICK_PATHS), ...OFF_SCREEN_TOOLS];
-const snap = (over: Record<string, unknown> = {}) => ({ songId: 'song-1', song: {}, playing: false, ended: false, settling: false, jobs: [], mixer: { muted: [], soloed: [] }, unsaved: false, ...over });
+const snap = (over: Record<string, unknown> = {}) => ({ songId: 'song-1', song: {}, playing: false, ended: false, settling: false, jobs: [], mixer: { muted: [], soloed: [] }, unsaved: false, pro: true, ...over });
 
-function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOutcome>; snaps?: unknown[] } = {}) {
+type Saved = { projectId: string; song: unknown; mix: unknown };
+function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOutcome>; snaps?: unknown[]; saved?: () => Saved } = {}) {
   let t = 1000;
   const now = () => (t += 10);
   const snaps = [...(opts.snaps ?? [snap()])];
@@ -43,6 +46,10 @@ function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOu
     now,
     sleep: vi.fn(async (ms: number) => void (t += ms)),
     startRecording: vi.fn(async () => recording),
+    savedSong: vi.fn(async () => {
+      if (!opts.saved) throw new Error('this test gives no saved song');
+      return opts.saved();
+    }),
   } as unknown as DeskDeps;
   return { deps, studio, brain, perform, recording };
 }
@@ -54,9 +61,21 @@ afterEach(async () => {
 });
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'desk-'));
-const open = async (deps: DeskDeps, episodeDir = fresh()) => {
-  desk = await startDesk(deps, { episodeDir, brief: 'Make a happy dance song.', port: 0 });
+const open = async (deps: DeskDeps, episodeDir = fresh(), route?: DeskRoute) => {
+  desk = await startDesk(deps, { episodeDir, brief: 'Make a happy dance song.', port: 0, ...(route === undefined ? {} : { route }) });
   return { desk, episodeDir };
+};
+
+/** A route of three steps to the fixture song (the finished project is "fin"). */
+const ROUTE: DeskRoute = {
+  projectId: 'fin',
+  templateProjectId: 'tpl',
+  steps: [
+    { tool: 'new_song', args: { genre: 'edm', key: 'C', bpm: 128, seed: 'seed-x' }, group: 'start', show: 'full', why: 'I start from New song.' },
+    { tool: 'remove_track', args: { track: 'Bass' }, group: 'tracks', show: 'full', why: 'The bass fights the kick.' },
+    { tool: 'save', args: {}, group: 'finish', show: 'full', why: 'Done, so I save.' },
+  ],
+  finished: { song: fixtureSong(), mix: null, standard: [] },
 };
 async function call(d: Desk, method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; json: any }> {
   const res = await fetch(`${d.url}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
@@ -238,5 +257,104 @@ describe('the producer desk', () => {
     const failed = await tool(desk, 'wait_for_jobs');
     expect(failed.status).toBe(500);
     expect(failed.json.error).toMatch(/sing: Song.*failed/);
+  });
+
+  it('a tool off the route is recorded as off-route but allowed; the next step done marks it done', async () => {
+    const f = fakes();
+    const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
+    const off = await tool(d, 'mute_track', { track: 'Drums' });
+    expect(off.json).toMatchObject({ kind: 'done', route: { onRoute: false, next: { index: 0, tool: 'new_song' } } });
+    const first = await tool(d, 'new_song', { seed: 'seed-x', bpm: 128, key: 'C', genre: 'edm' });
+    expect(first.json).toMatchObject({ kind: 'done', route: { onRoute: true, step: 0, next: { index: 1, tool: 'remove_track', args: { track: 'Bass' }, show: 'full', why: 'The bass fights the kick.' } } });
+    // The right tool with other arguments is off the route.
+    expect((await tool(d, 'remove_track', { track: 'Keys' })).json.route).toMatchObject({ onRoute: false, next: { index: 1 } });
+    // The persona carries the plan: every step's reason and how it is shown.
+    const persona = (await call(d, 'GET', '/persona')).json.prompt as string;
+    for (const s of ROUTE.steps) expect(persona).toContain(`(show in full) ${s.why}`);
+    const route = (await call(d, 'GET', '/route')).json;
+    expect(route.steps.map((s: { done: boolean }) => s.done)).toEqual([true, false, false]);
+    expect(route).toMatchObject({ done: 1, total: 3, next: { index: 1, tool: 'remove_track' } });
+    expect(readLog(episodeDir).filter((e) => e.t === 'route')).toEqual([
+      { t: 'route', tool: 'mute_track', step: null },
+      { t: 'route', tool: 'new_song', step: 0 },
+      { t: 'route', tool: 'remove_track', step: null },
+    ]);
+    await d.close();
+    desk = undefined;
+    // A resumed desk knows which steps are done.
+    const resumed = await startDesk(fakes().deps, { episodeDir, brief: 'b', port: 0, route: ROUTE });
+    try {
+      expect((await call(resumed, 'GET', '/route')).json).toMatchObject({ done: 1, next: { index: 1 } });
+    } finally {
+      await resumed.close();
+    }
+  });
+
+  it('a desk without a route has no route to show', async () => {
+    const { desk } = await open(fakes().deps);
+    const r = await call(desk, 'GET', '/route');
+    expect(r.status).toBe(500);
+    expect(r.json.error).toMatch(/without a route/);
+  });
+
+  it('finish is refused while route steps are left, and while the saved song differs from the finished song', async () => {
+    let saved: Saved = { projectId: 'p-episode', song: clone(fixtureSong()), mix: null };
+    const changed = clone(fixtureSong()) as any;
+    changed.arrangement.bridge1.overrides.Synths.bars[0].notes['0'][0].note = 67;
+    const f = fakes({ saved: () => saved });
+    const { desk } = await open(f.deps, fresh(), ROUTE);
+    expect((await tool(desk, 'export_audio')).json.kind).toBe('done');
+    await tool(desk, 'new_song', ROUTE.steps[0]!.args);
+    const early = await tool(desk, 'finish');
+    expect(early.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/2 steps of the route are left.*remove_track/s) });
+    await tool(desk, 'remove_track', { track: 'Bass' });
+    await tool(desk, 'save', {});
+    saved = { projectId: 'p-episode', song: changed, mix: null };
+    const differs = await tool(desk, 'finish');
+    expect(differs.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/bridge1 \/ Synths \(part\)/) });
+    // The finished song's own project proves nothing.
+    saved = { projectId: 'fin', song: clone(fixtureSong()), mix: null };
+    expect((await tool(desk, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/finished song's own project fin/) });
+    saved = { projectId: 'p-episode', song: clone(fixtureSong()), mix: null };
+    expect(f.recording.stop).not.toHaveBeenCalled();
+    expect((await tool(desk, 'finish')).json.kind).toBe('done');
+    expect(f.recording.stop).toHaveBeenCalledOnce();
+  });
+
+  it('finish is refused while the page has unsaved edits (the saved song is what is compared)', async () => {
+    const f = fakes({ snaps: [snap()], saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }) });
+    const route: DeskRoute = { ...ROUTE, steps: [ROUTE.steps[0]!] };
+    const { desk } = await open(f.deps, fresh(), route);
+    await tool(desk, 'export_audio');
+    await tool(desk, 'new_song', route.steps[0]!.args);
+    f.studio.snapshot.mockImplementation(async () => snap({ unsaved: true }));
+    expect((await tool(desk, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/unsaved/) });
+  });
+
+  it('a Pro tool turns Pro mode on first, by the mixer\'s PRO button', async () => {
+    const f = fakes({ snaps: [snap({ pro: false }), snap({ pro: false }), snap({ pro: true })] });
+    const { desk } = await open(f.deps);
+    expect((await tool(desk, 'reset_bus_setting', { bus: 'kicks', slot: 1, setting: 0 })).json.kind).toBe('done');
+    expect(f.deps.player).toHaveBeenCalledWith(f.studio, PRO_MODE_ON, expect.any(Function), 'pro_mode');
+    expect(f.perform).toHaveBeenCalledOnce();
+  });
+
+  it('a resumed desk tells which mutes and solos the reload lost', async () => {
+    const episodeDir = fresh();
+    const done = (name: string, track: string) => appendLog(episodeDir, { t: 'tool', name, args: { track }, outcome: { kind: 'done', summary: name, startMs: 1, endMs: 2 } });
+    appendLog(episodeDir, { t: 'song', songId: 'song-1' });
+    done('mute_track', 'Bass');
+    done('mute_track', 'Keys');
+    done('unmute_track', 'Keys');
+    done('solo_track', 'Synths');
+    const f = fakes({ snaps: [snap({ mixer: { muted: [], soloed: [] } })] });
+    const { desk: d } = await open(f.deps, episodeDir);
+    const status = (await call(d, 'GET', '/status')).json;
+    expect(status.lostOnResume).toMatchObject({ muted: ['Bass'], soloed: ['Synths'], note: expect.stringMatching(/Bass.*Synths/s) });
+    // A fresh session has nothing lost.
+    await d.close();
+    desk = undefined;
+    const { desk: d2 } = await open(fakes().deps);
+    expect((await call(d2, 'GET', '/status')).json.lostOnResume).toBeNull();
   });
 });

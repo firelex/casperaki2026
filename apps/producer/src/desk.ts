@@ -5,23 +5,32 @@
 //
 //   GET  /tools    the tools the producer may use (name, description, inputSchema)
 //   GET  /persona  Deejay One's instructions for this session
-//   GET  /status   { songId, words, listens, budget, lastStep }
-//   POST /tool     { name, args } → ToolOutcome; a refusal is 200 { kind: 'refused', error }, a failure 500 { error }
+//   GET  /status   { songId, words, listens, budget, lastStep, lostOnResume }
+//   GET  /route    the route's steps (index, tool, args, group, show, why, done), how many are done, and the next one
+//   POST /tool     { name, args } → ToolOutcome; a refusal is 200 { kind: 'refused', error }, a failure 500 { error }.
+//                  With a route, a tool that was done also answers route: { onRoute, step?, next }.
+//
+// Started with a route (route/session.ts), the desk checks each tool that was done against the route's next step and
+// logs whether it was that step or off the route (allowed); finish is refused while steps are left or while the saved
+// song differs from the finished song.
 //
 // Started on an episode folder that already has a log, the desk resumes: it reopens the log's song and goes on after
-// the last finished step, performing nothing again.
+// the last finished step, performing nothing again. Mutes and solos are page state: a reload loses them, and GET
+// /status names them (lostOnResume).
 
 import { readFileSync, writeFileSync, existsSync, truncateSync, appendFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
+import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { z } from 'zod';
 
-import { CLICK_PATHS, OFF_SCREEN_TOOLS } from '../../web/src/producer/clickPaths';
+import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_TOOLS } from '../../web/src/producer/clickPaths';
 import type { BrainClient } from './brainClient.js';
-import type { performTool, ToolOutcome } from './perform.js';
+import { proModeOn, type performTool, type ToolOutcome } from './perform.js';
 import { BUDGET, MAX_LINE_WORDS, systemPrompt, type Budget } from './persona.js';
+import { routeDifferences, sameStep, type DeskRoute, type SessionStep } from './route/session.js';
 import type { perform, StepEvent } from './player.js';
 import { recoverRecording, type SegmentFiles } from './recorder.js';
 import { appendLog, lastFinishedStep, logFile, readLog, type LogEntry } from './sessionLog.js';
@@ -51,13 +60,24 @@ export interface DeskDeps {
   readonly sleep: (ms: number) => Promise<void>;
   /** Starts the session's one recording; called once the song is open (the recorder needs the Studio loaded). */
   readonly startRecording: () => Promise<DeskRecording>;
+  /** The song open in the Studio as it is saved (its project, song and mix): what finish compares with the route's
+   *  finished song. */
+  readonly savedSong: () => Promise<{ readonly projectId: string; readonly song: Song; readonly mix: MixOverrides | null }>;
 }
 
 export interface DeskOpts {
   readonly episodeDir: string;
   readonly brief?: string;
   readonly port: number;
+  /** The route the session follows (route/session.ts loadRoute). */
+  readonly route?: DeskRoute;
 }
+
+/** A route step as the desk shows it. */
+type StepView = SessionStep & { readonly index: number };
+/** A tool's outcome, with where it stands on the route when the desk follows one. */
+type DeskOutcome = ToolOutcome & { readonly route?: { readonly onRoute: boolean; readonly step?: number; readonly next: StepView | null } };
+
 
 export interface Desk {
   readonly url: string;
@@ -123,9 +143,20 @@ interface Counts {
   finished: boolean;
   /** The failed jobs already raised by wait_for_jobs (the Studio keeps listing them). */
   reportedFailures: Set<string>;
+  /** How many route steps are done (they are done in order). */
+  routeDone: number;
+  /** The tracks the producer muted and soloed (page state, lost on a reload). */
+  muted: Set<string>;
+  soloed: Set<string>;
 }
+const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolean]>> = {
+  mute_track: ['muted', true],
+  unmute_track: ['muted', false],
+  solo_track: ['soloed', true],
+  unsolo_track: ['soloed', false],
+};
 function countsOf(log: readonly LogEntry[]): Counts {
-  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set() };
+  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set(), routeDone: 0, muted: new Set(), soloed: new Set() };
   for (const e of log) {
     if (e.t === 'song') c.songId = e.songId;
     else if (e.t === 'say') {
@@ -133,9 +164,17 @@ function countsOf(log: readonly LogEntry[]): Counts {
       c.lines += 1;
     } else if (e.t === 'listen') c.listens += 1;
     else if (e.t === 'jobFailed') c.reportedFailures.add(e.id);
+    else if (e.t === 'route' && e.step !== null) c.routeDone = e.step + 1;
     else if (e.t === 'tool' && e.outcome.kind === 'done') {
       if (e.name === 'export_audio') c.exported = true;
       if (e.name === 'finish') c.finished = true;
+      const mixer = MIXER_TOOLS[e.name];
+      if (mixer !== undefined) {
+        const track = (e.args as { track?: unknown }).track;
+        if (typeof track !== 'string') throw new Error(`The log's ${e.name} has no track: ${JSON.stringify(e.args)}`);
+        if (mixer[1]) c[mixer[0]].add(track);
+        else c[mixer[0]].delete(track);
+      }
     }
   }
   return c;
@@ -156,8 +195,10 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   const dir = opts.episodeDir;
   const budget: Budget = BUDGET;
 
+  const route = opts.route;
   // A new session logs the song open in the Studio; a resumed one reopens the log's last song.
   let counts: Counts;
+  let lostOnResume: { muted: string[]; soloed: string[]; note: string } | null = null;
   if (existsSync(logFile(dir))) {
     const cut = cutUnfinishedLine(dir);
     if (cut !== undefined) console.error(`[desk] the log's last line was never finished and is dropped: ${cut}`);
@@ -177,7 +218,22 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       }
     }
     if (counts.songId === undefined) throw new Error(`The log in ${dir} names no song to reopen`);
+    if (route !== undefined && counts.routeDone > route.steps.length) throw new Error(`The log in ${dir} has ${counts.routeDone} route steps done, but the route has only ${route.steps.length}`);
     await studio.openSong(counts.songId);
+    await studio.waitSettled(SETTLE_MS);
+    // Mutes and solos live in the page, not the song: the reload dropped those the producer had set.
+    const { mixer } = await studio.snapshot();
+    const muted = [...counts.muted].filter((t) => !mixer.muted.includes(t));
+    const soloed = [...counts.soloed].filter((t) => !mixer.soloed.includes(t));
+    if (muted.length > 0 || soloed.length > 0) {
+      const parts = [muted.length > 0 ? `muted: ${muted.join(', ')}` : '', soloed.length > 0 ? `soloed: ${soloed.join(', ')}` : ''].filter((p) => p !== '');
+      lostOnResume = {
+        muted,
+        soloed,
+        note: `The session was restarted and the page reloaded, which clears the mixer's mute and solo buttons. These tracks were ${parts.join('; ')}, and are not any more. Mute or solo them again if you still want them.`,
+      };
+      console.error(`[desk] ${lostOnResume.note}`);
+    }
   } else {
     const songId = (await studio.snapshot()).songId;
     appendLog(dir, { t: 'song', songId });
@@ -201,16 +257,48 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     counts = countsOf(readLog(dir));
   };
 
-  /** Runs one brain tool through the click path (or off screen) and logs it; a shown stretch becomes a segment. */
-  async function brainTool(name: string, args: unknown): Promise<ToolOutcome> {
-    const outcome = await deps.perform(performDeps, name, args);
+  const stepView = (index: number): StepView | null => {
+    const s = route?.steps[index];
+    return s === undefined ? null : { index, ...s };
+  };
+
+  /**
+   * Runs one brain tool through the click path (or off screen) and logs it; a shown stretch becomes a segment. A Pro
+   * tool first turns Pro mode on (the PRO button, shown in the tool's stretch). With a route, a tool that was done is
+   * logged as the next route step or as off the route.
+   */
+  async function brainTool(name: string, args: unknown): Promise<DeskOutcome> {
+    const proStartMs = now();
+    const proFirst = PRO_TOOLS.includes(name) && (await proModeOn({ ...performDeps, sleep: deps.sleep }));
+    const performed = await deps.perform(performDeps, name, args);
+    const outcome: ToolOutcome = proFirst && performed.kind === 'done' ? { ...performed, startMs: proStartMs } : performed;
     log({ t: 'tool', name, args, outcome });
     if (outcome.kind === 'done' && name in CLICK_PATHS) {
       log({ t: 'segment', dir: recording.dir, startMs: outcome.startMs, endMs: outcome.endMs });
       const songId = (await studio.snapshot()).songId;
       if (songId !== counts.songId) log({ t: 'song', songId });
     }
-    return outcome;
+    if (route === undefined || outcome.kind !== 'done') return outcome;
+    const next = route.steps[counts.routeDone];
+    const onRoute = next !== undefined && sameStep(next, name, args);
+    const step = counts.routeDone;
+    log({ t: 'route', tool: name, step: onRoute ? step : null });
+    return { ...outcome, route: { onRoute, ...(onRoute ? { step } : {}), next: stepView(counts.routeDone) } };
+  }
+
+  /** Why finish must wait for the route: steps left, unsaved edits, or a saved song that is not the finished one. */
+  async function routeRefusal(r: DeskRoute): Promise<string | null> {
+    const left = r.steps.length - counts.routeDone;
+    if (left > 0) {
+      const next = r.steps.slice(counts.routeDone, counts.routeDone + 3).map((s, i) => `${counts.routeDone + i}: ${s.tool} ${JSON.stringify(s.args).slice(0, 120)}`);
+      return `finish: ${left} step${left === 1 ? '' : 's'} of the route ${left === 1 ? 'is' : 'are'} left, next ${next.join('; ')}${left > 3 ? '; …' : ''} (see GET /route).`;
+    }
+    if ((await studio.snapshot()).unsaved) return 'finish: the song has unsaved edits; save it first (the saved song is compared with the finished song).';
+    const saved = await deps.savedSong();
+    if (saved.projectId === r.projectId) return `finish: the page is on the finished song's own project ${r.projectId}; comparing it with itself proves nothing.`;
+    const diff = routeDifferences(saved, r.finished);
+    if (diff.length > 0) return `finish: the saved song (project ${saved.projectId}) still differs from the finished song in ${diff.length} place${diff.length === 1 ? '' : 's'}: ${diff.map((d) => `${d.where}: ${d.what}`).join('; ')}`;
+    return null;
   }
 
   /**
@@ -308,8 +396,8 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     return outcome;
   }
 
-  async function runCall(name: string, args: unknown): Promise<ToolOutcome> {
-    const refusal = refusalOf(name, args);
+  async function runCall(name: string, args: unknown): Promise<DeskOutcome> {
+    const refusal = refusalOf(name, args) ?? (name === 'finish' && route !== undefined ? await routeRefusal(route) : null);
     if (refusal !== null) {
       const at = now();
       const outcome: ToolOutcome = { kind: 'refused', error: refusal, startMs: at, endMs: at };
@@ -349,11 +437,16 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       if (req.method === 'GET' && req.url === '/tools') return send(200, { tools: await toolList() });
       if (req.method === 'GET' && req.url === '/persona') {
         if (opts.brief === undefined) throw new Error('This desk was started without a brief');
-        return send(200, { prompt: systemPrompt(opts.brief, budget) });
+        return send(200, { prompt: systemPrompt(opts.brief, budget, route?.steps) });
       }
       if (req.method === 'GET' && req.url === '/status') {
         const last = lastFinishedStep(dir);
-        return send(200, { songId: counts.songId, words: counts.words, listens: counts.listens, budget, lastStep: last ?? null });
+        return send(200, { songId: counts.songId, words: counts.words, listens: counts.listens, budget, lastStep: last ?? null, lostOnResume });
+      }
+      if (req.method === 'GET' && req.url === '/route') {
+        if (route === undefined) throw new Error('This desk was started without a route (desk start --route <route.json>)');
+        const steps = route.steps.map((s, index) => ({ index, ...s, done: index < counts.routeDone }));
+        return send(200, { steps, done: counts.routeDone, total: route.steps.length, next: stepView(counts.routeDone) });
       }
       if (req.method === 'POST' && req.url === '/tool') {
         const chunks: Buffer[] = [];

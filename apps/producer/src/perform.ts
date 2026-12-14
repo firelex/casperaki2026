@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { CLICK_PATHS, OFF_SCREEN_TOOLS } from '../../web/src/producer/clickPaths';
+import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_MODE_ON } from '../../web/src/producer/clickPaths';
 import type { BrainClient } from './brainClient.js';
 import { PlayerError, type perform, type StepEvent } from './player.js';
 import type { Studio } from './studio.js';
@@ -27,6 +27,23 @@ export interface PerformDeps {
 }
 
 const SETTLE_MS = 60_000;
+/** How long the PRO button takes to show Pro mode on, and how often it is looked at. */
+const PRO_MS = 10_000;
+const PRO_POLL_MS = 200;
+
+/** Pro mode on (the mixer's PRO button, clicked on screen), for the Pro tools (PRO_TOOLS); waits until the page says so.
+ *  Nothing is clicked when it is on already. Whether the button was pressed. */
+export async function proModeOn(deps: Pick<PerformDeps, 'studio' | 'player' | 'log' | 'now'> & { readonly sleep: (ms: number) => Promise<void> }): Promise<boolean> {
+  const { studio, now } = deps;
+  if ((await studio.snapshot()).pro) return false;
+  await deps.player(studio, PRO_MODE_ON, deps.log, 'pro_mode');
+  const deadline = now() + PRO_MS;
+  while (!(await studio.snapshot()).pro) {
+    if (now() > deadline) throw new Error(`Pro mode was not on ${PRO_MS} ms after the PRO button was pressed`);
+    await deps.sleep(PRO_POLL_MS);
+  }
+  return true;
+}
 /** The first place where two parsed JSON values differ: its path and both values. Null when they are equal. */
 export function firstDifference(a: unknown, b: unknown, path = '$'): { path: string; a: unknown; b: unknown } | null {
   if (isDeepStrictEqual(a, b)) return null;
