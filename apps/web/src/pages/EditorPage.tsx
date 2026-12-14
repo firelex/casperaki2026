@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
@@ -120,8 +120,12 @@ function ProducerBridgeMount() {
   const { songId } = useParams<{ songId: string }>();
   if (!songId) throw new Error('The producer bridge: no song id in the route');
   const { facts } = useSongFacts(songId);
+  // The song's title is the saved project's (songs themselves carry none), as the Studio's header shows it.
+  const { activeSong } = useSession();
+  const title = activeSong?.project.title;
+  const withTitle = useMemo(() => ({ ...facts, title }), [facts, title]);
   const { state, tasks } = useProducerState();
-  useProducerBridge(facts, state, tasks);
+  useProducerBridge(withTitle, state, tasks);
   return null;
 }
 
