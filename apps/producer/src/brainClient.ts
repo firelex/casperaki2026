@@ -7,7 +7,7 @@ import type { Song } from '@casperaki/song-schema/schemas';
 
 import type { ProducerSnapshot } from '../../web/src/producer/bridge';
 import type { ProducerConfig } from './config.js';
-import type { Studio } from './studio.js';
+import { GATEWAY_HEADER, type Studio } from './studio.js';
 
 const ToolsAnswer = z.object({ tools: z.array(z.unknown()) });
 const ListenAnswer = z.object({ text: z.string(), clip: z.object({ fromS: z.number(), toS: z.number() }) });
@@ -54,8 +54,7 @@ export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {
   async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; json: any }> {
     const res = await fetch(new URL(path, cfg.brainUrl), {
       method,
-      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }), // The live brain's demo sign-in is offered only to visitors the gateway names with this header.
-      'x-gateway-login': 'producer' },
+      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...GATEWAY_HEADER },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await res.text();

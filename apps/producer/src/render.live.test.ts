@@ -46,8 +46,9 @@ describe('the episode cut (live)', () => {
     await new Promise((r) => setTimeout(r, LISTEN_MS + WAIT_MS + 500));
     const seg = await recording.stop();
 
-    const brain = brainClient(cfg, await cookieOf(studio, cfg));
-    const voices = await voiceNarration(brain, cfg, await cookieOf(studio, cfg), [{ id: 'intro', text: "Let's hear how the chorus sits before we touch anything." }], join(dir, 'voices'));
+    const cookie = await cookieOf(studio, cfg);
+    const brain = brainClient(cfg, cookie);
+    const voices = await voiceNarration(brain, cfg, cookie, [{ id: 'intro', text: "Let's hear how the chorus sits before we touch anything." }], join(dir, 'voices'));
 
     const log: LogEntry[] = [
       { t: 'song', songId: SONG },

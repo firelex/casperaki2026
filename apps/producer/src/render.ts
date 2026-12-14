@@ -11,6 +11,7 @@ import type { BrainClient, VoiceLine } from './brainClient.js';
 import type { ProducerConfig } from './config.js';
 import { clipSeconds, DUCK_DB, type Clip, type EditPlan } from './edit.js';
 import { framesToConcatList, type SegmentFiles } from './recorder.js';
+import { GATEWAY_HEADER } from './studio.js';
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
@@ -43,7 +44,7 @@ export async function voiceNarration(
     const v = answer.lines.find((a) => a.id === l.id);
     if (!v) throw new Error(`voiceNarration: the brain did not voice the line ${l.id}`);
     const url = new URL(v.url, cfg.brainUrl);
-    const res = await fetch(url, { headers: { cookie, 'x-gateway-login': 'producer' } });
+    const res = await fetch(url, { headers: { cookie, ...GATEWAY_HEADER } });
     if (res.status !== 200) throw new Error(`voiceNarration: GET ${url.href} answered ${res.status}: ${await res.text()}`);
     const ext = /\.(\w+)$/u.exec(v.file)?.[1];
     if (!ext) throw new Error(`voiceNarration: the voiced file ${v.file} of line ${l.id} has no extension`);
@@ -64,6 +65,22 @@ function atempo(speed: number): string[] {
   }
   if (s !== 1) steps.push(`atempo=${s}`);
   return steps;
+}
+
+/**
+ * Each clip's length in video frames. The rounding is carried from clip to clip (each clip ends at the frame nearest
+ * its end in the whole video), so the total is within half a frame of the plan however many clips there are.
+ */
+export function clipFrameCounts(clips: readonly Clip[]): number[] {
+  let endS = 0;
+  let endFrame = 0;
+  return clips.map((c) => {
+    endS += clipSeconds(c);
+    const next = Math.round(endS * FPS);
+    const n = next - endFrame;
+    endFrame = next;
+    return n;
+  });
 }
 
 /** The frames that show [fromMs, toMs): the frame on screen at fromMs (moved to start there), then every later one. */
@@ -98,8 +115,9 @@ export function renderEpisode(plan: EditPlan, segments: SegmentFiles, outFile: s
 
   const videoParts: string[] = [];
   const audioParts: string[] = [];
+  const counts = clipFrameCounts(plan.clips);
   plan.clips.forEach((clip, i) => {
-    const frames = Math.round(clipSeconds(clip) * FPS);
+    const frames = counts[i]!;
     if (frames < 1) throw new Error(`renderEpisode: clip ${i} is shorter than one frame (${clipSeconds(clip)} s)`);
     const seconds = frames / FPS;
 
