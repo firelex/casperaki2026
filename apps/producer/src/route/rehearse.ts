@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 
-import { PRO_TOOLS } from '../../../web/src/producer/clickPaths';
+import { JOB_RESULT_CLOSE, PRO_TOOLS, type Step } from '../../../web/src/producer/clickPaths';
 import { brainClient, cookieOf, type BrainClient } from '../brainClient.js';
 import type { ProducerConfig } from '../config.js';
 import { performTool, proModeOn, type PerformDeps } from '../perform.js';
@@ -156,6 +156,18 @@ export async function waitForPageJobs(deps: PageJobDeps, o: { readonly step: str
 }
 
 /**
+ * Closes the windows the results of `started` (the jobs a step waited for) opened by themselves (JOB_RESULT_CLOSE: Add
+ * vocal FX opens its list of effects, which covers the page), clicking with `play`, so the next step finds a clear page.
+ * A job's label is "<task kind>: <song title>" (web producer/bridge.ts jobsOf).
+ */
+export async function closeJobWindows(started: readonly { readonly label: string }[], play: (steps: readonly Step[]) => Promise<void>): Promise<void> {
+  for (const kind of new Set(started.map((j) => j.label.slice(0, j.label.indexOf(': '))))) {
+    const close = JOB_RESULT_CLOSE[kind];
+    if (close !== undefined) await play(close);
+  }
+}
+
+/**
  * Gets the test brain's Studio ready for New song with the finished song's settings: throws unless the brain is the test
  * brain, opens a throwaway empty song (recorded, so the next run clears it) and deletes the check's template and the
  * projects earlier rehearsals and episodes recorded (New song must make a new project, not land on an old one). Returns
@@ -225,7 +237,8 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
           // a job step: done when its jobs are, and the page shows the song they left
           if (opened === undefined) throw new Error(`${step.tool} started a job before New song opened the rehearsal's project`);
           const j0 = Date.now();
-          await waitForPageJobs(pageJobDeps(studio, opened), { step: step.tool, known: jobsBefore });
+          const started = await waitForPageJobs(pageJobDeps(studio, opened), { step: step.tool, known: jobsBefore });
+          await closeJobWindows(started, (steps) => perform(studio, steps, log, step.tool));
           out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks, jobMs: Date.now() - j0 });
         } else out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks });
       } catch (err) {

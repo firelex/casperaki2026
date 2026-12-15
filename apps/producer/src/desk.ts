@@ -29,7 +29,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
 import { DEFAULT_MAX_S, projectedCutS, wordsOf } from './edit.js';
-import { waitForPageJobs } from './route/rehearse.js';
+import { closeJobWindows, waitForPageJobs } from './route/rehearse.js';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { z } from 'zod';
@@ -402,6 +402,8 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       for (const j of lastJobs) if (j.state === 'failed' && !known.has(j.id) && !counts.reportedFailures.has(j.id)) log({ t: 'jobFailed', id: j.id, label: j.label });
       throw err;
     }
+    // a result's own window (Add vocal FX's list) is closed on screen, so the next tool finds a clear page
+    await closeJobWindows(started, (steps) => deps.player(studio, steps, performDeps.log, step));
     const endMs = now();
     log({ t: 'wait', startMs, endMs, what: started.map((j) => j.label).join(', ') });
     log({ t: 'segment', dir: recording.dir, startMs, endMs });

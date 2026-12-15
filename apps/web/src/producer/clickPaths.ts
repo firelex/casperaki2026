@@ -958,6 +958,11 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
   } satisfies ClickPath<BringInArgs>,
 };
 
+/** The windows a finished job's result opens by itself in the Studio, by task kind, and the clicks that close them:
+ *  Add vocal FX (started by Sing on a Dance, Bright Pop, Latin or Schlager song) opens its list of effects when its
+ *  result goes in (editor/TimelineView.tsx takeJustApplied), and the list covers the page. */
+export const JOB_RESULT_CLOSE: Readonly<Record<string, readonly Step[]>> = { vocalFx: [click('vocal-fx-done')] };
+
 /** Tools the producer may use with nothing shown (they only read). */
 /** The Pro tools (set_bus_setting, reset_bus_setting, set_track_mix) need Pro mode on before their dry run (the tool
  *  refuses otherwise): the mixer's PRO button, pressed when it is off. */
