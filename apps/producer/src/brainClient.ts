@@ -13,7 +13,7 @@ const ToolsAnswer = z.object({ tools: z.array(z.unknown()) });
 const ListenAnswer = z.object({ text: z.string(), clip: z.object({ fromS: z.number(), toS: z.number() }) });
 const VoiceAnswer = z.object({ lines: z.array(z.object({ id: z.string(), file: z.string(), seconds: z.number(), url: z.string() })) });
 const SongsDbAnswer = z.object({ path: z.string() });
-const DryRunAnswer = z.object({ summary: z.string(), song: z.unknown().optional() });
+const DryRunAnswer = z.object({ summary: z.string(), song: z.unknown().optional(), action: z.unknown().optional() });
 const RefusalAnswer = z.object({ error: z.string() });
 
 function parsed<T>(schema: z.ZodType<T>, what: string, json: unknown): T {
@@ -22,7 +22,9 @@ function parsed<T>(schema: z.ZodType<T>, what: string, json: unknown): T {
   return r.data;
 }
 
-export type DryRun = { readonly ok: true; readonly summary: string; readonly song?: Song } | { readonly ok: false; readonly error: string };
+/** `action`: what the page is to do (assistant/tools.ts ToolResult action), e.g. a job tool's { kind: 'startJob', job,
+ *  label }: the job the page starts. */
+export type DryRun = { readonly ok: true; readonly summary: string; readonly song?: Song; readonly action?: unknown } | { readonly ok: false; readonly error: string };
 
 export interface ListenRequest {
   readonly songId: string;
@@ -100,7 +102,7 @@ export function brainClient(cfg: Pick<ProducerConfig, 'brainUrl' | 'producerSecr
         return { ok: false, error: parsed(RefusalAnswer, `${name} (refusal)`, json).error };
       }
       const answer = parsed(DryRunAnswer, name, json);
-      return answer.song === undefined ? { ok: true, summary: answer.summary } : { ok: true, summary: answer.summary, song: answer.song as Song };
+      return { ok: true, summary: answer.summary, ...(answer.song !== undefined ? { song: answer.song as Song } : {}), ...(answer.action !== undefined ? { action: answer.action } : {}) };
     },
     async listen(req) {
       return parsed(ListenAnswer, 'listen', (await call('POST', '/api/producer/listen', req)).json);

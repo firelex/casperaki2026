@@ -5,13 +5,19 @@
 //
 // Each group is planned on the song the groups before it produced (planRoute is pure; New melody and Add track rewrite
 // parts it cannot foresee). A refused step is kept in the result (the song stays as it was) so every problem shows.
+//
+// A job step (Write lyrics, Sing) runs for real, as the Studio runs it: the song is saved into the template project, the
+// job the dry run names is started on it, each result put in when ready (and the jobs those start, Add vocal FX after a
+// Sing), and the song read back. The rest of its group is then planned again on the song the job left.
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
+import { z } from 'zod';
 
 import type { ProducerSnapshot } from '../../../web/src/producer/bridge';
 import { brainClient, demoCookie, type BrainClient } from '../brainClient.js';
 import { GATEWAY_HEADER } from '../studio.js';
 import { diffSongs, effectiveMix, type Difference, type RackChain } from './diff.js';
+import { waitForStepJobs, type JobView } from './jobs.js';
 import { assignShow, GROUPS, kindOf, LEAD_EDIT_TOOL, leadEdits, leadEditWords, leadOf, melodyVariantOf, planRoute, type LeadEdit, type MelodyDetour, type PlanContext, type RouteStep } from './plan.js';
 import { requireTestBrain } from './testBrain.js';
 
@@ -70,7 +76,7 @@ class Brain {
     return new Brain(cfg.brainUrl, cookie, client);
   }
 
-  async call(method: 'GET' | 'POST', path: string, body?: unknown, okStatuses: readonly number[] = [200, 201]): Promise<{ status: number; json: any }> {
+  async call(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown, okStatuses: readonly number[] = [200, 201]): Promise<{ status: number; json: any }> {
     const res = await fetch(new URL(path, this.url), {
       method,
       headers: { cookie: this.cookie, ...GATEWAY_HEADER, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
@@ -118,8 +124,44 @@ const LEAD_OPS = {
 };
 const leadOp = (section: string, e: LeadEdit) => (e.op === 'timing' ? LEAD_OPS.timing(section, e) : e.op === 'pitch' ? LEAD_OPS.pitch(section, e) : LEAD_OPS.add(section, e));
 
-/** Runs one step on the brain without saving: the new state, or the refusal. */
-async function runStep(brain: Brain, projectId: string, standard: readonly RackChain[], step: RouteStep, state: State): Promise<{ state: State } | { error: string }> {
+const StartJobAction = z.object({ kind: z.literal('startJob'), job: z.object({ kind: z.string().min(1) }).passthrough(), label: z.string() }).strict();
+const TaskAnswer = z.object({ id: z.string(), kind: z.string(), title: z.string(), songId: z.string().nullable(), state: z.enum(['running', 'ready', 'done', 'failed']), message: z.string().optional() }).passthrough();
+const TasksAnswer = z.object({ tasks: z.array(TaskAnswer) });
+
+/**
+ * Runs a job the dry run of `step` named (its startJob action) as the Studio does, and returns the song it leaves: the
+ * song is saved into the project (the page saves before it starts a job), the job started on it, each ready result put
+ * in (POST /api/tasks/:id/apply, which the page calls) until every job started since is done, the project's song read
+ * back. A failed job throws with its error.
+ */
+export async function runJob(brain: Pick<Brain, 'call'>, projectId: string, step: Pick<RouteStep, 'tool'>, action: unknown, song: Song, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<Song> {
+  const a = StartJobAction.safeParse(action);
+  if (!a.success) throw new Error(`The dry run of ${step.tool} gave no song and no job to start: ${JSON.stringify(action)}`);
+  const at = (await brain.call('GET', `/api/projects/${encodeURIComponent(projectId)}`)).json as { id: string };
+  const saved = (await brain.call('PUT', `/api/songs/${encodeURIComponent(at.id)}`, { song })).json as { id: string };
+  // the jobs on this project's songs: the one saved, and each a result is put into
+  const songs = new Set([saved.id]);
+  const tasks = async () => TasksAnswer.parse((await brain.call('GET', '/api/tasks')).json).tasks;
+  const known = new Set((await tasks()).map((t) => t.id));
+  await brain.call('POST', '/api/tasks', { ...a.data.job, songId: saved.id, song });
+  await waitForStepJobs(
+    {
+      list: async () => (await tasks()).filter((t) => t.songId !== null && songs.has(t.songId)).map((t): JobView => ({ id: t.id, label: `${t.kind}: ${t.title}`, state: t.state, ...(t.message !== undefined ? { message: t.message } : {}) })),
+      apply: async (id) => {
+        const r = (await brain.call('POST', `/api/tasks/${encodeURIComponent(id)}/apply`)).json as { songId: string };
+        songs.add(r.songId);
+      },
+      sleep,
+      now: () => Date.now(),
+    },
+    { step: step.tool, known },
+  );
+  return ((await brain.call('GET', `/api/projects/${encodeURIComponent(projectId)}`)).json as { song: Song }).song;
+}
+
+/** Runs one step on the brain without saving (a job step: for real, runJob): the new state, or the refusal. `job`: the
+ *  step ran a job. */
+async function runStep(brain: Brain, projectId: string, standard: readonly RackChain[], step: RouteStep, state: State): Promise<{ state: State; job?: true } | { error: string }> {
   if (step.tool === LEAD_EDIT_TOOL) {
     // No assistant tool for lead notes yet: the Studio's own track-edit route (the vocal piano roll's edits).
     const { section, edit } = step.args as { section: string; edit: LeadEdit };
@@ -161,17 +203,33 @@ async function runStep(brain: Brain, projectId: string, standard: readonly RackC
     return { state: { ...state, mix: withBusSetting(state.mix, standard, { bus: a.bus, slot: a.slot, param: a.setting, value }) } };
   }
   if (step.tool === 'save') return { state };
+  // Sing never changes the mix (brain tasks.ts apply): the job leaves the song only.
+  if (r.song === undefined && r.action !== undefined) return { state: { ...state, song: await runJob(brain, projectId, step, r.action, state.song) }, job: true };
   if (r.song === undefined) throw new Error(`The dry run of ${step.tool} gave no song: ${r.summary}`);
   return { state: { ...state, song: r.song } };
 }
 
-async function runAll(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<State> {
+/** Runs `steps` in order and returns the state and the steps run; after a job step it stops (the rest is planned again
+ *  on the song the job left). */
+async function runSteps(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<{ state: State; ran: RouteStep[] }> {
   let s = state;
+  const ran: RouteStep[] = [];
   for (const step of steps) {
     const r = await runStep(brain, projectId, standard, step, s);
+    ran.push(step);
     if ('error' in r) refused.push({ step, error: r.error });
-    else s = r.state;
+    else {
+      s = r.state;
+      if (r.job === true) break;
+    }
   }
+  return { state: s, ran };
+}
+
+/** Runs every one of `steps` (steps with no job: New melody, Write melody, lead-note edits). */
+async function runAll(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<State> {
+  const { state: s, ran } = await runSteps(brain, projectId, standard, steps, state, refused);
+  if (ran.length !== steps.length) throw new Error(`${ran[ran.length - 1]!.tool} started a job where none was planned`);
   return s;
 }
 
@@ -314,8 +372,9 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
       if (planned.length === 0 || key === previous || (group === 'finish' && round > 0)) break;
       if (round >= MAX_ROUNDS) throw new Error(`The ${group} steps were still planning after ${MAX_ROUNDS} rounds: ${key.slice(0, 500)}`);
       previous = key;
-      state = await runAll(brain, templateProjectId, standard, planned, state, refused);
-      steps.push(...planned);
+      const done = await runSteps(brain, templateProjectId, standard, planned, state, refused);
+      state = done.state;
+      steps.push(...done.ran);
     }
   }
   const left = diffSongs(state.song, final, effectiveMix(state.mix, standard), effectiveMix(finished.mix, standard));

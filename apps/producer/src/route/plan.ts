@@ -1,7 +1,7 @@
 // The route planner (Plan 2 Task 6): the steps that take the song the producer stands on (at first the template, today's
 // New song with the finished song's seed) to the finished song, in the order the episode makes them: the melody choices,
-// tracks and sounds, parts (notes, copies), drums, transitions and rolls, vocals and uploads (brought in from the
-// finished song), the mix, then Save.
+// tracks and sounds, parts (notes, copies), drums, transitions and rolls, vocals (Write lyrics and Sing the chorus on
+// screen, then the kept lyrics, takes and uploads brought in from the finished song), the mix, then Save.
 //
 // The planner is pure and plans from the song it is given. New melody and Add track rewrite parts it cannot foresee
 // without running them, so the route check (check.ts) plans each group on the song the groups before it produced.
@@ -484,20 +484,67 @@ function rollStep(song: Song, section: string, h: Entry, w: Entry): RouteStep | 
 
 // ---- vocals, uploads, mix ----
 
+/** The lead take (soulx-vocal on the Vocal track) of a section, if the song has one. */
+const leadTakeOf = (song: Song, section: string) =>
+  song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === section && a.attachedTo.instrument === VOCAL);
+
+/** The finished song's first chorus and the singer of its lead take (a take records its singer when it was sung line by
+ *  line: ai-artifact.ts singerId). Throws when the song has no chorus, the chorus no lead take, or the take no singer. */
+function chorusTakeOf(final: Song): { section: string; singerId: string } {
+  const section = final.songStructure.find((s) => kindOf(s.name) === 'chorus')?.name;
+  if (section === undefined) throw new Error(`The finished song has no chorus to sing on screen (sections: ${final.songStructure.map((s) => s.name).join(', ')})`);
+  const take = leadTakeOf(final, section);
+  if (take === undefined) throw new Error(`The finished song has no sung lead take in ${section}: Sing on screen needs the singer of that take`);
+  const singerId = (take as { singerId?: unknown }).singerId;
+  if (typeof singerId !== 'string' || singerId === '') {
+    throw new Error(`The finished song's take of ${section} records no singer (${take.id}; only a take sung line by line records one): Sing on screen cannot pick the singer`);
+  }
+  return { section, singerId };
+}
+
+/** The song has written words (generator params `lyrics`): Write lyrics has run. */
+const hasLyrics = (song: Song) => {
+  const lyrics = innerParams(song).lyrics;
+  return lyrics !== undefined && lyrics !== null && Object.keys(lyrics as object).length > 0;
+};
+
+/**
+ * The vocals (owner 2026-12-15): Write lyrics and Sing the first chorus on screen, then the finished song's lyrics and
+ * takes brought in (they replace what the writer and the singer just made). Planned from the song a job left (the check
+ * plans on after each job): Write lyrics while the song has no words, Sing while its chorus has no lead take. An upload
+ * of the finished song whose track name the song already has (the drop chops a Sing makes, "Vocal chops") is removed
+ * first: Bring in refuses a track name the song has.
+ */
 function vocalSteps(current: Song, final: Song, finalProjectId: string): RouteStep[] {
   const vocal = (s: Song) => s.aiArtifacts.filter((a) => VOCAL_ARTIFACT_KINDS.has(a.kind));
   const vocals = !same(vocal(current).map((a) => a.id).sort(), vocal(final).map((a) => a.id).sort()) || !same(current.vocals, final.vocals);
   const have = new Set(current.aiArtifacts.map((a) => a.id));
   const userAudio = final.aiArtifacts.filter((a) => a.kind === 'user-audio' && !have.has(a.id)).map((a) => (a.attachedTo as { instrument: string }).instrument);
   if (!vocals && userAudio.length === 0) return [];
-  return [
+  const out: RouteStep[] = [];
+  if (vocals) {
+    const chorus = chorusTakeOf(final);
+    if (!hasLyrics(current)) out.push(step('write_lyrics', {}, 'vocals', 'The melody is set, so the words come next: I ask Casperaki to write the lyrics.'));
+    if (leadTakeOf(current, chorus.section) === undefined) {
+      out.push(step('sing', { sections: [chorus.section], singerId: chorus.singerId }, 'vocals', `I want to hear how the new words sing, so the singer sings ${sectionWord(final, chorus.section)}.`));
+    }
+  }
+  for (const track of userAudio) {
+    if (current.aiArtifacts.some((a) => a.kind === 'user-audio' && (a.attachedTo as { instrument?: string }).instrument === track)) {
+      out.push(step('remove_track', { track }, 'vocals', `Singing made a new ${track.toLowerCase()} track; the one I kept for this song comes in with the takes, so this one goes.`));
+    }
+  }
+  out.push(
     step(
       'bring_in_from_song',
       { project: finalProjectId, vocals, userAudio },
       'vocals',
-      'The singing and the recordings were already made for this song, so I bring them in as they are instead of singing everything again.',
+      vocals
+        ? 'These are the lyrics and the takes I kept for this song, so I bring them in instead of the ones just made.'
+        : 'The recordings were already made for this song, so I bring them in as they are.',
     ),
-  ];
+  );
+  return out;
 }
 
 function mixSteps(current: Song, ctx: PlanContext, finalMix: MixOverrides | null): RouteStep[] {

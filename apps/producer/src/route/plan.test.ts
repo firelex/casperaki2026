@@ -134,6 +134,80 @@ describe('planRoute', () => {
     expect(planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, CTX)).toEqual(planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, CTX));
   });
 
+  describe('the vocals: Write lyrics and Sing the chorus on screen, then the kept lyrics and takes brought in', () => {
+    /** A song with a 2-bar chorus1 after verse1 (the fixture has none). */
+    const withChorus = (s: any) => {
+      s.songStructure.splice(1, 0, { name: 'chorus1', bars: [{ chords: ['C', 'C', 'C', 'C'] }, { chords: ['C', 'C', 'C', 'C'] }] });
+      s.arrangement.chorus1 = { instruments: { Drums: false, Synths: false, Vocal: true }, overrides: {}, fills: {}, mutes: {}, signalProcessors: {}, transitions: {} };
+      return s;
+    };
+    const take = (segment: string, instrument: string, extra: Record<string, unknown> = {}) => ({
+      id: `soulx-vocal:${segment}:${instrument}:abcd0123`,
+      kind: 'soulx-vocal',
+      modelId: 'Soul-AILab/SoulX-Singer',
+      modelVersion: 'v',
+      conditioning: { hashes: ['0'.repeat(64)] },
+      output: { uri: 'vocal-take:x.ogg', sha256: '1'.repeat(64), durationSeconds: 4 },
+      attachedTo: { scope: 'segment', segment, instrument },
+      ...extra,
+    });
+    /** The finished song sung in verse1 and chorus1, its chorus lead take sung line by line by the singer u-singer. */
+    const sungFinal = () => {
+      const f = withChorus(fixtureSong()) as any;
+      f.generator.params.params = { lyrics: { chorus1: ['la la la'] } };
+      f.aiArtifacts = [take('verse1', 'Vocal'), take('chorus1', 'Backing vocals 1'), take('chorus1', 'Vocal', { lines: [], gainDb: 0, singerId: 'u-singer' })];
+      return f;
+    };
+    const template = () => {
+      const t = withChorus(fixtureSong()) as any;
+      t.generator.params.params = {};
+      return t;
+    };
+    const ctx: PlanContext = { mix: { current: null, standard: STANDARD } };
+    const vocalSteps = (t: unknown, f: unknown) => planRoute(t as any, f as any, FINAL_PROJECT, ctx).filter((s) => s.group === 'vocals');
+
+    it('writes the lyrics, sings the first chorus with the singer of its finished take, then brings in the kept lyrics and takes, all shown in full', () => {
+      const steps = vocalSteps(template(), sungFinal());
+      expect(steps.map((s) => [s.tool, s.args, s.show])).toEqual([
+        ['write_lyrics', {}, 'full'],
+        ['sing', { sections: ['chorus1'], singerId: 'u-singer' }, 'full'],
+        ['bring_in_from_song', { project: 'aaaabbbbccccdddd', vocals: true, userAudio: [] }, 'full'],
+      ]);
+      expect(steps[0]!.why).toMatch(/melody is set/u);
+      expect(steps[1]!.why).toMatch(/new words sing/u);
+      expect(steps[2]!.why).toMatch(/kept/u);
+    });
+
+    it('plans on from the song a job left: no second Write lyrics once words are written, no second Sing once the chorus has a take', () => {
+      const written = template();
+      written.generator.params.params = { lyrics: { chorus1: ['new words here'] } };
+      expect(vocalSteps(written, sungFinal()).map((s) => s.tool)).toEqual(['sing', 'bring_in_from_song']);
+      written.aiArtifacts = [take('chorus1', 'Vocal', { id: 'soulx-vocal:chorus1:Vocal:new00000' })];
+      expect(vocalSteps(written, sungFinal()).map((s) => s.tool)).toEqual(['bring_in_from_song']);
+    });
+
+    it("removes the drop chops the new Sing made before the finished song's are brought in (Bring in refuses a track name the song has)", () => {
+      const f = sungFinal();
+      f.aiArtifacts.push({ id: 'chops-kept', kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Vocal chops', group: 'vocals', startSec: 0 }, output: { uri: 'vocal-take:k.ogg' } });
+      const t = template();
+      t.generator.params.params = { lyrics: { chorus1: ['new words here'] } };
+      t.aiArtifacts = [take('chorus1', 'Vocal', { id: 'soulx-vocal:chorus1:Vocal:new00000' }), { id: 'chops-new', kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Vocal chops', group: 'vocals', startSec: 0 }, output: { uri: 'vocal-take:n.ogg' } }];
+      expect(vocalSteps(t, f).map((s) => [s.tool, s.args])).toEqual([
+        ['remove_track', { track: 'Vocal chops' }],
+        ['bring_in_from_song', { project: 'aaaabbbbccccdddd', vocals: true, userAudio: ['Vocal chops'] }],
+      ]);
+    });
+
+    it('throws, naming the section, when the finished first chorus has no lead take or its take records no singer', () => {
+      const f = sungFinal();
+      f.aiArtifacts = f.aiArtifacts.filter((a: { attachedTo: { segment?: string; instrument: string } }) => !(a.attachedTo.segment === 'chorus1' && a.attachedTo.instrument === 'Vocal'));
+      expect(() => vocalSteps(template(), f)).toThrow(/no sung lead take in chorus1/u);
+      const g = sungFinal();
+      g.aiArtifacts = [take('verse1', 'Vocal'), take('chorus1', 'Vocal')];
+      expect(() => vocalSteps(template(), g)).toThrow(/take of chorus1 records no singer/u);
+    });
+  });
+
   it('refuses a melody detour after New melody reached its variant: lead-note edits have no tool or click path', () => {
     const t = fixtureSong() as any;
     t.generator.params.params = { melodyVariants: { verse: 1 } };

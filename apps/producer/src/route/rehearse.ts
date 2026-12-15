@@ -2,7 +2,8 @@
 // the episode will do it but without narration. New song (the finished song's style, key, tempo and seed) is clicked
 // first, then every planned step through performTool (the brain's dry run, the clicks, and the page checked against the
 // dry run or the path's check), then the saved song and its mix are compared with the finished song. A step that fails
-// stops the rehearsal: the steps after it would start from a song the route did not plan for.
+// stops the rehearsal: the steps after it would start from a song the route did not plan for. A step that starts jobs
+// (Write lyrics, Sing) is done when they are and the page shows the song as they left it (waitForPageJobs).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,6 +18,7 @@ import { perform, type StepEvent } from '../player.js';
 import { openStudio, type Studio } from '../studio.js';
 import type { RouteCheck } from './check.js';
 import { diffSongs, effectiveMix, type Difference } from './diff.js';
+import { JOB_POLL_MS, waitForStepJobs, type JobView } from './jobs.js';
 import { startStep } from './session.js';
 import { requireTestBrain, TEST_BRAIN_SONGS_DB } from './testBrain.js';
 
@@ -67,6 +69,8 @@ export interface RehearsedStep {
   /** Milliseconds from the dry run to the page checked. */
   readonly ms: number;
   readonly clicks: number;
+  /** Milliseconds spent waiting for the jobs the step started (none: no job). */
+  readonly jobMs?: number;
 }
 
 export interface Rehearsal {
@@ -93,6 +97,35 @@ export async function pageCall<T>(studio: Studio, method: 'GET' | 'POST' | 'DELE
   );
   if (res.status < 200 || res.status >= 300) throw new Error(`${method} ${path} answered ${res.status}: ${res.text.slice(0, 500)}`);
   return (res.text === '' ? undefined : JSON.parse(res.text)) as T;
+}
+
+/**
+ * Waits for the jobs a step started (those on the open song not in `known`): each is done when its result is in the
+ * song (the Studio puts a ready result in by itself while nothing plays: web state/tasks.tsx), a failed one throws with
+ * its error (the brain's task message). Then waits until the page shows the project's song as the jobs left it, so the
+ * next step starts from it.
+ */
+export async function waitForPageJobs(studio: Studio, o: { readonly step: string; readonly known: ReadonlySet<string>; readonly projectId: string }): Promise<void> {
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const list = async (): Promise<JobView[]> => {
+    const { jobs } = await studio.snapshot();
+    const failed = jobs.some((j) => j.state === 'failed' && !o.known.has(j.id));
+    const messages = new Map<string, string | undefined>(failed ? (await pageCall<{ tasks: { id: string; message?: string }[] }>(studio, 'GET', '/api/tasks')).tasks.map((t) => [t.id, t.message]) : []);
+    return jobs.map((j) => {
+      const message = messages.get(j.id);
+      return { id: j.id, label: j.label, state: j.state, ...(message !== undefined ? { message } : {}) };
+    });
+  };
+  await waitForStepJobs({ list, sleep, now: () => Date.now() }, { step: o.step, known: o.known });
+  const deadline = Date.now() + SETTLE_MS;
+  for (;;) {
+    await studio.waitSettled(SETTLE_MS);
+    const saved = await pageCall<{ song: Song }>(studio, 'GET', `/api/projects/${encodeURIComponent(o.projectId)}`);
+    const off = diffSongs((await studio.snapshot()).song, saved.song);
+    if (off.length === 0) return;
+    if (Date.now() > deadline) throw new Error(`${o.step}: its jobs are done, but after ${SETTLE_MS / 1000} s the page still differs from the project's song in ${off.length} places (${off.slice(0, 3).map((d) => `${d.where}: ${d.what}`).join('; ')})`);
+    await sleep(JOB_POLL_MS);
+  }
 }
 
 /**
@@ -148,6 +181,7 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
       const t0 = Date.now();
       try {
         if (PRO_TOOLS.includes(step.tool)) await proModeOn({ ...deps, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
+        const jobsBefore = new Set((await studio.snapshot()).jobs.map((j) => j.id));
         const r = await performTool(deps, step.tool, step.args);
         if (step.tool === 'new_song' && r.kind === 'done') {
           opened = await projectOf((await studio.snapshot()).songId);
@@ -160,6 +194,12 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
         if (r.kind === 'refused') {
           out.push({ tool: step.tool, args: step.args, outcome: 'refused', error: r.error, ms, clicks });
           failed = true;
+        } else if ((await studio.snapshot()).jobs.some((j) => !jobsBefore.has(j.id))) {
+          // a job step: done when its jobs are, and the page shows the song they left
+          if (opened === undefined) throw new Error(`${step.tool} started a job before New song opened the rehearsal's project`);
+          const j0 = Date.now();
+          await waitForPageJobs(studio, { step: step.tool, known: jobsBefore, projectId: opened });
+          out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks, jobMs: Date.now() - j0 });
         } else out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks });
       } catch (err) {
         const shot = join(outDir, `${out.length}-${step.tool}-failed.png`);
@@ -199,7 +239,7 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
 /** The rehearsal in lines: each step and how it went, the click time, what is left. */
 export function rehearsalSummary(r: Rehearsal): string {
   const lines = [`Rehearsal project (test brain): ${r.projectId ?? 'none'}`];
-  r.steps.forEach((s, i) => lines.push(`  ${String(i + 1).padStart(2)} ${s.outcome === 'passed' ? 'pass' : s.outcome.toUpperCase()} ${s.tool} ${JSON.stringify(s.args).slice(0, 90)} — ${(s.ms / 1000).toFixed(1)} s, ${s.clicks} clicks${s.error ? `\n       ${s.error}` : ''}`));
+  r.steps.forEach((s, i) => lines.push(`  ${String(i + 1).padStart(2)} ${s.outcome === 'passed' ? 'pass' : s.outcome.toUpperCase()} ${s.tool} ${JSON.stringify(s.args).slice(0, 90)} — ${(s.ms / 1000).toFixed(1)} s, ${s.clicks} clicks${s.jobMs !== undefined ? `, jobs ${(s.jobMs / 60000).toFixed(1)} min` : ''}${s.error ? `\n       ${s.error}` : ''}`));
   const passed = r.steps.filter((s) => s.outcome === 'passed').length;
   lines.push(`Steps passed: ${passed} of ${r.steps.length}; total time ${(r.clickMs / 60000).toFixed(1)} min, ${r.steps.reduce((n, s) => n + s.clicks, 0)} clicks`);
   if (r.left === undefined) lines.push('Saved song against the finished one: not compared (a step failed)');
