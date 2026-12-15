@@ -11,7 +11,9 @@
 //   passed off as real time;
 // - several lines over one action come one after the other with a 0.5 s breath between them;
 // - a refused tool's stretch is cut;
-// - a listen keeps at most its first 20 s;
+// - a listen keeps at most its first 20 s, and no narration plays over it: lines said before a listen play after the
+//   action before it (over its held last frame), or, when that is a listen too or there is none, over the listen's
+//   first frame held before it starts (and lines after a final listen over its last frame held after it);
 // - the music under narration is ducked by 12 dB;
 // - only what the recording's segments cover is shown: the producer's thinking between steps is not in the video.
 
@@ -67,16 +69,19 @@ const FRAME_S = 1 / 30;
 /** The speed label shown on a clip faster than real time. */
 export const speedLabel = (speed: number) => `${speed}×`;
 const DEFAULT_MIN_S = 300;
+/** Words a narration line says per second, to estimate the length of lines not yet voiced. */
+export const SPEECH_WORDS_PER_S = 3.3;
+/** The words of a narration line. */
+export const wordsOf = (text: string) => text.split(/\s+/u).filter((w) => w !== '').length;
 export const DEFAULT_MAX_S = 900;
 
-/** How long a clip lasts in the video. */
 /** How much of the recording a clip shows, in ms (its stretch and the ones joined to it). */
 export const shownMs = (c: Pick<Clip, 'fromMs' | 'toMs' | 'joined'>) => c.toMs - c.fromMs + (c.joined ?? []).reduce((sum, j) => sum + j.toMs - j.fromMs, 0);
 export const clipSeconds = (c: Pick<Clip, 'fromMs' | 'toMs' | 'joined' | 'speed' | 'holdS'>) => shownMs(c) / 1000 / c.speed + c.holdS;
 
 /** A line said after its action (a closing line) starts once the action has been shown. */
 type Line = { id: string; file: string; seconds: number; afterAction?: true };
-type Shown = { dir: string; fromMs: number; toMs: number; joined?: { fromMs: number; toMs: number }[]; speed: number; music: 'full' | 'off'; lines: Line[]; clicks: boolean };
+type Shown = { dir: string; fromMs: number; toMs: number; joined?: { fromMs: number; toMs: number }[]; speed: number; music: 'full' | 'off'; lines: Line[]; clicks: boolean; listen?: true };
 
 export function planEdit(
   log: readonly LogEntry[],
@@ -112,7 +117,18 @@ export function planEdit(
       if (p) clip = { ...p, speed: 1, music: 'full', clicks: true };
     } else if (e.t === 'listen') {
       const p = shownPart('a listen', e.startMs, e.endMs);
-      if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full', clicks: false };
+      if (p) {
+        // no narration over the listen's music: the lines before it close the action before it, or play over the
+        // listen's first frame held before it starts
+        if (pending.length > 0) {
+          const prev = shown[shown.length - 1];
+          const closing = pending.map((l) => ({ ...l, afterAction: true as const }));
+          if (prev !== undefined && prev.listen !== true) prev.lines.push(...closing);
+          else shown.push({ dir: p.dir, fromMs: p.fromMs, toMs: p.fromMs + FRAME_S * 1000, speed: 1, music: 'off', clicks: false, lines: closing });
+          pending = [];
+        }
+        clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + LISTEN_MAX_S * 1000), speed: 1, music: 'full', clicks: false, listen: true };
+      }
     } else if (e.t === 'wait') {
       const p = shownPart(`the wait for ${e.what}`, e.startMs, e.endMs);
       if (p) clip = { dir: p.dir, fromMs: p.fromMs, toMs: Math.min(p.toMs, p.fromMs + WAIT_SHOWN_S * WAIT_SPEED * 1000), speed: WAIT_SPEED, music: 'off', clicks: false };
@@ -125,7 +141,10 @@ export function planEdit(
   if (pending.length > 0) {
     const last = shown[shown.length - 1];
     if (!last) throw new Error(`planEdit: the say lines ${pending.map((l) => l.id).join(', ')} have no shown action to play over`);
-    last.lines.push(...pending.map((l) => ({ ...l, afterAction: true as const })));
+    const closing = pending.map((l) => ({ ...l, afterAction: true as const }));
+    // after a listen, over its last frame held (the listen's music is never ducked under narration)
+    if (last.listen === true) shown.push({ dir: last.dir, fromMs: last.toMs - FRAME_S * 1000, toMs: last.toMs, speed: 1, music: 'off', clicks: false, lines: closing });
+    else last.lines.push(...closing);
   }
 
   const clips: Clip[] = joinRuns(speedUpSilentRuns(splitSilentTails(shown))).map((s) => {
@@ -140,6 +159,7 @@ export function planEdit(
       return n;
     });
     const music = s.music === 'off' ? 'off' : narration.length > 0 ? 'ducked' : 'full';
+    if (s.listen === true && narration.length > 0) throw new Error(`planEdit: the narration ${narration.map((n) => n.id).join(', ')} would play over the listen from ${s.fromMs} in ${s.dir}`);
     return {
       dir: s.dir,
       fromMs: s.fromMs,
@@ -164,8 +184,11 @@ export function planEdit(
   return { clips, totalS, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } };
 }
 
-/** The lines said before the action (not the closing lines), and how long they last together. */
-const linesBeforeS = (s: Shown) => s.lines.filter((l) => !l.afterAction).reduce((sum, l) => sum + l.seconds, 0);
+/** The lines said before the action (not the closing lines), and how long they last together with the breaths between them. */
+const linesBeforeS = (s: Shown) => {
+  const before = s.lines.filter((l) => !l.afterAction);
+  return before.length === 0 ? 0 : before.reduce((sum, l) => sum + l.seconds, 0) + NARRATION_GAP_S * (before.length - 1);
+};
 
 /**
  * A narrated click clip whose clicks go on more than SILENT_RUN_S after its lines are said is cut in two: the part its
@@ -186,8 +209,8 @@ function splitSilentTails(shown: readonly Shown[]): Shown[] {
 /**
  * Runs of click clips with no line before them (closing lines come after the clicks, over the held frame), one after
  * the other, lasting more than SILENT_RUN_S together, show their first REAL_LEAD_S at real speed and the rest sped up to
- * last about FAST_TARGET_S (at most FAST_MAX_SPEED times), all without the page's sound. A rest shorter than a frame
- * is shown whole at real speed. A run too long for the cap makes the episode exceed its maximum, which throws.
+ * last about FAST_TARGET_S (at most FAST_MAX_SPEED times), all without the page's sound. A sped-up rest shorter than
+ * a frame throws. A run too long for the cap makes the episode exceed its maximum, which throws.
  */
 function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
   const out = [...shown];
@@ -259,4 +282,15 @@ function joinRuns(shown: readonly Shown[]): Shown[] {
     }
   }
   return out;
+}
+/**
+ * How long the cut of a session would be from its log so far (planEdit with no length limits), each say line taken to
+ * last its words ÷ SPEECH_WORDS_PER_S seconds. Lines said before anything was shown are counted one after the other.
+ */
+export function projectedCutS(log: readonly LogEntry[]): number {
+  const lines = log.flatMap((e) => (e.t === 'say' ? [e] : []));
+  const seconds = (text: string) => wordsOf(text) / SPEECH_WORDS_PER_S;
+  if (!log.some((e) => e.t === 'segment')) return lines.length === 0 ? 0 : lines.reduce((sum, l) => sum + seconds(l.text), 0) + NARRATION_GAP_S * (lines.length - 1);
+  const voices = new Map(lines.map((l) => [l.id, { file: `(not voiced yet: ${l.id})`, seconds: seconds(l.text) }]));
+  return planEdit(log, voices, { minS: 0, maxS: Number.POSITIVE_INFINITY }).totalS;
 }

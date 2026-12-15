@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_MAX_S, planEdit } from './edit.js';
+import { DEFAULT_MAX_S, planEdit, projectedCutS } from './edit.js';
 import type { LogEntry } from './sessionLog.js';
 
 // One continuous recording from 0 to 1000 s (times in ms); actions sit inside it.
@@ -48,8 +48,38 @@ describe('planEdit', () => {
   });
 
   it('music is ducked under narration', () => {
-    const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'Listen.' }, { t: 'listen', startMs: 1000, endMs: 11_000, question: 'q', answer: 'a' }, done('b', 11_000, 15_000)], voices, NO_MIN);
+    const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'Now the bass.' }, done('a', 1000, 6000), done('b', 11_000, 15_000)], voices, NO_MIN);
     expect(plan.clips.map((c) => c.music)).toEqual(['ducked', 'full']);
+  });
+
+  it('no narration plays over a listen: lines before it close the action before it', () => {
+    const plan = planEdit([SEG, done('a', 1000, 6000), { t: 'say', atMs: 7000, id: 'short', text: 'Let us hear it.' }, { t: 'listen', startMs: 8000, endMs: 18_000, question: 'q', answer: 'a' }], voices, NO_MIN);
+    expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 1000, toMs: 6000, speed: 1, holdS: 3, music: 'ducked', narration: [{ id: 'short', file: '/v/short.wav', atS: 5 }] },
+      { dir: '/rec', fromMs: 8000, toMs: 18_000, speed: 1, holdS: 0, music: 'full' },
+    ]);
+  });
+
+  it('no narration plays over a listen: with no action before it (or a listen), over its first frame held before it', () => {
+    const listen = (startMs: number): LogEntry => ({ t: 'listen', startMs, endMs: startMs + 10_000, question: 'q', answer: 'a' });
+    const first = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'Listen.' }, listen(1000)], voices, NO_MIN);
+    expect(first.clips.map((c) => [c.fromMs, c.music, c.narration?.map((n) => n.id) ?? []])).toEqual([[1000, 'off', ['short']], [1000, 'full', []]]);
+    expect(first.clips[0]!.toMs - first.clips[0]!.fromMs).toBeCloseTo(1000 / 30);
+    expect(first.totalS).toBeCloseTo(1 / 30 + 3 + 10);
+    const twice = planEdit([SEG, listen(1000), { t: 'say', atMs: 12_000, id: 'short', text: 'Again.' }, listen(13_000)], voices, NO_MIN);
+    expect(twice.clips.map((c) => [c.fromMs, c.narration?.length ?? 0])).toEqual([[1000, 0], [13_000, 1], [13_000, 0]]);
+    // a closing line after a final listen plays over its last frame held after it
+    const closing = planEdit([SEG, listen(1000), { t: 'say', atMs: 12_000, id: 'short', text: 'Nice.' }], voices, NO_MIN);
+    expect(closing.clips.map((c) => [c.toMs, c.music, c.narration?.length ?? 0])).toEqual([[11_000, 'full', 0], [11_000, 'off', 1]]);
+  });
+
+  it('the breath between lines counts in how long the lines before an action last (a silent tail is cut only past 20 s)', () => {
+    // 3 s + 0.5 s + 12 s = 15.5 s of lines over a 35.3 s action: 19.8 s left, not cut (without the breath it would be 20.3 s)
+    const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'a' }, { t: 'say', atMs: 1, id: 'long', text: 'b' }, done('a', 1000, 36_300)], voices, NO_MIN);
+    expect(plan.clips.map((c) => [c.fromMs, c.toMs, c.speed])).toEqual([[1000, 36_300, 1]]);
+    // a longer action is cut right after the lines and their breath
+    const cut = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'a' }, { t: 'say', atMs: 1, id: 'long', text: 'b' }, done('a', 1000, 60_000)], voices, NO_MIN);
+    expect(cut.clips[0]).toMatchObject({ fromMs: 1000, toMs: 16_500, speed: 1 });
   });
 
   it('throws when the cut is shorter than 5 minutes', () => {
@@ -198,5 +228,19 @@ describe('planEdit', () => {
       ['/r2', 3, undefined],
       ['/r2', 8, undefined],
     ]);
+  });
+});
+
+describe('projectedCutS (the cut so far, while the session runs)', () => {
+  it('estimates each line at its words ÷ 3.3 s, with no minimum length', () => {
+    // 33 words: 10 s
+    const text = Array.from({ length: 33 }, () => 'word').join(' ');
+    expect(projectedCutS([])).toBe(0);
+    expect(projectedCutS([{ t: 'say', atMs: 0, id: 'line-1', text }])).toBeCloseTo(10);
+    expect(projectedCutS([{ t: 'say', atMs: 0, id: 'line-1', text }, { t: 'say', atMs: 0, id: 'line-2', text }])).toBeCloseTo(20.5);
+    // the line plays over the 4 s action and holds its last frame 6 s more
+    expect(projectedCutS([SEG, { t: 'say', atMs: 0, id: 'line-1', text }, done('a', 1000, 5000)])).toBeCloseTo(10);
+    // lines said after the last action close it
+    expect(projectedCutS([SEG, done('a', 1000, 5000), { t: 'say', atMs: 6000, id: 'line-1', text }])).toBeCloseTo(14);
   });
 });
