@@ -204,7 +204,17 @@ describe('planRoute', () => {
       expect(() => vocalSteps(template(), f)).toThrow(/no sung lead take in chorus1/u);
       const g = sungFinal();
       g.aiArtifacts = [take('verse1', 'Vocal'), take('chorus1', 'Vocal')];
-      expect(() => vocalSteps(template(), g)).toThrow(/take of chorus1 records no singer/u);
+      expect(() => vocalSteps(template(), g)).toThrow(/take of chorus1 records no singer .*--singer <id>/u);
+    });
+
+    it('sings with the singer the route was given (--singer) when the chorus take records none, and refuses one that differs from the recorded singer', () => {
+      const unrecorded = sungFinal();
+      unrecorded.aiArtifacts = [take('verse1', 'Vocal'), take('chorus1', 'Vocal')];
+      const given = (singerId: string) => planRoute(template(), unrecorded, FINAL_PROJECT, { ...ctx, singerId }).filter((s) => s.tool === 'sing');
+      expect(given('u-given').map((s) => s.args)).toEqual([{ sections: ['chorus1'], singerId: 'u-given' }]);
+      // the recorded singer is used; the same singer given as well is fine
+      expect(planRoute(template(), sungFinal(), FINAL_PROJECT, { ...ctx, singerId: 'u-singer' }).filter((s) => s.tool === 'sing').map((s) => s.args)).toEqual([{ sections: ['chorus1'], singerId: 'u-singer' }]);
+      expect(() => planRoute(template(), sungFinal(), FINAL_PROJECT, { ...ctx, singerId: 'u-other' })).toThrow(/sung by u-singer, but the route was given the singer u-other/u);
     });
   });
 

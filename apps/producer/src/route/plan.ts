@@ -66,6 +66,8 @@ export interface PlanContext {
   readonly melodyDetour?: MelodyDetour;
   /** Sound id → its name, for the sounds the route picks by searching (Change sound, a transition's Sound… picker). */
   readonly soundNames?: Readonly<Record<string, string>>;
+  /** The singer Sing on screen sings with when the finished chorus take records none (route CLI --singer). */
+  readonly singerId?: string;
 }
 
 const VOCAL = 'Vocal';
@@ -488,18 +490,23 @@ function rollStep(song: Song, section: string, h: Entry, w: Entry): RouteStep | 
 const leadTakeOf = (song: Song, section: string) =>
   song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === section && a.attachedTo.instrument === VOCAL);
 
-/** The finished song's first chorus and the singer of its lead take (a take records its singer when it was sung line by
- *  line: ai-artifact.ts singerId). Throws when the song has no chorus, the chorus no lead take, or the take no singer. */
-function chorusTakeOf(final: Song): { section: string; singerId: string } {
+/** The finished song's first chorus and the singer of its lead take: the one the take records (a take sung line by line
+ *  does: ai-artifact.ts singerId), else `given` (route CLI --singer). Throws when the song has no chorus, the chorus no
+ *  lead take, neither names a singer, or both do and differ. */
+function chorusTakeOf(final: Song, given: string | undefined): { section: string; singerId: string } {
   const section = final.songStructure.find((s) => kindOf(s.name) === 'chorus')?.name;
   if (section === undefined) throw new Error(`The finished song has no chorus to sing on screen (sections: ${final.songStructure.map((s) => s.name).join(', ')})`);
   const take = leadTakeOf(final, section);
   if (take === undefined) throw new Error(`The finished song has no sung lead take in ${section}: Sing on screen needs the singer of that take`);
-  const singerId = (take as { singerId?: unknown }).singerId;
-  if (typeof singerId !== 'string' || singerId === '') {
-    throw new Error(`The finished song's take of ${section} records no singer (${take.id}; only a take sung line by line records one): Sing on screen cannot pick the singer`);
+  const recorded = (take as { singerId?: unknown }).singerId;
+  if (typeof recorded === 'string' && recorded !== '') {
+    if (given !== undefined && given !== recorded) throw new Error(`The finished song's take of ${section} was sung by ${recorded}, but the route was given the singer ${given} (--singer)`);
+    return { section, singerId: recorded };
   }
-  return { section, singerId };
+  if (given === undefined) {
+    throw new Error(`The finished song's take of ${section} records no singer (${take.id}; only a take sung line by line records one): give the route its singer with --singer <id>`);
+  }
+  return { section, singerId: given };
 }
 
 /** The song has written words (generator params `lyrics`): Write lyrics has run. */
@@ -515,7 +522,7 @@ const hasLyrics = (song: Song) => {
  * of the finished song whose track name the song already has (the drop chops a Sing makes, "Vocal chops") is removed
  * first: Bring in refuses a track name the song has.
  */
-function vocalSteps(current: Song, final: Song, finalProjectId: string): RouteStep[] {
+function vocalSteps(current: Song, final: Song, finalProjectId: string, singerId: string | undefined): RouteStep[] {
   const vocal = (s: Song) => s.aiArtifacts.filter((a) => VOCAL_ARTIFACT_KINDS.has(a.kind));
   const vocals = !same(vocal(current).map((a) => a.id).sort(), vocal(final).map((a) => a.id).sort()) || !same(current.vocals, final.vocals);
   const have = new Set(current.aiArtifacts.map((a) => a.id));
@@ -523,7 +530,7 @@ function vocalSteps(current: Song, final: Song, finalProjectId: string): RouteSt
   if (!vocals && userAudio.length === 0) return [];
   const out: RouteStep[] = [];
   if (vocals) {
-    const chorus = chorusTakeOf(final);
+    const chorus = chorusTakeOf(final, singerId);
     if (!hasLyrics(current)) out.push(step('write_lyrics', {}, 'vocals', 'The melody is set, so the words come next: I ask Casperaki to write the lyrics.'));
     if (leadTakeOf(current, chorus.section) === undefined) {
       out.push(step('sing', { sections: [chorus.section], singerId: chorus.singerId }, 'vocals', `I want to hear how the new words sing, so the singer sings ${sectionWord(final, chorus.section)}.`));
@@ -531,7 +538,7 @@ function vocalSteps(current: Song, final: Song, finalProjectId: string): RouteSt
   }
   for (const track of userAudio) {
     if (current.aiArtifacts.some((a) => a.kind === 'user-audio' && (a.attachedTo as { instrument?: string }).instrument === track)) {
-      out.push(step('remove_track', { track }, 'vocals', `Singing made a new ${track.toLowerCase()} track; the one I kept for this song comes in with the takes, so this one goes.`));
+      out.push(step('remove_track', { track }, 'vocals', `Sing made its own ${track.toLowerCase()}; the ones I kept for this song come in with the takes, so these go.`));
     }
   }
   out.push(
@@ -654,7 +661,7 @@ export function planRoute(template: Song, final: Song, finalProject: { readonly 
   const steps = [
     ...melodySteps(template, final, ctx.melodyDetour),
     ...trackSteps(template, final, ctx.soundNames ?? {}),
-    ...vocalSteps(template, final, finalProject.id),
+    ...vocalSteps(template, final, finalProject.id, ctx.singerId),
     ...partSteps(template, final),
     ...drumSteps(template, final),
     ...fillSteps(template, final),

@@ -241,7 +241,7 @@ const vocalTracks = (song: Song) => new Set(song.instrumentDefinitions.filter((d
  * on the brain) give the finished variant's song but for the vocal tracks (the bring-in replaces those), that variant
  * and its edits. `start`: the song after Write melody.
  */
-async function findDetour(brain: Brain, projectId: string, standard: readonly RackChain[], start: State, final: Song, finalProject: { id: string; mix: MixOverrides | null }, soundNames: Readonly<Record<string, string>>): Promise<{ detour: MelodyDetour | undefined; report: DetourReport[] }> {
+async function findDetour(brain: Brain, projectId: string, standard: readonly RackChain[], start: State, final: Song, finalProject: { id: string; mix: MixOverrides | null }, soundNames: Readonly<Record<string, string>>, singer: { singerId?: string }): Promise<{ detour: MelodyDetour | undefined; report: DetourReport[] }> {
   const reports: DetourReport[] = [];
   const kinds = DETOUR_KINDS.filter((k) => final.songStructure.some((s) => kindOf(s.name) === k));
   for (const kind of kinds) {
@@ -249,7 +249,7 @@ async function findDetour(brain: Brain, projectId: string, standard: readonly Ra
     const finalVariant = melodyVariantOf(final, kind);
     const tried: string[] = [];
     // the other kinds at their finished variants first
-    const ctx: PlanContext = { mix: { current: start.mix, standard }, soundNames };
+    const ctx: PlanContext = { mix: { current: start.mix, standard }, soundNames, ...singer };
     const others = planRoute(start.song, final, finalProject, ctx).filter((s) => s.tool === 'new_melody' && kindOf(String(s.args.section)) !== kind);
     const ignored: { step: RouteStep; error: string }[] = [];
     let s = await runAll(brain, projectId, standard, others, start, ignored);
@@ -332,8 +332,10 @@ async function finishedSong(brain: Brain, projectId: string): Promise<{ song: So
  * Generates the template on the brain, plans the route to the finished song of `projectId`, dry-runs every step and
  * compares the end with the finished song. `detour`: look for a melody detour (the producer's own touch on the melody).
  */
-export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts: { readonly detour: boolean }): Promise<RouteCheck> {
+/** `opts.singerId`: the singer Sing on screen sings with when the finished chorus take records none (route CLI --singer). */
+export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts: { readonly detour: boolean; readonly singerId?: string }): Promise<RouteCheck> {
   const brain = await Brain.signIn(cfg);
+  const singer = opts.singerId !== undefined ? { singerId: opts.singerId } : {};
   const finished = await finishedSong(brain, projectId);
   const final = finished.song;
   const finalProject = { id: projectId, mix: finished.mix };
@@ -354,10 +356,10 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   let detourReport: DetourReport[] | undefined;
   if (opts.detour) {
     // Write melody first (the detour is looked for on the written melody); the same step the plan starts with.
-    const write = planRoute(state.song, final, finalProject, { mix: { current: state.mix, standard }, soundNames }).filter((s) => s.tool === 'write_melody');
+    const write = planRoute(state.song, final, finalProject, { mix: { current: state.mix, standard }, soundNames, ...singer }).filter((s) => s.tool === 'write_melody');
     const written = await runAll(brain, templateProjectId, standard, write, state, refused);
     if (refused.length > 0) throw new Error(`Write melody was refused: ${refused.map((x) => x.error).join('; ')}`);
-    const found = await findDetour(brain, templateProjectId, standard, written, final, finalProject, soundNames);
+    const found = await findDetour(brain, templateProjectId, standard, written, final, finalProject, soundNames, singer);
     detour = found.detour;
     detourReport = found.report;
   }
@@ -365,7 +367,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   for (const group of GROUPS) {
     let previous: string | undefined;
     for (let round = 0; ; round++) {
-      const ctx: PlanContext = { mix: { current: state.mix, standard }, soundNames, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
+      const ctx: PlanContext = { mix: { current: state.mix, standard }, soundNames, ...singer, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
       const planned = planRoute(state.song, final, finalProject, ctx).filter((s) => s.group === group);
       const key = JSON.stringify(planned.map((s) => [s.tool, s.args]));
       // nothing more to do, or the same steps again (refused or not landing): the difference is left for the report

@@ -2,6 +2,7 @@
 //
 //   PRODUCER_BRAIN_URL=http://localhost:16599 PRODUCER_OUT_DIR=… pnpm -C apps/producer route -- <projectId> [--detour]
 //   … PRODUCER_CHROME=… pnpm -C apps/producer route -- <projectId> --rehearse   (then performs the route by clicks)
+//   … --singer <id>   the singer Sing on screen sings with, when the finished chorus take records none
 //
 // Plans the route from today's New song (the finished song's seed) to the finished song of the project, dry-runs it on
 // the brain (use the test brain: scripts/test-brain.sh), writes the steps to <PRODUCER_OUT_DIR>/route-<projectId>/
@@ -56,12 +57,16 @@ async function main(): Promise<void> {
   const detour = args.includes('--detour');
   // The dress rehearsal: the checked route performed by clicks (needs PRODUCER_CHROME too).
   const rehearse = args.includes('--rehearse');
-  const ids = args.filter((a) => !a.startsWith('--'));
-  if (ids.length !== 1) throw new Error('usage: pnpm -C apps/producer route -- <projectId> [--detour] [--rehearse]');
+  // The singer Sing on screen sings with, when the finished chorus take records none (a take sung line by line does).
+  const singerAt = args.indexOf('--singer');
+  const singerId = singerAt < 0 ? undefined : args[singerAt + 1];
+  if (singerAt >= 0 && (singerId === undefined || singerId.startsWith('--'))) throw new Error('--singer needs a singer id (e.g. --singer u-b227dc19d568)');
+  const ids = args.filter((a, i) => !a.startsWith('--') && !(singerAt >= 0 && i === singerAt + 1));
+  if (ids.length !== 1) throw new Error('usage: pnpm -C apps/producer route -- <projectId> [--detour] [--rehearse] [--singer <id>]');
   const projectId = ids[0]!;
   const brainUrl = required(process.env, 'PRODUCER_BRAIN_URL');
   const outDir = join(required(process.env, 'PRODUCER_OUT_DIR'), `route-${projectId}${detour ? '-detour' : ''}`);
-  const r = await checkRoute({ brainUrl, producerSecret: producerSecret() }, projectId, { detour });
+  const r = await checkRoute({ brainUrl, producerSecret: producerSecret() }, projectId, { detour, ...(singerId !== undefined ? { singerId } : {}) });
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, 'route.json');
   writeFileSync(file, `${JSON.stringify({ projectId, templateProjectId: r.templateProjectId, detour: r.detour, steps: r.steps, refused: r.refused, left: r.left }, null, 2)}\n`);
