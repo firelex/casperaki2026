@@ -178,23 +178,34 @@ describe('planRoute', () => {
       expect(steps[2]!.why).toMatch(/kept/u);
     });
 
-    it('plans on from the song a job left: no second Write lyrics once words are written, no second Sing once the chorus has a take', () => {
+    it('plans on from the song a job left: each job step once (jobsRun), and throws for a song with words before Write lyrics ran', () => {
       const written = template();
       written.generator.params.params = { lyrics: { chorus1: ['new words here'] } };
-      expect(vocalSteps(written, sungFinal()).map((s) => s.tool)).toEqual(['sing', 'bring_in_from_song']);
+      const after = (jobsRun: string[]) => planRoute(written, sungFinal(), FINAL_PROJECT, { ...ctx, jobsRun }).filter((s) => s.group === 'vocals').map((s) => s.tool);
+      expect(after(['write_lyrics'])).toEqual(['sing', 'bring_in_from_song']);
       written.aiArtifacts = [take('chorus1', 'Vocal', { id: 'soulx-vocal:chorus1:Vocal:new00000' })];
-      expect(vocalSteps(written, sungFinal()).map((s) => s.tool)).toEqual(['bring_in_from_song']);
+      expect(after(['write_lyrics', 'sing'])).toEqual(['bring_in_from_song']);
+      // the route must show the words being written: a template with words is refused, not skipped
+      expect(() => vocalSteps(written, sungFinal())).toThrow(/lyrics before Write lyrics/u);
     });
 
-    it("removes the drop chops the new Sing made before the finished song's are brought in (Bring in refuses a track name the song has)", () => {
-      const f = sungFinal();
-      f.aiArtifacts.push({ id: 'chops-kept', kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Vocal chops', group: 'vocals', startSec: 0 }, output: { uri: 'vocal-take:k.ogg' } });
+    it("removes every upload Sing made that the finished song does not have before Bring in (its own drop chops, also where the finished song's come in under the same name)", () => {
+      const chops = (id: string) => ({ id, kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Vocal chops', group: 'vocals', startSec: 0 }, output: { uri: `vocal-take:${id}.ogg` } });
       const t = template();
       t.generator.params.params = { lyrics: { chorus1: ['new words here'] } };
-      t.aiArtifacts = [take('chorus1', 'Vocal', { id: 'soulx-vocal:chorus1:Vocal:new00000' }), { id: 'chops-new', kind: 'user-audio', attachedTo: { scope: 'song', instrument: 'Vocal chops', group: 'vocals', startSec: 0 }, output: { uri: 'vocal-take:n.ogg' } }];
-      expect(vocalSteps(t, f).map((s) => [s.tool, s.args])).toEqual([
+      t.aiArtifacts = [take('chorus1', 'Vocal', { id: 'soulx-vocal:chorus1:Vocal:new00000' }), chops('chops-new')];
+      const jobsRun = ['write_lyrics', 'sing'];
+      const plan = (f: unknown) => planRoute(t, f as any, FINAL_PROJECT, { ...ctx, jobsRun }).filter((s) => s.group === 'vocals').map((s) => [s.tool, s.args]);
+      const f = sungFinal();
+      f.aiArtifacts.push(chops('chops-kept'));
+      expect(plan(f)).toEqual([
         ['remove_track', { track: 'Vocal chops' }],
         ['bring_in_from_song', { project: 'aaaabbbbccccdddd', vocals: true, userAudio: ['Vocal chops'] }],
+      ]);
+      // the finished song has no chops: Sing's go all the same
+      expect(plan(sungFinal())).toEqual([
+        ['remove_track', { track: 'Vocal chops' }],
+        ['bring_in_from_song', { project: 'aaaabbbbccccdddd', vocals: true, userAudio: [] }],
       ]);
     });
 

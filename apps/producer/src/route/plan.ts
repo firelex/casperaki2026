@@ -68,6 +68,9 @@ export interface PlanContext {
   readonly soundNames?: Readonly<Record<string, string>>;
   /** The singer Sing on screen sings with when the finished chorus take records none (route CLI --singer). */
   readonly singerId?: string;
+  /** The job steps the route has run already (write_lyrics, sing): the check plans on after each job, and a job step
+   *  is planned once. */
+  readonly jobsRun?: readonly string[];
 }
 
 const VOCAL = 'Vocal';
@@ -509,7 +512,7 @@ function chorusTakeOf(final: Song, given: string | undefined): { section: string
   return { section, singerId: given };
 }
 
-/** The song has written words (generator params `lyrics`): Write lyrics has run. */
+/** The song has written words (generator params `lyrics`). */
 const hasLyrics = (song: Song) => {
   const lyrics = innerParams(song).lyrics;
   return lyrics !== undefined && lyrics !== null && Object.keys(lyrics as object).length > 0;
@@ -517,29 +520,32 @@ const hasLyrics = (song: Song) => {
 
 /**
  * The vocals (owner 2026-12-15): Write lyrics and Sing the first chorus on screen, then the finished song's lyrics and
- * takes brought in (they replace what the writer and the singer just made). Planned from the song a job left (the check
- * plans on after each job): Write lyrics while the song has no words, Sing while its chorus has no lead take. An upload
- * of the finished song whose track name the song already has (the drop chops a Sing makes, "Vocal chops") is removed
- * first: Bring in refuses a track name the song has.
+ * takes brought in (they replace what the writer and the singer just made). Each job step is planned until it has run
+ * (`jobsRun`: the check plans on after each job); a song with words before Write lyrics has run throws, as the route
+ * must show the words being written. An upload the song has that the finished song has not (Sing's own drop chops,
+ * "Vocal chops") is removed before Bring in, which also refuses a track name the song already has.
  */
-function vocalSteps(current: Song, final: Song, finalProjectId: string, singerId: string | undefined): RouteStep[] {
+function vocalSteps(current: Song, final: Song, finalProjectId: string, singerId: string | undefined, jobsRun: readonly string[]): RouteStep[] {
   const vocal = (s: Song) => s.aiArtifacts.filter((a) => VOCAL_ARTIFACT_KINDS.has(a.kind));
   const vocals = !same(vocal(current).map((a) => a.id).sort(), vocal(final).map((a) => a.id).sort()) || !same(current.vocals, final.vocals);
   const have = new Set(current.aiArtifacts.map((a) => a.id));
   const userAudio = final.aiArtifacts.filter((a) => a.kind === 'user-audio' && !have.has(a.id)).map((a) => (a.attachedTo as { instrument: string }).instrument);
-  if (!vocals && userAudio.length === 0) return [];
+  const finalIds = new Set(final.aiArtifacts.map((a) => a.id));
+  const stray = [...new Set(current.aiArtifacts.filter((a) => a.kind === 'user-audio' && !finalIds.has(a.id)).map((a) => (a.attachedTo as { instrument: string }).instrument))];
+  if (!vocals && userAudio.length === 0 && stray.length === 0) return [];
   const out: RouteStep[] = [];
   if (vocals) {
     const chorus = chorusTakeOf(final, singerId);
-    if (!hasLyrics(current)) out.push(step('write_lyrics', {}, 'vocals', 'The melody is set, so the words come next: I ask Casperaki to write the lyrics.'));
-    if (leadTakeOf(current, chorus.section) === undefined) {
+    if (!jobsRun.includes('write_lyrics')) {
+      if (hasLyrics(current)) throw new Error('The song has lyrics before Write lyrics: the route must show the words being written, so it cannot start from a song with words');
+      out.push(step('write_lyrics', {}, 'vocals', 'The melody is set, so the words come next: I ask Casperaki to write the lyrics.'));
+    }
+    if (!jobsRun.includes('sing')) {
       out.push(step('sing', { sections: [chorus.section], singerId: chorus.singerId }, 'vocals', `I want to hear how the new words sing, so the singer sings ${sectionWord(final, chorus.section)}.`));
     }
   }
-  for (const track of userAudio) {
-    if (current.aiArtifacts.some((a) => a.kind === 'user-audio' && (a.attachedTo as { instrument?: string }).instrument === track)) {
-      out.push(step('remove_track', { track }, 'vocals', `Sing made its own ${track.toLowerCase()}; the ones I kept for this song come in with the takes, so these go.`));
-    }
+  for (const track of stray) {
+    out.push(step('remove_track', { track }, 'vocals', `Sing made its own ${track.toLowerCase()}; the ones I kept for this song come in with the takes, so these go.`));
   }
   out.push(
     step(
@@ -661,7 +667,7 @@ export function planRoute(template: Song, final: Song, finalProject: { readonly 
   const steps = [
     ...melodySteps(template, final, ctx.melodyDetour),
     ...trackSteps(template, final, ctx.soundNames ?? {}),
-    ...vocalSteps(template, final, finalProject.id, ctx.singerId),
+    ...vocalSteps(template, final, finalProject.id, ctx.singerId, ctx.jobsRun ?? []),
     ...partSteps(template, final),
     ...drumSteps(template, final),
     ...fillSteps(template, final),

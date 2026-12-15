@@ -43,11 +43,8 @@ export async function waitForStepJobs(deps: JobWaitDeps, o: { readonly step: str
       throw new Error(`${o.step}: ${failed.map((j) => `the job ${j.label} (${j.id}) failed: ${j.message === undefined ? 'the brain gave no reason' : j.message}`).join('; ')}`);
     }
     if (fresh.every((j) => j.state === 'done')) return fresh;
-    const ready = fresh.filter((j) => j.state === 'ready');
-    if (deps.apply !== undefined && ready.length > 0) {
-      for (const j of ready) await deps.apply(j.id);
-      continue;
-    }
+    // a result that stays ready after it was put in fails at the time limit like a job that never finishes
+    if (deps.apply !== undefined) for (const j of fresh.filter((x) => x.state === 'ready')) await deps.apply(j.id);
     if (deps.now() > deadline) {
       throw new Error(`${o.step}: still waiting after ${Math.round((o.timeoutMs ?? JOB_TIMEOUT_MS) / 60_000)} minutes for ${fresh.filter((j) => j.state !== 'done').map((j) => `${j.label} [${j.state}]`).join(', ')}`);
     }

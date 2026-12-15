@@ -37,6 +37,12 @@ describe('waitForStepJobs', () => {
     await expect(waitForStepJobs({ list: sequence([[old, { id: 'w', label: 'sing: S', state: 'failed', message: 'SoulX is down' }]]), ...clock() }, { step: 'sing', known: new Set(['old']) })).rejects.toThrow(
       /sing: the job sing: S \(w\) failed: SoulX is down/u,
     );
+    let applied = 0;
+    await expect(
+      waitForStepJobs({ list: sequence([[{ id: 'w', label: 'sing: S', state: 'ready' }]]), apply: async () => void applied++, ...clock() }, { step: 'sing', known: new Set(), timeoutMs: 60_000 }),
+    ).rejects.toThrow(/still waiting after 1 minutes for sing: S \[ready\]/u);
+    // tried once a poll (3 s) over the minute, then given up
+    expect(applied).toBe(22);
     await expect(waitForStepJobs({ list: sequence([[old]]), ...clock() }, { step: 'sing', known: new Set(['old']) })).rejects.toThrow(/started no job/u);
     await expect(waitForStepJobs({ list: sequence([[{ id: 'w', label: 'sing: S', state: 'running' }]]), ...clock() }, { step: 'sing', known: new Set(), timeoutMs: 60_000 })).rejects.toThrow(/still waiting after 1 minutes for sing: S \[running\]/u);
   });

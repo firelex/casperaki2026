@@ -211,7 +211,7 @@ async function runStep(brain: Brain, projectId: string, standard: readonly RackC
 
 /** Runs `steps` in order and returns the state and the steps run; after a job step it stops (the rest is planned again
  *  on the song the job left). */
-async function runSteps(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<{ state: State; ran: RouteStep[] }> {
+async function runSteps(brain: Brain, projectId: string, standard: readonly RackChain[], steps: readonly RouteStep[], state: State, refused: { step: RouteStep; error: string }[]): Promise<{ state: State; ran: RouteStep[]; job?: string }> {
   let s = state;
   const ran: RouteStep[] = [];
   for (const step of steps) {
@@ -220,7 +220,7 @@ async function runSteps(brain: Brain, projectId: string, standard: readonly Rack
     if ('error' in r) refused.push({ step, error: r.error });
     else {
       s = r.state;
-      if (r.job === true) break;
+      if (r.job === true) return { state: s, ran, job: step.tool };
     }
   }
   return { state: s, ran };
@@ -351,6 +351,8 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   let state: State = { song: made.song, mix: made.project.mixOverrides };
   const steps: RouteStep[] = [];
   const refused: { step: RouteStep; error: string }[] = [];
+  /** The job steps run (the planner plans each once). */
+  const jobsRun: string[] = [];
 
   let detour: MelodyDetour | undefined;
   let detourReport: DetourReport[] | undefined;
@@ -367,7 +369,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
   for (const group of GROUPS) {
     let previous: string | undefined;
     for (let round = 0; ; round++) {
-      const ctx: PlanContext = { mix: { current: state.mix, standard }, soundNames, ...singer, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
+      const ctx: PlanContext = { mix: { current: state.mix, standard }, soundNames, ...singer, jobsRun, ...(detour !== undefined ? { melodyDetour: detour } : {}) };
       const planned = planRoute(state.song, final, finalProject, ctx).filter((s) => s.group === group);
       const key = JSON.stringify(planned.map((s) => [s.tool, s.args]));
       // nothing more to do, or the same steps again (refused or not landing): the difference is left for the report
@@ -377,6 +379,7 @@ export async function checkRoute(cfg: RouteCheckConfig, projectId: string, opts:
       const done = await runSteps(brain, templateProjectId, standard, planned, state, refused);
       state = done.state;
       steps.push(...done.ran);
+      if (done.job !== undefined) jobsRun.push(done.job);
     }
   }
   const left = diffSongs(state.song, final, effectiveMix(state.mix, standard), effectiveMix(finished.mix, standard));
