@@ -22,8 +22,8 @@ import type { SongsStore } from '../store.js';
  *  sung before keeps no record of them (owner 2026-12-15, AI producer episodes). */
 export const VOCAL_PARAMS = ['lyrics', 'lyricRhythms', 'subPhrases', 'sungMelody', 'vocalSendLifts', VOCAL_FX_REJECTED_PARAM, 'sungAs', 'lyricLineStarts'] as const;
 /** The melodies chosen for the words (Write lyrics chooses them again on a catchy song), by part (a section type, or a
- *  section with words of its own): brought in for the parts the source sings only, as only those sections are made
- *  again. */
+ *  section with words of its own): brought in for the parts the source sings only (a type: every section of it), as
+ *  only the sung sections are made again. */
 const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 /** The artifacts that come with the vocals. */
 const VOCAL_ARTIFACT_KINDS: ReadonlySet<string> = new Set(['soulx-vocal', 'vocal-fx']);
@@ -89,10 +89,16 @@ function withVocals(song: Song, source: Song): Song {
     else delete inner[key];
   }
   const singing = new Set(sung);
-  // A part is sung when it is a sung section, or a section type (not itself a section's name) a sung section has.
-  const sections = new Set(song.songStructure.map((s) => s.name));
-  const sungTypes = new Set(sung.map(segmentType));
-  const sungPart = (part: string) => singing.has(part) || (!sections.has(part) && sungTypes.has(part));
+  // A part is sung when it is a sung section, or a section type (not itself a section's name) whose every section in
+  // the song is sung: only sung sections are made again, so a type part with a section left unsung keeps this song's.
+  const names = song.songStructure.map((s) => s.name);
+  const sections = new Set(names);
+  const sungPart = (part: string) => {
+    if (singing.has(part)) return true;
+    if (sections.has(part)) return false;
+    const ofType = names.filter((n) => segmentType(n) === part);
+    return ofType.length > 0 && ofType.every((n) => singing.has(n));
+  };
   const ownChosen = (inner[CHOSEN_MELODIES_PARAM] ?? {}) as Record<string, unknown>;
   const sourceChosen = (from[CHOSEN_MELODIES_PARAM] ?? {}) as Record<string, unknown>;
   const chosen = {

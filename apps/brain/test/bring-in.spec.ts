@@ -84,6 +84,28 @@ describe('bringIn', () => {
     expect(Object.keys(chosen).sort()).toEqual(Object.keys(own).sort());
   });
 
+  it('keeps the song\'s melody of a section type the source sings only some sections of: chorus1 sung, chorus2 not', () => {
+    const r = route();
+    const own = structuredClone(inner(r).chosenMelodies) as Record<string, { notes: { midi: number }[] }>;
+    own.chorus!.notes[0]!.midi += 2;
+    const working = parseSong({ ...r, generator: { ...r.generator!, params: { ...(r.generator!.params as object), params: { ...inner(r), chosenMelodies: own } } } });
+    const chorus1Only = parseSong({ ...final, aiArtifacts: final.aiArtifacts.filter((a) => a.kind !== 'soulx-vocal' || (a.attachedTo.scope === 'segment' && a.attachedTo.segment === 'chorus1')) });
+    const chosen = inner(bringIn(working, chorus1Only, { vocals: true, userAudio: [] })).chosenMelodies as Record<string, unknown>;
+    expect(chosen.chorus).toEqual(own.chorus);
+  });
+
+  it('keeps the song\'s "verse" melody and brings in the source\'s "verse1" when the source sings verse1 only', () => {
+    const r = route();
+    const own = inner(r).chosenMelodies as Record<string, unknown>;
+    expect(own.verse).toBeDefined();
+    expect(own.verse1).toBeUndefined();
+    const verse1Only = parseSong({ ...final, aiArtifacts: final.aiArtifacts.filter((a) => a.kind !== 'soulx-vocal' || (a.attachedTo.scope === 'segment' && a.attachedTo.segment === 'verse1')) });
+    const chosen = inner(bringIn(r, verse1Only, { vocals: true, userAudio: [] })).chosenMelodies as Record<string, unknown>;
+    expect(chosen.verse).toEqual(own.verse);
+    expect(chosen.verse1).toEqual((inner(final).chosenMelodies as Record<string, unknown>).verse1);
+    expect(chosen.verse2).toBeUndefined();
+  });
+
   it('bringing in "Vocal chops" keeps its file and its level (-14.5 LUFS) as they are', () => {
     const out = bringIn(route(), final, { vocals: false, userAudio: ['Vocal chops'] });
     const chops = out.aiArtifacts.filter((a) => a.kind === 'user-audio');
