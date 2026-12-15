@@ -67,6 +67,12 @@ describe('narrationTrack', () => {
     await expect(narrationTrack(one('/elsewhere/a.wav', 0), dir, join(dir, 'o.wav'))).rejects.toThrow(/not in the voice folder/);
   });
 
+  it('allows a line one frame over its clip (rounding), not more', async () => {
+    wav(join(dir, 'edge.wav'), 16_000, 1000); // 1 s in a 1 s clip, from 1/30 s: one frame over
+    await expect(narrationTrack(one(join(dir, 'edge.wav'), 1 / FPS), dir, join(dir, 'o.wav'))).resolves.toBeUndefined();
+    await expect(narrationTrack(one(join(dir, 'edge.wav'), 2 / FPS), dir, join(dir, 'o.wav'))).rejects.toThrow(/runs past/);
+  });
+
   it('throws naming a line that would run past the end of its clip', async () => {
     wav(join(dir, 'long.wav'), 16_000, 1000); // 1 s
     await expect(narrationTrack(one(join(dir, 'long.wav'), 0.5), dir, join(dir, 'o.wav'))).rejects.toThrow(/line x.*runs past the end of its clip/);

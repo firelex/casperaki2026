@@ -185,6 +185,11 @@ export function validatePlan(plan: EditPlan, recordings: ReadonlyMap<string, Seg
     if (clip.speed !== 1 && clip.label === undefined) throw new Error(`renderEpisode: clip ${i} is sped up (${clip.speed}×) but has no speed label`);
     if (clip.label !== undefined && !existsSync(LABEL_FONT)) throw new Error(`renderEpisode: the font of the speed label, ${LABEL_FONT}, is missing (apt install fonts-dejavu-core)`);
   });
+  const counts = clipFrameCounts(plan.clips);
+  plan.clips.forEach((clip, i) => {
+    if (counts[i]! < 1) throw new Error(`renderEpisode: clip ${i} is shorter than one frame (${clipSeconds(clip)} s)`);
+    clipFrames(recordings.get(clip.dir)!, clip, i);
+  });
 }
 
 /** A face may be this much longer than the episode; more means it was made from the wrong track. */

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { clipSeconds, type Clip } from './edit.js';
-import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, faceOverlayFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
+import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, faceOverlayFilter, FPS, LABEL_FONT, renderEpisode, validatePlan } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -140,5 +140,13 @@ describe('the face', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('validatePlan', () => {
+  it('throws for a stretch past the recording end, before any work', () => {
+    const plan = { clips: [{ fromMs: 0, toMs: 5000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec' }], totalS: 5, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const };
+    const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 }]]);
+    expect(() => validatePlan(plan, rec)).toThrow(/clip 0.*after the recording's end/);
   });
 });

@@ -30,7 +30,7 @@ export async function narrationTrack(plan: EditPlan, voiceDir: string, out: stri
       if (!existsSync(file)) throw new Error(`narrationTrack: the voice file ${file} of line ${n.id} is missing`);
       const lineS = mediaSeconds(file);
       const clipS = counts[i]! / FPS;
-      if (n.atS + lineS > clipS + 0.5 / FPS) throw new Error(`narrationTrack: the line ${n.id} (${lineS.toFixed(2)} s from ${n.atS.toFixed(2)} s) runs past the end of its clip (${clipS.toFixed(2)} s)`);
+      if (n.atS + lineS > clipS + 1 / FPS + 1e-9) throw new Error(`narrationTrack: the line ${n.id} (${lineS.toFixed(2)} s from ${n.atS.toFixed(2)} s) runs past the end of its clip (${clipS.toFixed(2)} s)`);
       const delay = Math.round(((startFrames / FPS) + n.atS) * FACE_RATE);
       const k = inputs.length / 2;
       inputs.push('-i', file);
