@@ -37,11 +37,11 @@ const MIN_DRAG_PX = 10;
 /** How many times Zoom + may be pressed for one drag. */
 const MAX_ZOOMS = 12;
 /** Each point of the cursor's path takes this long (a 20 to 45 point path: about 0.3 to 0.7 s). */
-const MOVE_POINT_MS = 14;
-const KEY_MIN_MS = 60;
-const KEY_MAX_MS = 120;
+const MOVE_POINT_MS = 24;
+const KEY_MIN_MS = 90;
+const KEY_MAX_MS = 160;
 /** A short rest after each click, as a person's hand has before the next move. */
-const AFTER_CLICK_MS = 250;
+const AFTER_CLICK_MS = 600;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

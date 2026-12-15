@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { planEdit } from './edit.js';
+import { DEFAULT_MAX_S, planEdit } from './edit.js';
 import type { LogEntry } from './sessionLog.js';
 
 // One continuous recording from 0 to 1000 s (times in ms); actions sit inside it.
@@ -9,6 +9,8 @@ const done = (name: string, startMs: number, endMs: number): LogEntry => ({ t: '
 const voices = new Map([
   ['short', { file: '/v/short.wav', seconds: 3 }],
   ['long', { file: '/v/long.wav', seconds: 12 }],
+  ['ep850', { file: '/v/ep850.wav', seconds: 850 }],
+  ['ep901', { file: '/v/ep901.wav', seconds: 901 }],
 ]);
 const NO_MIN = { minS: 0 };
 
@@ -53,8 +55,8 @@ describe('planEdit', () => {
   it('throws when the cut is shorter than 5 minutes', () => {
     expect(() => planEdit([SEG, done('a', 1000, 16_000)], voices)).toThrow(/15\.0 s/);
     // (a long silent clip is sped up: a line held over the action makes the cut long)
-    const huge = new Map([...voices, ['huge', { file: '/v/huge.wav', seconds: 695 }]]);
-    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'huge', text: 'x' }, done('a', 0, 5000)], huge)).toThrow(/695\.0 s/);
+    const huge = new Map([...voices, ['huge', { file: '/v/huge.wav', seconds: 905 }]]);
+    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'huge', text: 'x' }, done('a', 0, 5000)], huge)).toThrow(/905\.0 s/);
   });
 
   it('thinking time outside the recording is not in the video, and a say line with no voice throws by id', () => {
@@ -65,7 +67,7 @@ describe('planEdit', () => {
 
   it('two lines before one action play one after the other; a closing line holds the last frame', () => {
     const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'a' }, { t: 'say', atMs: 1, id: 'long', text: 'b' }, done('a', 1000, 21_000), { t: 'say', atMs: 30_000, id: 'short', text: 'bye' }], voices, NO_MIN);
-    expect(plan.clips[0]!.narration).toEqual([{ id: 'short', file: '/v/short.wav', atS: 0 }, { id: 'long', file: '/v/long.wav', atS: 3 }, { id: 'short', file: '/v/short.wav', atS: 20 }]);
+    expect(plan.clips[0]!.narration).toEqual([{ id: 'short', file: '/v/short.wav', atS: 0 }, { id: 'long', file: '/v/long.wav', atS: 3.5 }, { id: 'short', file: '/v/short.wav', atS: 20 }]);
     expect(plan.clips[0]!.holdS).toBeCloseTo(3);
     expect(plan.totalS).toBeCloseTo(23);
   });
@@ -80,18 +82,40 @@ describe('planEdit', () => {
     expect(planEdit(log, voices, NO_MIN).clips.map((c) => c.dir)).toEqual(['/ep/recording-1', '/ep/recording-2']);
   });
 
-  it('a silent click run longer than 20 s is sped up to about 15 s, its speed shown, without the music', () => {
-    const plan = planEdit([SEG, done('draw', 0, 60_000)], voices, NO_MIN);
-    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 60_000, speed: 4, holdS: 0, music: 'off', label: '4×' }]);
-    expect(plan.totalS).toBeCloseTo(15);
+  it('a long silent run shows its first 8 s at real speed, then the rest sped up', () => {
+    const plan = planEdit([SEG, done('draw', 0, 200_000)], voices, NO_MIN);
+    expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 0, toMs: 8000, speed: 1, holdS: 0, music: 'off' },
+      { dir: '/rec', fromMs: 8000, toMs: 200_000, speed: 13, holdS: 0, music: 'off', label: '13×' },
+    ]);
+    expect(plan.totalS).toBeCloseTo(8 + 192 / 13);
   });
 
-  it('a long run still lasts about 15 s, up to 64 times as fast; past 16 minutes it throws with the run length', () => {
-    const long = planEdit([SEG, done('draw', 0, 750_000)], voices, NO_MIN);
-    expect(long.clips[0]).toMatchObject({ speed: 50, label: '50×', music: 'off' });
-    expect(long.totalS).toBeCloseTo(15);
-    expect(planEdit([SEG, done('draw', 0, 960_000)], voices, NO_MIN).clips[0]).toMatchObject({ speed: 64, label: '64×' });
-    expect(() => planEdit([SEG, done('draw', 0, 961_000)], voices, NO_MIN)).toThrow(/961\.0 s.*64/);
+  it('the speed is capped at 16x and a longer run is allowed', () => {
+    const plan = planEdit([SEG, done('draw', 0, 774_000)], voices, NO_MIN);
+    expect(plan.clips[1]).toMatchObject({ speed: 16, label: '16×', music: 'off' });
+    expect(plan.totalS).toBeCloseTo(8 + (774 - 8) / 16);
+  });
+
+  it('a silent run just over 20 s still gets its real-speed lead', () => {
+    const plan = planEdit([SEG, done('draw', 0, 25_000)], voices, NO_MIN);
+    expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 0, toMs: 8000, speed: 1, holdS: 0, music: 'off' },
+      { dir: '/rec', fromMs: 8000, toMs: 25_000, speed: 2, holdS: 0, music: 'off', label: '2×' },
+    ]);
+    expect(plan.totalS).toBeCloseTo(8 + 17 / 2);
+  });
+
+  it('narration lines get a breath: the next line starts 0.5 s after the previous one ends', () => {
+    const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'a' }, { t: 'say', atMs: 1, id: 'short', text: 'b' }, done('a', 1000, 6000)], voices, NO_MIN);
+    expect(plan.clips[0]!.narration!.map((n) => n.atS)).toEqual([0, 3.5]);
+    expect(plan.clips[0]!.holdS).toBeCloseTo(1.5);
+  });
+
+  it('an episode over 900 s throws and one at 850 s passes', () => {
+    expect(DEFAULT_MAX_S).toBe(900);
+    expect(planEdit([SEG, { t: 'say', atMs: 0, id: 'ep850', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN).totalS).toBeCloseTo(850);
+    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'ep901', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN)).toThrow(/901\.0 s/);
   });
 
   it('a click run of 20 s or less plays at real speed', () => {
@@ -102,8 +126,11 @@ describe('planEdit', () => {
   it('silent clicks one after the other make one run; a line breaks the run', () => {
     const three = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), done('c', 20_000, 30_000)], voices, NO_MIN);
     // one run from one recording, back to back: one clip
-    expect(three.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 30_000, speed: 2, holdS: 0, music: 'off', label: '2×' }]);
-    expect(three.totalS).toBeCloseTo(15);
+    expect(three.clips).toEqual([
+      { dir: '/rec', fromMs: 0, toMs: 8000, speed: 1, holdS: 0, music: 'off' },
+      { dir: '/rec', fromMs: 8000, toMs: 30_000, speed: 2, holdS: 0, music: 'off', label: '2×' },
+    ]);
+    expect(three.totalS).toBeCloseTo(19);
     // The line before c starts a new stretch: a (10 s) and b (10 s) run 20 s, not longer than 20 s.
     const broken = planEdit([SEG, done('a', 0, 10_000), done('b', 10_000, 20_000), { t: 'say', atMs: 20_000, id: 'short', text: 'x' }, done('c', 20_000, 23_000)], voices, NO_MIN);
     expect(broken.clips.map((c) => c.speed)).toEqual([1, 1, 1]);
@@ -113,36 +140,41 @@ describe('planEdit', () => {
     const plan = planEdit([SEG, { t: 'say', atMs: 0, id: 'short', text: 'Now the keys.' }, done('draw', 1000, 64_000)], voices, NO_MIN);
     expect(plan.clips).toEqual([
       { dir: '/rec', fromMs: 1000, toMs: 4000, speed: 1, holdS: 0, music: 'ducked', narration: [{ id: 'short', file: '/v/short.wav', atS: 0 }] },
-      { dir: '/rec', fromMs: 4000, toMs: 64_000, speed: 4, holdS: 0, music: 'off', label: '4×' },
+      { dir: '/rec', fromMs: 4000, toMs: 12_000, speed: 1, holdS: 0, music: 'off' },
+      { dir: '/rec', fromMs: 12_000, toMs: 64_000, speed: 4, holdS: 0, music: 'off', label: '4×' },
     ]);
-    expect(plan.totalS).toBeCloseTo(18);
+    expect(plan.totalS).toBeCloseTo(24);
   });
 
   it('a closing line after a sped-up run holds its last frame', () => {
     const plan = planEdit([SEG, done('draw', 0, 60_000), { t: 'say', atMs: 61_000, id: 'short', text: 'Done.' }], voices, NO_MIN);
-    expect(plan.clips).toEqual([{ dir: '/rec', fromMs: 0, toMs: 60_000, speed: 4, holdS: 3, music: 'off', label: '4×', narration: [{ id: 'short', file: '/v/short.wav', atS: 15 }] }]);
+    expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 0, toMs: 8000, speed: 1, holdS: 0, music: 'off' },
+      { dir: '/rec', fromMs: 8000, toMs: 60_000, speed: 4, holdS: 3, music: 'off', label: '4×', narration: [{ id: 'short', file: '/v/short.wav', atS: 13 }] },
+    ]);
   });
 
   it('the clips of one sped-up run from one recording are joined into one clip (the thinking between them stays out), so a tiny step is not a clip of its own', () => {
     const log: LogEntry[] = [SEG, done('draw', 0, 900_000), done('pro_mode', 905_000, 906_000), done('save', 910_000, 910_200), { t: 'say', atMs: 911_000, id: 'short', text: 'Done.' }];
     const plan = planEdit(log, voices, NO_MIN);
     expect(plan.clips).toEqual([
+      { dir: '/rec', fromMs: 0, toMs: 8000, speed: 1, holdS: 0, music: 'off' },
       {
         dir: '/rec',
-        fromMs: 0,
+        fromMs: 8000,
         toMs: 900_000,
         joined: [
           { fromMs: 905_000, toMs: 906_000 },
           { fromMs: 910_000, toMs: 910_200 },
         ],
-        speed: 61,
+        speed: 16,
         holdS: 3,
         music: 'off',
-        label: '61×',
-        narration: [{ id: 'short', file: '/v/short.wav', atS: 901.2 / 61 }],
+        label: '16×',
+        narration: [{ id: 'short', file: '/v/short.wav', atS: 893.2 / 16 }],
       },
     ]);
-    expect(plan.totalS).toBeCloseTo(901.2 / 61 + 3);
+    expect(plan.totalS).toBeCloseTo(8 + 893.2 / 16 + 3);
   });
 
   it('a run is not joined across recordings, nor a clip of another speed', () => {
@@ -155,8 +187,9 @@ describe('planEdit', () => {
       { t: 'wait', startMs: 60_000, endMs: 200_000, what: 'render' },
     ];
     expect(planEdit(log, voices, NO_MIN).clips.map((c) => [c.dir, c.speed, c.joined])).toEqual([
-      ['/r1', 4, undefined],
-      ['/r2', 4, undefined],
+      ['/r1', 1, undefined],
+      ['/r1', 3, undefined],
+      ['/r2', 3, undefined],
       ['/r2', 8, undefined],
     ]);
   });

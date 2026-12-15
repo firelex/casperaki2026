@@ -5,10 +5,11 @@
 // - when the narration is longer than its action, the action's last frame is held until it ends;
 // - a wait becomes 2 s at speed 8 (its first 16 s), music off;
 // - a stretch of clicking with no narration longer than 20 s (one tool or several in a row, or what is left of a tool
-//   after its lines have been said) is sped up, as much as needed to last about 15 s (at most 64 times: a longer run
-//   throws), with no
-//   page sound (never sped-up music); every sped-up clip shows its speed on screen ("8×"), so nothing is passed off as
-//   real time;
+//   after its lines have been said) shows its first 8 s at real speed (no label, no page sound), then the rest sped up
+//   to last about 15 s (at most 16 times; a run too long for that makes the episode longer than its cap and throws),
+//   with no page sound (never sped-up music); every sped-up clip shows its speed on screen ("8×"), so nothing is
+//   passed off as real time;
+// - several lines over one action come one after the other with a 0.5 s breath between them;
 // - a refused tool's stretch is cut;
 // - a listen keeps at most its first 20 s;
 // - the music under narration is ducked by 12 dB;
@@ -56,11 +57,17 @@ export const DUCK_DB = 12;
 export const SILENT_RUN_S = 20;
 /** How long a sped-up stretch should last at most, and the fastest it may go. */
 export const FAST_TARGET_S = 15;
-export const FAST_MAX_SPEED = 64;
+export const FAST_MAX_SPEED = 16;
+/** The first seconds of a sped-up run, shown at real speed so the viewer sees what the producer does. */
+export const REAL_LEAD_S = 8;
+/** The pause between one narration line ending and the next starting over the same action. */
+export const NARRATION_GAP_S = 0.5;
+/** One video frame (30 fps): a stretch shorter than this cannot be shown sped up. */
+const FRAME_S = 1 / 30;
 /** The speed label shown on a clip faster than real time. */
 export const speedLabel = (speed: number) => `${speed}×`;
 const DEFAULT_MIN_S = 300;
-const DEFAULT_MAX_S = 600;
+export const DEFAULT_MAX_S = 900;
 
 /** How long a clip lasts in the video. */
 /** How much of the recording a clip shows, in ms (its stretch and the ones joined to it). */
@@ -124,10 +131,12 @@ export function planEdit(
   const clips: Clip[] = joinRuns(speedUpSilentRuns(splitSilentTails(shown))).map((s) => {
     const shownS = shownMs(s) / 1000 / s.speed;
     let atS = 0;
+    let endS = 0;
     const narration = s.lines.map((l) => {
       if (l.afterAction) atS = Math.max(atS, shownS);
       const n = { id: l.id, file: l.file, atS };
-      atS += l.seconds;
+      endS = atS + l.seconds;
+      atS = endS + NARRATION_GAP_S;
       return n;
     });
     const music = s.music === 'off' ? 'off' : narration.length > 0 ? 'ducked' : 'full';
@@ -137,7 +146,7 @@ export function planEdit(
       toMs: s.toMs,
       ...(s.joined === undefined ? {} : { joined: s.joined }),
       speed: s.speed,
-      holdS: Math.max(0, atS - shownS),
+      holdS: Math.max(0, endS - shownS),
       music,
       ...(s.speed === 1 ? {} : { label: speedLabel(s.speed) }),
       ...(narration.length > 0 ? { narration } : {}),
@@ -169,8 +178,9 @@ function splitSilentTails(shown: readonly Shown[]): Shown[] {
 
 /**
  * Runs of click clips with no line before them (closing lines come after the clicks, over the held frame), one after
- * the other, lasting more than SILENT_RUN_S together, are sped up to last about FAST_TARGET_S, without the page's
- * sound. A run that would need more than FAST_MAX_SPEED times throws with its length.
+ * the other, lasting more than SILENT_RUN_S together, show their first REAL_LEAD_S at real speed and the rest sped up to
+ * last about FAST_TARGET_S (at most FAST_MAX_SPEED times), all without the page's sound. A rest shorter than a frame
+ * is shown whole at real speed. A run too long for the cap makes the episode exceed its maximum, which throws.
  */
 function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
   const out = [...shown];
@@ -183,12 +193,34 @@ function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
     let j = i;
     while (j < out.length && silent(out[j]!)) j++;
     const runS = out.slice(i, j).reduce((sum, s) => sum + (s.toMs - s.fromMs) / 1000, 0);
-    if (runS > FAST_TARGET_S * FAST_MAX_SPEED) {
-      throw new Error(`planEdit: a stretch of clicking with no narration lasts ${runS.toFixed(1)} s, more than the ${FAST_TARGET_S * FAST_MAX_SPEED} s that ${FAST_TARGET_S} s at ${FAST_MAX_SPEED}× can show (from ${out[i]!.fromMs} in ${out[i]!.dir}): say a line during it or split the work`);
-    }
     if (runS > SILENT_RUN_S) {
-      const speed = Math.ceil(runS / FAST_TARGET_S);
-      for (let k = i; k < j; k++) out[k] = { ...out[k]!, speed, music: 'off' };
+      const restS = runS - REAL_LEAD_S;
+      const run = out.slice(i, j);
+      if (restS < FRAME_S) {
+        run.forEach((c, k) => (out[i + k] = { ...c, music: 'off' }));
+      } else {
+        const speed = Math.min(FAST_MAX_SPEED, Math.ceil(restS / FAST_TARGET_S));
+        const pieces: Shown[] = [];
+        let leftMs = REAL_LEAD_S * 1000;
+        for (const c of run) {
+          const lenMs = c.toMs - c.fromMs;
+          if (leftMs >= lenMs) {
+            pieces.push({ ...c, music: 'off', lines: [] });
+            leftMs -= lenMs;
+          } else if (leftMs <= 0) {
+            pieces.push({ ...c, speed, music: 'off' });
+          } else {
+            const cutMs = c.fromMs + leftMs;
+            pieces.push({ ...c, toMs: cutMs, music: 'off', lines: [] }, { ...c, fromMs: cutMs, speed, music: 'off' });
+            leftMs = 0;
+          }
+        }
+        // closing lines belong to the run's last clip
+        const closing = run[run.length - 1]!.lines;
+        pieces[pieces.length - 1] = { ...pieces[pieces.length - 1]!, lines: closing };
+        out.splice(i, j - i, ...pieces);
+        j = i + pieces.length;
+      }
     }
     i = j;
   }
