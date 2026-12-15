@@ -195,7 +195,8 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     const song = parseSong(snapshot.song);
     const jobsDeps = deps.jobs;
     const jobs: JobsContext | undefined = jobsDeps
-      ? { ownerId: owner, songId: snapshot.songId, tasks: jobsDeps.tasks, store: deps.store, singers: () => jobsDeps.singers(owner), now: () => new Date() }
+      ? // The jobs act on the version the project is on now (tasks.ts getProject wants a song id, not the address).
+        { ownerId: owner, songId: project.songId, tasks: jobsDeps.tasks, store: deps.store, singers: () => jobsDeps.singers(owner), now: () => new Date() }
       : undefined;
     const checks = deps.loudness;
     const loudness = checks ? { run: (s: Song, groups: Parameters<LoudnessChecks['check']>[3]) => checks.check(checkKey(owner, project.createdAt), s, snapshot.mixOverrides, groups) } : undefined;

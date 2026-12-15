@@ -258,6 +258,17 @@ describe('a song saved under a new version keeps its address', () => {
     expect(res.status).toBe(200);
   });
 
+  it("starts a job tool's job on the version the song is on now, not on its address (a job on the address found no song)", async () => {
+    const address = moveToNewVersion();
+    const checked: string[] = [];
+    const tasks = { check: (_owner: string, songId: string) => void checked.push(songId), cancel: () => { throw new Error('not used'); }, adlibRange: () => { throw new Error('not used'); } };
+    await boot({ jobs: { tasks: tasks as never, singers: () => [] } });
+    const res = await post('/api/producer/tool', { name: 'write_lyrics', args: {}, snapshot: { ...snapshot(song), songId: address } });
+    expect(res.status).toBe(200);
+    expect((await res.json()).action).toMatchObject({ kind: 'startJob', job: { kind: 'writeLyrics' } });
+    expect(checked).toEqual(['s2']);
+  });
+
   it('listens to the version the song is on now', async () => {
     const address = moveToNewVersion();
     const exported: string[] = [];
