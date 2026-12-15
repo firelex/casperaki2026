@@ -298,7 +298,7 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     page.mouse.down.mockImplementation(async () => void order.push('down'));
     page.mouse.up.mockImplementation(async () => void order.push('up'));
     page.mouse.move.mockImplementation(async (x: number, y: number) => void order.push(`move ${Math.round(x)},${Math.round(y)}`));
-    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true }], () => {}, 'move_note');
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true, gridBeats: 0.25 }], () => {}, 'move_note');
     const down = order.indexOf('down');
     expect(order[down - 1]).toBe('move 281,-170');
     expect(order.at(-2)).toBe('move 341,-170');
@@ -329,6 +329,41 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     const { studio } = fakeStudio();
     await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true }], () => {}, 'move_note')).rejects.toThrow(/move_note, step 1 .*no note is drawn at beat 0.5, note 60/u);
   }, 20_000);
+
+  it('dragInRoll that takes a note sideways zooms in until one grid step is 4 px wide, not only until the drag is 10 px (review of Plan 2b Task 2)', async () => {
+    element();
+    // 8 px a beat at first; each Zoom + makes it 1.4 times wider; the note is drawn wherever the press is
+    let px = 8;
+    (globalThis as unknown as { window: unknown }).window = {
+      __casperakiProducer: { pianoRollPoints: (points: { beat: number; midi: number }[]) => points.map((p) => ({ x: 100 + px * p.beat, y: 500 - 10 * p.midi })) },
+    };
+    (globalThis as unknown as { document: unknown }).document = {
+      elementFromPoint: (x: number, y: number) => ({ closest: (sel: string) => (sel === '[data-note]' ? { getBoundingClientRect: () => ({ left: x - 2, right: x + 2, top: y - 5, bottom: y + 5 }) } : {}) }),
+    };
+    const { studio, page } = fakeStudio();
+    page.evaluate.mockImplementation(async (fn: (...a: unknown[]) => unknown, ...args: unknown[]) => (fn.name === 'probeTarget' ? { state: 'ready', x: 10, y: 10, w: 20, h: 10 } : fn(...args)));
+    page.mouse.click.mockImplementation(async () => {
+      px *= 1.4;
+    });
+    // 2 beats: 16 px already, but a 32nd (0.125 beats) is 1 px: 8, 11.2, 15.7, 22, 30.7 px a beat → 3.8 px a step after 4
+    // presses, 5.4 px after 5
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 2.5, midi: 60 }, takesNote: true, gridBeats: 0.125 }], () => {}, 'move_note');
+    expect(page.mouse.click).toHaveBeenCalledTimes(5);
+    expect(page.mouse.down).toHaveBeenCalledTimes(1);
+    // a sideways note drag without its grid step is refused
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 2.5, midi: 60 }, takesNote: true }], () => {}, 'move_note')).rejects.toThrow(/needs the grid step/u);
+  }, 30_000);
+
+  it('dragInRoll that takes a note says whether its place is covered or out of view when no note is found there (review of Plan 2b Task 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn(null, false);
+    const { studio } = fakeStudio();
+    // beat 0.5, note 60 is at (120, -100): above the window
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true }], () => {}, 'move_note')).rejects.toThrow(/move_note, step 1 .*beat 0.5, note 60 is out of view/u);
+    // beat 0.5, note 40 is at (120, 100): in the window, under something
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 40 }, to: { beat: 0.5, midi: 42 }, takesNote: true }], () => {}, 'move_note')).rejects.toThrow(/move_note, step 1 .*beat 0.5, note 40 is not on the piano roll's notes: something covers it/u);
+  }, 30_000);
 
   it('clickInRoll waits for the note to be drawn (a note just drawn comes once its edit is in; rehearsal of Plan 2)', async () => {
     element();

@@ -814,17 +814,17 @@ describe('move a note in the piano roll (Plan 2b Task 2)', () => {
   it('moves a note up or down with one drag from its middle, after opening the clip and setting the grid', () => {
     const steps = move({ start: 0, midi: 60 }, { start: 0, duration: 1, midi: 62 });
     expect(targets(steps)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
-    expect(steps.find((s) => s.do === 'dragInRoll')).toEqual({ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true });
+    expect(steps.find((s) => s.do === 'dragInRoll')).toEqual({ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true, gridBeats: 0.25 });
     expect(CLICK_PATHS.move_note!.check).toBe('exact');
   });
 
   it('moves a note in time with one drag on the grid its shift is on, its length kept', () => {
     const later = move({ start: 4, midi: 67 }, { start: 5.5, duration: 1, midi: 67 });
     expect(targets(later)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
-    expect(later.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true });
+    expect(later.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true, gridBeats: 0.25 });
     const by32nd = move({ start: 4, midi: 67 }, { start: 4.125, duration: 1, midi: 67 });
     expect(targets(by32nd)).toContain('click roll-grid[32]');
-    expect(by32nd.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5 }, to: { beat: 4.625 } });
+    expect(by32nd.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5 }, to: { beat: 4.625 }, gridBeats: 0.125 });
   });
 
   it('types Start, Length and Pitch in the note fields where one drag cannot make the move', () => {

@@ -330,7 +330,12 @@ describe('the click paths on the Studio (live)', () => {
     const found = sections.flatMap((section) => {
       const part = partNotesOf(song, track, section);
       const beats = song.songStructure.find((x) => x.name === section)!.bars.length * 4;
-      return part.filter((n) => clear(part, n, n.start, n.midi + 1) && n.start + 4 + n.duration <= beats && clear(part, n, n.start + 4, n.midi + 1)).map((n) => ({ section, note: n }));
+      // the click path refuses twins (two notes at one start and pitch) and a note under another at its pitch
+      const pressable = (n: (typeof part)[number]) =>
+        !part.some((o) => o !== n && o.midi === n.midi && (Math.abs(o.start - n.start) < 1e-9 || (o.start <= n.start + n.duration / 2 && n.start + n.duration / 2 < o.start + o.duration)));
+      return part
+        .filter((n) => pressable(n) && clear(part, n, n.start, n.midi + 1) && n.start + 4 + n.duration <= beats && clear(part, n, n.start + 4, n.midi + 1))
+        .map((n) => ({ section, note: n }));
     })[0];
     if (!found) throw new Error(`No ${track} note in ${sections.join(', ')} can move a semitone up and a bar later`);
     const { section, note } = found;

@@ -49,8 +49,9 @@ export type Step =
    *  (draws a note). Places are beats from the section start and notes as the song stores them; the producer bridge
    *  says where they are on the page (bridge.ts pianoRollPoints). `takesNote`: `from` is on a drawn note, which the drag
    *  takes and moves (pressed in the middle of what is drawn, let go as far from there as `to` is from `from`); without
-   *  it, no note may be drawn at `from`. */
-  | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint; readonly takesNote?: true }
+   *  it, no note may be drawn at `from`. `gridBeats`: the roll's grid step (beats), for a note moved in time: the player
+   *  zooms in until a step is wide enough on screen to land exactly. */
+  | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint; readonly takesNote?: true; readonly gridBeats?: number }
   /** In the open piano roll (the target): a click on the note drawn at `at`, in the middle of what is drawn (selects it). */
   | { readonly do: 'clickInRoll'; readonly target: Target; readonly at: RollPoint };
 
@@ -912,7 +913,7 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
       const moves: Step[] = dragged
         ? [
             click('roll-grid', String(grid ?? ROLL_GRIDS[0])),
-            { do: 'dragInRoll', target: t('piano-roll'), from: { beat: mid, midi: note.midi }, to: { beat: mid + shift, midi: to.midi }, takesNote: true },
+            { do: 'dragInRoll', target: t('piano-roll'), from: { beat: mid, midi: note.midi }, to: { beat: mid + shift, midi: to.midi }, takesNote: true, gridBeats: 4 / (grid ?? ROLL_GRIDS[0]) },
           ]
         : [
             { do: 'clickInRoll', target: t('piano-roll'), at: { beat: mid, midi: note.midi } },

@@ -34,6 +34,8 @@ const POLL_MS = 100;
 /** The shortest drag the player makes in the piano roll (pixels): the roll takes a drag under 4 px as a click
  *  (ClipDetail DRAG_THRESHOLD), and the cursor's path is not exact to a pixel. */
 const MIN_DRAG_PX = 10;
+/** A note dragged sideways: one grid step at least this wide on screen (ClipDetail rounds the drag to whole steps). */
+const MIN_STEP_PX = 4;
 /** How many times Zoom + may be pressed for one drag. */
 const MAX_ZOOMS = 12;
 /** Each point of the cursor's path takes this long (a 20 to 45 point path: about 0.5 to 1.1 s). */
@@ -274,7 +276,13 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         // A drag shorter than the roll's drag threshold is a click (it draws nothing): the roll is zoomed in first
         // (Zoom +), as a hand does with a note too small to draw. A note dragged up or down (no way sideways) is not:
         // it moves a row at a time, however wide the roll is.
-        const tooShort = () => Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX && !(takesNote && step.from.beat === step.to.beat);
+        // A note dragged sideways moves by whole grid steps, rounded from the pixels: a step narrower than MIN_STEP_PX on
+        // screen could land a step off, so the roll is zoomed in until a step is that wide.
+        const sideways = takesNote && step.from.beat !== step.to.beat;
+        if (sideways && !(step.gridBeats !== undefined && step.gridBeats > 0)) throw new PlayerError(tool, i, step, 'a drag that moves a note in time needs the grid step (gridBeats)');
+        const stepPx = () => (Math.abs(points[1]!.x - points[0]!.x) / Math.abs(step.to.beat - step.from.beat)) * step.gridBeats!;
+        const tooShort = () =>
+          (Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX && !(takesNote && step.from.beat === step.to.beat)) || (sideways && stepPx() < MIN_STEP_PX);
         for (let zooms = 0; tooShort(); zooms++) {
           if (zooms === MAX_ZOOMS) throw new PlayerError(tool, i, step, `the drag is ${Math.abs(points[1]!.x - points[0]!.x).toFixed(1)} px long after ${MAX_ZOOMS} presses of Zoom +: too short to draw`);
           await perform(studio, [{ do: 'click', target: { label: 'roll-zoom-in' } }], log, tool);
@@ -292,7 +300,14 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         const deadline = Date.now() + TARGET_TIMEOUT_MS;
         let middle = await page.evaluate(noteMiddleAt, first.x, first.y);
         while (middle === null) {
-          if (Date.now() > deadline) throw new PlayerError(tool, i, step, `no note is drawn at beat ${at.beat}, note ${at.midi} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
+          if (Date.now() > deadline) {
+            const where = `beat ${at.beat}, note ${at.midi}`;
+            if (await page.evaluate(onRollAt, first.x, first.y)) throw new PlayerError(tool, i, step, `no note is drawn at ${where} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
+            const view = page.viewport();
+            if (!view) throw new Error('The Studio page has no viewport');
+            const outOfView = first.x < 0 || first.y < 0 || first.x >= view.width || first.y >= view.height;
+            throw new PlayerError(tool, i, step, outOfView ? `the place ${where} is out of view (at ${Math.round(first.x)}, ${Math.round(first.y)}): the roll did not scroll to it` : `the place ${where} is not on the piano roll's notes: something covers it there`);
+          }
           await sleep(POLL_MS);
           try {
             [first, second] = (await page.evaluate(rollPointsInPage, step.do === 'clickInRoll' ? [step.at] : [step.from, step.to])) as [Point, Point | undefined];
