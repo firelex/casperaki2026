@@ -5,7 +5,7 @@
 //
 //   GET  /tools    the tools the producer may use (name, description, inputSchema)
 //   GET  /persona  Deejay One's instructions for this session
-//   GET  /status   { songId, words, listens, budget, lastStep, lostOnResume }
+//   GET  /status   { songId, words, listens, budget, lastStep, lostOnResume, unheard }
 //   GET  /route    the route's steps (index, tool, args, group, show, why, done), how many are done, and the next one
 //   POST /tool     { name, args } → ToolOutcome; a refusal is 200 { kind: 'refused', error }, a failure 500 { error }.
 //                  With a route, a tool that was done also answers route: { onRoute, step?, next }.
@@ -152,11 +152,15 @@ interface Counts {
   /** The tracks the producer muted and soloed (page state, lost on a reload). */
   muted: Set<string>;
   soloed: Set<string>;
+  /** The audible tools done since the last listen, in order (rebuilt from the log on a resume). */
+  unheard: string[];
 }
 /** The press of the mixer's PRO button before a Pro tool, logged as a tool of its own (a shown stretch). */
 const PRO_MODE_TOOL = 'pro_mode';
 /** Clicked tools that do not change the song (an export stays current over them). */
 const NOT_EDITING: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'export_audio']);
+/** Clicked tools that change nothing viewers could hear (the rest of the click paths are audible and call for a listen). */
+const NOT_AUDIBLE: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'save', PRO_MODE_TOOL, 'export_audio', 'finish']);
 const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolean]>> = {
   mute_track: ['muted', true],
   unmute_track: ['muted', false],
@@ -164,13 +168,16 @@ const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolea
   unsolo_track: ['soloed', false],
 };
 function countsOf(log: readonly LogEntry[]): Counts {
-  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set(), routeDone: 0, muted: new Set(), soloed: new Set() };
+  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set(), routeDone: 0, muted: new Set(), soloed: new Set(), unheard: [] };
   for (const e of log) {
     if (e.t === 'song') c.songId = e.songId;
     else if (e.t === 'say') {
       c.words += wordsOf(e.text);
       c.lines += 1;
-    } else if (e.t === 'listen') c.listens += 1;
+    } else if (e.t === 'listen') {
+      c.listens += 1;
+      c.unheard = [];
+    }
     else if (e.t === 'jobFailed') c.reportedFailures.add(e.id);
     else if (e.t === 'route' && e.step !== null) c.routeDone = e.step + 1;
     else if (e.t === 'tool' && e.outcome.kind === 'done') {
@@ -178,6 +185,7 @@ function countsOf(log: readonly LogEntry[]): Counts {
       // an edit after the export leaves the export behind the song
       else if (e.name in CLICK_PATHS && !NOT_EDITING.has(e.name)) c.exported = false;
       if (e.name === 'finish') c.finished = true;
+      if (e.name in CLICK_PATHS && !NOT_AUDIBLE.has(e.name)) c.unheard.push(e.name);
       const mixer = MIXER_TOOLS[e.name];
       if (mixer !== undefined) {
         const track = (e.args as { track?: unknown }).track;
@@ -475,7 +483,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       }
       if (req.method === 'GET' && req.url === '/status') {
         const last = lastFinishedStep(dir);
-        return send(200, { songId: counts.songId, words: counts.words, listens: counts.listens, budget, lastStep: last ?? null, lostOnResume });
+        return send(200, { songId: counts.songId, words: counts.words, listens: counts.listens, budget, lastStep: last ?? null, lostOnResume, unheard: counts.unheard });
       }
       if (req.method === 'GET' && req.url === '/route') {
         if (route === undefined) throw new Error('This desk was started without a route (desk start --route <route.json>)');

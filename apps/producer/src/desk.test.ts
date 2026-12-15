@@ -123,7 +123,7 @@ describe('the producer desk', () => {
     const line = readLog(episodeDir).find((e) => e.t === 'say');
     expect(line).toMatchObject({ t: 'say', id: 'line-1', text: 'Right, let us start with the drums.', direction: 'relaxed' });
     expect(line?.t === 'say' && line.atMs).toBeGreaterThan(1000);
-    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 1100, listens: 6 } });
+    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 2200, listens: 24 } });
     // More than 40 words in one line is refused and not counted.
     const long = await tool(desk, 'say', { text: Array.from({ length: 41 }, () => 'word').join(' ') });
     expect(long.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/40 words/) });
@@ -380,6 +380,26 @@ describe('the producer desk', () => {
     appendLog(episodeDir, { t: 'song', songId: 'song-1' });
     appendLog(episodeDir, { t: 'route', tool: 'new_song', step: 0 });
     await expect(startDesk(fakes().deps, { episodeDir, brief: 'b', port: 0 })).rejects.toThrow(/followed a route/);
+  });
+
+  it('status lists the audible changes not yet heard; a listen clears them; save, play and the like add nothing; a resume rebuilds them', async () => {
+    const f = fakes({ snaps: [snap(), snap({ unsaved: true }), snap({ unsaved: false })] });
+    const { desk, episodeDir } = await open(f.deps);
+    const unheard = async () => (await call(desk, 'GET', '/status')).json.unheard;
+    expect(await unheard()).toEqual([]);
+    await tool(desk, 'save', {});
+    await tool(desk, 'play', {});
+    expect(await unheard()).toEqual([]);
+    await tool(desk, 'change_sound', { track: 'Bass' });
+    await tool(desk, 'move_note', { track: 'Bass' });
+    expect(await unheard()).toEqual(['change_sound', 'move_note']);
+    await tool(desk, 'listen', { question: 'Does the bass sit?', seconds: 10 });
+    expect(await unheard()).toEqual([]);
+    await tool(desk, 'change_sound', { track: 'Keys' });
+    expect(await unheard()).toEqual(['change_sound']);
+    await desk.close();
+    const again = await open(fakes().deps, episodeDir);
+    expect((await call(again.desk, 'GET', '/status')).json.unheard).toEqual(['change_sound']);
   });
 
   it('a resumed desk tells which mutes and solos the reload lost', async () => {
