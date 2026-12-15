@@ -160,7 +160,7 @@ const PRO_MODE_TOOL = 'pro_mode';
 /** Clicked tools that do not change the song (an export stays current over them). */
 const NOT_EDITING: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'export_audio']);
 /** Clicked tools that change nothing viewers could hear (the rest of the click paths are audible and call for a listen). */
-const NOT_AUDIBLE: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'save', PRO_MODE_TOOL, 'export_audio', 'finish']);
+const NOT_AUDIBLE: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'save', PRO_MODE_TOOL, 'export_audio', 'finish', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track']);
 const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolean]>> = {
   mute_track: ['muted', true],
   unmute_track: ['muted', false],

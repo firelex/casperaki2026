@@ -389,6 +389,8 @@ describe('the producer desk', () => {
     expect(await unheard()).toEqual([]);
     await tool(desk, 'save', {});
     await tool(desk, 'play', {});
+    await tool(desk, 'mute_track', { track: 'Bass' });
+    await tool(desk, 'solo_track', { track: 'Bass' });
     expect(await unheard()).toEqual([]);
     await tool(desk, 'change_sound', { track: 'Bass' });
     await tool(desk, 'move_note', { track: 'Bass' });
