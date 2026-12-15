@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { clipSeconds, type Clip } from './edit.js';
-import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { audioStreams, faceOverlayFilter, clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -92,5 +97,30 @@ describe('audioStreams', () => {
     const a = (atMs: number, stream: number) => ({ file: `/a${atMs}.webm`, atMs, stream });
     expect(() => audioStreams([a(1000, 1), a(2000, 2), a(3000, 1)])).toThrow(/stream 1.*after stream 2/);
     expect(() => audioStreams([])).toThrow(/no audio/);
+  });
+});
+
+describe('the face', () => {
+  const box = { x: 1500, y: 660, w: 380, h: 380 } as const;
+
+  it('overlays the face in the avatar box: 30 fps, scaled 376, 2 px frame, last frame held', () => {
+    const f = faceOverlayFilter(box, 900);
+    expect(f).toContain('fps=30,scale=376:376');
+    expect(f).toContain('tpad=stop_mode=clone');
+    expect(f).toContain('pad=380:380:2:2:color=0x3a3d48');
+    expect(f).toContain('overlay=1500:660');
+  });
+
+  it('throws for a face shorter than the episode by more than 1 s, before any work', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'face-render-'));
+    try {
+      const face = join(dir, 'face.mp4');
+      spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:r=25:d=2', face], { stdio: 'inherit' });
+      const plan = { clips: [{ fromMs: 0, toMs: 1000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec' }], totalS: 4, avatarBox: box };
+      const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 }]]);
+      expect(() => renderEpisode(plan, rec, join(dir, 'out.mp4'), face)).toThrow(/face video.*shorter than the episode/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -1,7 +1,9 @@
 // The cut from the command line:
 //
-//   PRODUCER_BRAIN_URL=… PRODUCER_CHROME=… PRODUCER_OUT_DIR=… pnpm -C apps/producer cut -- <episodeDir>
+//   PRODUCER_BRAIN_URL=… PRODUCER_CHROME=… PRODUCER_OUT_DIR=… pnpm -C apps/producer cut -- [--face] <episodeDir>
 //
+// With --face, also makes the narration track and Deejay One's talking face from it (FlashHead, GPU, ~25 min) and puts
+// it in the corner box.
 // Voices every say line of the finished session in one call to the brain (into <episodeDir>/voice), plans the cut from
 // the log (edit.ts), reads each recording's recording.json (a resumed session has several) and renders
 // <episodeDir>/episode.mp4 (with edit.json beside it). Prints the episode's length, the narration's words, the sped-up
@@ -12,13 +14,16 @@ import { join } from 'node:path';
 import { brainClient, demoCookie } from './brainClient.js';
 import { loadConfig } from './config.js';
 import { narrationLines, narrationWords, readRecordings, scpLine } from './cut.js';
+import { narrationTrack, renderFace } from './face.js';
 import { clipSeconds, planEdit } from './edit.js';
 import { renderEpisode, voiceNarration } from './render.js';
 import { readLog } from './sessionLog.js';
 
 async function main(argv: readonly string[]): Promise<void> {
-  if (argv.length !== 1) throw new Error('usage: pnpm -C apps/producer cut -- <episodeDir>');
-  const episodeDir = argv[0]!;
+  const withFace = argv.includes('--face');
+  const args = argv.filter((a) => a !== '--face');
+  if (args.length !== 1) throw new Error('usage: pnpm -C apps/producer cut -- [--face] <episodeDir>');
+  const episodeDir = args[0]!;
   const cfg = loadConfig();
   const log = readLog(episodeDir);
   if (!log.some((e) => e.t === 'tool' && e.name === 'finish' && e.outcome.kind === 'done')) throw new Error(`The session in ${episodeDir} has not finished (the producer calls finish at the desk)`);
@@ -27,7 +32,14 @@ async function main(argv: readonly string[]): Promise<void> {
   const voices = await voiceNarration(brainClient(cfg, cookie), cfg, cookie, narrationLines(log), join(episodeDir, 'voice'));
   const plan = planEdit(log, voices);
   const out = join(episodeDir, 'episode.mp4');
-  renderEpisode(plan, recordings, out);
+  let face: string | undefined;
+  if (withFace) {
+    const track = join(episodeDir, 'narration-16k.wav');
+    face = join(episodeDir, 'face.mp4');
+    await narrationTrack(plan, join(episodeDir, 'voice'), track);
+    await renderFace(track, face);
+  }
+  renderEpisode(plan, recordings, out, face);
   const fast = plan.clips.filter((c) => c.label !== undefined);
   console.log(`episode: ${out}`);
   console.log(`length: ${plan.totalS.toFixed(1)} s in ${plan.clips.length} clips; narration: ${narrationWords(log)} words`);

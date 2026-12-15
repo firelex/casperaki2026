@@ -148,11 +148,36 @@ export function audioStreams(audio: SegmentFiles['audio']): { startMs: number; f
   return out.map(({ startMs, files }) => ({ startMs, files }));
 }
 
+/** The length of a media file in seconds (ffprobe). */
+export function mediaSeconds(file: string): number {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  if (r.error) throw new Error(`ffprobe could not run: ${r.error.message}`, { cause: r.error });
+  if (r.status !== 0) throw new Error(`ffprobe failed (${String(r.status)}) for ${file}: ${r.stderr}`);
+  const s = Number(r.stdout.trim());
+  if (!Number.isFinite(s)) throw new Error(`ffprobe gave no length for ${file}: "${r.stdout.trim()}"`);
+  return s;
+}
+
+/** A face may be this much shorter than the episode (its last frame is held); more throws. */
+export const FACE_MAX_SHORT_S = 1;
+
+/**
+ * The filter that puts the face video (input 1) over the episode (input 0) in the plan's avatar box: 30 fps, scaled
+ * 2 px inside a 2 px frame, the last frame held to the end of the episode.
+ */
+export function faceOverlayFilter(box: EditPlan['avatarBox'], totalS: number): string {
+  const inner = box.w - 4;
+  return [
+    `[1:v]fps=${FPS},scale=${inner}:${inner}:flags=lanczos,tpad=stop_mode=clone:stop_duration=${(totalS + 1).toFixed(3)},pad=${box.w}:${box.h}:2:2:color=0x3a3d48[face]`,
+    `[0:v][face]overlay=${box.x}:${box.y}:shortest=1,format=yuv420p[v]`,
+  ].join(';');
+}
+
 /**
  * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
  * (removed once the episode is made).
  */
-export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>, outFile: string): void {
+export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>, outFile: string, face?: string): void {
   if (plan.clips.length === 0) throw new Error('renderEpisode: the plan has no clips');
   plan.clips.forEach((clip, i) => {
     const rec = recordings.get(clip.dir);
@@ -163,6 +188,11 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     if (clip.speed !== 1 && clip.label === undefined) throw new Error(`renderEpisode: clip ${i} is sped up (${clip.speed}×) but has no speed label`);
     if (clip.label !== undefined && !existsSync(LABEL_FONT)) throw new Error(`renderEpisode: the font of the speed label, ${LABEL_FONT}, is missing (apt install fonts-dejavu-core)`);
   });
+  if (face !== undefined) {
+    if (!existsSync(face)) throw new Error(`renderEpisode: the face video ${face} is missing`);
+    const faceS = mediaSeconds(face);
+    if (faceS < plan.totalS - FACE_MAX_SHORT_S) throw new Error(`renderEpisode: the face video ${face} is ${faceS.toFixed(1)} s, shorter than the episode (${plan.totalS.toFixed(1)} s) by more than ${FACE_MAX_SHORT_S} s`);
+  }
   const work = `${outFile}.parts`;
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
@@ -266,7 +296,10 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
   const audio = join(work, 'audio.wav');
   ffmpeg(['-f', 'concat', '-safe', '0', '-i', concatList('audio.ffconcat', audioParts), '-c', 'copy', audio]);
   mkdirSync(dirname(outFile), { recursive: true });
-  ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile]);
+  if (face === undefined) ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile]);
+  else {
+    ffmpeg(['-i', video, '-i', face, '-i', audio, '-filter_complex', faceOverlayFilter(plan.avatarBox, plan.totalS), '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile]);
+  }
   writeFileSync(join(dirname(outFile), 'edit.json'), `${JSON.stringify(plan, null, 2)}\n`);
   rmSync(work, { recursive: true });
 }
