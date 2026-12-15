@@ -67,6 +67,23 @@ describe('bringIn', () => {
     }
   });
 
+  it('brings in the chosen melodies of the parts the source sings only: a source that sings its chorus leaves the verse melody chosen here', () => {
+    const r = route();
+    const own = structuredClone(inner(r).chosenMelodies) as Record<string, { notes: { midi: number }[] }>;
+    own.verse!.notes[0]!.midi += 2;
+    own.chorus!.notes[0]!.midi += 2;
+    const working = parseSong({ ...r, generator: { ...r.generator!, params: { ...(r.generator!.params as object), params: { ...inner(r), chosenMelodies: own } } } });
+    const chorusOnly = parseSong({ ...final, aiArtifacts: final.aiArtifacts.filter((a) => a.kind !== 'soulx-vocal' || (a.attachedTo.scope === 'segment' && a.attachedTo.segment.startsWith('chorus'))) });
+    const out = bringIn(working, chorusOnly, { vocals: true, userAudio: [] });
+    const chosen = inner(out).chosenMelodies as Record<string, unknown>;
+    const source = inner(final).chosenMelodies as Record<string, unknown>;
+    expect(chosen.chorus).toEqual(source.chorus);
+    expect(chosen.verse).toEqual(own.verse);
+    expect(chosen.preChorus).toEqual(own.preChorus);
+    expect(chosen.verse1).toBeUndefined();
+    expect(Object.keys(chosen).sort()).toEqual(Object.keys(own).sort());
+  });
+
   it('bringing in "Vocal chops" keeps its file and its level (-14.5 LUFS) as they are', () => {
     const out = bringIn(route(), final, { vocals: false, userAudio: ['Vocal chops'] });
     const chops = out.aiArtifacts.filter((a) => a.kind === 'user-audio');

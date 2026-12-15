@@ -2,7 +2,8 @@
 // brought into the working song as they are, so takes already sung and recordings already made can be used again.
 //
 // Vocals: the source's words and how they were sung (the generator params lyrics, lyricRhythms, subPhrases,
-// sungMelody, vocalSendLifts, vocalFxRejected, chosenMelodies, sungAs and lyricLineStarts: VOCAL_PARAMS) replace the working song's, its vocal tracks (and the parts that
+// sungMelody, vocalSendLifts, vocalFxRejected, sungAs and lyricLineStarts: VOCAL_PARAMS; and the chosen melodies of the
+// parts it sings) replace the working song's, its vocal tracks (and the parts that
 // follow the melody) are regenerated in the sections the source sings, and the source's sung takes (soulx-vocal), vocal
 // effects (vocal-fx) and Tight/Loose setting (vocals) replace the working song's. Uploads: the source's user-audio
 // artifacts named, by reference (the same file, start and level).
@@ -16,11 +17,14 @@ import { isTakeFresh, parseSong, userAudioTracks, type AIArtifact, type Song } f
 
 import type { SongsStore } from '../store.js';
 
-/** The generator params that hold a song's words and how they were sung: also the melody chosen for the words
- *  (chosenMelodies: Write lyrics chooses it again on a catchy song), what each section was sung as (sungAs: Sing
- *  records it) and where the lyric lines start (lyricLineStarts), so a song that had words written or a section sung
- *  before keeps no record of them (owner 2026-12-15, AI producer episodes). */
-export const VOCAL_PARAMS = ['lyrics', 'lyricRhythms', 'subPhrases', 'sungMelody', 'vocalSendLifts', VOCAL_FX_REJECTED_PARAM, 'chosenMelodies', 'sungAs', 'lyricLineStarts'] as const;
+/** The generator params that hold a song's words and how they were sung: also what each section was sung as (sungAs:
+ *  Sing records it) and where the lyric lines start (lyricLineStarts), so a song that had words written or a section
+ *  sung before keeps no record of them (owner 2026-12-15, AI producer episodes). */
+export const VOCAL_PARAMS = ['lyrics', 'lyricRhythms', 'subPhrases', 'sungMelody', 'vocalSendLifts', VOCAL_FX_REJECTED_PARAM, 'sungAs', 'lyricLineStarts'] as const;
+/** The melodies chosen for the words (Write lyrics chooses them again on a catchy song), by part (a section type, or a
+ *  section with words of its own): brought in for the parts the source sings only, as only those sections are made
+ *  again. */
+const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 /** The artifacts that come with the vocals. */
 const VOCAL_ARTIFACT_KINDS: ReadonlySet<string> = new Set(['soulx-vocal', 'vocal-fx']);
 
@@ -84,8 +88,20 @@ function withVocals(song: Song, source: Song): Song {
     if (from[key] !== undefined) inner[key] = from[key];
     else delete inner[key];
   }
-  const next: GenerateParams = { ...params, params: inner };
   const singing = new Set(sung);
+  // A part is sung when it is a sung section, or a section type (not itself a section's name) a sung section has.
+  const sections = new Set(song.songStructure.map((s) => s.name));
+  const sungTypes = new Set(sung.map(segmentType));
+  const sungPart = (part: string) => singing.has(part) || (!sections.has(part) && sungTypes.has(part));
+  const ownChosen = (inner[CHOSEN_MELODIES_PARAM] ?? {}) as Record<string, unknown>;
+  const sourceChosen = (from[CHOSEN_MELODIES_PARAM] ?? {}) as Record<string, unknown>;
+  const chosen = {
+    ...Object.fromEntries(Object.entries(ownChosen).filter(([part]) => !sungPart(part))),
+    ...Object.fromEntries(Object.entries(sourceChosen).filter(([part]) => sungPart(part))),
+  };
+  if (Object.keys(chosen).length > 0) inner[CHOSEN_MELODIES_PARAM] = chosen;
+  else delete inner[CHOSEN_MELODIES_PARAM];
+  const next: GenerateParams = { ...params, params: inner };
   const spliced = spliceVocalSections(song, next, (n) => singing.has(n));
   // The vocal lanes must come out as the source's (pitches and rhythm) where it sings.
   const lanes = vocalLanes(source);
