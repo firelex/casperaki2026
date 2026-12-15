@@ -5,10 +5,15 @@
 //
 //   GET  /tools    the tools the producer may use (name, description, inputSchema)
 //   GET  /persona  Deejay One's instructions for this session
-//   GET  /status   { songId, words, listens, budget, lastStep, lostOnResume, unheard }
+//   GET  /status   { songId, words, listens, budget, lastStep, lostOnResume, unheard, projectedCutS, offRoute }
 //   GET  /route    the route's steps (index, tool, args, group, show, why, done), how many are done, and the next one
 //   POST /tool     { name, args } → ToolOutcome; a refusal is 200 { kind: 'refused', error }, a failure 500 { error }.
-//                  With a route, a tool that was done also answers route: { onRoute, step?, next }.
+//                  With a route, a tool that was done also answers route: { onRoute, step?, next }. Once the cut of
+//                  the session so far would pass CUT_WARN_S, every answer carries a plain `warning` about the length.
+//
+// A tool that starts jobs (write_lyrics, sing) answers only when those jobs, and any job their results start (Sing on a
+// Dance song starts Add vocal FX), are done and the page shows the song as they left it: nothing else (a listen, Bring
+// in) can run while a job is still going. A job that fails makes the tool fail with the brain's message.
 //
 // Started with a route (route/session.ts), the desk checks each tool that was done against the route's next step and
 // logs whether it was that step or off the route (allowed); finish is refused while steps are left or while the saved
@@ -22,6 +27,9 @@ import { readFileSync, writeFileSync, existsSync, truncateSync, appendFileSync }
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+
+import { DEFAULT_MAX_S, projectedCutS, wordsOf } from './edit.js';
+import { waitForPageJobs } from './route/rehearse.js';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 import { z } from 'zod';
@@ -42,6 +50,15 @@ export const DESK_PORT = 16590;
 const JOB_POLL_MS = 2000;
 const JOB_TIMEOUT_MS = 60 * 60_000;
 const SETTLE_MS = 60_000;
+/** The tools whose click path queues a job (clickPaths jobQueued): the desk waits for their jobs before answering. */
+const JOB_TOOLS: ReadonlySet<string> = new Set(['write_lyrics', 'sing']);
+/** Past this projected cut length (seconds) every tool answer warns that the episode is running long (the cap is
+ *  DEFAULT_MAX_S). */
+export const CUT_WARN_S = 840;
+/** How long the desk waits for the page's autosave after a route step before it records the saved song. */
+const AUTOSAVE_WAIT_MS = 30_000;
+/** The saved song right after the last route step, kept beside the log so a resume can compare with it. */
+export const ROUTE_SNAPSHOT_FILE = 'route-snapshot.json';
 /** A recording's frame and audio times (SegmentFiles), in its folder: the cut reads them from there. */
 export const RECORDING_FILE = 'recording.json';
 
@@ -67,6 +84,8 @@ export interface DeskDeps {
   readonly savedSong: () => Promise<{ readonly projectId: string; readonly song: Song; readonly mix: MixOverrides | null }>;
   /** The mix export_audio downloaded (its file), once it is there; throws when none came. `sinceMs`: when the export began. */
   readonly exportedFile: (sinceMs: number) => Promise<string>;
+  /** The brain's task messages by task id (why a failed job failed). */
+  readonly taskMessages: () => Promise<ReadonlyMap<string, string | undefined>>;
 }
 
 export interface DeskOpts {
@@ -131,8 +150,16 @@ const PRODUCER = new Set<string>(PRODUCER_TOOLS.map((t) => t.name));
 const BrainToolSpec = z.object({ type: z.literal('function'), function: z.object({ name: z.string(), description: z.string(), parameters: z.unknown() }) });
 const ToolCall = z.object({ name: z.string().min(1), args: z.unknown() }).strict();
 
-const wordsOf = (text: string) => text.split(/\s+/u).filter((w) => w !== '').length;
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** The saved song right after a route step. */
+interface RouteSnapshot {
+  readonly step: number;
+  readonly song: Song;
+  readonly mix: MixOverrides | null;
+}
+/** GET /status offRoute: the changes since the last route step, or why they are not known. */
+type OffRoute = { readonly sinceStep: number; readonly differences: readonly string[]; readonly note?: string } | { readonly unknown: string };
 
 /** A refusal by the desk itself (nothing was done). */
 class Refusal extends Error {}
@@ -208,12 +235,39 @@ function cutUnfinishedLine(dir: string): string | undefined {
   return text.slice(end);
 }
 
+/** The warning every tool answer carries once the cut so far would pass CUT_WARN_S, or null. */
+export function lengthWarning(projectedS: number): string | null {
+  if (projectedS <= CUT_WARN_S) return null;
+  return `Warning: the video of this session so far would already last about ${Math.round(projectedS)} seconds (${(projectedS / 60).toFixed(1)} minutes), and it may last at most ${DEFAULT_MAX_S} seconds (${DEFAULT_MAX_S / 60} minutes). From now on say only what is needed, in few short lines, and listen only where it matters.`;
+}
+
 export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   const { studio, brain, now } = deps;
   const dir = opts.episodeDir;
   const budget: Budget = BUDGET;
 
   const route = opts.route;
+
+  /**
+   * The saved song right after the last route step done, on a resume: the one recorded beside the log; else, when no
+   * step off the route came after that step, the saved song now (it is the same); else unknown since the resume.
+   */
+  async function resumedRouteSnapshot(): Promise<RouteSnapshot | { readonly unknown: string } | null> {
+    if (counts.routeDone === 0) return null;
+    const step = counts.routeDone - 1;
+    const file = join(dir, ROUTE_SNAPSHOT_FILE);
+    if (existsSync(file)) {
+      const snap = JSON.parse(readFileSync(file, 'utf8')) as RouteSnapshot;
+      if (snap.step === step) return snap;
+    }
+    const verdicts = readLog(dir).flatMap((e) => (e.t === 'route' ? [e] : []));
+    if (verdicts[verdicts.length - 1]?.step === step) {
+      const snap: RouteSnapshot = { step, ...(await savedWhenSettled()) };
+      writeFileSync(file, JSON.stringify(snap));
+      return snap;
+    }
+    return { unknown: `The song as it was right after route step ${step} was not kept before the session was restarted, and steps off the route came after it, so what is off the route is unknown since the resume.` };
+  }
   // A new session logs the song open in the Studio; a resumed one reopens the log's last song.
   let counts: Counts;
   let lostOnResume: { muted: string[]; soloed: string[]; note: string } | null = null;
@@ -259,6 +313,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     counts = countsOf(readLog(dir));
   }
   await studio.waitSettled(SETTLE_MS);
+  let routeSnapshot: RouteSnapshot | { readonly unknown: string } | null = route === undefined ? null : await resumedRouteSnapshot();
   const recording = await deps.startRecording();
 
   const stepsFile = join(dir, 'steps.jsonl');
@@ -296,6 +351,8 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
         log({ t: 'segment', dir: recording.dir, startMs: proStartMs, endMs: proEndMs });
       }
     }
+    // the jobs before a job tool: those it starts are the others
+    const jobsBefore = JOB_TOOLS.has(name) ? new Set((await studio.snapshot()).jobs.map((j) => j.id)) : undefined;
     let outcome = await deps.perform(performDeps, name, args);
     // An export is done when its file is there: the clicks alone do not prove it (a failed render shows no download).
     if (name === 'export_audio' && outcome.kind === 'done') {
@@ -318,7 +375,68 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       const songId = (await studio.snapshot()).songId;
       if (songId !== counts.songId) log({ t: 'song', songId });
     }
+    if (jobsBefore !== undefined && outcome.kind === 'done') await waitForStartedJobs(name, jobsBefore);
+    if (verdict?.step !== undefined) await recordRouteSnapshot(verdict.step);
     return verdict === undefined ? outcome : { ...outcome, route: verdict };
+  }
+
+  /**
+   * Waits for the jobs a job tool started (and those their results start) until the page shows the song as they left
+   * it, shown as a wait. A failed job is logged as raised (wait_for_jobs does not raise it again) and fails the tool.
+   */
+  async function waitForStartedJobs(step: string, known: ReadonlySet<string>): Promise<void> {
+    const startMs = now();
+    let lastJobs: readonly { id: string; label: string; state: string }[] = [];
+    const watched = {
+      snapshot: async () => {
+        const snap = await studio.snapshot();
+        lastJobs = snap.jobs;
+        return snap;
+      },
+      waitSettled: (ms: number) => studio.waitSettled(ms),
+    };
+    let started: { label: string }[];
+    try {
+      started = await waitForPageJobs({ studio: watched, taskMessages: deps.taskMessages, savedSong: async () => (await deps.savedSong()).song, sleep: deps.sleep, now }, { step, known });
+    } catch (err) {
+      for (const j of lastJobs) if (j.state === 'failed' && !known.has(j.id) && !counts.reportedFailures.has(j.id)) log({ t: 'jobFailed', id: j.id, label: j.label });
+      throw err;
+    }
+    const endMs = now();
+    log({ t: 'wait', startMs, endMs, what: started.map((j) => j.label).join(', ') });
+    log({ t: 'segment', dir: recording.dir, startMs, endMs });
+  }
+
+  /** The saved song once the page's autosave has caught up (it saves two seconds after a change). */
+  async function savedWhenSettled(): Promise<{ song: Song; mix: MixOverrides | null }> {
+    const deadline = now() + AUTOSAVE_WAIT_MS;
+    while ((await studio.snapshot()).unsaved) {
+      if (now() > deadline) throw new Error(`The page still has unsaved edits ${AUTOSAVE_WAIT_MS / 1000} s after a route step (it saves by itself two seconds after a change)`);
+      await deps.sleep(1000);
+    }
+    const saved = await deps.savedSong();
+    return { song: saved.song, mix: saved.mix };
+  }
+
+  /** Records the saved song right after route step `step` (kept beside the log for a resume): what offRoute compares with. */
+  async function recordRouteSnapshot(step: number): Promise<void> {
+    const snap: RouteSnapshot = { step, ...(await savedWhenSettled()) };
+    writeFileSync(join(dir, ROUTE_SNAPSHOT_FILE), JSON.stringify(snap));
+    routeSnapshot = snap;
+  }
+
+  /** What the saved song now differs in from the saved song right after the last route step, in plain words. */
+  async function offRouteStatus(r: DeskRoute): Promise<OffRoute> {
+    if (routeSnapshot === null) return { unknown: 'No step of the route is done yet, so there is no song to compare with.' };
+    if ('unknown' in routeSnapshot) return routeSnapshot;
+    const saved = await deps.savedSong();
+    const diff = routeDifferences(saved, { song: routeSnapshot.song, mix: routeSnapshot.mix, standard: r.finished.standard });
+    const unsaved = (await studio.snapshot()).unsaved;
+    return {
+      sinceStep: routeSnapshot.step,
+      differences: diff.map((d) => `${d.where}: ${d.what}`),
+      ...(unsaved ? { note: 'The page has edits not saved yet, which this list does not include (the song saves by itself two seconds after a change).' } : {}),
+    };
   }
 
   /** Why finish must wait for the route: steps left, unsaved edits, or a saved song that is not the finished one. */
@@ -483,7 +601,17 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       }
       if (req.method === 'GET' && req.url === '/status') {
         const last = lastFinishedStep(dir);
-        return send(200, { songId: counts.songId, words: counts.words, listens: counts.listens, budget, lastStep: last ?? null, lostOnResume, unheard: counts.unheard });
+        return send(200, {
+          songId: counts.songId,
+          words: counts.words,
+          listens: counts.listens,
+          budget,
+          lastStep: last ?? null,
+          lostOnResume,
+          unheard: counts.unheard,
+          projectedCutS: Math.round(projectedCutS(readLog(dir)) * 10) / 10,
+          offRoute: route === undefined ? null : await offRouteStatus(route),
+        });
       }
       if (req.method === 'GET' && req.url === '/route') {
         if (route === undefined) throw new Error('This desk was started without a route (desk start --route <route.json>)');
@@ -509,7 +637,8 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
           // The first answer after a resume tells what the reload lost (a producer need not ask for the status).
           const notice = pendingNotice;
           pendingNotice = undefined;
-          return send(200, notice === undefined ? result : { ...result, notice });
+          const warning = lengthWarning(projectedCutS(readLog(dir)));
+          return send(200, { ...result, ...(notice === undefined ? {} : { notice }), ...(warning === null ? {} : { warning }) });
         } finally {
           busy = false;
         }

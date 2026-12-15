@@ -99,32 +99,59 @@ export async function pageCall<T>(studio: Studio, method: 'GET' | 'POST' | 'DELE
   return (res.text === '' ? undefined : JSON.parse(res.text)) as T;
 }
 
+/** What waiting for a job step needs: the Studio page, the brain's message for each task, the song as saved, and a
+ *  clock (the desk's own, so its tests need no real time). */
+export interface PageJobDeps {
+  readonly studio: Pick<Studio, 'snapshot' | 'waitSettled'>;
+  /** The brain's task messages by task id (GET /api/tasks): why a failed job failed. */
+  taskMessages(): Promise<ReadonlyMap<string, string | undefined>>;
+  /** The open project's song as it is saved. */
+  savedSong(): Promise<Song>;
+  sleep(ms: number): Promise<void>;
+  now(): number;
+}
+
+/** The brain's task messages by id, read from the Studio page (signed in as it is). */
+export async function pageTaskMessages(studio: Studio): Promise<ReadonlyMap<string, string | undefined>> {
+  const { tasks } = await pageCall<{ tasks: { id: string; message?: string }[] }>(studio, 'GET', '/api/tasks');
+  return new Map(tasks.map((t) => [t.id, t.message]));
+}
+
+/** The waiting deps of a rehearsal on `projectId`: the page's own calls and real time. */
+export function pageJobDeps(studio: Studio, projectId: string): PageJobDeps {
+  return {
+    studio,
+    taskMessages: () => pageTaskMessages(studio),
+    savedSong: async () => (await pageCall<{ song: Song }>(studio, 'GET', `/api/projects/${encodeURIComponent(projectId)}`)).song,
+    sleep: (ms) => new Promise<void>((r) => setTimeout(r, ms)),
+    now: () => Date.now(),
+  };
+}
+
 /**
  * Waits for the jobs a step started (those on the open song not in `known`): each is done when its result is in the
  * song (the Studio puts a ready result in by itself while nothing plays: web state/tasks.tsx), a failed one throws with
  * its error (the brain's task message). Then waits until the page shows the project's song as the jobs left it, so the
- * next step starts from it.
+ * next step starts from it. Returns the jobs the step started.
  */
-export async function waitForPageJobs(studio: Studio, o: { readonly step: string; readonly known: ReadonlySet<string>; readonly projectId: string }): Promise<void> {
-  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export async function waitForPageJobs(deps: PageJobDeps, o: { readonly step: string; readonly known: ReadonlySet<string> }): Promise<JobView[]> {
   const list = async (): Promise<JobView[]> => {
-    const { jobs } = await studio.snapshot();
+    const { jobs } = await deps.studio.snapshot();
     const failed = jobs.some((j) => j.state === 'failed' && !o.known.has(j.id));
-    const messages = new Map<string, string | undefined>(failed ? (await pageCall<{ tasks: { id: string; message?: string }[] }>(studio, 'GET', '/api/tasks')).tasks.map((t) => [t.id, t.message]) : []);
+    const messages = failed ? await deps.taskMessages() : new Map<string, string | undefined>();
     return jobs.map((j) => {
       const message = messages.get(j.id);
       return { id: j.id, label: j.label, state: j.state, ...(message !== undefined ? { message } : {}) };
     });
   };
-  await waitForStepJobs({ list, sleep, now: () => Date.now() }, { step: o.step, known: o.known });
-  const deadline = Date.now() + SETTLE_MS;
+  const started = await waitForStepJobs({ list, sleep: deps.sleep, now: deps.now }, { step: o.step, known: o.known });
+  const deadline = deps.now() + SETTLE_MS;
   for (;;) {
-    await studio.waitSettled(SETTLE_MS);
-    const saved = await pageCall<{ song: Song }>(studio, 'GET', `/api/projects/${encodeURIComponent(o.projectId)}`);
-    const off = diffSongs((await studio.snapshot()).song, saved.song);
-    if (off.length === 0) return;
-    if (Date.now() > deadline) throw new Error(`${o.step}: its jobs are done, but after ${SETTLE_MS / 1000} s the page still differs from the project's song in ${off.length} places (${off.slice(0, 3).map((d) => `${d.where}: ${d.what}`).join('; ')})`);
-    await sleep(JOB_POLL_MS);
+    await deps.studio.waitSettled(SETTLE_MS);
+    const off = diffSongs((await deps.studio.snapshot()).song, await deps.savedSong());
+    if (off.length === 0) return started;
+    if (deps.now() > deadline) throw new Error(`${o.step}: its jobs are done, but after ${SETTLE_MS / 1000} s the page still differs from the project's song in ${off.length} places (${off.slice(0, 3).map((d) => `${d.where}: ${d.what}`).join('; ')})`);
+    await deps.sleep(JOB_POLL_MS);
   }
 }
 
@@ -198,7 +225,7 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
           // a job step: done when its jobs are, and the page shows the song they left
           if (opened === undefined) throw new Error(`${step.tool} started a job before New song opened the rehearsal's project`);
           const j0 = Date.now();
-          await waitForPageJobs(studio, { step: step.tool, known: jobsBefore, projectId: opened });
+          await waitForPageJobs(pageJobDeps(studio, opened), { step: step.tool, known: jobsBefore });
           out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks, jobMs: Date.now() - j0 });
         } else out.push({ tool: step.tool, args: step.args, outcome: 'passed', ms, clicks });
       } catch (err) {

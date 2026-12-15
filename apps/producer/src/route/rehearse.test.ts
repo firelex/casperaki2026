@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fixtureSong } from './fixtures.js';
-import { checkRehearsedProject, projectsToClear, requireTestBrain, TEST_BRAIN_SONGS_DB, waitForPageJobs } from './rehearse.js';
+import { checkRehearsedProject, pageJobDeps, projectsToClear, requireTestBrain, TEST_BRAIN_SONGS_DB, waitForPageJobs } from './rehearse.js';
 
 describe('the rehearsal guards', () => {
   it('runs only on a brain that writes the test brain\'s songs database', () => {
@@ -61,12 +61,12 @@ describe('waitForPageJobs (a job step in the rehearsal)', () => {
       ],
       after,
     );
-    await waitForPageJobs(studio, { step: 'write_lyrics', known: new Set(['old']), projectId: 'p1' });
+    await waitForPageJobs(pageJobDeps(studio, 'p1'), { step: 'write_lyrics', known: new Set(['old']) });
     expect(paths).toEqual(['GET /api/projects/p1', 'GET /api/projects/p1']);
   }, 10_000);
 
   it('throws with the brain\'s message when a job of the step failed', async () => {
     const { studio } = fakeStudio([{ jobs: [old, { id: 'w', label: 'writeLyrics: S', state: 'failed' }], song: fixtureSong() }], fixtureSong());
-    await expect(waitForPageJobs(studio, { step: 'write_lyrics', known: new Set(['old']), projectId: 'p1' })).rejects.toThrow(/write_lyrics: the job writeLyrics: S \(w\) failed: The lyric writer is down/u);
+    await expect(waitForPageJobs(pageJobDeps(studio, 'p1'), { step: 'write_lyrics', known: new Set(['old']) })).rejects.toThrow(/write_lyrics: the job writeLyrics: S \(w\) failed: The lyric writer is down/u);
   });
 });

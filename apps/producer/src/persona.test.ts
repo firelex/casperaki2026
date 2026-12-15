@@ -25,7 +25,18 @@ describe('the persona', () => {
     expect(text).toMatch(/the tools write_lyrics and sing\) happen live/);
     expect(text).toMatch(/called "unheard"/);
     expect(text).toMatch(/put back or settled/);
-    expect(BUDGET).toEqual({ words: 2200, listens: 24 });
+    expect(BUDGET).toEqual({ words: 1400, listens: 24 });
+    // the length: the cap, the projected length in the status and the warning past 840 s
+    expect(text).toMatch(/at most 15 minutes \(900 seconds\)/);
+    expect(text).toMatch(/"projectedCutS"/);
+    expect(text).toMatch(/passes 840 seconds, every answer from the session carries a warning/);
+    // only the tries that can be put back, and what cannot be taken back
+    expect(text).toMatch(/change it back to the first/);
+    expect(text).toMatch(/parts that the plan has already drawn or that you wrote out note by note yourself/);
+    expect(text).toMatch(/instead of asking for a new melody one more time/);
+    expect(text).toMatch(/an extra click on New melody makes a different melody that cannot be brought back/);
+    expect(text).toMatch(/moving notes in any other part changes notes that cannot be put back/);
+    expect(text).toMatch(/"offRoute"/);
     // each step says how a viewer does it, and the producer is told to use only those control names
     for (const s of STEPS) expect(text).toContain(`How: ${s.how}`);
     expect(text).toMatch(/never name a button, menu or window that is not in it/);

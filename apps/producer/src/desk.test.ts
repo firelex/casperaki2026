@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CLICK_PATHS, OFF_SCREEN_TOOLS, PRO_MODE_ON } from '../../web/src/producer/clickPaths';
-import { startDesk, type Desk, type DeskDeps } from './desk.js';
+import { CUT_WARN_S, lengthWarning, ROUTE_SNAPSHOT_FILE, startDesk, type Desk, type DeskDeps } from './desk.js';
 import type { ToolOutcome } from './perform.js';
 import { clone, fixtureSong } from './route/fixtures.js';
 import type { DeskRoute } from './route/session.js';
@@ -47,6 +47,7 @@ function fakes(opts: { perform?: (name: string, args: unknown) => Promise<ToolOu
     sleep: vi.fn(async (ms: number) => void (t += ms)),
     startRecording: vi.fn(async () => recording),
     exportedFile: vi.fn(async () => '/ep/export/Nobody-knows.mp3'),
+    taskMessages: vi.fn(async () => new Map<string, string | undefined>([['s1', 'The singing model is not running']])),
     savedSong: vi.fn(async () => {
       if (!opts.saved) throw new Error('this test gives no saved song');
       return opts.saved();
@@ -123,7 +124,7 @@ describe('the producer desk', () => {
     const line = readLog(episodeDir).find((e) => e.t === 'say');
     expect(line).toMatchObject({ t: 'say', id: 'line-1', text: 'Right, let us start with the drums.', direction: 'relaxed' });
     expect(line?.t === 'say' && line.atMs).toBeGreaterThan(1000);
-    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 2200, listens: 24 } });
+    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 1400, listens: 24 } });
     // More than 40 words in one line is refused and not counted.
     const long = await tool(desk, 'say', { text: Array.from({ length: 41 }, () => 'word').join(' ') });
     expect(long.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/40 words/) });
@@ -261,7 +262,7 @@ describe('the producer desk', () => {
   });
 
   it('a tool off the route is recorded as off-route but allowed; the next step done marks it done', async () => {
-    const f = fakes();
+    const f = fakes({ saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }) });
     const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
     const off = await tool(d, 'mute_track', { track: 'Drums' });
     expect(off.json).toMatchObject({ kind: 'done', route: { onRoute: false, next: { index: 0, tool: 'new_song' } } });
@@ -455,5 +456,115 @@ describe('the producer desk', () => {
     expect(failed).toMatchObject({ status: 500, json: { error: expect.stringMatching(/no exported MP3/) } });
     expect((await tool(d2, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/export/) });
     expect(readLog(ep2).filter((e) => e.t === 'tool' && e.name === 'export_audio')).toEqual([]);
+  });
+  it('a job tool answers once its jobs, and the jobs their results start, are done and the page shows the song they left', async () => {
+    const before = fixtureSong();
+    const after = clone(fixtureSong()) as any;
+    after.bpm = 120;
+    const sing = { id: 's1', label: 'sing: Song', state: 'running' };
+    const fx = { id: 'fx1', label: 'addVocalFx: Song', state: 'running' };
+    let jobs: unknown[] = [{ id: 'old', label: 'writeLyrics: Song', state: 'done' }];
+    let page: unknown = before;
+    let calls = 0;
+    const f = fakes({
+      saved: () => ({ projectId: 'p', song: clone(after), mix: null }),
+      perform: async (name) => {
+        if (name === 'sing') jobs = [...jobs, sing];
+        calls += 1;
+        return { kind: 'done', summary: name, startMs: calls * 100, endMs: calls * 100 + 50 };
+      },
+    });
+    f.studio.snapshot.mockImplementation(async () => snap({ song: page, jobs }));
+    let polls = 0;
+    (f.deps.sleep as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+      polls += 1;
+      // Sing's takes go in and start Add vocal FX; then that is done; then the page shows the new song
+      if (polls === 1) jobs = [jobs[0], { ...sing, state: 'done' }, fx];
+      if (polls === 2) jobs = [jobs[0], { ...sing, state: 'done' }, { ...fx, state: 'done' }];
+      if (polls === 3) page = after;
+    });
+    const { desk: d, episodeDir } = await open(f.deps);
+    const r = await tool(d, 'sing', { section: 'chorus1' });
+    expect(r.json).toMatchObject({ kind: 'done' });
+    expect(polls).toBe(3);
+    const log = readLog(episodeDir);
+    expect(log.find((e) => e.t === 'wait')).toMatchObject({ what: 'sing: Song, addVocalFx: Song' });
+    expect(log.filter((e) => e.t === 'segment')).toHaveLength(2);
+    // a tool that starts no job does not wait
+    polls = 0;
+    expect((await tool(d, 'remove_track', { track: 'Bass' })).json.kind).toBe('done');
+    expect(polls).toBe(0);
+  });
+
+  it('a job tool whose job fails fails with the brain\'s message; wait_for_jobs does not raise it again', async () => {
+    let jobs: unknown[] = [];
+    const f = fakes({
+      saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }),
+      perform: async (name) => {
+        jobs = [{ id: 's1', label: 'sing: Song', state: 'failed' }];
+        return { kind: 'done', summary: name, startMs: 5000, endMs: 6000 };
+      },
+    });
+    f.studio.snapshot.mockImplementation(async () => snap({ song: fixtureSong(), jobs }));
+    const { desk: d, episodeDir } = await open(f.deps);
+    const r = await tool(d, 'sing', { section: 'chorus1' });
+    expect(r).toEqual({ status: 500, json: { error: 'sing: the job sing: Song (s1) failed: The singing model is not running' } });
+    expect(readLog(episodeDir).filter((e) => e.t === 'jobFailed')).toEqual([{ t: 'jobFailed', id: 's1', label: 'sing: Song' }]);
+    expect((await tool(d, 'wait_for_jobs')).json).toMatchObject({ kind: 'done', summary: 'No job was running.' });
+  });
+
+  it('status projects the cut so far; past 840 s every tool answer warns', async () => {
+    const f = fakes();
+    const { desk: d, episodeDir } = await open(f.deps);
+    // 33 words: 10 s at 3.3 words a second, with nothing shown yet
+    const words33 = Array.from({ length: 33 }, () => 'word').join(' ');
+    const said = await tool(d, 'say', { text: words33 });
+    expect(said.json.warning).toBeUndefined();
+    expect((await call(d, 'GET', '/status')).json.projectedCutS).toBe(10);
+    await d.close();
+    desk = undefined;
+    // a log already past the mark (a resumed session): 2,800 more words, about 848 s more
+    appendLog(episodeDir, { t: 'say', atMs: 1, id: 'line-2', text: Array.from({ length: 2800 }, () => 'word').join(' ') });
+    const again = await open(fakes().deps, episodeDir);
+    const status = (await call(again.desk, 'GET', '/status')).json;
+    expect(status.projectedCutS).toBeGreaterThan(CUT_WARN_S);
+    const r = await tool(again.desk, 'remove_track', { track: 'Bass' });
+    expect(r.json.kind).toBe('done');
+    expect(r.json.warning).toMatch(/about 859 seconds.*at most 900 seconds \(15 minutes\)/s);
+    expect(lengthWarning(840)).toBeNull();
+    expect(lengthWarning(841)).toMatch(/841 seconds/);
+  });
+
+  it('status lists what the saved song changed since the last route step, kept for a resume', async () => {
+    let saved: Saved = { projectId: 'p', song: clone(fixtureSong()), mix: null };
+    const changed = clone(fixtureSong()) as any;
+    changed.arrangement.bridge1.overrides.Synths.bars[0].notes['0'][0].note = 67;
+    const f = fakes({ saved: () => saved });
+    const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
+    expect((await call(d, 'GET', '/status')).json.offRoute).toEqual({ unknown: expect.stringMatching(/No step of the route is done yet/) });
+    await tool(d, 'new_song', ROUTE.steps[0]!.args);
+    expect((await call(d, 'GET', '/status')).json.offRoute).toEqual({ sinceStep: 0, differences: [] });
+    saved = { ...saved, song: changed };
+    const off = (await call(d, 'GET', '/status')).json.offRoute;
+    expect(off.sinceStep).toBe(0);
+    expect(off.differences.join('\n')).toMatch(/bridge1 \/ Synths \(part\)/);
+    expect(existsSync(join(episodeDir, ROUTE_SNAPSHOT_FILE))).toBe(true);
+    await d.close();
+    desk = undefined;
+    // a resume compares with the song kept beside the log
+    const r1 = await open(fakes({ saved: () => saved }).deps, episodeDir, ROUTE);
+    expect((await call(r1.desk, 'GET', '/status')).json.offRoute.differences.join('\n')).toMatch(/bridge1 \/ Synths \(part\)/);
+    await r1.desk.close();
+    desk = undefined;
+    // without it: the saved song now, when nothing off the route came after the step; unknown when something did
+    rmSync(join(episodeDir, ROUTE_SNAPSHOT_FILE));
+    const r2 = await open(fakes({ saved: () => saved }).deps, episodeDir, ROUTE);
+    expect((await call(r2.desk, 'GET', '/status')).json.offRoute).toEqual({ sinceStep: 0, differences: [] });
+    await r2.desk.close();
+    desk = undefined;
+    rmSync(join(episodeDir, ROUTE_SNAPSHOT_FILE));
+    appendLog(episodeDir, { t: 'route', tool: 'mute_track', step: null });
+    const r3 = await open(fakes({ saved: () => saved }).deps, episodeDir, ROUTE);
+    expect((await call(r3.desk, 'GET', '/status')).json.offRoute).toEqual({ unknown: expect.stringMatching(/route step 0 .*unknown since the resume/s) });
   });
 });

@@ -9,7 +9,7 @@ export interface Budget {
   readonly listens: number;
 }
 
-export const BUDGET: Budget = { words: 2200, listens: 24 };
+export const BUDGET: Budget = { words: 1400, listens: 24 };
 /** The most words one narration line may have. */
 export const MAX_LINE_WORDS = 40;
 
@@ -38,7 +38,7 @@ How to present the steps:
 - For every step, explain what it does to the music and how a viewer would do it in the app, in a line or two. The "How" under each step names the controls exactly as they show on screen: use those words, and never name a button, menu or window that is not in it.
 - Steps marked "show in full" are shown one by one: say a line about the step, then do it.
 - Steps marked "quick repeat" repeat something the viewers have just seen in another section or track. Do them one after the other with a single short line, such as "I did the same in the other sections", instead of explaining each one.
-- Writing the lyrics and singing the chorus (the tools write_lyrics and sing) happen live on screen. Read a line or two of the new words aloud, listen to the new chorus take, and then bring in the lyrics and the takes you kept for this song, and say why you kept them.
+- Writing the lyrics and singing the chorus (the tools write_lyrics and sing) happen live on screen. Read a line or two of the new words aloud, listen to the new chorus take, and then bring in the lyrics and the takes you kept for this song, and say why you kept them. These two tools answer only once the writing or singing they start is finished and the song shows the result, which can take many minutes.
 - Long stretches of clicking without talk (such as drawing many notes) are shown sped up in the video, with the speed on screen. Before a long run, say what you are about to do; its first seconds are shown at real speed.
 - You may do something that is not in the plan, but the session cannot end until every step of the plan is done and the saved song matches the finished song exactly. If the session says a step is off the plan, check the route list and go back to the next planned step. A change you made off the plan stays in the song: undo it (or put it back the way it was), or the final comparison will fail. Looking at the song (tools that only read) is never off the plan.`;
 }
@@ -62,9 +62,15 @@ How to talk:
 
 How to listen: the tool "listen" plays part of the song on screen and gives you a description of what is heard there, from a model that listens to music. After every change that viewers could hear, play the changed stretch with listen (8 to 12 seconds is enough for a quick check) and react to what you hear before you make the next kind of change. Edits that belong together, such as several notes of one part, share one listen. Ask the session for its status, the same one that shows how many words and listens you have used: it has a list called "unheard" that names the changes you have made since your last listen. Check it, and listen before you move on.
 
-You may try things and then decide against them, the way a real producer does: audition another sound and put the old one back, move a note and move it again until it sits right, or hear a melody twice before choosing. Say so as a producer would ("hmm, maybe that's better... not sure, let's try again", "for now I'll go with this, I like it"). Every try must be put back or settled, because the saved song must match the finished song.
+You may try things and then decide against them, the way a real producer does, but only in these ways, because each of them can be put back exactly:
+- Audition another sound for a track and then put the old sound back (change the sound to a second one, listen, and change it back to the first).
+- Move notes, but only in parts that the plan has already drawn or that you wrote out note by note yourself in this session: move a note away and back again, or move it step by step until it lands on the right place.
+- Hear a melody twice (listen to it again) before choosing, instead of asking for a new melody one more time.
+Nothing else can be taken back: an extra click on New melody makes a different melody that cannot be brought back, and moving notes in any other part changes notes that cannot be put back exactly. Never do either.
+Say your tries as a producer would ("hmm, maybe that's better... not sure, let's try again", "for now I'll go with this, I like it"). Every try must be put back or settled, because the saved song must match the finished song. The session's status has a field called "offRoute" that lists, in plain words, how the saved song now differs from the song right after the last planned step: when you have finished a try it should be empty again.
 
 Your budget for the whole session: at most ${budget.words} words of narration in all, and at most ${budget.listens} listens. The session keeps count, and you can ask it at any time how many words and listens you have used (its status). A line or a listen beyond the budget is refused. Plan your words so the end of the song still gets its share.
+The finished video may last at most 15 minutes (900 seconds): the narration, the listens and the actions on screen together. The session's status has a field called "projectedCutS": how many seconds the video of the session so far would last, counting each line at about 3.3 words a second. Keep an eye on it. Once it passes 840 seconds, every answer from the session carries a warning; from then on keep your lines few and short and listen only where it matters.
 
 When a tool is refused, the answer says why: read it, change what you asked for, and go on. Do not narrate refusals; viewers do not see them.${plan === undefined ? '' : planSection(plan)}`;
 }

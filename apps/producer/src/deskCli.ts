@@ -30,7 +30,7 @@ import { performTool } from './perform.js';
 import { perform } from './player.js';
 import { allowDownloads, EXPORT_DIR, waitForExport } from './exportFile.js';
 import { startRecording } from './recorder.js';
-import { pageCall, prepareStart, recordProject, requireTestBrain } from './route/rehearse.js';
+import { pageCall, pageTaskMessages, prepareStart, recordProject, requireTestBrain } from './route/rehearse.js';
 import { EPISODE_ROUTE_FILE, episodeRoute, loadRoute, type DeskRoute } from './route/session.js';
 import { lastFinishedStep, logFile } from './sessionLog.js';
 import { openStudio, type Studio } from './studio.js';
@@ -135,6 +135,7 @@ async function runDesk(episodeDir: string, brief: string, start: { songId?: stri
         },
         savedSong: () => savedSong(studio),
         exportedFile: (sinceMs) => waitForExport(exportDir, sinceMs),
+        taskMessages: () => pageTaskMessages(studio),
         player: perform,
         now: () => Date.now(),
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
