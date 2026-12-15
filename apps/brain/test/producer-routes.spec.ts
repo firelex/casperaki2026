@@ -15,7 +15,8 @@ import type { MusicListener } from '../src/casting/listening.js';
 import type { LineRequest } from '../src/casting/voices.js';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
-import { createProducerRouter, DEEJAY_ONE_SINGER_ID, PRODUCER_SECRET_HEADER, sweepOldVoices, VOICE_KEEP_MS, type ProducerRouterDeps } from '../src/producer/routes.js';
+import { NARRATOR_VOICE } from '../src/casting/cast.js';
+import { createProducerRouter, DEEJAY_ONE_SINGER_ID, PRODUCER_SECRET_HEADER, PRODUCER_VOICE, sweepOldVoices, VOICE_KEEP_MS, type ProducerRouterDeps } from '../src/producer/routes.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 
@@ -177,6 +178,21 @@ describe('POST /api/producer/listen', () => {
 
 describe('POST /api/producer/voice', () => {
   const voice = { description: 'a warm radio voice', seed: 7, line: 'Hello, I am Deejay One.' };
+
+  it("adds the voice's style to each line's note and passes its pace; the producer narrates as the casting host, slower", async () => {
+    const requests: LineRequest[] = [];
+    const styled = { ...voice, style: 'relaxed', tempo: 0.88 };
+    await boot({ voice: { root: join(dir, 'producer'), voiceOf: () => ({ name: 'Deejay One', voice: styled }), speak: async (filesDir, reqs) => {
+      requests.push(...reqs);
+      mkdirSync(join(filesDir, 'voices'), { recursive: true });
+      writeFileSync(join(filesDir, 'voices', 'a.wav'), 'RIFF');
+      return new Map(reqs.map((r) => [r.id, { file: join(filesDir, 'voices', 'a.wav'), seconds: 1 }]));
+    } } });
+    expect((await post('/api/producer/voice', { lines: [{ id: 'l1', text: 'Hi.', direction: 'warm' }, { id: 'l2', text: 'Go.' }] })).status).toBe(200);
+    expect(requests.map((r) => [r.direction, r.tempo])).toEqual([['warm; relaxed', 0.88], ['relaxed', 0.88]]);
+    expect(PRODUCER_VOICE).toMatchObject({ description: NARRATOR_VOICE.description, seed: NARRATOR_VOICE.seed, line: NARRATOR_VOICE.referenceText });
+    expect(PRODUCER_VOICE.tempo).toBeLessThan(1);
+  });
 
   it("speaks every line in Deejay One's speaking voice", async () => {
     const requests: LineRequest[] = [];

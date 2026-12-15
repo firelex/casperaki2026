@@ -34,6 +34,7 @@ import { runTool, ToolError, toolSpecs, type ToolContext } from '../assistant/to
 import { savedSongsOf } from '../edits/bring-in.js';
 import type { AssistantJobsDeps } from '../assistant/route.js';
 import type { MusicListener } from '../casting/listening.js';
+import { NARRATOR_VOICE } from '../casting/cast.js';
 import type { LineRequest } from '../casting/voices.js';
 import type { LoudnessChecks } from '../render/loudnessCheck.js';
 import { checkKey } from '../routes/loudness.js';
@@ -85,12 +86,27 @@ export function sweepOldVoices(root: string, nowMs: number): string[] {
 export const LISTEN_MIN_SECONDS = 5;
 export const LISTEN_MAX_SECONDS = 60;
 
-/** A singer's speaking voice as the casting soundtrack uses it: the description, the seed and the exact words the reference says. */
+/** A speaking voice as the casting soundtrack uses it: the description, the seed and the exact words the reference
+ *  says; optionally how it always speaks (added to every line's note) and its pace (below 1: slower, pitch kept). */
 export interface ProducerVoice {
   readonly description: string;
   readonly seed: number;
   readonly line: string;
+  readonly style?: string;
+  readonly tempo?: number;
 }
+
+/**
+ * Deejay One's narration voice: the casting show's host (the narrator), warmer and more masculine than his singer's
+ * speaking voice (owner, 2026-12-15), spoken slower and relaxed (the owner found draft 1 a fast talker).
+ */
+export const PRODUCER_VOICE: ProducerVoice = {
+  description: NARRATOR_VOICE.description,
+  seed: NARRATOR_VOICE.seed,
+  line: NARRATOR_VOICE.referenceText,
+  style: 'unhurried and relaxed, an easy conversational pace with a small pause after each sentence, a friendly music producer talking to the viewer',
+  tempo: 0.88,
+};
 
 export interface ProducerListeningDeps {
   readonly listener: MusicListener;
@@ -254,7 +270,10 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     const owner = deps.ownerOf(req);
     const { name, voice: v } = voice.voiceOf(owner);
     if (!v) return res.status(409).json({ error: 'no_speaking_voice', message: `${name} (singer ${DEEJAY_ONE_SINGER_ID}) has no speaking voice with its reference words: make it on the Singers page first.` });
-    const requests: LineRequest[] = body.data.lines.map((l) => ({ id: l.id, text: l.text, instruction: v.description, seed: v.seed, reference_text: v.line, ...(l.direction !== undefined ? { direction: l.direction } : {}) }));
+    const requests: LineRequest[] = body.data.lines.map((l) => {
+      const direction = [l.direction ?? '', v.style ?? ''].filter((x) => x !== '').join('; ');
+      return { id: l.id, text: l.text, instruction: v.description, seed: v.seed, reference_text: v.line, ...(direction !== '' ? { direction } : {}), ...(v.tempo !== undefined ? { tempo: v.tempo } : {}) };
+    });
     sweepOldVoices(voice.root, Date.now());
     const uuid = randomUUID();
     // A client that goes away stops the speech: the GPU is not kept busy for nobody.

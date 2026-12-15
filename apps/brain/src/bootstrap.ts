@@ -74,7 +74,7 @@ import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
 import { createAssistantRouter } from './assistant/route.js';
-import { createProducerRouter, DEEJAY_ONE_SINGER_ID } from './producer/routes.js';
+import { createProducerRouter, PRODUCER_VOICE } from './producer/routes.js';
 import { speakLines } from './casting/voices.js';
 import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
@@ -581,12 +581,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
             const noop = () => undefined;
             return speakLines({ client: new VocalsClient(config.speechServiceUrl!, 'speech service'), filesDir, pollMs: deps.singPollMs ?? SING_POLL_MS, signal, jobs: null, setJobs: noop, setSteps: noop }, requests);
           },
-          voiceOf: (ownerId: string) => {
-            const s = speakingSinger(config.singersDir, userSingers, ownerId, DEEJAY_ONE_SINGER_ID);
-            const v = speakingVoices.get(ownerId, DEEJAY_ONE_SINGER_ID, s.builtIn);
-            // A voice made before it kept its reference words cannot be copied: counts as no voice (the route says so).
-            return { name: s.name, voice: v?.line ? { description: v.description, seed: v.seed, line: v.line } : undefined };
-          },
+          // Deejay One narrates in the casting host's voice (owner, 2026-12-15), the same for every owner.
+          voiceOf: () => ({ name: 'Deejay One', voice: PRODUCER_VOICE }),
         }
       : undefined;
   // Mounted only with the producer's secret (BRAIN_PRODUCER_SECRET_FILE): ordinary users never reach these routes.
