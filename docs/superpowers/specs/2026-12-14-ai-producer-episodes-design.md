@@ -173,3 +173,12 @@ Nothing is faked: every step is a real Studio action a student can repeat.
 - **Exactness check:** after the route, the page song is compared lane by lane with the finished song; differences left
   by generator drift that no control can reproduce are listed for the owner to approve by ear before the episode is
   cut.
+
+## Addendum 2026-12-15: where episodes run, and who may use the producer routes
+
+- Episodes are recorded on the test brain (a copy of the live songs database, `apps/producer/scripts/test-brain.sh`),
+  not on the live brain. The route check and the rehearsal refuse any other brain.
+- The brain's `/api/producer/*` routes exist only when `BRAIN_PRODUCER_SECRET_FILE` names a secret file, and every call
+  must carry that secret in `x-producer-secret`. The live brain has no such file, so it serves no producer routes.
+  The demo account is shared by public visitors, so a sign-in alone is never enough.
+- Long silent click runs are shown sped up in the cut (at most 64×, about 15 s each) with the real speed on screen.
