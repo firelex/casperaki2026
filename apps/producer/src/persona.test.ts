@@ -25,7 +25,7 @@ describe('the persona', () => {
     expect(text).toMatch(/the tools write_lyrics and sing\) happen live/);
     expect(text).toMatch(/called "unheard"/);
     expect(text).toMatch(/put back or settled/);
-    expect(BUDGET).toEqual({ words: 1400, listens: 24 });
+    expect(BUDGET).toEqual({ words: 1100, listens: 60 });
     // the length: the cap, the projected length in the status and the warning past 840 s
     expect(text).toMatch(/at most 15 minutes \(900 seconds\)/);
     expect(text).toMatch(/"projectedCutS"/);

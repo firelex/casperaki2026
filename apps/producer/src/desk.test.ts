@@ -124,7 +124,7 @@ describe('the producer desk', () => {
     const line = readLog(episodeDir).find((e) => e.t === 'say');
     expect(line).toMatchObject({ t: 'say', id: 'line-1', text: 'Right, let us start with the drums.', direction: 'relaxed' });
     expect(line?.t === 'say' && line.atMs).toBeGreaterThan(1000);
-    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 1400, listens: 24 } });
+    expect((await call(desk, 'GET', '/status')).json).toMatchObject({ songId: 'song-1', words: 7, listens: 0, budget: { words: 1100, listens: 60 } });
     // More than 40 words in one line is refused and not counted.
     const long = await tool(desk, 'say', { text: Array.from({ length: 41 }, () => 'word').join(' ') });
     expect(long.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/40 words/) });
@@ -273,6 +273,7 @@ describe('the producer desk', () => {
     expect(look.json.kind).toBe('done');
     expect(look.json.route).toBeUndefined();
     // The right tool with other arguments is off the route.
+    await tool(d, 'listen', { question: 'How does it sound?', seconds: 6 });
     expect((await tool(d, 'remove_track', { track: 'Keys' })).json.route).toMatchObject({ onRoute: false, next: { index: 1 } });
     // The persona carries the plan: every step's reason and how it is shown.
     const persona = (await call(d, 'GET', '/persona')).json.prompt as string;
@@ -310,10 +311,12 @@ describe('the producer desk', () => {
     const f = fakes({ saved: () => saved });
     const { desk } = await open(f.deps, fresh(), ROUTE);
     await tool(desk, 'new_song', ROUTE.steps[0]!.args);
+    await tool(desk, 'listen', { question: 'How does it sound?', seconds: 6 });
     expect((await tool(desk, 'export_audio')).json.kind).toBe('done');
     const early = await tool(desk, 'finish');
     expect(early.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/2 steps of the route are left.*remove_track/s) });
     await tool(desk, 'remove_track', { track: 'Bass' });
+    await tool(desk, 'listen', { question: 'How does it sound?', seconds: 6 });
     await tool(desk, 'save', {});
     await tool(desk, 'export_audio');
     saved = { projectId: 'p-episode', song: changed, mix: null };
@@ -333,6 +336,7 @@ describe('the producer desk', () => {
     const route: DeskRoute = { ...ROUTE, steps: [ROUTE.steps[0]!] };
     const { desk } = await open(f.deps, fresh(), route);
     await tool(desk, 'new_song', route.steps[0]!.args);
+    await tool(desk, 'listen', { question: 'How does it sound?', seconds: 6 });
     await tool(desk, 'export_audio');
     f.studio.snapshot.mockImplementation(async () => snap({ unsaved: true }));
     expect((await tool(desk, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/unsaved/) });
@@ -370,6 +374,7 @@ describe('the producer desk', () => {
     await tool(d, 'remove_track', { track: 'Bass' });
     expect((await tool(d, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/export/) });
     // playing and muting change nothing in the song
+    await tool(d, 'listen', { question: 'How does it sound?', seconds: 6 });
     await tool(d, 'export_audio');
     await tool(d, 'play', {});
     await tool(d, 'mute_track', { track: 'Bass' });
@@ -393,9 +398,9 @@ describe('the producer desk', () => {
     await tool(desk, 'mute_track', { track: 'Bass' });
     await tool(desk, 'solo_track', { track: 'Bass' });
     expect(await unheard()).toEqual([]);
-    await tool(desk, 'change_sound', { track: 'Bass' });
-    await tool(desk, 'move_note', { track: 'Bass' });
-    expect(await unheard()).toEqual(['change_sound', 'move_note']);
+    await tool(desk, 'move_note', { track: 'Bass', section: 'verse1' });
+    await tool(desk, 'move_note', { track: 'Bass', section: 'verse1' });
+    expect(await unheard()).toEqual(['move_note', 'move_note']);
     await tool(desk, 'listen', { question: 'Does the bass sit?', seconds: 10 });
     expect(await unheard()).toEqual([]);
     await tool(desk, 'change_sound', { track: 'Keys' });
@@ -403,6 +408,24 @@ describe('the producer desk', () => {
     await desk.close();
     const again = await open(fakes().deps, episodeDir);
     expect((await call(again.desk, 'GET', '/status')).json.unheard).toEqual(['change_sound']);
+  });
+
+  it('refuses a change to another part, and finish, until the last change is heard; written lyrics need no listen', async () => {
+    const f = fakes({ snaps: [snap(), snap({ unsaved: true }), snap({ unsaved: false })] });
+    const { desk } = await open(f.deps);
+    await tool(desk, 'write_lyrics', {});
+    expect((await call(desk, 'GET', '/status')).json.unheard).toEqual([]);
+    await tool(desk, 'change_sound', { track: 'Bass' });
+    const other = (await tool(desk, 'change_sound', { track: 'Keys' })).json;
+    expect(other).toMatchObject({ kind: 'refused', error: expect.stringMatching(/has not been heard yet/) });
+    const sameTrackOtherTool = (await tool(desk, 'move_note', { track: 'Bass' })).json;
+    expect(sameTrackOtherTool.kind).toBe('refused');
+    // B then back to A is two versions: the second change_sound on Bass is refused until B is heard
+    expect((await tool(desk, 'change_sound', { track: 'Bass' })).json.kind).toBe('refused');
+    await tool(desk, 'export_audio');
+    expect((await tool(desk, 'finish')).json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/not been heard/) });
+    await tool(desk, 'listen', { question: 'How does the bass sound?', seconds: 8 });
+    expect((await tool(desk, 'change_sound', { track: 'Keys' })).json.kind).toBe('done');
   });
 
   it('a resumed desk tells which mutes and solos the reload lost', async () => {
@@ -491,6 +514,7 @@ describe('the producer desk', () => {
     expect(log.find((e) => e.t === 'wait')).toMatchObject({ what: 'sing: Song, addVocalFx: Song' });
     expect(log.filter((e) => e.t === 'segment')).toHaveLength(2);
     // a tool that starts no job does not wait
+    await tool(d, 'listen', { question: 'How does it sound?', seconds: 6 });
     polls = 0;
     expect((await tool(d, 'remove_track', { track: 'Bass' })).json.kind).toBe('done');
     expect(polls).toBe(0);
@@ -570,15 +594,17 @@ describe('the producer desk', () => {
   it('a done tool is never hidden behind a projection error; a clicking tool is refused while the log cannot be planned', async () => {
     // every click is logged at the same stretch: the second makes the log unplannable (a tool spanning two segments)
     const f = fakes({ saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }), perform: async (name) => ({ kind: 'done', summary: `did ${name}`, startMs: 100, endMs: 200 }) });
-    const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
+    // (the second step is one that needs no listen after the first: save)
+    const route: DeskRoute = { ...ROUTE, steps: [ROUTE.steps[0]!, ROUTE.steps[2]!] };
+    const { desk: d, episodeDir } = await open(f.deps, fresh(), route);
     const first = await tool(d, 'new_song', ROUTE.steps[0]!.args);
     expect(first.json.projectionError).toBeUndefined();
-    const second = await tool(d, 'remove_track', { track: 'Bass' });
+    const second = await tool(d, 'save', {});
     expect(second.status).toBe(200);
-    expect(second.json).toMatchObject({ kind: 'done', summary: 'did remove_track', route: { onRoute: true, step: 1 }, projectionError: expect.stringMatching(/outcome above stands.*spans 2 recording segments/s) });
+    expect(second.json).toMatchObject({ kind: 'done', summary: 'did save', route: { onRoute: true, step: 1 }, projectionError: expect.stringMatching(/outcome above stands.*spans 2 recording segments/s) });
     // now nothing is clicked until the log can be planned; tools that only talk or read still answer
-    const third = await tool(d, 'save', {});
-    expect(third.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/save: nothing was clicked.*spans 2 recording segments/s) });
+    const third = await tool(d, 'play', {});
+    expect(third.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/play: nothing was clicked.*spans 2 recording segments/s) });
     expect(f.perform).toHaveBeenCalledTimes(2);
     expect(readLog(episodeDir).filter((e) => e.t === 'route')).toHaveLength(2);
   });

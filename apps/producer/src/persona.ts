@@ -9,7 +9,7 @@ export interface Budget {
   readonly listens: number;
 }
 
-export const BUDGET: Budget = { words: 1400, listens: 24 };
+export const BUDGET: Budget = { words: 1100, listens: 60 };
 /** The most words one narration line may have. */
 export const MAX_LINE_WORDS = 40;
 
@@ -60,7 +60,7 @@ How to talk:
 - Every reaction must rest on something a tool showed you: a score, a level, a summary of what changed, or the answer from listening. Never invent what the song sounds like, and never pretend to hear something you have not been told.
 - You never claim to be human. If it comes up, you are an AI producer.
 
-How to listen: the tool "listen" plays part of the song on screen and gives you a description of what is heard there, from a model that listens to music. After every change that viewers could hear, play the changed stretch with listen (8 to 12 seconds is enough for a quick check) and react to what you hear before you make the next kind of change. Edits that belong together, such as several notes of one part, share one listen. Ask the session for its status, the same one that shows how many words and listens you have used: it has a list called "unheard" that names the changes you have made since your last listen. Check it, and listen before you move on.
+How to listen: the tool "listen" plays part of the song on screen and gives you a description of what is heard there, from a model that listens to music. After every change that viewers could hear, play the changed stretch with listen (6 to 10 seconds is enough for a quick check) and react to what you hear before you make the next change. Every version gets its own listen: when you try a sound and then put the old one back, listen to the new one and then to the old one again. The only changes that may share one listen are several moved notes of one part (move_note on the same track and section). The session refuses any other change while your last one is unheard, and refuses to finish too. Its status has a list called "unheard" that names the changes you have made since your last listen. Writing lyrics needs no listen, since lyrics are heard only once they are sung.
 
 You may try things and then decide against them, the way a real producer does, but only in these ways, because each of them can be put back exactly:
 - Audition another sound for a track and then put the old sound back (change the sound to a second one, listen, and change it back to the first).
@@ -70,7 +70,7 @@ Nothing else can be taken back: an extra click on New melody makes a different m
 Say your tries as a producer would ("hmm, maybe that's better... not sure, let's try again", "for now I'll go with this, I like it"). Every try must be put back or settled, because the saved song must match the finished song. The session's status has a field called "offRoute" that lists, in plain words, how the saved song now differs from the song right after the last planned step: when you have finished a try it should be empty again.
 
 Your budget for the whole session: at most ${budget.words} words of narration in all, and at most ${budget.listens} listens. The session keeps count, and you can ask it at any time how many words and listens you have used (its status). A line or a listen beyond the budget is refused. Plan your words so the end of the song still gets its share.
-The finished video may last at most 15 minutes (900 seconds): the narration, the listens and the actions on screen together. The session's status has a field called "projectedCutS": how many seconds the video of the session so far would last, counting each line at about 3.3 words a second. Keep an eye on it. Once it passes 840 seconds, every answer from the session carries a warning; from then on keep your lines few and short and listen only where it matters.
+The finished video may last at most 15 minutes (900 seconds): the narration, the listens and the actions on screen together. The session's status has a field called "projectedCutS": how many seconds the video of the session so far would last, counting each line at about 3.3 words a second. Keep an eye on it. Once it passes 840 seconds, every answer from the session carries a warning; from then on keep your lines few and short and your listens to 6 seconds.
 
 When a tool is refused, the answer says why: read it, change what you asked for, and go on. Do not narrate refusals; viewers do not see them.${plan === undefined ? '' : planSection(plan)}`;
 }

@@ -181,13 +181,30 @@ interface Counts {
   soloed: Set<string>;
   /** The audible tools done since the last listen, in order (rebuilt from the log on a resume). */
   unheard: string[];
+  /** The part (tool, track and section) those unheard changes worked on: one edit of one part shares one listen. */
+  unheardPart: string | null; // see partOf
 }
 /** The press of the mixer's PRO button before a Pro tool, logged as a tool of its own (a shown stretch). */
 const PRO_MODE_TOOL = 'pro_mode';
 /** Clicked tools that do not change the song (an export stays current over them). */
 const NOT_EDITING: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'save', 'export_audio']);
 /** Clicked tools that change nothing viewers could hear (the rest of the click paths are audible and call for a listen). */
-const NOT_AUDIBLE: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'save', PRO_MODE_TOOL, 'export_audio', 'finish', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track']);
+// Written lyrics are not heard until they are sung.
+const NOT_AUDIBLE: ReadonlySet<string> = new Set(['play', 'stop', 'loop_section', 'save', PRO_MODE_TOOL, 'export_audio', 'finish', 'mute_track', 'unmute_track', 'solo_track', 'unsolo_track', 'write_lyrics']);
+/** Whether a clicked tool changes what viewers hear, so a listen must follow before the next such change. */
+function isAudible(name: string): boolean {
+  return name in CLICK_PATHS && !NOT_AUDIBLE.has(name);
+}
+/**
+ * What an unheard change may share its listen with: several moved notes of one part (move_note on the same track and
+ * section) are heard together. Every other audible change is a version of its own and gets its own listen, so a
+ * sound tried and put back is heard both ways. null: shares with nothing.
+ */
+function partOf(name: string, args: unknown): string | null {
+  if (name !== 'move_note') return null;
+  const a = (typeof args === 'object' && args !== null ? args : {}) as { track?: unknown; section?: unknown };
+  return JSON.stringify([a.track ?? null, a.section ?? null]);
+}
 const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolean]>> = {
   mute_track: ['muted', true],
   unmute_track: ['muted', false],
@@ -195,7 +212,7 @@ const MIXER_TOOLS: Readonly<Record<string, [list: 'muted' | 'soloed', on: boolea
   unsolo_track: ['soloed', false],
 };
 function countsOf(log: readonly LogEntry[]): Counts {
-  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set(), routeDone: 0, muted: new Set(), soloed: new Set(), unheard: [] };
+  const c: Counts = { songId: undefined, words: 0, listens: 0, lines: 0, exported: false, finished: false, reportedFailures: new Set(), routeDone: 0, muted: new Set(), soloed: new Set(), unheard: [], unheardPart: null };
   for (const e of log) {
     if (e.t === 'song') c.songId = e.songId;
     else if (e.t === 'say') {
@@ -204,6 +221,7 @@ function countsOf(log: readonly LogEntry[]): Counts {
     } else if (e.t === 'listen') {
       c.listens += 1;
       c.unheard = [];
+      c.unheardPart = null;
     }
     else if (e.t === 'jobFailed') c.reportedFailures.add(e.id);
     else if (e.t === 'route' && e.step !== null) c.routeDone = e.step + 1;
@@ -212,7 +230,10 @@ function countsOf(log: readonly LogEntry[]): Counts {
       // an edit after the export leaves the export behind the song
       else if (e.name in CLICK_PATHS && !NOT_EDITING.has(e.name)) c.exported = false;
       if (e.name === 'finish') c.finished = true;
-      if (e.name in CLICK_PATHS && !NOT_AUDIBLE.has(e.name)) c.unheard.push(e.name);
+      if (isAudible(e.name)) {
+        c.unheard.push(e.name);
+        c.unheardPart = partOf(e.name, e.args);
+      }
       const mixer = MIXER_TOOLS[e.name];
       if (mixer !== undefined) {
         const track = (e.args as { track?: unknown }).track;
@@ -477,7 +498,10 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       const a = NoArgs.safeParse(args);
       if (!a.success) return `${name} takes no arguments.`;
       if (name === 'finish' && !counts.exported) return 'finish: the song has not been exported yet (export_audio).';
+    } else if (isAudible(name) && counts.unheard.length > 0 && (partOf(name, args) === null || partOf(name, args) !== counts.unheardPart)) {
+      return `${name}: nothing was clicked, because your last change (${counts.unheard[counts.unheard.length - 1]}) has not been heard yet. Every version viewers could hear gets a listen: listen to it first. Only several moved notes of one part (move_note on the same track and section) may share a listen.`;
     }
+    if (name === 'finish' && counts.unheard.length > 0) return `finish: your last change (${counts.unheard[counts.unheard.length - 1]}) has not been heard yet: listen to it first.`;
     return null;
   }
 

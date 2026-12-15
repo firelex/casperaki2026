@@ -9,7 +9,7 @@ set -euo pipefail
 MODEL_TYPE=$1
 AUDIO=$(realpath "$2")
 OUT=$(realpath -m "$3")
-AVATAR=/home/roli79/casperaki-data/singers/demo-user/avatars/a-439478ca4c06.png
+AVATAR=/home/roli79/casperaki-data/producer/face/deejay-one-portrait.png  # cropped from ~/casperaki-data/videos/h3-nightshift/deejay/model-card.png
 TOKEN_FILE=$HOME/.cache/huggingface/token
 [ -f "$AVATAR" ] || { echo "flashhead.sh: the avatar picture $AVATAR is missing" >&2; exit 1; }
 [ -f "$AUDIO" ] || { echo "flashhead.sh: the audio $AUDIO is missing" >&2; exit 1; }
