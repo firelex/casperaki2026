@@ -20,6 +20,7 @@ import { CLICK_PATHS } from '../../web/src/producer/clickPaths';
 import { brainClient, cookieOf } from './brainClient.js';
 import { loadConfig } from './config.js';
 import { performTool } from './perform.js';
+import { diffSongs } from './route/diff.js';
 import { installCursor } from './cursor.js';
 import { perform, type StepEvent } from './player.js';
 import { openStudio, type Studio } from './studio.js';
@@ -350,6 +351,41 @@ describe('the click paths on the Studio (live)', () => {
     const after = partNotesOf((await studio.snapshot()).song, track, section);
     expect(after).toContainEqual(later.to);
     expect(after).not.toContainEqual(up.to);
+  });
+  it('move_note through the typed fields (pitch and start changed together), then back again: the song is as before (final review I4)', async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    const before = (await studio.snapshot()).song;
+    const track = 'Synths';
+    const sections = before.songStructure.map((x) => x.name).filter((n) => (before.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[n]?.instruments?.[track] === true);
+    const clear = (part: readonly { start: number; duration: number; midi: number }[], n: { start: number; duration: number; midi: number }, start: number, midi: number) =>
+      !part.some((o) => o !== n && o.midi === midi && o.start < start + n.duration && start < o.start + o.duration);
+    // a note that can go a semitone up and a bar later, and whose new place can be pressed to come back
+    const found = sections.flatMap((section) => {
+      const part = partNotesOf(before, track, section);
+      const beats = before.songStructure.find((x) => x.name === section)!.bars.length * 4;
+      const pressable = (n: (typeof part)[number]) =>
+        !part.some((o) => o !== n && o.midi === n.midi && (Math.abs(o.start - n.start) < 1e-9 || (o.start <= n.start + n.duration / 2 && n.start + n.duration / 2 < o.start + o.duration)));
+      return part.filter((n) => pressable(n) && n.start + 4 + n.duration <= beats && clear(part, n, n.start + 4, n.midi + 1) && !part.some((o) => o !== n && o.midi === n.midi + 1 && Math.abs(o.start - (n.start + 4)) < 1e-9)).map((n) => ({ section, note: n }));
+    })[0];
+    if (!found) throw new Error(`No ${track} note in ${sections.join(', ')} can move a semitone up and a bar later`);
+    const { section, note } = found;
+    const away = { track, section, from: { start: note.start, midi: note.midi }, to: { start: note.start + 4, duration: note.duration, midi: note.midi + 1 } };
+    const steps = CLICK_PATHS.move_note!.steps(away, before).map((x) => x.do);
+    console.log(`[live] move_note ${JSON.stringify(away)}: ${steps.join(', ')}`);
+    // pitch and start together cannot be one drag: the note's fields are typed
+    expect(steps).toContain('type');
+    expect(steps).not.toContain('dragInRoll');
+    expect(await performTool(deps, 'move_note', away)).toMatchObject({ kind: 'done' });
+    const moved = partNotesOf((await studio.snapshot()).song, track, section);
+    expect(moved).toContainEqual(away.to);
+    expect(moved).not.toContainEqual(note);
+    const back = { track, section, from: { start: away.to.start, midi: away.to.midi }, to: { start: note.start, duration: note.duration, midi: note.midi } };
+    console.log(`[live] move_note ${JSON.stringify(back)}: ${CLICK_PATHS.move_note!.steps(back, (await studio.snapshot()).song).map((x) => x.do).join(', ')}`);
+    expect(await performTool(deps, 'move_note', back)).toMatchObject({ kind: 'done' });
+    // away and back: nothing in the song differs from before
+    expect(diffSongs((await studio.snapshot()).song, before)).toEqual([]);
   });
   it('draw_notes on Synths 2 where it has no clip: Draw notes here opens an empty roll, the first note makes the clip (review round 1)', async () => {
     const cfg = loadConfig();
