@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: flashhead.sh <lite|pro> <audio_16k_mono.wav> <out.mp4>
-# Makes Deejay One's talking face from the narration track with SoulX-FlashHead (one process for the whole track).
+# Makes Deejay One's talking face from a stretch of the narration track with SoulX-FlashHead (one process per stretch:
+# face.ts renderFace cuts the track into windows of at most a minute, since FlashHead keeps every frame in memory).
 # The portrait is the avatar picture scaled to 512 px. The Hugging Face token is read from its file here and never
 # printed. Fails loudly if FlashHead exits non-zero or writes no file.
 set -euo pipefail

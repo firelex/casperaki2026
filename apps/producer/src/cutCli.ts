@@ -2,8 +2,9 @@
 //
 //   PRODUCER_BRAIN_URL=… PRODUCER_CHROME=… PRODUCER_OUT_DIR=… pnpm -C apps/producer cut -- [--face | --face-file <face.mp4>] <episodeDir>
 //
-// With --face, also makes the narration track and Deejay One's talking face from it (FlashHead, GPU, ~25 min) and puts
-// it in the corner box (--face-file reuses an existing face video instead of making one).
+// With --face, also makes the narration track and Deejay One's talking face from it (FlashHead, GPU, ~25 min, in windows
+// of at most a minute) and puts it in the corner box, with face.json beside it recording the line times it was made
+// from. --face-file reuses an existing face video instead of making one; its face.json must match this cut's lines.
 // Voices every say line of the finished session in one call to the brain (into <episodeDir>/voice), plans the cut from
 // the log (edit.ts), reads each recording's recording.json (a resumed session has several) and renders
 // <episodeDir>/episode.mp4 (with edit.json beside it). Prints the episode's length, the narration's words, the sped-up
@@ -14,7 +15,7 @@ import { join } from 'node:path';
 import { brainClient, demoCookie } from './brainClient.js';
 import { loadConfig } from './config.js';
 import { narrationLines, narrationWords, readRecordings, scpLine } from './cut.js';
-import { narrationTrack, renderFace } from './face.js';
+import { checkFaceRecord, narrationTrack, renderFace } from './face.js';
 import { clipSeconds, planEdit } from './edit.js';
 import { checkFaceLength, renderEpisode, validatePlan, voiceNarration } from './render.js';
 import { readLog } from './sessionLog.js';
@@ -49,12 +50,15 @@ async function main(argv: readonly string[]): Promise<void> {
   // Everything renderEpisode checks, before the GPU run (a face takes ~25 min): a bad plan must not lose it.
   validatePlan(plan, recordings);
   let face = faceFile;
-  if (face !== undefined) checkFaceLength(face, plan.totalS);
+  if (face !== undefined) {
+    checkFaceRecord(face, plan);
+    checkFaceLength(face, plan.totalS);
+  }
   if (withFace) {
     const track = join(episodeDir, 'narration-16k.wav');
     face = join(episodeDir, 'face.mp4');
     await narrationTrack(plan, join(episodeDir, 'voice'), track);
-    await renderFace(track, face);
+    await renderFace(plan, track, face);
     checkFaceLength(face, plan.totalS);
   }
   renderEpisode(plan, recordings, out, face);
