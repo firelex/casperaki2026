@@ -358,7 +358,15 @@ describe('the click paths on the Studio (live)', () => {
     const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
     const before = (await studio.snapshot()).song;
     const track = 'Synths';
-    const sections = before.songStructure.map((x) => x.name).filter((n) => (before.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[n]?.instruments?.[track] === true);
+    // only sections whose part is already written out note by note (the earlier cases drew and moved notes there), so a
+    // failure points at the click path, not at a generated pattern being written out by the first edit
+    const sections = before.songStructure
+      .map((x) => x.name)
+      .filter((n) => {
+        const payload = (before.arrangement as Record<string, { instruments?: Record<string, boolean>; overrides?: Record<string, { bars?: readonly unknown[] }> }>)[n];
+        return payload?.instruments?.[track] === true && (payload.overrides?.[track]?.bars?.length ?? 0) > 0;
+      });
+    if (sections.length === 0) throw new Error(`No section has its ${track} part written out note by note (the draw_notes and move_note cases before this one write one out)`);
     const clear = (part: readonly { start: number; duration: number; midi: number }[], n: { start: number; duration: number; midi: number }, start: number, midi: number) =>
       !part.some((o) => o !== n && o.midi === midi && o.start < start + n.duration && start < o.start + o.duration);
     // a note that can go a semitone up and a bar later, and whose new place can be pressed to come back

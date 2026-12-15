@@ -411,7 +411,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
   async function savedWhenSettled(): Promise<{ song: Song; mix: MixOverrides | null }> {
     const deadline = now() + AUTOSAVE_WAIT_MS;
     while ((await studio.snapshot()).unsaved) {
-      if (now() > deadline) throw new Error(`The page still has unsaved edits ${AUTOSAVE_WAIT_MS / 1000} s after a route step (it saves by itself two seconds after a change)`);
+      if (now() > deadline) throw new Error(`The route step itself was done and is logged as done, but the page still has unsaved edits ${AUTOSAVE_WAIT_MS / 1000} s after it (it saves by itself two seconds after a change), so the song right after the step could not be recorded for offRoute. Do not repeat the step.`);
       await deps.sleep(1000);
     }
     const saved = await deps.savedSong();
@@ -549,6 +549,19 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
     return outcome;
   }
 
+  /**
+   * Why a clicking tool must not run: the session so far cannot be planned into a cut (planEdit's error), so its length
+   * could not be told after the click. Nothing is clicked.
+   */
+  function projectionRefusal(name: string): string | null {
+    try {
+      projectedCutS(readLog(dir));
+      return null;
+    } catch (err) {
+      return `${name}: nothing was clicked, because the session so far cannot be cut into an episode: ${messageOf(err)}`;
+    }
+  }
+
   async function runCall(name: string, args: unknown): Promise<DeskOutcome> {
     // A recording that has lost its audio is no use: every call is refused at once, not 40 minutes later at finish.
     const audioProblem = recording.audioProblem();
@@ -556,7 +569,7 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
       (audioProblem === null
         ? null
         : `The recording has lost its audio: ${audioProblem}. Nothing more can be recorded in this run: stop the desk and start it again with desk resume (a new recording starts, and what was recorded so far is kept).`) ??
-      refusalOf(name, args) ?? (name === 'finish' && route !== undefined ? await routeRefusal(route) : null);
+      refusalOf(name, args) ?? (name in CLICK_PATHS ? projectionRefusal(name) : null) ?? (name === 'finish' && route !== undefined ? await routeRefusal(route) : null);
     if (refusal !== null) {
       const at = now();
       const outcome: ToolOutcome = { kind: 'refused', error: refusal, startMs: at, endMs: at };
@@ -637,8 +650,16 @@ export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {
           // The first answer after a resume tells what the reload lost (a producer need not ask for the status).
           const notice = pendingNotice;
           pendingNotice = undefined;
-          const warning = lengthWarning(projectedCutS(readLog(dir)));
-          return send(200, { ...result, ...(notice === undefined ? {} : { notice }), ...(warning === null ? {} : { warning }) });
+          // The tool's outcome is always answered: a projection that fails now is reported beside it, never instead of it.
+          let warning: string | null = null;
+          let projectionError: string | undefined;
+          try {
+            warning = lengthWarning(projectedCutS(readLog(dir)));
+          } catch (err) {
+            projectionError = `The tool's outcome above stands, but the length of the episode so far could not be worked out: ${messageOf(err)}`;
+            console.error(`[desk] ${projectionError}`);
+          }
+          return send(200, { ...result, ...(notice === undefined ? {} : { notice }), ...(warning === null ? {} : { warning }), ...(projectionError === undefined ? {} : { projectionError }) });
         } finally {
           busy = false;
         }

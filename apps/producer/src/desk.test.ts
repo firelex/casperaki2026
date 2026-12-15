@@ -567,4 +567,20 @@ describe('the producer desk', () => {
     const r3 = await open(fakes({ saved: () => saved }).deps, episodeDir, ROUTE);
     expect((await call(r3.desk, 'GET', '/status')).json.offRoute).toEqual({ unknown: expect.stringMatching(/route step 0 .*unknown since the resume/s) });
   });
+  it('a done tool is never hidden behind a projection error; a clicking tool is refused while the log cannot be planned', async () => {
+    // every click is logged at the same stretch: the second makes the log unplannable (a tool spanning two segments)
+    const f = fakes({ saved: () => ({ projectId: 'p', song: clone(fixtureSong()), mix: null }), perform: async (name) => ({ kind: 'done', summary: `did ${name}`, startMs: 100, endMs: 200 }) });
+    const { desk: d, episodeDir } = await open(f.deps, fresh(), ROUTE);
+    const first = await tool(d, 'new_song', ROUTE.steps[0]!.args);
+    expect(first.json.projectionError).toBeUndefined();
+    const second = await tool(d, 'remove_track', { track: 'Bass' });
+    expect(second.status).toBe(200);
+    expect(second.json).toMatchObject({ kind: 'done', summary: 'did remove_track', route: { onRoute: true, step: 1 }, projectionError: expect.stringMatching(/outcome above stands.*spans 2 recording segments/s) });
+    // now nothing is clicked until the log can be planned; tools that only talk or read still answer
+    const third = await tool(d, 'save', {});
+    expect(third.json).toMatchObject({ kind: 'refused', error: expect.stringMatching(/save: nothing was clicked.*spans 2 recording segments/s) });
+    expect(f.perform).toHaveBeenCalledTimes(2);
+    expect(readLog(episodeDir).filter((e) => e.t === 'route')).toHaveLength(2);
+  });
+
 });
