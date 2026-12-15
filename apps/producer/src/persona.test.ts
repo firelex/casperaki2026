@@ -22,8 +22,8 @@ describe('the persona', () => {
     expect(text).toMatch(/1\. \(show in full\) .*New song/);
     expect(text).toMatch(/3\. \(quick repeat\) Still not the one/);
     expect(text).toMatch(/I did the same in the other sections/);
-    expect(text).toMatch(/Write lyrics and the chorus Sing are done live/);
-    expect(text).toMatch(/lists the changes you have not yet heard/);
+    expect(text).toMatch(/the tools write_lyrics and sing\) happen live/);
+    expect(text).toMatch(/called "unheard"/);
     expect(text).toMatch(/put back or settled/);
     expect(BUDGET).toEqual({ words: 2200, listens: 24 });
     // each step says how a viewer does it, and the producer is told to use only those control names
