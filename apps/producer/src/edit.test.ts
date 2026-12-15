@@ -112,6 +112,12 @@ describe('planEdit', () => {
     expect(plan.clips[0]!.holdS).toBeCloseTo(1.5);
   });
 
+  it('a cut over the cap names its longest sped-up run', () => {
+    // 16x of 14,400 s of clicking is 900 s on its own
+    const seg: LogEntry = { t: 'segment', dir: '/rec', startMs: 0, endMs: 20_000_000 };
+    expect(() => planEdit([seg, done('draw', 5000, 15_005_000)], voices, NO_MIN)).toThrow(/starts at 13000 in \/rec and lasts 14992\.0 s/);
+  });
+
   it('an episode over 900 s throws and one at 850 s passes', () => {
     expect(DEFAULT_MAX_S).toBe(900);
     expect(planEdit([SEG, { t: 'say', atMs: 0, id: 'ep850', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN).totalS).toBeCloseTo(850);

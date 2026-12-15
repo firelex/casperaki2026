@@ -36,7 +36,7 @@ const POLL_MS = 100;
 const MIN_DRAG_PX = 10;
 /** How many times Zoom + may be pressed for one drag. */
 const MAX_ZOOMS = 12;
-/** Each point of the cursor's path takes this long (a 20 to 45 point path: about 0.3 to 0.7 s). */
+/** Each point of the cursor's path takes this long (a 20 to 45 point path: about 0.5 to 1.1 s). */
 const MOVE_POINT_MS = 24;
 const KEY_MIN_MS = 90;
 const KEY_MAX_MS = 160;

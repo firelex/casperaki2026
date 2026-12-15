@@ -153,7 +153,14 @@ export function planEdit(
     };
   });
   const totalS = clips.reduce((sum, c) => sum + clipSeconds(c), 0);
-  if (totalS < minS || totalS > maxS) throw new Error(`planEdit: the cut is ${totalS.toFixed(1)} s, outside ${minS}–${maxS} s`);
+  if (totalS < minS || totalS > maxS) {
+    let longest = '';
+    if (totalS > maxS) {
+      const fast = clips.filter((c) => c.speed > 1).sort((x, y) => shownMs(y) - shownMs(x))[0];
+      if (fast) longest = `; the longest sped-up stretch starts at ${fast.fromMs} in ${fast.dir} and lasts ${(shownMs(fast) / 1000).toFixed(1)} s of real time`;
+    }
+    throw new Error(`planEdit: the cut is ${totalS.toFixed(1)} s, outside ${minS}–${maxS} s${longest}`);
+  }
   return { clips, totalS, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } };
 }
 
@@ -197,7 +204,7 @@ function speedUpSilentRuns(shown: readonly Shown[]): Shown[] {
       const restS = runS - REAL_LEAD_S;
       const run = out.slice(i, j);
       if (restS < FRAME_S) {
-        run.forEach((c, k) => (out[i + k] = { ...c, music: 'off' }));
+        throw new Error(`planEdit: the sped-up part of the run from ${run[0]!.fromMs} in ${run[0]!.dir} lasts ${restS.toFixed(3)} s, under one frame (${runS.toFixed(1)} s in all, ${REAL_LEAD_S} s of it at real speed)`);
       } else {
         const speed = Math.min(FAST_MAX_SPEED, Math.ceil(restS / FAST_TARGET_S));
         const pieces: Shown[] = [];
