@@ -2,7 +2,7 @@
 // window): each dry run gives exactly the song the Studio control's own edit gives.
 import { describe, expect, it } from 'vitest';
 
-import { isSwappableTransition, addPartNote, copyPart, copyPartSummary, freshGenerateParams, setRoll, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
+import { isSwappableTransition, addPartNote, movePartNote, copyPart, copyPartSummary, freshGenerateParams, setRoll, deletePartNotes, partNotesOf, applySungVocals, applyVocalFx, approveVocalFx, newMelody, orchestrate, rejectVocalFx, segmentType, setVocalFxOn, sungSections, unapproveVocalFx, VOCAL_MELODY_PARAM, writeMelody, type SungTake, type VocalFxResult } from '@casperaki/arrangement';
 import { applyCommand, initEditState } from '@casperaki/song-edit';
 import { vocalFxOf, withLineParts, type Song } from '@casperaki/song-schema';
 
@@ -110,6 +110,28 @@ describe('Studio control tools', () => {
     expect(partNotesOf(d.song, 'Synths', 'verse1')).toContainEqual(notes[0]);
     expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow('Drums take drum hits, not notes');
     expect(() => runTool('draw_notes', { track: 'Drums', section: 'verse1', notes }, ctxOf(fresh))).toThrow(ToolError);
+  });
+  it('move_note gives what movePartNote gives (pitch and time), and refuses a missing note and a covered target (Plan 2b Task 2)', () => {
+    const notes = [{ start: 0, duration: 0.5, midi: 74 }, { start: 2, duration: 1, midi: 77 }];
+    const drawn = (runTool('draw_notes', { track: 'Synths', section: 'verse1', notes }, ctxOf(fresh)) as { song: Song }).song;
+    const to = { start: 1, duration: 0.75, midi: 76 };
+    const r = runTool('move_note', { track: 'Synths', section: 'verse1', from: { start: 0, midi: 74 }, to }, ctxOf(drawn)) as { song: Song; summary: string };
+    expect(r.song).toEqual(movePartNote(withLineParts(drawn), { track: 'Synths', section: 'verse1', start: 0, midi: 74, to }));
+    const part = partNotesOf(r.song, 'Synths', 'verse1');
+    expect(part).toContainEqual(to);
+    expect(part).not.toContainEqual(notes[0]);
+    expect(r.summary).toContain('verse1');
+    // no such note: the refusal names the track, the section, the beat and the pitch
+    const missing = () => runTool('move_note', { track: 'Synths', section: 'verse1', from: { start: 3.5, midi: 61 }, to }, ctxOf(drawn));
+    expect(missing).toThrow(ToolError);
+    expect(missing).toThrow('verse1 has no Synths note at 61 starting at beat 3.5');
+    // a target where another note at that pitch lies (from beat 2 to 3), at its start or over it
+    const onto = (start: number) => () => runTool('move_note', { track: 'Synths', section: 'verse1', from: { start: 0, midi: 74 }, to: { start, duration: 1, midi: 77 } }, ctxOf(drawn));
+    expect(onto(2)).toThrow(ToolError);
+    expect(onto(2.5)).toThrow(/note at 77 from beat 2 \(1 beats\) lies where the note would go/u);
+    expect(onto(1.5)).toThrow(/lies where the note would go/u);
+    expect(() => onto(3)()).not.toThrow();
+    expect(() => runTool('move_note', { track: 'Drums', section: 'verse1', from: { start: 0, midi: 36 }, to }, ctxOf(fresh))).toThrow('Drums take drum hits, not notes');
   });
   it('set_roll gives what setRoll gives, and refuses a section without a roll (Plan 2 Task 4)', () => {
     const song = orchestrate(freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 126, seed: 'roll-state' }));

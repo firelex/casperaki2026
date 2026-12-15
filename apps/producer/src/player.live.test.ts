@@ -317,6 +317,35 @@ describe('the click paths on the Studio (live)', () => {
     expect(deleted).toMatchObject({ kind: 'done' });
     expect(partNotesOf((await studio.snapshot()).song, track, section)).not.toContainEqual(notes[0]);
   });
+  it("move_note drags a Synths note a semitone up, then moves it in time, in Nobody knows' starting song (Plan 2b Task 2)", async () => {
+    const cfg = loadConfig();
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    const deps = { studio, brain, player: perform, now: () => Date.now(), log: (e: StepEvent) => events.push(e), failureDir: outDir };
+    const song = (await studio.snapshot()).song;
+    const track = 'Synths';
+    const sections = song.songStructure.map((x) => x.name).filter((n) => (song.arrangement as Record<string, { instruments?: Record<string, boolean> }>)[n]?.instruments?.[track] === true);
+    // a note with no note a semitone above it where it lies, and none of its pitch in the same place a bar later
+    const clear = (part: readonly { start: number; duration: number; midi: number }[], n: { start: number; duration: number; midi: number }, start: number, midi: number) =>
+      !part.some((o) => o !== n && o.midi === midi && o.start < start + n.duration && start < o.start + o.duration);
+    const found = sections.flatMap((section) => {
+      const part = partNotesOf(song, track, section);
+      const beats = song.songStructure.find((x) => x.name === section)!.bars.length * 4;
+      return part.filter((n) => clear(part, n, n.start, n.midi + 1) && n.start + 4 + n.duration <= beats && clear(part, n, n.start + 4, n.midi + 1)).map((n) => ({ section, note: n }));
+    })[0];
+    if (!found) throw new Error(`No ${track} note in ${sections.join(', ')} can move a semitone up and a bar later`);
+    const { section, note } = found;
+    const up = { track, section, from: { start: note.start, midi: note.midi }, to: { start: note.start, duration: note.duration, midi: note.midi + 1 } };
+    console.log(`[live] move_note ${JSON.stringify(up)}: ${CLICK_PATHS.move_note!.steps(up, song).map((x) => x.do).join(', ')}`);
+    // performTool checks the page's song against the brain's dry run, exactly.
+    expect(await performTool(deps, 'move_note', up)).toMatchObject({ kind: 'done' });
+    expect(partNotesOf((await studio.snapshot()).song, track, section)).toContainEqual(up.to);
+    const later = { track, section, from: { start: note.start, midi: note.midi + 1 }, to: { start: note.start + 4, duration: note.duration, midi: note.midi + 1 } };
+    console.log(`[live] move_note ${JSON.stringify(later)}: ${CLICK_PATHS.move_note!.steps(later, (await studio.snapshot()).song).map((x) => x.do).join(', ')}`);
+    expect(await performTool(deps, 'move_note', later)).toMatchObject({ kind: 'done' });
+    const after = partNotesOf((await studio.snapshot()).song, track, section);
+    expect(after).toContainEqual(later.to);
+    expect(after).not.toContainEqual(up.to);
+  });
   it('draw_notes on Synths 2 where it has no clip: Draw notes here opens an empty roll, the first note makes the clip (review round 1)', async () => {
     const cfg = loadConfig();
     const brain = brainClient(cfg, await cookieOf(studio, cfg));

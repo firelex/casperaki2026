@@ -194,6 +194,7 @@ describe('the click paths', () => {
       set_bus_setting: { bus: 'leadSynths', slot: 1, param: 0, value: 0.4 },
       draw_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 2, duration: 1, midi: 67 }] },
       delete_notes: { track: 'Keys', section: 'verse1', notes: [{ start: 0, midi: 60 }] },
+      move_note: { track: 'Keys', section: 'verse1', from: { start: 0, midi: 60 }, to: { start: 0, duration: 1, midi: 62 } },
       copy_part: { track: 'Keys', from: 'verse1', to: ['verse2'], bars: 1 },
       set_roll: { section: 'chorus1', pattern: { snareDrum1: lane([0, 32], 64) }, rise: { fromVelocity: 0.6, semitones: 12, toVelocity: 1 }, soundId: 'snare-c', soundId2: 'snare-a' },
       bring_in_from_song: { project: 'bedec9e1c9f98954', vocals: true, userAudio: ['Vocal chops'] },
@@ -202,7 +203,7 @@ describe('the click paths', () => {
     };
     // Paths on the plain song (no melody to write over), the rest on the Studio song.
     const onPlain = new Set(['write_melody']);
-    const onParts = new Set(['draw_notes', 'delete_notes', 'copy_part']);
+    const onParts = new Set(['draw_notes', 'delete_notes', 'move_note', 'copy_part']);
     const onRolls = new Set(['set_roll']);
     const onFills = new Set(['set_fill_hits']);
     for (const [tool, path] of Object.entries(CLICK_PATHS)) {
@@ -241,7 +242,7 @@ describe('the click paths', () => {
         'add_track', 'change_sound', 'export_audio', 'loop_section', 'mute_track', 'new_pattern', 'new_song', 'play', 'remove_track', 'save', 'sing', 'solo_track', 'stop', 'unmute_track', 'unsolo_track', 'write_lyrics',
         'write_melody', 'new_melody', 'set_drum_hits', 'set_transition', 'set_tightening', 'set_vocal_fx', 'set_bus_setting',
         'draw_notes', 'delete_notes', 'copy_part', 'set_roll', 'bring_in_from_song',
-        'set_fill_hits', 'reset_bus_setting',
+        'set_fill_hits', 'reset_bus_setting', 'move_note',
       ].sort(),
     );
   });
@@ -791,6 +792,63 @@ describe('notes on a melodic track (Plan 2 Task 2)', () => {
     ]);
     expect(() => CLICK_PATHS.delete_notes!.steps({ track: 'Keys', section: 'verse1', notes: [{ start: 3, midi: 60 }] }, partSong)).toThrow(/no Keys note/u);
     expect(CLICK_PATHS.delete_notes!.check).toBe('exact');
+  });
+});
+
+describe('move a note in the piano roll (Plan 2b Task 2)', () => {
+  const open = ['rightClick clip[Keys/verse1]', 'click track-menu-open'];
+  // partSong's Keys in verse1 (8 beats): C4 (60) from beat 0 for 1 beat, E4 (64) from beat 1 for half a beat; a G4
+  // (67) added from beat 4 for 1 beat
+  const three = {
+    ...partSong,
+    arrangement: {
+      ...partSong.arrangement,
+      verse1: {
+        instruments: { Keys: true },
+        overrides: { Keys: { bars: [{ notes: { '0.0': [{ type: 'note', note: 60, duration: 1 }], '1.0': [{ type: 'note', note: 64, duration: 0.5 }] } }, { notes: { '0.0': [{ type: 'note', note: 67, duration: 1 }] } }] } },
+      },
+    },
+  } as unknown as Song;
+  const move = (from: { start: number; midi: number }, to: { start: number; duration: number; midi: number }, s: Song = three) => CLICK_PATHS.move_note!.steps({ track: 'Keys', section: 'verse1', from, to }, s);
+
+  it('moves a note up or down with one drag from its middle, after opening the clip and setting the grid', () => {
+    const steps = move({ start: 0, midi: 60 }, { start: 0, duration: 1, midi: 62 });
+    expect(targets(steps)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
+    expect(steps.find((s) => s.do === 'dragInRoll')).toEqual({ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true });
+    expect(CLICK_PATHS.move_note!.check).toBe('exact');
+  });
+
+  it('moves a note in time with one drag on the grid its shift is on, its length kept', () => {
+    const later = move({ start: 4, midi: 67 }, { start: 5.5, duration: 1, midi: 67 });
+    expect(targets(later)).toEqual([...open, 'click roll-grid[16]', 'dragInRoll piano-roll', 'press clip-detail Escape x1']);
+    expect(later.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true });
+    const by32nd = move({ start: 4, midi: 67 }, { start: 4.125, duration: 1, midi: 67 });
+    expect(targets(by32nd)).toContain('click roll-grid[32]');
+    expect(by32nd.find((s) => s.do === 'dragInRoll')).toMatchObject({ from: { beat: 4.5 }, to: { beat: 4.625 } });
+  });
+
+  it('types Start, Length and Pitch in the note fields where one drag cannot make the move', () => {
+    const typed = (from: { start: number; midi: number }, to: { start: number; duration: number; midi: number }) =>
+      move(from, to).slice(2).map((s) => `${s.do} ${s.target.label}${'text' in s ? ` "${s.text}"` : ''}${'key' in s ? ` ${s.key}` : ''}${'at' in s ? ` @${s.at.beat}/${s.at.midi}` : ''}`);
+    const fields = (at: string, start: string, length: string, midi: string) => [`clickInRoll piano-roll @${at}`, `type note-start "${start}"`, `type note-length "${length}"`, `type note-pitch "${midi}"`, 'press note-pitch Enter', 'press clip-detail Escape'];
+    // pitch and start together
+    expect(typed({ start: 4, midi: 67 }, { start: 5, duration: 1, midi: 69 })).toEqual(fields('4.5/67', '5', '1', '69'));
+    // a new length
+    expect(typed({ start: 4, midi: 67 }, { start: 4, duration: 2, midi: 67 })).toEqual(fields('4.5/67', '4', '2', '67'));
+    // a shift off every grid
+    expect(typed({ start: 4, midi: 67 }, { start: 4.1, duration: 1, midi: 67 })).toEqual(fields('4.5/67', '4.1', '1', '67'));
+    // past the note before it (a drag stops a grid step after the E4 at beat 1)
+    expect(typed({ start: 4, midi: 67 }, { start: 1, duration: 1, midi: 67 })).toEqual(fields('4.5/67', '1', '1', '67'));
+  });
+
+  it('refuses a note that is not there, a target another note covers, and a move that moves nothing', () => {
+    expect(() => move({ start: 3, midi: 60 }, { start: 0, duration: 1, midi: 62 })).toThrow('move_note: verse1 has no Keys note at 60 starting at beat 3');
+    expect(() => move({ start: 4, midi: 67 }, { start: 1, duration: 1, midi: 64 })).toThrow(/the Keys note at 64 from beat 1 \(0.5 beats\) lies where the note would go/u);
+    expect(() => move({ start: 4, midi: 67 }, { start: 0.5, duration: 1, midi: 60 })).toThrow(/note at 60 from beat 0/u);
+    expect(() => move({ start: 4, midi: 67 }, { start: 4, duration: 1, midi: 67 })).toThrow(/there already/u);
+    expect(() => move({ start: 4, midi: 67 }, { start: 7.5, duration: 1, midi: 67 })).toThrow(/past the end of verse1 \(beat 8\)/u);
+    expect(() => CLICK_PATHS.move_note!.steps({ track: 'Drums', section: 'verse1', from: { start: 0, midi: 36 }, to: { start: 1, duration: 1, midi: 36 } }, partSong)).toThrow(/Drums/u);
+    expect(() => CLICK_PATHS.move_note!.steps({ track: 'Keys', section: 'verse2', from: { start: 0, midi: 60 }, to: { start: 1, duration: 1, midi: 60 } }, partSong)).toThrow(/no clip in verse2/u);
   });
 });
 

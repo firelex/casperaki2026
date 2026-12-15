@@ -6,7 +6,7 @@ import type { Page } from 'puppeteer-core';
 
 import type { RollPoint } from '../../web/src/producer/bridge';
 import { sliderPresses, type Step, type Target } from '../../web/src/producer/clickPaths';
-import { cursorPath, submenuPath, type Point } from './cursor.js';
+import { cursorPath, straightPath, submenuPath, type Point } from './cursor.js';
 import type { Studio } from './studio.js';
 
 export interface StepEvent {
@@ -269,10 +269,13 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
       } catch (err) {
         throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
       }
+      const takesNote = step.do === 'dragInRoll' && step.takesNote === true;
       if (step.do === 'dragInRoll') {
         // A drag shorter than the roll's drag threshold is a click (it draws nothing): the roll is zoomed in first
-        // (Zoom +), as a hand does with a note too small to draw.
-        for (let zooms = 0; Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX; zooms++) {
+        // (Zoom +), as a hand does with a note too small to draw. A note dragged up or down (no way sideways) is not:
+        // it moves a row at a time, however wide the roll is.
+        const tooShort = () => Math.abs(points[1]!.x - points[0]!.x) < MIN_DRAG_PX && !(takesNote && step.from.beat === step.to.beat);
+        for (let zooms = 0; tooShort(); zooms++) {
           if (zooms === MAX_ZOOMS) throw new PlayerError(tool, i, step, `the drag is ${Math.abs(points[1]!.x - points[0]!.x).toFixed(1)} px long after ${MAX_ZOOMS} presses of Zoom +: too short to draw`);
           await perform(studio, [{ do: 'click', target: { label: 'roll-zoom-in' } }], log, tool);
           try {
@@ -283,20 +286,24 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         }
       }
       let [first, second] = points as [Point, Point | undefined];
-      if (step.do === 'clickInRoll') {
+      if (step.do === 'clickInRoll' || takesNote) {
         // A note just drawn shows once its edit is in: waited for, as a hand waits to see it.
+        const at = step.do === 'clickInRoll' ? step.at : step.from;
         const deadline = Date.now() + TARGET_TIMEOUT_MS;
         let middle = await page.evaluate(noteMiddleAt, first.x, first.y);
         while (middle === null) {
-          if (Date.now() > deadline) throw new PlayerError(tool, i, step, `no note is drawn at beat ${step.at.beat}, note ${step.at.midi} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
+          if (Date.now() > deadline) throw new PlayerError(tool, i, step, `no note is drawn at beat ${at.beat}, note ${at.midi} of the piano roll after ${TARGET_TIMEOUT_MS} ms`);
           await sleep(POLL_MS);
           try {
-            [first] = (await page.evaluate(rollPointsInPage, [step.at])) as [Point];
+            [first, second] = (await page.evaluate(rollPointsInPage, step.do === 'clickInRoll' ? [step.at] : [step.from, step.to])) as [Point, Point | undefined];
           } catch (err) {
             throw new PlayerError(tool, i, step, `the piano roll cannot show the place: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
           }
           middle = await page.evaluate(noteMiddleAt, first.x, first.y);
         }
+        // a note is taken by the middle of what is drawn (its edges take its length), and let go as far from there as
+        // the places are apart
+        if (second !== undefined) second = { x: second.x + middle.x - first.x, y: second.y + middle.y - first.y };
         first = middle;
       } else if (!(await page.evaluate(onRollAt, first.x, first.y))) {
         throw new PlayerError(tool, i, step, `the place where the drag starts (beat ${step.from.beat}, note ${step.from.midi}) is not on the piano roll's notes: something covers it there`);
@@ -311,7 +318,7 @@ export async function perform(studio: Studio, steps: readonly Step[], log: (even
         if (second === undefined) throw new PlayerError(tool, i, step, 'the producer bridge gave one place for a drag');
         // Pressed, drawn along to the end with the button held, let go there.
         await page.mouse.down();
-        for (const p of cursorPath(first, second, Math.random).slice(1)) {
+        for (const p of (takesNote ? straightPath(first, second) : cursorPath(first, second, Math.random)).slice(1)) {
           await page.mouse.move(p.x, p.y);
           await sleep(MOVE_POINT_MS);
         }

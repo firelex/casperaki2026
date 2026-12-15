@@ -47,8 +47,10 @@ export type Step =
   | { readonly do: 'slideTo'; readonly target: Target; readonly value: number }
   /** In the open piano roll (the target): presses the left button at `from` and lets go at `to`, a drag along the way
    *  (draws a note). Places are beats from the section start and notes as the song stores them; the producer bridge
-   *  says where they are on the page (bridge.ts pianoRollPoints). */
-  | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint }
+   *  says where they are on the page (bridge.ts pianoRollPoints). `takesNote`: `from` is on a drawn note, which the drag
+   *  takes and moves (pressed in the middle of what is drawn, let go as far from there as `to` is from `from`); without
+   *  it, no note may be drawn at `from`. */
+  | { readonly do: 'dragInRoll'; readonly target: Target; readonly from: RollPoint; readonly to: RollPoint; readonly takesNote?: true }
   /** In the open piano roll (the target): a click on the note drawn at `at`, in the middle of what is drawn (selects it). */
   | { readonly do: 'clickInRoll'; readonly target: Target; readonly at: RollPoint };
 
@@ -315,6 +317,13 @@ interface DeleteNotesArgs {
   readonly track: string;
   readonly section: string;
   readonly notes: readonly { readonly start: number; readonly midi: number }[];
+}
+
+interface MoveNoteArgs {
+  readonly track: string;
+  readonly section: string;
+  readonly from: { readonly start: number; readonly midi: number };
+  readonly to: { readonly start: number; readonly duration: number; readonly midi: number };
 }
 
 interface CopyPartArgs {
@@ -862,6 +871,60 @@ export const CLICK_PATHS: Readonly<Record<string, ClickPath<any>>> = {
     },
     check: 'exact',
   } satisfies ClickPath<DeleteNotesArgs>,
+  // A note is moved as a person moves one (ClipDetail, a press on a note's middle): the first pixels of a drag decide
+  // whether it goes up or down (its pitch) or sideways (its start, by whole grid steps, its length kept, no closer than
+  // a grid step to the notes before and after it in the roll's order). A move one drag can make is one drag from the
+  // note's middle; any other (pitch and start together, a new length, a start off the grid) is typed in the note fields.
+  move_note: {
+    tool: 'move_note',
+    how: "Open the track's clip in the section, then drag the note to its new place in the piano roll (or click it and type its Start, Length and Pitch in the note fields); press Escape to close.",
+    steps: (a: MoveNoteArgs, song) => {
+      const roll = rollPart('move_note', song, a.track, a.section);
+      if (!roll.hasClip) throw new Error(`move_note: ${a.track} has no clip in ${a.section}: it plays no notes there`);
+      const part = roll.part;
+      const beats = sectionBeats(song, a.section);
+      const { from, to } = a;
+      const matches = part.filter((x) => Math.abs(x.start - from.start) < 1e-9 && x.midi === from.midi);
+      const note = matches[0];
+      if (!note) throw new Error(`move_note: ${a.section} has no ${a.track} note at ${from.midi} starting at beat ${from.start}`);
+      if (matches.length > 1) throw new Error(`move_note: ${a.section} has ${matches.length} ${a.track} notes at ${from.midi} starting at beat ${from.start}, which cannot be told apart (the edit refuses them too)`);
+      const mid = note.start + note.duration / 2;
+      const under = part.filter((x) => x !== note && noteCovering([x], mid, from.midi) !== undefined);
+      if (under.length > 0) throw new Error(`move_note: the ${a.track} note at ${from.midi} from beat ${from.start} lies under another at the same pitch (from beat ${under[0]!.start}): a press cannot tell them apart`);
+      if (!(to.duration > 0)) throw new Error(`move_note: the note cannot last ${to.duration} beats`);
+      if (to.start < 0) throw new Error(`move_note: beat ${to.start} is before ${a.section}`);
+      const end = to.start + to.duration;
+      if (end > beats + 1e-9) throw new Error(`move_note: the note would end at beat ${Math.round(end * 1e6) / 1e6}, past the end of ${a.section} (beat ${beats})`);
+      const other = part.find((x) => x !== note && x.midi === to.midi && x.start < end - 1e-9 && to.start < x.start + x.duration - 1e-9);
+      if (other) throw new Error(`move_note: in ${a.section} the ${a.track} note at ${other.midi} from beat ${other.start} (${other.duration} beats) lies where the note would go: move or delete it first`);
+      const shift = to.start - note.start;
+      const sameStart = Math.abs(shift) < 1e-9;
+      const sameLength = Math.abs(to.duration - note.duration) < 1e-9;
+      if (sameStart && sameLength && to.midi === note.midi) throw new Error(`move_note: the ${a.track} note at ${from.midi} from beat ${from.start} is there already`);
+      const onGrid = (x: number, perBar: number) => Math.abs(x * (perBar / 4) - Math.round(x * (perBar / 4))) < 1e-9;
+      // a drag in time: on a grid the roll has, and within the notes before and after it (noteTimeShift)
+      const grid = ROLL_GRIDS.find((g) => onGrid(shift, g));
+      const i = part.indexOf(note);
+      const prev = part[i - 1];
+      const next = part[i + 1];
+      const fitsInTime = (step: number) => (prev === undefined || to.start >= prev.start + step - 1e-9) && end <= (next === undefined ? beats : next.start + next.duration - step) + 1e-9;
+      const dragged = sameLength && (sameStart || (to.midi === note.midi && grid !== undefined && fitsInTime(4 / grid)));
+      const moves: Step[] = dragged
+        ? [
+            click('roll-grid', String(grid ?? ROLL_GRIDS[0])),
+            { do: 'dragInRoll', target: t('piano-roll'), from: { beat: mid, midi: note.midi }, to: { beat: mid + shift, midi: to.midi }, takesNote: true },
+          ]
+        : [
+            { do: 'clickInRoll', target: t('piano-roll'), at: { beat: mid, midi: note.midi } },
+            { do: 'type', target: t('note-start'), text: String(to.start) },
+            { do: 'type', target: t('note-length'), text: String(to.duration) },
+            { do: 'type', target: t('note-pitch'), text: String(to.midi) },
+            { do: 'press', target: t('note-pitch'), key: 'Enter' },
+          ];
+      return [...roll.open, ...moves, { do: 'press', target: t('clip-detail'), key: 'Escape' }];
+    },
+    check: 'exact',
+  } satisfies ClickPath<MoveNoteArgs>,
   /** Export… → MP3 → Make MP3 (the mix renders in the browser, mastered and unmastered) → Download mastered MP3, then
    *  the window is closed. The producer's desk takes the downloaded file as the proof of the export. */
   export_audio: {

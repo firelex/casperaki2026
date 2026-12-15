@@ -6,7 +6,7 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setRoll, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addPartNote, addSection, copyPart, copyPartSummary, approveVocalFx, deletePartNotes, editTrack, movePartNote, partNotesOf, newMelody, rapLyricsOf, rejectVocalFx, segmentType, setVocalFxOn, unapproveVocalFx, vocalMelodyShown, writeAdlibs, writeMelody, InstrumentFamilySchema, SECTION_TYPES, setRoll, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, DRUM_PITCH, FILL_CELLS, initEditState, type EditCommand, type FillCell } from '@casperaki/song-edit';
 import { ACE_INSTRUMENTS, type AIArtifact, genreLabel, genreTempoRange, isBpmInGenreTempoRange, isTighteningOn, seedValue, type Song, SongGenreSchema, tightenedVocals, vocalFxOf, vocalSwitchesAvailable, withLineParts } from '@casperaki/song-schema';
 import { z } from 'zod';
@@ -654,6 +654,36 @@ export const TOOLS = [
       requireTrack(ctx.song, a.track);
       const song = arrangementEdit(() => deletePartNotes(asEdited(ctx.song), { track: a.track, section: a.section, starts: a.notes.map((n) => n.start), midis: a.notes.map((n) => n.midi) }));
       return edited(ctx, song, `Deleted ${a.notes.length} note${a.notes.length === 1 ? '' : 's'} of ${a.track} in ${a.section}.`);
+    },
+  }),
+
+  tool({
+    name: 'move_note',
+    description:
+      'Move one note of a melodic track (Synths, Keys, Pad, PluckedSynths, Bass, Strings, Brass; not Drums, not the vocal tracks, not guitars or audio tracks) in one section, as dragging it in the piano roll (or typing its Start, Length and Pitch in the note fields) does. from: the note as it is, named by its start (beats from the start of the section, 4 beats a bar) and its MIDI note as the song stores it (60 = middle C). to: where it goes: its new start, its length in beats and its MIDI note. It must end inside the section, and no other note at that pitch may lie where it goes. A section that played a generated pattern keeps every note it played: the pattern is written out as notes first.',
+    params: z
+      .object({
+        track: z.string(),
+        section: z.string(),
+        from: z.object({ start: z.number(), midi: z.number().int() }).strict(),
+        to: z.object({ start: z.number(), duration: z.number(), midi: z.number().int() }).strict(),
+      })
+      .strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      requireTrack(ctx.song, a.track);
+      const before = asEdited(ctx.song);
+      const song = arrangementEdit(() => movePartNote(before, { track: a.track, section: a.section, start: a.from.start, midi: a.from.midi, to: a.to }));
+      // the edit refuses only a note at the same start and pitch; a note it would lie on (or under) is refused here too,
+      // as a press there could not tell the two apart afterwards
+      const end = a.to.start + a.to.duration;
+      const other = partNotesOf(before, a.track, a.section).find(
+        (n) => !(Math.abs(n.start - a.from.start) < 1e-6 && n.midi === a.from.midi) && n.midi === a.to.midi && n.start < end - 1e-6 && a.to.start < n.start + n.duration - 1e-6,
+      );
+      if (other) {
+        throw new ToolError(`In ${a.section} the ${a.track} note at ${other.midi} from beat ${other.start} (${other.duration} beats) lies where the note would go (beat ${a.to.start} to ${end}): move or delete that note first.`);
+      }
+      return edited(ctx, song, `Moved the ${a.track} note at ${a.from.midi} from beat ${a.from.start} of ${a.section} to ${a.to.midi} at beat ${a.to.start} (${a.to.duration} beats).`);
     },
   }),
 

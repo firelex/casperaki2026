@@ -30,6 +30,7 @@
   "list_jobs",
   "list_singers",
   "loop_section",
+  "move_note",
   "move_section",
   "mute_track",
   "new_melody",

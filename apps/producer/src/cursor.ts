@@ -41,6 +41,15 @@ export function cursorPath(from: Point, to: Point, rng: () => number): Point[] {
   return points;
 }
 
+/**
+ * The path of a drag that takes a note in the piano roll: a straight line, easing out, of 20 points (`from` first). The
+ * roll decides from the first few pixels whether a note moves up or down or sideways, so the drag goes straight there
+ * (a curve could start out the other way).
+ */
+export function straightPath(from: Point, to: Point): Point[] {
+  return [{ x: from.x, y: from.y }, ...easedLine(from, to, MIN_POINTS - 1)];
+}
+
 /** Points from `from` to `to` on a straight line, easing out (each step shorter), `to` last and `from` left out. */
 function easedLine(from: Point, to: Point, n: number): Point[] {
   return Array.from({ length: n }, (_, i) => {

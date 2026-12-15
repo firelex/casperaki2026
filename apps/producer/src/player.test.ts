@@ -288,6 +288,48 @@ describe('the player in the piano roll (Plan 2 Task 2)', () => {
     await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 2.0625, midi: 67 }, to: { beat: 3, midi: 67 } }], () => {}, 'draw_notes')).rejects.toThrow(/draw_notes, step 1 .*a note is drawn where the drag starts/u);
   });
 
+  it('dragInRoll that takes a note presses the middle of the drawn note and lets go as far from there as the places are apart, along a straight line (Plan 2b Task 2)', async () => {
+    element();
+    withRoll();
+    // bridge: beat 4.5, note 67 at (280, -170); the note is drawn from x 262 to 300, its middle at (281, -170)
+    noteDrawn({ left: 262, right: 300, top: -175, bottom: -165 });
+    const { studio, page } = fakeStudio();
+    const order: string[] = [];
+    page.mouse.down.mockImplementation(async () => void order.push('down'));
+    page.mouse.up.mockImplementation(async () => void order.push('up'));
+    page.mouse.move.mockImplementation(async (x: number, y: number) => void order.push(`move ${Math.round(x)},${Math.round(y)}`));
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 4.5, midi: 67 }, to: { beat: 6, midi: 67 }, takesNote: true }], () => {}, 'move_note');
+    const down = order.indexOf('down');
+    expect(order[down - 1]).toBe('move 281,-170');
+    expect(order.at(-2)).toBe('move 341,-170');
+    expect(order.at(-1)).toBe('up');
+    // sideways only: the roll takes the first pixels as a move in time
+    expect(order.slice(down + 1, -1).every((m) => m.endsWith(',-170'))).toBe(true);
+    expect(page.mouse.click).not.toHaveBeenCalled();
+  });
+
+  it('dragInRoll that takes a note up or down does not zoom the roll in (it moves a row at a time; Plan 2b Task 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn({ left: 100, right: 140, top: -105, bottom: -95 });
+    const { studio, page } = fakeStudio();
+    const moves: string[] = [];
+    page.mouse.move.mockImplementation(async (x: number, y: number) => void moves.push(`${Math.round(x)},${Math.round(y)}`));
+    await perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true }], () => {}, 'move_note');
+    expect(page.mouse.click).not.toHaveBeenCalled();
+    expect(page.mouse.down).toHaveBeenCalledTimes(1);
+    expect(moves.at(-1)).toBe('120,-120');
+    expect(moves.slice(-19).every((m) => m.startsWith('120,'))).toBe(true);
+  });
+
+  it('dragInRoll that takes a note throws when no note is drawn where it starts (Plan 2b Task 2)', async () => {
+    element();
+    withRoll();
+    noteDrawn(null);
+    const { studio } = fakeStudio();
+    await expect(perform(studio, [{ do: 'dragInRoll', target: { label: 'piano-roll' }, from: { beat: 0.5, midi: 60 }, to: { beat: 0.5, midi: 62 }, takesNote: true }], () => {}, 'move_note')).rejects.toThrow(/move_note, step 1 .*no note is drawn at beat 0.5, note 60/u);
+  }, 20_000);
+
   it('clickInRoll waits for the note to be drawn (a note just drawn comes once its edit is in; rehearsal of Plan 2)', async () => {
     element();
     withRoll();
