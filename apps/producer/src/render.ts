@@ -173,11 +173,8 @@ export function faceOverlayFilter(box: EditPlan['avatarBox'], totalS: number): s
   ].join(';');
 }
 
-/**
- * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
- * (removed once the episode is made).
- */
-export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>, outFile: string, face?: string): void {
+/** Everything renderEpisode checks about the plan and its recordings before it encodes anything. Throws naming the clip. */
+export function validatePlan(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>): void {
   if (plan.clips.length === 0) throw new Error('renderEpisode: the plan has no clips');
   plan.clips.forEach((clip, i) => {
     const rec = recordings.get(clip.dir);
@@ -188,11 +185,26 @@ export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, Se
     if (clip.speed !== 1 && clip.label === undefined) throw new Error(`renderEpisode: clip ${i} is sped up (${clip.speed}×) but has no speed label`);
     if (clip.label !== undefined && !existsSync(LABEL_FONT)) throw new Error(`renderEpisode: the font of the speed label, ${LABEL_FONT}, is missing (apt install fonts-dejavu-core)`);
   });
-  if (face !== undefined) {
-    if (!existsSync(face)) throw new Error(`renderEpisode: the face video ${face} is missing`);
-    const faceS = mediaSeconds(face);
-    if (faceS < plan.totalS - FACE_MAX_SHORT_S) throw new Error(`renderEpisode: the face video ${face} is ${faceS.toFixed(1)} s, shorter than the episode (${plan.totalS.toFixed(1)} s) by more than ${FACE_MAX_SHORT_S} s`);
-  }
+}
+
+/** A face may be this much longer than the episode; more means it was made from the wrong track. */
+export const FACE_MAX_LONG_S = 2;
+
+/** Throws unless the face video's length is within the episode's (short by at most 1 s, long by at most 2 s). */
+export function checkFaceLength(face: string, totalS: number): void {
+  if (!existsSync(face)) throw new Error(`the face video ${face} is missing`);
+  const faceS = mediaSeconds(face);
+  if (faceS < totalS - FACE_MAX_SHORT_S) throw new Error(`the face video ${face} is ${faceS.toFixed(1)} s, shorter than the episode (${totalS.toFixed(1)} s) by more than ${FACE_MAX_SHORT_S} s`);
+  if (faceS > totalS + FACE_MAX_LONG_S) throw new Error(`the face video ${face} is ${faceS.toFixed(1)} s, longer than the episode (${totalS.toFixed(1)} s) by more than ${FACE_MAX_LONG_S} s: made from the wrong track?`);
+}
+
+/**
+ * Renders the plan to `outFile` (MP4) and writes the plan as edit.json next to it. Work files go to `<outFile>.parts`
+ * (removed once the episode is made).
+ */
+export function renderEpisode(plan: EditPlan, recordings: ReadonlyMap<string, SegmentFiles>, outFile: string, face?: string): void {
+  validatePlan(plan, recordings);
+  if (face !== undefined) checkFaceLength(face, plan.totalS);
   const work = `${outFile}.parts`;
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });

@@ -21,11 +21,9 @@ ffmpeg -v error -y -i "$AVATAR" -vf scale=512:512:flags=lanczos "$WORK/portrait_
 cd /mnt/d/apps/soulx-avatar
 HF_TOKEN=$(cat "$TOKEN_FILE")
 export HF_TOKEN
-start=$(date +%s.%N)
 CUDA_VISIBLE_DEVICES=0 /home/roli79/.venvs/soulx-avatar/bin/python generate_video.py \
   --ckpt_dir models/SoulX-FlashHead-1_3B --wav2vec_dir models/wav2vec2-base-960h \
   --model_type "$MODEL_TYPE" --cond_image "$WORK/portrait_512.png" \
   --audio_path "$AUDIO" --audio_encode_mode stream --save_file "$OUT"
 [ -s "$OUT" ] || { echo "flashhead.sh: FlashHead wrote no file at $OUT" >&2; exit 1; }
-end=$(date +%s.%N)
-echo "WALL $(echo "$end - $start" | bc) s"
+echo "WALL $SECONDS s"

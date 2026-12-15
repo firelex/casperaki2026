@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
-
-import { clipSeconds, type Clip } from './edit.js';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { audioStreams, faceOverlayFilter, clipFrameCounts, clipFrames, clipVideoFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
+import { describe, expect, it } from 'vitest';
+
+import { clipSeconds, type Clip } from './edit.js';
+import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, faceOverlayFilter, FPS, LABEL_FONT, renderEpisode } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -111,14 +111,32 @@ describe('the face', () => {
     expect(f).toContain('overlay=1500:660');
   });
 
-  it('throws for a face shorter than the episode by more than 1 s, before any work', () => {
+  const synthetic = (file: string, spec: string) => {
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', spec, file], { encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+  };
+  const plan = (totalS: number) => ({ clips: [{ fromMs: 0, toMs: 1000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec' }], totalS, avatarBox: box });
+  const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 }]]);
+
+  it('throws for a face shorter than the episode by more than 1 s, or longer by more than 2 s, before any work', () => {
     const dir = mkdtempSync(join(tmpdir(), 'face-render-'));
     try {
       const face = join(dir, 'face.mp4');
-      spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:r=25:d=2', face], { stdio: 'inherit' });
-      const plan = { clips: [{ fromMs: 0, toMs: 1000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec' }], totalS: 4, avatarBox: box };
-      const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 }]]);
-      expect(() => renderEpisode(plan, rec, join(dir, 'out.mp4'), face)).toThrow(/face video.*shorter than the episode/);
+      synthetic(face, 'color=c=red:s=64x64:r=25:d=4');
+      expect(() => renderEpisode(plan(6), rec, join(dir, 'out.mp4'), face)).toThrow(/face video.*shorter than the episode/);
+      expect(() => renderEpisode(plan(1), rec, join(dir, 'out.mp4'), face)).toThrow(/face video.*longer than the episode/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the overlay filter runs in ffmpeg: a short face is held to the end of a 2 s episode', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'face-render-'));
+    try {
+      synthetic(join(dir, 'base.mp4'), 'color=c=blue:s=1920x1080:r=30:d=2');
+      synthetic(join(dir, 'face.mp4'), 'color=c=red:s=128x128:r=25:d=1');
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', join(dir, 'base.mp4'), '-i', join(dir, 'face.mp4'), '-filter_complex', faceOverlayFilter(box, 2), '-map', '[v]', join(dir, 'out.mp4')], { encoding: 'utf8' });
+      expect(r.status, r.stderr).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

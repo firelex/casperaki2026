@@ -3,10 +3,10 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { clipFrameCounts, FPS } from './render.js';
+import { clipFrameCounts, FPS, mediaSeconds } from './render.js';
 import type { EditPlan } from './edit.js';
 
 /** FlashHead's audio rate. */
@@ -25,8 +25,12 @@ export async function narrationTrack(plan: EditPlan, voiceDir: string, out: stri
   let startFrames = 0;
   plan.clips.forEach((clip, i) => {
     for (const n of clip.narration ?? []) {
-      const file = join(voiceDir, basename(n.file));
+      const file = n.file;
+      if (relative(resolve(voiceDir), resolve(file)).startsWith('..')) throw new Error(`narrationTrack: the voice file ${file} of line ${n.id} is not in the voice folder ${voiceDir}`);
       if (!existsSync(file)) throw new Error(`narrationTrack: the voice file ${file} of line ${n.id} is missing`);
+      const lineS = mediaSeconds(file);
+      const clipS = counts[i]! / FPS;
+      if (n.atS + lineS > clipS + 0.5 / FPS) throw new Error(`narrationTrack: the line ${n.id} (${lineS.toFixed(2)} s from ${n.atS.toFixed(2)} s) runs past the end of its clip (${clipS.toFixed(2)} s)`);
       const delay = Math.round(((startFrames / FPS) + n.atS) * FACE_RATE);
       const k = inputs.length / 2;
       inputs.push('-i', file);

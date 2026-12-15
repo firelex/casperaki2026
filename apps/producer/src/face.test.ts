@@ -39,7 +39,7 @@ describe('narrationTrack', () => {
     const c = (toMs: number, narration?: Clip['narration']): Clip => ({ fromMs: 0, toMs, speed: 1, holdS: 0, music: 'full', dir: '/rec', ...(narration ? { narration } : {}) });
     // clip 0: 3 s (90 frames), a.wav at 1 s; clip 1: 3 s, b.wav at 0.5 s (video time 3.5 s); 2 s of nothing after: total 8 s.
     const plan = {
-      clips: [c(3000, [{ id: 'a', file: '/elsewhere/a.wav', atS: 1 }]), c(3000, [{ id: 'b', file: '/elsewhere/b.wav', atS: 0.5 }]), c(2000)],
+      clips: [c(3000, [{ id: 'a', file: join(dir, 'a.wav'), atS: 1 }]), c(3000, [{ id: 'b', file: join(dir, 'b.wav'), atS: 0.5 }]), c(2000)],
       totalS: 8,
       avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const,
     };
@@ -60,8 +60,15 @@ describe('narrationTrack', () => {
     expect(FPS).toBe(30);
   });
 
-  it('throws for a voice file that is not in the voice folder', async () => {
-    const plan = { clips: [{ fromMs: 0, toMs: 1000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec', narration: [{ id: 'x', file: '/v/nope.wav', atS: 0 }] }], totalS: 1, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const };
-    await expect(narrationTrack(plan, dir, join(dir, 'o.wav'))).rejects.toThrow(/nope\.wav.*missing/);
+  const one = (file: string, atS: number, toMs = 1000) => ({ clips: [{ fromMs: 0, toMs, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec', narration: [{ id: 'x', file, atS }] }], totalS: toMs / 1000, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const });
+
+  it('throws for a voice file that is missing, or outside the voice folder', async () => {
+    await expect(narrationTrack(one(join(dir, 'nope.wav'), 0), dir, join(dir, 'o.wav'))).rejects.toThrow(/nope\.wav.*missing/);
+    await expect(narrationTrack(one('/elsewhere/a.wav', 0), dir, join(dir, 'o.wav'))).rejects.toThrow(/not in the voice folder/);
+  });
+
+  it('throws naming a line that would run past the end of its clip', async () => {
+    wav(join(dir, 'long.wav'), 16_000, 1000); // 1 s
+    await expect(narrationTrack(one(join(dir, 'long.wav'), 0.5), dir, join(dir, 'o.wav'))).rejects.toThrow(/line x.*runs past the end of its clip/);
   });
 });
