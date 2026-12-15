@@ -182,3 +182,30 @@ Nothing is faked: every step is a real Studio action a student can repeat.
   must carry that secret in `x-producer-secret`. The live brain has no such file, so it serves no producer routes.
   The demo account is shared by public visitors, so a sign-in alone is never enough.
 - Long silent click runs are shown sped up in the cut (at most 64×, about 15 s each) with the real speed on screen.
+
+## Addendum 2026-12-15 (b): owner's notes on the episode-1 draft
+
+Owner, on draft 1 (take 2, 9 min): "Nice, but a bit fast. The DJ also changes instruments, sounds, patterns, but
+doesn't always listen to the result, which is odd. When they change something, they need to listen again. Also, the
+write lyrics step was skipped. The whole thing would benefit from slowing down a bit, and make sure that every step is
+actually shown. I would also have the DJ dither ('hmm, maybe that's better, not sure, let's try again', 'for now let's go
+with this, I like it'). The basics are really good." Then: "I would also have the DJ move some notes until they sit
+right", and "12-14 minutes is totally fine".
+
+- **Length:** an episode may run up to 15 minutes (12-14 is the aim).
+- **Slower:** a long silent click run shows its first 8 s at real speed, so viewers see how the move is done; only the
+  rest is sped up, at most 16x (the speed on screen as before). The cursor moves and clicks at an unhurried hand's
+  pace, and narration lines get a short breath between them.
+- **Listen after every audible change:** after each change viewers could hear (sound, track, melody, notes, drums,
+  transitions, roll, mix, vocals) the producer plays the changed stretch and reacts to it, before the next kind of
+  change. Edits that belong together (deleting a riff's notes, then drawing the new ones) share one listen. A quick
+  check plays about 8-12 s; at most 20 s of a listen is shown.
+- **Every step shown, vocals included:** the producer runs Write lyrics on screen (the words arrive in the Lyrics
+  window and he reads a line or two), sings the chorus with Sing and listens, then brings in the lyrics and takes he
+  kept for the song, comparing them with what he just made. These are real runs that are honestly set aside.
+- **Trying and changing his mind:** the producer makes a few real tries he decides against (another sound auditioned
+  and put back, a note moved and moved again until it sits right, a melody heard twice before choosing), and says so
+  as a producer would. Every try is a real click; the saved song must still match the finished song exactly.
+- **Moving notes:** a new Studio-backed tool moves one note of a written-out part by dragging it in the piano roll.
+- **The face:** from draft 2 on, Deejay One's animated face (SoulX-FlashHead Pro, Apache-2.0, on the RTX; portrait
+  avatars/a-439478ca4c06.png) sits in the 380x380 corner box, lip-synced to the narration and calm between lines.
