@@ -2,7 +2,7 @@
 // brought into the working song as they are, so takes already sung and recordings already made can be used again.
 //
 // Vocals: the source's words and how they were sung (the generator params lyrics, lyricRhythms, subPhrases,
-// sungMelody, vocalSendLifts and vocalFxRejected) replace the working song's, its vocal tracks (and the parts that
+// sungMelody, vocalSendLifts, vocalFxRejected, chosenMelodies, sungAs and lyricLineStarts: VOCAL_PARAMS) replace the working song's, its vocal tracks (and the parts that
 // follow the melody) are regenerated in the sections the source sings, and the source's sung takes (soulx-vocal), vocal
 // effects (vocal-fx) and Tight/Loose setting (vocals) replace the working song's. Uploads: the source's user-audio
 // artifacts named, by reference (the same file, start and level).
@@ -16,8 +16,11 @@ import { isTakeFresh, parseSong, userAudioTracks, type AIArtifact, type Song } f
 
 import type { SongsStore } from '../store.js';
 
-/** The generator params that hold a song's words and how they were sung. */
-export const VOCAL_PARAMS = ['lyrics', 'lyricRhythms', 'subPhrases', 'sungMelody', 'vocalSendLifts', VOCAL_FX_REJECTED_PARAM] as const;
+/** The generator params that hold a song's words and how they were sung: also the melody chosen for the words
+ *  (chosenMelodies: Write lyrics chooses it again on a catchy song), what each section was sung as (sungAs: Sing
+ *  records it) and where the lyric lines start (lyricLineStarts), so a song that had words written or a section sung
+ *  before keeps no record of them (owner 2026-12-15, AI producer episodes). */
+export const VOCAL_PARAMS = ['lyrics', 'lyricRhythms', 'subPhrases', 'sungMelody', 'vocalSendLifts', VOCAL_FX_REJECTED_PARAM, 'chosenMelodies', 'sungAs', 'lyricLineStarts'] as const;
 /** The artifacts that come with the vocals. */
 const VOCAL_ARTIFACT_KINDS: ReadonlySet<string> = new Set(['soulx-vocal', 'vocal-fx']);
 

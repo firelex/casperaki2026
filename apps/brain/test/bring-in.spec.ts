@@ -45,6 +45,28 @@ describe('bringIn', () => {
     expect(out.aiArtifacts.some((a) => a.kind === 'user-audio')).toBe(false);
   });
 
+  it('leaves no record of words written or a section sung before: the chosen melody, what was sung and the line starts are the source\'s, or gone when it has none', () => {
+    const r = route();
+    const f = inner(final);
+    expect(f.chosenMelodies).toBeDefined();
+    expect(f.sungAs).toBeUndefined();
+    expect(f.lyricLineStarts).toBeUndefined();
+    // as Write lyrics (the melody chosen again for its words) and Sing (chorus1 recorded as sung) leave the route song
+    const chosen = structuredClone(f.chosenMelodies) as Record<string, { notes: { midi: number }[] }>;
+    chosen.chorus!.notes[0]!.midi += 2;
+    const stale = parseSong({
+      ...r,
+      generator: { ...r.generator!, params: { ...(r.generator!.params as object), params: { ...inner(r), chosenMelodies: chosen, sungAs: { chorus1: (f.sungMelody as Record<string, unknown>).chorus1 }, lyricLineStarts: { chorus1: [0, 2, 4, 6] } } } },
+    });
+    const out = bringIn(stale, final, { vocals: true, userAudio: [] });
+    expect(inner(out).chosenMelodies).toEqual(f.chosenMelodies);
+    expect('sungAs' in inner(out)).toBe(false);
+    expect('lyricLineStarts' in inner(out)).toBe(false);
+    for (const name of Object.keys(final.arrangement)) {
+      for (const lane of VOCAL_LANES) expect(out.arrangement[name]?.overrides?.[lane], `${name} ${lane}`).toEqual(final.arrangement[name]?.overrides?.[lane]);
+    }
+  });
+
   it('bringing in "Vocal chops" keeps its file and its level (-14.5 LUFS) as they are', () => {
     const out = bringIn(route(), final, { vocals: false, userAudio: ['Vocal chops'] });
     const chops = out.aiArtifacts.filter((a) => a.kind === 'user-audio');
