@@ -537,7 +537,7 @@ describe('the producer desk', () => {
     expect((await tool(d, 'wait_for_jobs')).json).toMatchObject({ kind: 'done', summary: 'No job was running.' });
   });
 
-  it('status projects the cut so far; past 840 s every tool answer warns', async () => {
+  it('status projects the cut so far; past 1740 s every tool answer warns', async () => {
     const f = fakes();
     const { desk: d, episodeDir } = await open(f.deps);
     // 33 words: 10 s at 3.3 words a second, with nothing shown yet
@@ -547,16 +547,16 @@ describe('the producer desk', () => {
     expect((await call(d, 'GET', '/status')).json.projectedCutS).toBe(10);
     await d.close();
     desk = undefined;
-    // a log already past the mark (a resumed session): 2,800 more words, about 848 s more
-    appendLog(episodeDir, { t: 'say', atMs: 1, id: 'line-2', text: Array.from({ length: 2800 }, () => 'word').join(' ') });
+    // a log already past the mark (a resumed session): 5,800 more words, about 1758 s more
+    appendLog(episodeDir, { t: 'say', atMs: 1, id: 'line-2', text: Array.from({ length: 5800 }, () => 'word').join(' ') });
     const again = await open(fakes().deps, episodeDir);
     const status = (await call(again.desk, 'GET', '/status')).json;
     expect(status.projectedCutS).toBeGreaterThan(CUT_WARN_S);
     const r = await tool(again.desk, 'remove_track', { track: 'Bass' });
     expect(r.json.kind).toBe('done');
-    expect(r.json.warning).toMatch(/about 859 seconds.*at most 900 seconds \(15 minutes\)/s);
-    expect(lengthWarning(840)).toBeNull();
-    expect(lengthWarning(841)).toMatch(/841 seconds/);
+    expect(r.json.warning).toMatch(/about 1768 seconds.*at most 1800 seconds \(30 minutes\)/s);
+    expect(lengthWarning(1740)).toBeNull();
+    expect(lengthWarning(1741)).toMatch(/1741 seconds/);
   });
 
   it('status lists what the saved song changed since the last route step, kept for a resume', async () => {

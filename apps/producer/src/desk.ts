@@ -54,7 +54,7 @@ const SETTLE_MS = 60_000;
 const JOB_TOOLS: ReadonlySet<string> = new Set(['write_lyrics', 'sing']);
 /** Past this projected cut length (seconds) every tool answer warns that the episode is running long (the cap is
  *  DEFAULT_MAX_S). */
-export const CUT_WARN_S = 840;
+export const CUT_WARN_S = 1740;
 /** How long the desk waits for the page's autosave after a route step before it records the saved song. */
 const AUTOSAVE_WAIT_MS = 30_000;
 /** The saved song right after the last route step, kept beside the log so a resume can compare with it. */
@@ -259,7 +259,7 @@ function cutUnfinishedLine(dir: string): string | undefined {
 /** The warning every tool answer carries once the cut so far would pass CUT_WARN_S, or null. */
 export function lengthWarning(projectedS: number): string | null {
   if (projectedS <= CUT_WARN_S) return null;
-  return `Warning: the video of this session so far would already last about ${Math.round(projectedS)} seconds (${(projectedS / 60).toFixed(1)} minutes), and it may last at most ${DEFAULT_MAX_S} seconds (${DEFAULT_MAX_S / 60} minutes). From now on say only what is needed, in few short lines, and listen only where it matters.`;
+  return `Warning: the video of this session so far would already last about ${Math.round(projectedS)} seconds (${(projectedS / 60).toFixed(1)} minutes), and it may last at most ${DEFAULT_MAX_S} seconds (${DEFAULT_MAX_S / 60} minutes). From now on say only what is needed, in few short lines, and keep your listens to 6 seconds.`;
 }
 
 export async function startDesk(deps: DeskDeps, opts: DeskOpts): Promise<Desk> {

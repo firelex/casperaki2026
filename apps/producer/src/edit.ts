@@ -73,7 +73,8 @@ const DEFAULT_MIN_S = 300;
 export const SPEECH_WORDS_PER_S = 3.3;
 /** The words of a narration line. */
 export const wordsOf = (text: string) => text.split(/\s+/u).filter((w) => w !== '').length;
-export const DEFAULT_MAX_S = 900;
+// The owner lifted the 15-minute cap on 2026-12-15 ("don't worry about the overall duration").
+export const DEFAULT_MAX_S = 1800;
 
 /** How much of the recording a clip shows, in ms (its stretch and the ones joined to it). */
 export const shownMs = (c: Pick<Clip, 'fromMs' | 'toMs' | 'joined'>) => c.toMs - c.fromMs + (c.joined ?? []).reduce((sum, j) => sum + j.toMs - j.fromMs, 0);

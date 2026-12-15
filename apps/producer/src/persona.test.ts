@@ -30,9 +30,9 @@ describe('the persona', () => {
     expect(text).toMatch(/put back or settled/);
     expect(BUDGET).toEqual({ words: 1100, listens: 60 });
     // the length: the cap, the projected length in the status and the warning past 840 s
-    expect(text).toMatch(/at most 15 minutes \(900 seconds\)/);
+    expect(text).toMatch(/at most 30 minutes \(1800 seconds\)/);
     expect(text).toMatch(/"projectedCutS"/);
-    expect(text).toMatch(/passes 840 seconds, every answer from the session carries a warning/);
+    expect(text).toMatch(/passes 1740 seconds, every answer from the session carries a warning/);
     // only the tries that can be put back, and what cannot be taken back
     expect(text).toMatch(/change it back to the first/);
     expect(text).toMatch(/parts that the plan has already drawn or that you wrote out note by note yourself/);

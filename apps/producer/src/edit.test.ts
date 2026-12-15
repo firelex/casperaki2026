@@ -9,8 +9,8 @@ const done = (name: string, startMs: number, endMs: number): LogEntry => ({ t: '
 const voices = new Map([
   ['short', { file: '/v/short.wav', seconds: 3 }],
   ['long', { file: '/v/long.wav', seconds: 12 }],
-  ['ep850', { file: '/v/ep850.wav', seconds: 850 }],
-  ['ep901', { file: '/v/ep901.wav', seconds: 901 }],
+  ['ep1750', { file: '/v/ep1750.wav', seconds: 1750 }],
+  ['ep1801', { file: '/v/ep1801.wav', seconds: 1801 }],
 ]);
 const NO_MIN = { minS: 0 };
 
@@ -85,8 +85,8 @@ describe('planEdit', () => {
   it('throws when the cut is shorter than 5 minutes', () => {
     expect(() => planEdit([SEG, done('a', 1000, 16_000)], voices)).toThrow(/15\.0 s/);
     // (a long silent clip is sped up: a line held over the action makes the cut long)
-    const huge = new Map([...voices, ['huge', { file: '/v/huge.wav', seconds: 905 }]]);
-    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'huge', text: 'x' }, done('a', 0, 5000)], huge)).toThrow(/905\.0 s/);
+    const huge = new Map([...voices, ['huge', { file: '/v/huge.wav', seconds: 1805 }]]);
+    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'huge', text: 'x' }, done('a', 0, 5000)], huge)).toThrow(/1805\.0 s/);
   });
 
   it('thinking time outside the recording is not in the video, and a say line with no voice throws by id', () => {
@@ -143,15 +143,15 @@ describe('planEdit', () => {
   });
 
   it('a cut over the cap names its longest sped-up run', () => {
-    // 16x of 14,400 s of clicking is 900 s on its own
-    const seg: LogEntry = { t: 'segment', dir: '/rec', startMs: 0, endMs: 20_000_000 };
-    expect(() => planEdit([seg, done('draw', 5000, 15_005_000)], voices, NO_MIN)).toThrow(/starts at 13000 in \/rec and lasts 14992\.0 s/);
+    // 16x of 28,800 s of clicking is 1800 s on its own
+    const seg: LogEntry = { t: 'segment', dir: '/rec', startMs: 0, endMs: 40_000_000 };
+    expect(() => planEdit([seg, done('draw', 5000, 30_005_000)], voices, NO_MIN)).toThrow(/starts at 13000 in \/rec and lasts 29992\.0 s/);
   });
 
-  it('an episode over 900 s throws and one at 850 s passes', () => {
-    expect(DEFAULT_MAX_S).toBe(900);
-    expect(planEdit([SEG, { t: 'say', atMs: 0, id: 'ep850', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN).totalS).toBeCloseTo(850);
-    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'ep901', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN)).toThrow(/901\.0 s/);
+  it('an episode over 1800 s throws (the owner lifted the 15-minute cap) and one at 1750 s passes', () => {
+    expect(DEFAULT_MAX_S).toBe(1800);
+    expect(planEdit([SEG, { t: 'say', atMs: 0, id: 'ep1750', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN).totalS).toBeCloseTo(1750);
+    expect(() => planEdit([SEG, { t: 'say', atMs: 0, id: 'ep1801', text: 'x' }, done('a', 0, 5000)], voices, NO_MIN)).toThrow(/1801\.0 s/);
   });
 
   it('a click run of 20 s or less plays at real speed', () => {
