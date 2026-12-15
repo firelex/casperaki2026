@@ -24,6 +24,9 @@ describe('the persona', () => {
     expect(text).toMatch(/I did the same in the other sections/);
     expect(text).toMatch(/the tools write_lyrics and sing\) happen live/);
     expect(text).toMatch(/called "unheard"/);
+    // sound is judged only after a listen the viewers heard, never from a check
+    expect(text).toMatch(/Say how something sounds only right after a listen the viewers just heard/);
+    expect(text).toMatch(/never mention the checks or the listening model/);
     expect(text).toMatch(/put back or settled/);
     expect(BUDGET).toEqual({ words: 1100, listens: 60 });
     // the length: the cap, the projected length in the status and the warning past 840 s
