@@ -105,7 +105,7 @@ export const PRODUCER_VOICE: ProducerVoice = {
   seed: NARRATOR_VOICE.seed,
   line: NARRATOR_VOICE.referenceText,
   style: 'unhurried and relaxed, an easy conversational pace with a small pause after each sentence, a friendly music producer talking to the viewer',
-  tempo: 0.88,
+  tempo: 0.9,
 };
 
 export interface ProducerListeningDeps {
