@@ -1,7 +1,7 @@
 // The AI producer's brain routes: tool dry run, listening to part of the song, Deejay One's voice.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,11 +13,15 @@ import { sectionStartSec } from '@casperaki/song-schema/vocal-fx';
 
 import type { MusicListener } from '../src/casting/listening.js';
 import type { LineRequest } from '../src/casting/voices.js';
-import { createProducerRouter, DEEJAY_ONE_SINGER_ID, type ProducerRouterDeps } from '../src/producer/routes.js';
+import { createApp } from '../src/bootstrap.js';
+import { loadConfig } from '../src/config.js';
+import { createProducerRouter, DEEJAY_ONE_SINGER_ID, PRODUCER_SECRET_HEADER, sweepOldVoices, VOICE_KEEP_MS, type ProducerRouterDeps } from '../src/producer/routes.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 
 const OWNER = 'local-dev';
+const SECRET = 'test-producer-secret-0123456789';
+let owner = OWNER;
 const ffmpeg = 'ffmpeg';
 
 let dir: string;
@@ -29,7 +33,7 @@ let url: string;
 async function boot(extra: Partial<ProducerRouterDeps>): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
-  app.use(createProducerRouter({ store, ownerOf: () => OWNER, songsDbPath: '/data/test/songs.sqlite', ...extra }));
+  app.use(createProducerRouter({ store, ownerOf: () => owner, songsDbPath: '/data/test/songs.sqlite', secret: SECRET, ...extra }));
   // loud: an error that reaches express's handler answers 500 with its message
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => res.status(500).json({ error: err.message }));
   server = await new Promise((resolve) => {
@@ -38,10 +42,13 @@ async function boot(extra: Partial<ProducerRouterDeps>): Promise<void> {
   url = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;
 }
 
-const post = (path: string, body: unknown) => fetch(`${url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const post = (path: string, body: unknown) => fetch(`${url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', [PRODUCER_SECRET_HEADER]: SECRET }, body: JSON.stringify(body) });
+/** A GET with the producer's secret. */
+const get = (path: string) => fetch(`${url}${path}`, { headers: { [PRODUCER_SECRET_HEADER]: SECRET } });
 const snapshot = (s: Song) => ({ songId: 's1', song: s, title: 'T', pro: false, problems: {}, playing: false, settling: false, jobs: [], mixer: { muted: [], soloed: [] }, unsaved: false });
 
 beforeEach(async () => {
+  owner = OWNER;
   dir = mkdtempSync(join(tmpdir(), 'producer-routes-'));
   store = openSongsStore({ path: ':memory:' });
   const { orchestrate } = await import('@casperaki/arrangement');
@@ -63,7 +70,7 @@ describe('GET /api/producer/songs-db', () => {
   // copy, as the brain itself says (review round 3 of Plan 2 Task 6).
   it('says which songs database the brain writes (its full path)', async () => {
     await boot({});
-    const res = await fetch(`${url}/api/producer/songs-db`);
+    const res = await get('/api/producer/songs-db');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ path: '/data/test/songs.sqlite' });
   });
@@ -97,8 +104,8 @@ describe('POST /api/producer/tool', () => {
 
   it('lists the tools for pro and plain', async () => {
     await boot({});
-    const plain = (await (await fetch(`${url}/api/producer/tools?pro=0`)).json()) as { tools: unknown[] };
-    const pro = (await (await fetch(`${url}/api/producer/tools?pro=1`)).json()) as { tools: unknown[] };
+    const plain = (await (await get('/api/producer/tools?pro=0')).json()) as { tools: unknown[] };
+    const pro = (await (await get('/api/producer/tools?pro=1')).json()) as { tools: unknown[] };
     expect(pro.tools.length).toBeGreaterThan(plain.tools.length);
   });
 });
@@ -193,7 +200,7 @@ describe('POST /api/producer/voice', () => {
       { id: 'l1', text: 'Welcome.', instruction: voice.description, seed: 7, reference_text: voice.line, direction: 'warm' },
       { id: 'l2', text: 'Let us begin.', instruction: voice.description, seed: 7, reference_text: voice.line },
     ]);
-    const file = await fetch(`${url}${body.lines[0]!.url}`);
+    const file = await get(body.lines[0]!.url);
     expect(file.status).toBe(200);
     expect(await file.text()).toBe('RIFF');
   });
@@ -223,10 +230,10 @@ describe('POST /api/producer/voice', () => {
     writeFileSync(join(dir, 'producer', 'secret.wav'), 'x');
     await boot({ voice: { root: join(dir, 'producer'), voiceOf: () => ({ name: 'Deejay One', voice }), speak: async () => new Map() } });
     const uuid = '123e4567-e89b-12d3-a456-426614174000';
-    expect((await fetch(`${url}/api/producer/voice-files/not-a-uuid/a.wav`)).status).toBe(400);
-    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/..%2Fsecret.wav`)).status).toBe(400);
-    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/.hidden`)).status).toBe(400);
-    expect((await fetch(`${url}/api/producer/voice-files/${uuid}/a.wav`)).status).toBe(404);
+    expect((await get(`/api/producer/voice-files/not-a-uuid/a.wav`)).status).toBe(400);
+    expect((await get(`/api/producer/voice-files/${uuid}/..%2Fsecret.wav`)).status).toBe(400);
+    expect((await get(`/api/producer/voice-files/${uuid}/.hidden`)).status).toBe(400);
+    expect((await get(`/api/producer/voice-files/${uuid}/a.wav`)).status).toBe(404);
     expect(existsSync(join(dir, 'producer', 'secret.wav'))).toBe(true);
   });
 });
@@ -261,5 +268,113 @@ describe('a song saved under a new version keeps its address', () => {
     const res = await post('/api/producer/listen', { songId: address, question: 'q', seconds: 10 });
     expect(res.status).toBe(200);
     expect(exported).toEqual(['s2']);
+  });
+});
+
+describe('the producer gate', () => {
+  it('refuses every producer route without the secret header, or with a wrong one (403)', async () => {
+    await boot({});
+    for (const [method, path] of [['GET', '/api/producer/songs-db'], ['GET', '/api/producer/tools?pro=0'], ['POST', '/api/producer/tool'], ['POST', '/api/producer/listen'], ['POST', '/api/producer/voice'], ['GET', '/api/producer/voice-files/123e4567-e89b-12d3-a456-426614174000/a.wav']] as const) {
+      const none = await fetch(`${url}${path}`, { method, headers: { 'content-type': 'application/json' }, ...(method === 'POST' ? { body: '{}' } : {}) });
+      expect(none.status, `${method} ${path}`).toBe(403);
+      const wrong = await fetch(`${url}${path}`, { method, headers: { 'content-type': 'application/json', [PRODUCER_SECRET_HEADER]: 'wrong' }, ...(method === 'POST' ? { body: '{}' } : {}) });
+      expect(wrong.status, `${method} ${path}`).toBe(403);
+    }
+    expect((await get('/api/producer/songs-db')).status).toBe(200);
+  });
+
+  it('will not make a router with a short secret', () => {
+    expect(() => createProducerRouter({ store, ownerOf: () => OWNER, songsDbPath: '/x', secret: 'short' })).toThrow(/at least 16/);
+  });
+
+  it('the brain mounts the producer routes only when BRAIN_PRODUCER_SECRET_FILE is set, and needs the file', async () => {
+    const file = join(dir, 'producer-secret');
+    writeFileSync(file, `${SECRET}\n`);
+    const serve = async (env: Record<string, string>) => {
+      const app = createApp(loadConfig(env as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }) });
+      const s = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+        const x = app.listen(0, '127.0.0.1', () => resolve(x));
+      });
+      const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+      const without = await fetch(`${base}/api/producer/songs-db`);
+      const withSecret = await fetch(`${base}/api/producer/songs-db`, { headers: { [PRODUCER_SECRET_HEADER]: SECRET } });
+      await new Promise<void>((resolve) => s.close(() => resolve()));
+      return [without.status, withSecret.status];
+    };
+    expect(await serve({ BRAIN_PRODUCER_SECRET_FILE: file })).toEqual([403, 200]);
+    // not configured: no producer routes at all
+    expect((await serve({}))[1]).toBe(404);
+    expect(() => loadConfig({ BRAIN_PRODUCER_SECRET_FILE: join(dir, 'missing') } as NodeJS.ProcessEnv)).toThrow(/BRAIN_PRODUCER_SECRET_FILE.*missing/);
+    writeFileSync(join(dir, 'short'), 'abc');
+    expect(() => loadConfig({ BRAIN_PRODUCER_SECRET_FILE: join(dir, 'short') } as NodeJS.ProcessEnv)).toThrow(/at least 16/);
+  });
+});
+
+describe('voice files', () => {
+  const voice = { description: 'a warm radio voice', seed: 7, line: 'Hello, I am Deejay One.' };
+  const speaking = (root: string, signals: AbortSignal[] = []) => ({
+    root,
+    voiceOf: () => ({ name: 'Deejay One', voice }),
+    speak: async (filesDir: string, reqs: readonly LineRequest[], signal: AbortSignal) => {
+      signals.push(signal);
+      mkdirSync(join(filesDir, 'voices'), { recursive: true });
+      writeFileSync(join(filesDir, 'voices', 'a.wav'), 'RIFF');
+      return new Map(reqs.map((r) => [r.id, { file: join(filesDir, 'voices', 'a.wav'), seconds: 1 }]));
+    },
+  });
+
+  it('caps a request at 20 lines of at most 400 characters', async () => {
+    await boot({ voice: speaking(join(dir, 'producer')) });
+    const lines = (n: number, len = 10) => Array.from({ length: n }, (_, i) => ({ id: `l${i}`, text: 'a'.repeat(len) }));
+    expect((await post('/api/producer/voice', { lines: lines(20, 400) })).status).toBe(200);
+    expect((await post('/api/producer/voice', { lines: lines(21) })).status).toBe(400);
+    expect((await post('/api/producer/voice', { lines: lines(1, 401) })).status).toBe(400);
+  });
+
+  it("serves a voice file only to the owner who had it spoken", async () => {
+    await boot({ voice: speaking(join(dir, 'producer')) });
+    const body = (await (await post('/api/producer/voice', { lines: [{ id: 'l1', text: 'Hi.' }] })).json()) as { lines: { url: string }[] };
+    expect((await get(body.lines[0]!.url)).status).toBe(200);
+    owner = 'someone-else';
+    expect((await get(body.lines[0]!.url)).status).toBe(404);
+  });
+
+  it('passes the request signal to the speech, aborted when the client goes away', async () => {
+    const signals: AbortSignal[] = [];
+    await boot({ voice: speaking(join(dir, 'producer'), signals) });
+    expect((await post('/api/producer/voice', { lines: [{ id: 'l1', text: 'Hi.' }] })).status).toBe(200);
+    expect(signals).toHaveLength(1);
+    expect(signals[0]!.aborted).toBe(false);
+  });
+
+  it('sweeps voice folders older than a day, and nothing else', () => {
+    const root = join(dir, 'producer-voices');
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    const fresh = '223e4567-e89b-12d3-a456-426614174000';
+    const ownerDir = join(root, '0123456789abcdef');
+    mkdirSync(join(ownerDir, uuid, 'voices'), { recursive: true });
+    mkdirSync(join(ownerDir, fresh, 'voices'), { recursive: true });
+    mkdirSync(join(ownerDir, 'not-a-uuid'), { recursive: true });
+    mkdirSync(join(root, 'listen'), { recursive: true });
+    writeFileSync(join(root, 'keep.txt'), 'x');
+    const old = Date.now() - VOICE_KEEP_MS - 60_000;
+    utimesSync(join(ownerDir, uuid), old / 1000, old / 1000);
+    utimesSync(join(ownerDir, 'not-a-uuid'), old / 1000, old / 1000);
+    utimesSync(join(root, 'listen'), old / 1000, old / 1000);
+    expect(sweepOldVoices(root, Date.now())).toEqual([join(ownerDir, uuid)]);
+    expect(existsSync(join(ownerDir, uuid))).toBe(false);
+    for (const kept of [join(ownerDir, fresh), join(ownerDir, 'not-a-uuid'), join(root, 'listen'), join(root, 'keep.txt')]) expect(existsSync(kept)).toBe(true);
+    expect(sweepOldVoices(join(dir, 'nothing-here'), Date.now())).toEqual([]);
+  });
+});
+
+describe('listening from a section the song lacks', () => {
+  it('answers 400 naming the section', async () => {
+    const wav = join(dir, 'song.wav');
+    execFileSync(ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=10', wav]);
+    await boot({ listening: { listener: { describe: async () => 'x' }, exportSong: async () => ({ path: wav, seconds: 10 }), ffmpegBin: ffmpeg, clipsDir: join(dir, 'clips') } });
+    const res = await post('/api/producer/listen', { songId: 's1', question: 'q', fromSection: 'nosuch', seconds: 10 });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { message: string }).message).toContain('nosuch');
   });
 });

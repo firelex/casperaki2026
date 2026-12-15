@@ -575,11 +575,11 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const producerVoice =
     config.speechServiceUrl && producerFiles && speakingVoices
       ? {
-          root: producerFiles,
-          speak: (filesDir: string, requests: Parameters<typeof speakLines>[1]) => {
+          root: join(producerFiles, 'voices'),
+          speak: (filesDir: string, requests: Parameters<typeof speakLines>[1], signal: AbortSignal) => {
             // The request waits until the lines are spoken: the job's progress is kept in memory only.
             const noop = () => undefined;
-            return speakLines({ client: new VocalsClient(config.speechServiceUrl!, 'speech service'), filesDir, pollMs: deps.singPollMs ?? SING_POLL_MS, signal: new AbortController().signal, jobs: null, setJobs: noop, setSteps: noop }, requests);
+            return speakLines({ client: new VocalsClient(config.speechServiceUrl!, 'speech service'), filesDir, pollMs: deps.singPollMs ?? SING_POLL_MS, signal, jobs: null, setJobs: noop, setSteps: noop }, requests);
           },
           voiceOf: (ownerId: string) => {
             const s = speakingSinger(config.singersDir, userSingers, ownerId, DEEJAY_ONE_SINGER_ID);
@@ -589,7 +589,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           },
         }
       : undefined;
-  app.use(createProducerRouter({ store, ownerOf, songsDbPath: config.songsDbPath, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks, listening: producerListening, voice: producerVoice }));
+  // Mounted only with the producer's secret (BRAIN_PRODUCER_SECRET_FILE): ordinary users never reach these routes.
+  if (config.producerSecret) app.use(createProducerRouter({ secret: config.producerSecret, store, ownerOf, songsDbPath: config.songsDbPath, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks, listening: producerListening, voice: producerVoice }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));

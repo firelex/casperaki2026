@@ -132,12 +132,6 @@ const trackWords = (track: string) => {
   const words: Record<string, string> = { Synths: 'lead synth', 'Synths 2': 'second lead synth', Keys: 'piano', 'Keys 2': 'second piano', Pad: 'pad', 'Pad 2': 'second pad', Bass: 'bass', PluckedSynths: 'plucked synth' };
   return words[track] ?? words[base] ?? track.toLowerCase();
 };
-const soundName = (song: Song, track: string) => {
-  const def = song.instrumentDefinitions.find((d) => d.name === track);
-  if (def === undefined) throw new Error(`The finished song has no track ${track}`);
-  const parts = String(def.shortName ?? def.id).split(' - ');
-  return parts[parts.length - 1]!;
-};
 
 // ---- the lead ----
 
@@ -594,10 +588,12 @@ function trackSteps(current: Song, final: Song, soundNames: Readonly<Record<stri
     }
     if (e.kind === 'changeSound') {
       const track = String(e.track);
-      const soundId = String(e.soundId);
+      if (typeof e.soundId !== 'string' || e.soundId === '') throw new Error(`The sound change of ${track} has no catalog sound id: ${JSON.stringify(e)}`);
+      const soundId = e.soundId;
+      // The public name, as the Studio shows it (and the Change sound window finds it by): never the library's name.
       const name = soundNames[soundId];
       if (name === undefined) throw new Error(`The route changes the sound of ${track} to ${soundId}, but its name (to search for it in the Change sound window) was not given`);
-      return step('change_sound', { track: e.track, soundId, soundName: name }, 'tracks', `The ${trackWords(track)} sounds better as ${soundName(final, track)}, which sits more warmly under the vocal.`);
+      return step('change_sound', { track: e.track, soundId, soundName: name }, 'tracks', `The ${trackWords(track)} sounds better as ${name}, which sits more warmly under the vocal.`);
     }
     throw new Error(`The planner has no step for the track edit ${JSON.stringify(e)}`);
   });

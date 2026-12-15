@@ -5,13 +5,12 @@
 // stops the rehearsal: the steps after it would start from a song the route did not plan for.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { MixOverrides, Song } from '@casperaki/song-schema/schemas';
 
 import { PRO_TOOLS } from '../../../web/src/producer/clickPaths';
-import { brainClient, cookieOf } from '../brainClient.js';
+import { brainClient, cookieOf, type BrainClient } from '../brainClient.js';
 import type { ProducerConfig } from '../config.js';
 import { performTool, proModeOn, type PerformDeps } from '../perform.js';
 import { perform, type StepEvent } from '../player.js';
@@ -19,21 +18,16 @@ import { openStudio, type Studio } from '../studio.js';
 import type { RouteCheck } from './check.js';
 import { diffSongs, effectiveMix, type Difference } from './diff.js';
 import { startStep } from './session.js';
+import { requireTestBrain, TEST_BRAIN_SONGS_DB } from './testBrain.js';
 
 /** How long a step may leave the Studio busy (Write melody, Bring in, a render) before the next one. */
 const SETTLE_MS = 300_000;
 
-/** The songs database of the test brain (apps/producer/scripts/test-brain.sh: a copy of the live one). */
-export const TEST_BRAIN_SONGS_DB = join(homedir(), 'casperaki-data', 'producer-test', 'songs.sqlite');
 /** The projects rehearsals and episodes made on the test brain (their starting songs and the songs New song opened), by
  *  id: the next rehearsal or episode clears them, and nothing else. */
 const LEDGER = join(dirname(TEST_BRAIN_SONGS_DB), 'rehearsal-projects.json');
 
-/** Throws unless the brain writes the test brain's songs database (as GET /api/producer/songs-db, the brain itself,
- *  says): the rehearsal deletes projects and saves edits. */
-export function requireTestBrain(songsDbPath: string): void {
-  if (songsDbPath !== TEST_BRAIN_SONGS_DB) throw new Error(`The rehearsal runs only on the test brain (scripts/test-brain.sh): this brain writes ${songsDbPath}, not the test brain's copy ${TEST_BRAIN_SONGS_DB}`);
-}
+export { requireTestBrain, TEST_BRAIN_SONGS_DB } from './testBrain.js';
 
 /**
  * The projects to delete before a rehearsal, of those that exist: the check's template (New song with the finished
@@ -107,10 +101,10 @@ export async function pageCall<T>(studio: Studio, method: 'GET' | 'POST' | 'DELE
  * projects earlier rehearsals and episodes recorded (New song must make a new project, not land on an old one). Returns
  * the empty song's project. The page must be on the brain's site (signed in); it need not have a song open.
  */
-export async function prepareStart(studio: Studio, o: { readonly final: Song; readonly templateProjectId: string; readonly finishedProjectId: string; readonly title: string }): Promise<string> {
+export async function prepareStart(studio: Studio, brain: BrainClient, o: { readonly final: Song; readonly templateProjectId: string; readonly finishedProjectId: string; readonly title: string }): Promise<string> {
   const gen = o.final.generator?.params as { genre?: string; key?: string; bpm?: number } | undefined;
   if (gen?.genre === undefined || gen.key === undefined || gen.bpm === undefined) throw new Error('The finished song has no generator genre, key or bpm');
-  requireTestBrain((await pageCall<{ path: string }>(studio, 'GET', '/api/producer/songs-db')).path);
+  requireTestBrain((await brain.songsDb()).path);
   const ledger = readLedger();
   const empty = await pageCall<{ project: { projectId: string } }>(studio, 'POST', '/api/songs/empty', { genre: gen.genre, key: gen.key, bpm: gen.bpm, title: o.title });
   writeLedger([...ledger, empty.project.projectId]);
@@ -139,8 +133,8 @@ export async function rehearseRoute(cfg: ProducerConfig, check: RouteCheck, fini
   const events: StepEvent[] = [];
   const log = (e: StepEvent) => void events.push(e);
   try {
-    await prepareStart(studio, { final, templateProjectId: check.templateProjectId, finishedProjectId, title: `Rehearsal start ${new Date().toISOString()}` });
     const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    await prepareStart(studio, brain, { final, templateProjectId: check.templateProjectId, finishedProjectId, title: `Rehearsal start ${new Date().toISOString()}` });
     /** The project a page address names (a project id, or a version id the project is or was on). */
     const projectOf = async (address: string) => (await pageCall<{ project: { projectId: string } }>(studio, 'GET', `/api/projects/${encodeURIComponent(address)}`)).project.projectId;
     let opened: string | undefined;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@teamsuzie/ui';
 
-import { rollRoom, snareRollsOf, SNARE_ROLL_TYPE } from '@casperaki/song-schema/snare-rolls';
+import { rollRoom, SNARE_ROLL_TYPE, snareRollsOf, type SnareRoll } from '@casperaki/song-schema/snare-rolls';
 import type { Song } from '@casperaki/song-schema/schemas';
 
 import type { TransitionPlacement, TransitionState } from '../../api/tracks';
@@ -22,6 +22,15 @@ export interface TransitionOp {
   placement: TransitionPlacement;
   on: boolean;
   soundId?: string;
+}
+
+/** The snare roll open in the Roll panel (`editing`: its key), or why it is not there any more: an undo or another
+ *  edit took it away while the panel was open. Undefined when no roll is being edited. */
+export function openRollOf(song: Song, section: string, editing: string | undefined): { roll: SnareRoll } | { gone: string } | undefined {
+  if (editing === undefined) return undefined;
+  const roll = snareRollsOf(song, section).find((r) => r.key === editing);
+  if (roll !== undefined) return { roll };
+  return { gone: `The snare roll you were editing in ${section} is not there any more (undone, or changed by another edit), so its panel was closed.` };
 }
 
 /**
@@ -71,8 +80,10 @@ export function TransitionsWindow({
   const kindLabel = pluralKind(kind);
   const ready = state && !('error' in state) ? state : undefined;
   const labelOf = (type: string) => ready?.types.find((t) => t.type === type)?.label ?? type;
-  const rollOpen = editingRoll === undefined || !ready ? undefined : snareRollsOf(song, section).find((r) => r.key === editingRoll);
-  if (editingRoll !== undefined && ready && rollOpen === undefined) throw new Error(`${section} has no snare roll ${editingRoll}.`);
+  const opened = ready ? openRollOf(song, section, editingRoll) : undefined;
+  const rollOpen = opened !== undefined && 'roll' in opened ? opened.roll : undefined;
+  // The roll went away while its panel was open: the panel is closed, and the window says why.
+  const rollGone = opened !== undefined && 'gone' in opened ? opened.gone : undefined;
   const sectionBars = song.songStructure.find((s) => s.name === section)?.bars.length;
   if (sectionBars === undefined) throw new Error(`The song has no section ${section}.`);
 
@@ -140,6 +151,13 @@ export function TransitionsWindow({
               />
             ) : state === undefined ? (
               <p className="text-[13px] text-white/55">Reading the transitions…</p>
+            ) : rollGone !== undefined ? (
+              <div className="flex flex-col gap-3 text-[13px]" role="status">
+                <p className="text-white/75">{rollGone}</p>
+                <button type="button" className="h-8 w-fit rounded-full border border-line px-3 text-white/80 hover:border-white/50" onClick={() => setEditingRoll(undefined)}>
+                  Back to the transitions
+                </button>
+              </div>
             ) : 'error' in state ? (
               <p className="text-[13px] text-err">{state.error}</p>
             ) : (

@@ -4,14 +4,21 @@
 // of the song with the music-listening model, and to speak narration lines in Deejay One's speaking voice.
 //
 //   GET  /api/producer/tools?pro=0|1  → { tools }
-//   POST /api/producer/tool           { name, args, snapshot } → { summary, song?, action? } | 422 { error }  (nothing is saved)
+//   POST /api/producer/tool           { name, args, snapshot } → { summary, song?, action? } | 422 { error }  (the song is
+//                                     not saved; a job tool acts on the owner's jobs as the assistant's does: cancel_job
+//                                     really cancels)
 //   POST /api/producer/listen         { songId, question, fromSection?, seconds 5-60 } → { text, clip: { fromS, toS } }
 //   POST /api/producer/voice          { lines: [{ id, text, direction? }] } → { lines: [{ id, file, seconds, url }] }
-//   GET  /api/producer/voice-files/:uuid/:file
+//   GET  /api/producer/voice-files/:uuid/:file   (only the owner who had the lines spoken)
+//   GET  /api/producer/songs-db       → { path }
+//
+// Every route needs the producer's secret in the x-producer-secret header (403 without it); the brain mounts this
+// router only when BRAIN_PRODUCER_SECRET_FILE names the file holding it (bootstrap.ts). Ordinary users, the public demo
+// account included, never reach these routes.
 
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -37,6 +44,43 @@ const execFileAsync = promisify(execFile);
 /** Deejay One's singer id: the producer's narrator speaks in this singer's speaking voice. */
 export const DEEJAY_ONE_SINGER_ID = 'u-b227dc19d568';
 
+/** The request header that carries the producer's secret. */
+export const PRODUCER_SECRET_HEADER = 'x-producer-secret';
+/** The shortest secret the producer routes accept. */
+export const PRODUCER_SECRET_MIN_LENGTH = 16;
+/** How long spoken lines are kept: the producer downloads them right after they are spoken. */
+export const VOICE_KEEP_MS = 24 * 60 * 60 * 1000;
+/** The most lines one voice request may have spoken, and the longest line. */
+export const VOICE_MAX_LINES = 20;
+export const VOICE_MAX_LINE_CHARS = 400;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const OWNER_KEY_RE = /^[0-9a-f]{16}$/u;
+/** The folder name of an owner's voice files (a hash: owner ids may hold any character). */
+const ownerKey = (ownerId: string) => createHash('sha256').update(ownerId).digest('hex').slice(0, 16);
+
+/**
+ * Deletes the voice folders (<root>/<owner key>/<uuid>) older than VOICE_KEEP_MS and returns them. Only folders named
+ * as the voice route names them are touched; anything else under the root stays.
+ */
+export function sweepOldVoices(root: string, nowMs: number): string[] {
+  if (!existsSync(root)) return [];
+  const gone: string[] = [];
+  for (const key of readdirSync(root)) {
+    const ownerDir = join(root, key);
+    if (!OWNER_KEY_RE.test(key) || !statSync(ownerDir).isDirectory()) continue;
+    for (const uuid of readdirSync(ownerDir)) {
+      const path = join(ownerDir, uuid);
+      if (!UUID_RE.test(uuid) || !statSync(path).isDirectory()) continue;
+      if (nowMs - statSync(path).mtimeMs > VOICE_KEEP_MS) {
+        rmSync(path, { recursive: true, force: true });
+        gone.push(path);
+      }
+    }
+  }
+  return gone;
+}
+
 /** The longest and shortest stretch of the song the producer can have listened to. */
 export const LISTEN_MIN_SECONDS = 5;
 export const LISTEN_MAX_SECONDS = 60;
@@ -57,15 +101,19 @@ export interface ProducerListeningDeps {
 }
 
 export interface ProducerVoiceDeps {
-  /** The speech service speaks the lines; their WAVs are kept in <filesDir>/voices. */
-  readonly speak: (filesDir: string, requests: readonly LineRequest[]) => Promise<Map<string, { file: string; seconds: number }>>;
-  /** The folder holding one folder per request: <root>/<uuid>/voices. */
+  /** The speech service speaks the lines; their WAVs are kept in <filesDir>/voices. `signal` aborts when the client
+   *  goes away. */
+  readonly speak: (filesDir: string, requests: readonly LineRequest[], signal: AbortSignal) => Promise<Map<string, { file: string; seconds: number }>>;
+  /** The folder holding one folder per owner and request: <root>/<owner key>/<uuid>/voices (nothing else may be kept
+   *  there: old request folders are swept). */
   readonly root: string;
   /** Deejay One's speaking voice for this owner; undefined when the singer has none. `name` is for the error message. */
   readonly voiceOf: (ownerId: string) => { readonly name: string; readonly voice: ProducerVoice | undefined };
 }
 
 export interface ProducerRouterDeps {
+  /** The producer's secret: every request must carry it in the x-producer-secret header. */
+  readonly secret: string;
   readonly store: SongsStore;
   readonly ownerOf: (req: Request) => string;
   /** The songs database the brain writes, as a full path (GET /api/producer/songs-db: the producer's dress rehearsal
@@ -98,7 +146,12 @@ const ListenBody = z.object({
   fromSection: z.string().min(1).optional(),
   seconds: z.number().min(LISTEN_MIN_SECONDS).max(LISTEN_MAX_SECONDS),
 });
-const VoiceBody = z.object({ lines: z.array(z.object({ id: z.string().min(1), text: z.string().min(1), direction: z.string().min(1).optional() })).min(1) });
+const VoiceBody = z.object({
+  lines: z
+    .array(z.object({ id: z.string().regex(/^[\w-]{1,64}$/u), text: z.string().min(1).max(VOICE_MAX_LINE_CHARS), direction: z.string().min(1).max(VOICE_MAX_LINE_CHARS).optional() }))
+    .min(1)
+    .max(VOICE_MAX_LINES),
+});
 
 const bad = (res: Response, message: string) => res.status(400).json({ error: 'invalid_body', message });
 const issueText = (e: z.ZodError) => {
@@ -109,8 +162,16 @@ const issueText = (e: z.ZodError) => {
 const route = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler => (req: Request, res: Response, next: NextFunction) => void fn(req, res).catch(next);
 
 export function createProducerRouter(deps: ProducerRouterDeps): Router {
+  if (deps.secret.length < PRODUCER_SECRET_MIN_LENGTH) throw new Error(`createProducerRouter: the producer secret must be at least ${PRODUCER_SECRET_MIN_LENGTH} characters`);
   const router = Router();
   const specs = { pro: toolSpecs(true), plain: toolSpecs(false) };
+  const expected = createHash('sha256').update(deps.secret).digest();
+
+  router.use('/api/producer', (req, res, next) => {
+    const given = req.get(PRODUCER_SECRET_HEADER);
+    if (given === undefined || !timingSafeEqual(createHash('sha256').update(given).digest(), expected)) return res.status(403).json({ error: 'forbidden' });
+    next();
+  });
 
   router.get('/api/producer/songs-db', (_req, res) => {
     res.json({ path: resolve(deps.songsDbPath) });
@@ -159,6 +220,9 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     if (!project) return res.status(404).json({ error: 'not_found', id: songId });
     const stored = deps.store.get(project.songId);
     if (!stored) throw new Error(`song ${project.songId} (the current version of ${songId}) is not in the store`);
+    if (fromSection !== undefined && !stored.song.songStructure.some((s) => s.name === fromSection)) {
+      return bad(res, `fromSection: the song has no section "${fromSection}" (it has ${stored.song.songStructure.map((s) => s.name).join(', ')})`);
+    }
     const fromS = fromSection === undefined ? 0 : sectionStartSec(stored.song, fromSection);
     const exported = await listening.exportSong(owner, project.songId);
     if (fromS >= exported.seconds) return bad(res, `fromSection: "${fromSection}" starts at ${fromS.toFixed(1)} s, after the song's end (${exported.seconds.toFixed(1)} s)`);
@@ -186,11 +250,18 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     if (!body.success) return bad(res, issueText(body.error));
     const ids = body.data.lines.map((l) => l.id);
     if (new Set(ids).size !== ids.length) return bad(res, 'lines: ids must be different');
-    const { name, voice: v } = voice.voiceOf(deps.ownerOf(req));
+    const owner = deps.ownerOf(req);
+    const { name, voice: v } = voice.voiceOf(owner);
     if (!v) return res.status(409).json({ error: 'no_speaking_voice', message: `${name} (singer ${DEEJAY_ONE_SINGER_ID}) has no speaking voice with its reference words: make it on the Singers page first.` });
     const requests: LineRequest[] = body.data.lines.map((l) => ({ id: l.id, text: l.text, instruction: v.description, seed: v.seed, reference_text: v.line, ...(l.direction !== undefined ? { direction: l.direction } : {}) }));
+    sweepOldVoices(voice.root, Date.now());
     const uuid = randomUUID();
-    const spoken = await voice.speak(join(voice.root, uuid), requests);
+    // A client that goes away stops the speech: the GPU is not kept busy for nobody.
+    const gone = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) gone.abort();
+    });
+    const spoken = await voice.speak(join(voice.root, ownerKey(owner), uuid), requests, gone.signal);
     res.json({
       lines: requests.map((r) => {
         const s = spoken.get(r.id);
@@ -205,8 +276,9 @@ export function createProducerRouter(deps: ProducerRouterDeps): Router {
     const voice = deps.voice;
     if (!voice) return res.status(503).json({ error: 'speech_not_configured', message: 'Speaking lines needs SPEECH_SERVICE_URL, BRAIN_SINGERS_DATA_DIR and BRAIN_TASK_FILES_DIR in brain.env.' });
     const { uuid, file } = req.params;
-    if (!/^[0-9a-f-]{36}$/u.test(uuid) || !/^[A-Za-z0-9_.-]+$/u.test(file) || file.startsWith('.')) return bad(res, 'not a producer voice file');
-    const path = resolve(voice.root, uuid, 'voices', file);
+    if (!UUID_RE.test(uuid) || !/^[A-Za-z0-9_.-]+$/u.test(file) || file.startsWith('.')) return bad(res, 'not a producer voice file');
+    // Only the owner who had the lines spoken finds them: another owner's folder is not looked in.
+    const path = resolve(voice.root, ownerKey(deps.ownerOf(req)), uuid, 'voices', file);
     if (!existsSync(path)) return res.status(404).json({ error: 'not_found' });
     res.sendFile(path);
   });

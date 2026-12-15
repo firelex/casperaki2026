@@ -22,9 +22,11 @@ export interface RollRequest {
   readonly lengthInBars: number;
   readonly stepsPerBar: RollStepsPerBar;
   readonly pattern: { readonly snareDrum1: string; readonly snareDrum2: string };
-  readonly rise?: RollRise;
+  /** Always sent: blank rise fields are no rise (null), so a stored rise is taken away rather than kept. */
+  readonly rise: RollRise | null;
   readonly soundId?: string;
-  readonly soundId2?: string;
+  /** Always sent: '' in the panel ("The same as Snare 1") is null, no snare of its own. */
+  readonly soundId2: string | null;
 }
 
 type RollIn = Pick<SnareRoll, 'lengthInBars' | 'stepsPerBar' | 'pattern' | 'atBar'> & { readonly rise?: RollRise | undefined; readonly soundId?: string | undefined; readonly soundId2?: string | undefined };
@@ -72,9 +74,9 @@ export function requestOf(section: string, roll: Pick<SnareRoll, 'key' | 'atBar'
       lengthInBars: d.lengthInBars,
       stepsPerBar: d.stepsPerBar,
       pattern: { snareDrum1: d.lanes.snareDrum1, snareDrum2: d.lanes.snareDrum2 },
-      ...(filled === 3 ? { rise: { fromVelocity: from, semitones, toVelocity: to } } : {}),
+      rise: filled === 3 ? { fromVelocity: from, semitones, toVelocity: to } : null,
       ...(d.soundId !== '' ? { soundId: d.soundId } : {}),
-      ...(d.soundId2 !== '' ? { soundId2: d.soundId2 } : {}),
+      soundId2: d.soundId2 === '' ? null : d.soundId2,
     },
   };
 }

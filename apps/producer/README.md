@@ -7,13 +7,31 @@ run of the same tool.
 
 ## Settings
 
-All three are required; a missing one is an error naming it.
+All four are required; a missing one is an error naming it.
 
 | Variable | What |
 | --- | --- |
 | `PRODUCER_BRAIN_URL` | The brain that serves the Studio. Episodes that follow a route use the test brain, `http://localhost:16599`. |
 | `PRODUCER_CHROME` | The Chromium the Studio runs in, e.g. `~/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome`. |
 | `PRODUCER_OUT_DIR` | Where episode folders go (`<date>-<slug>/`), e.g. `~/casperaki-data/producer`. |
+| `PRODUCER_SECRET_FILE` | The file holding the brain's producer secret (the same file the brain reads; see below). |
+
+### The producer secret
+
+The brain's producer routes (`/api/producer/*`: tool dry runs, listening, Deejay One's voice, the songs database path)
+are mounted only when the brain has a producer secret, and every request must carry it in the `x-producer-secret`
+header (403 without it). Without the secret the brain does not mount them at all, so ordinary users, the shared public
+demo account included, never reach them. The secret is never in the repo or in git; only its file is named:
+
+- **Test brain:** `~/casperaki-data/producer-test/producer-secret`, made by `scripts/test-brain.sh start` when missing
+  (mode 600) and passed to the test brain as `BRAIN_PRODUCER_SECRET_FILE`. Use the same path for
+  `PRODUCER_SECRET_FILE`.
+- **Live brain:** `~/.config/casperaki/producer-secret` (make it with `(umask 077; openssl rand -hex 32 >
+  ~/.config/casperaki/producer-secret)`), named in `~/.config/casperaki/brain.env` as
+  `BRAIN_PRODUCER_SECRET_FILE=<full path of that file>` only if the live brain should serve the producer.
+
+The producer signs the Studio in with the public demo account (`studio.ts` `DEMO_LOGIN`, the same credential the
+sign-in page offers every visitor): not a secret.
 
 The brain needs `MUSIC_LISTENING_URL` (the listen tool), `SPEECH_SERVICE_URL` (voicing the narration),
 `BRAIN_SINGERS_DATA_DIR` and `BRAIN_TASK_FILES_DIR` in `~/.config/casperaki/brain.env`; the test brain reads the same file.
@@ -32,7 +50,8 @@ finished song, in a producer's order, each with its musical reason (`why`) and w
 repeat (`show`: `full` or `batch`).
 
 ```sh
-PRODUCER_BRAIN_URL=http://localhost:16599 PRODUCER_OUT_DIR=~/casperaki-data/producer-test/out \
+PRODUCER_BRAIN_URL=http://localhost:16599 PRODUCER_SECRET_FILE=~/casperaki-data/producer-test/producer-secret \
+  PRODUCER_OUT_DIR=~/casperaki-data/producer-test/out \
   pnpm -C apps/producer route -- <finishedProjectId>            # plan + dry run: route.json, finished-song.json
 # … --rehearse (with PRODUCER_CHROME) performs the whole route by clicks first (the dress rehearsal)
 ```

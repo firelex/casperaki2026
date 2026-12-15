@@ -106,6 +106,36 @@ describe('setRoll', () => {
     expect(two.soundId2).toBe(FINAL.chorus1!.soundId2);
   });
 
+  it('takes the rise away with rise: null, and the second snare with soundId2: null (blank fields in the panel)', () => {
+    const before = rollOf(ROUTE, 'chorus2');
+    expect(before.rise).toBeDefined();
+    const noRise = rollOf(setRoll(ROUTE, { section: 'chorus2', rise: null }), 'chorus2');
+    expect('rise' in noRise).toBe(false);
+    expect(noRise.pattern).toEqual(before.pattern);
+    const withSnare2 = setRoll(ROUTE, { section: 'preChorus1', soundId2: FINAL.preChorus1!.soundId2 });
+    const noSnare2 = rollOf(setRoll(withSnare2, { section: 'preChorus1', soundId2: null }), 'preChorus1');
+    expect('soundId2' in noSnare2).toBe(false);
+    // left out: unchanged
+    expect(rollOf(setRoll(ROUTE, { section: 'chorus2', lengthInBars: before.lengthInBars as number }), 'chorus2').rise).toEqual(before.rise);
+  });
+
+  it('a stored roll that is broken is a data error (thrown as is), not a 400 "no roll" (final review minor 2)', () => {
+    const broken = JSON.parse(JSON.stringify(ROUTE)) as Song;
+    (broken.arrangement['chorus2']!.transitions as Record<string, Record<string, unknown>>)['edmSnareDrumRoll']!['rise'] = { fromVelocity: 'loud' };
+    let thrown: unknown;
+    try {
+      setRoll(broken, { section: 'chorus2', lengthInBars: 1 });
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    expect(thrown).not.toBeInstanceOf(TrackEditError);
+    expect((thrown as Error).message).toMatch(/rise/u);
+    // a section without a roll is still the user's mistake: 400 no_roll
+    const verse = ROUTE.songStructure.map((x) => x.name).find((n) => !Object.keys(transitionsOf(ROUTE, n)).some((k) => k.startsWith('edmSnareDrumRoll')))!;
+    expect(refusal(() => setRoll(ROUTE, { section: verse, lengthInBars: 1 })).code).toBe('no_roll');
+  });
+
   it('stores a second snare with no hits as none', () => {
     const p = FINAL.chorus2!.pattern['snareDrum1']!;
     const out = setRoll(ROUTE, { section: 'chorus2', pattern: { snareDrum1: p, snareDrum2: '0'.repeat(p.length) } });

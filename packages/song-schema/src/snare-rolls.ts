@@ -67,28 +67,38 @@ function readRoll(section: string, key: string, raw: unknown): SnareRoll {
   if (p['snareDrum2'] !== undefined && typeof p['snareDrum2'] !== 'string') return bad('has a snareDrum2 pattern that is not a string');
   const atBar = e['atBar'];
   if (atBar !== undefined && typeof atBar !== 'number') return bad(`has atBar ${JSON.stringify(atBar)}`);
-  const rise = e['rise'] as RollRise | undefined;
+  const rise = e['rise'];
+  if (rise !== undefined) {
+    const r = rise as Record<string, unknown> | null;
+    if (typeof r !== 'object' || r === null || !(['fromVelocity', 'semitones', 'toVelocity'] as const).every((k) => typeof r[k] === 'number')) {
+      return bad(`has a rise that is not three numbers (fromVelocity, semitones, toVelocity): ${JSON.stringify(rise)}`);
+    }
+  }
   return {
     key,
     ...(atBar !== undefined ? { atBar } : {}),
     lengthInBars,
     stepsPerBar: spb,
     pattern: { snareDrum1: p['snareDrum1'], ...(typeof p['snareDrum2'] === 'string' ? { snareDrum2: p['snareDrum2'] } : {}) },
-    ...(rise !== undefined ? { rise } : {}),
+    ...(rise !== undefined ? { rise: rise as RollRise } : {}),
     ...(typeof e['soundId'] === 'string' ? { soundId: e['soundId'] } : {}),
     ...(typeof e['soundId2'] === 'string' ? { soundId2: e['soundId2'] } : {}),
   };
 }
 
-/** The roll that runs up to `atBar` (absent: the section's end). Throws naming the section and where its rolls are. */
+/** The section has no snare roll where one was asked for (the asker's mistake, unlike a stored roll that is broken). */
+export class NoSnareRollError extends Error {}
+
+/** The roll that runs up to `atBar` (absent: the section's end). Throws NoSnareRollError naming the section and where
+ *  its rolls are; a stored roll that is broken throws a plain Error. */
 export function snareRollAt(song: Song, section: string, atBar: number | undefined): SnareRoll {
   const rolls = snareRollsOf(song, section);
-  if (rolls.length === 0) throw new Error(`${section} has no snare roll.`);
+  if (rolls.length === 0) throw new NoSnareRollError(`${section} has no snare roll.`);
   const roll = rolls.find((r) => r.atBar === atBar);
   if (roll !== undefined) return roll;
   // One roll and no bar asked: that one.
   if (atBar === undefined && rolls.length === 1) return rolls[0]!;
-  throw new Error(
+  throw new NoSnareRollError(
     `${section} has no snare roll running up to ${atBar === undefined ? 'its end' : `bar ${atBar}`}: its roll${rolls.length > 1 ? 's run' : ' runs'} up to ${rolls.map((r) => rollPlace(section, r.atBar)).join(' and ')}.`,
   );
 }

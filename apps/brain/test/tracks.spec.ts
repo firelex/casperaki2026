@@ -647,6 +647,12 @@ describe('POST /api/transitions/roll (Plan 2 Task 4: the Roll panel)', () => {
       expect(refused.status).toBe(400);
       expect(((await refused.json()) as { message: string }).message).toContain(verse);
       expect((await send({ song, section, stepsPerBar: 16 })).status).toBe(400);
+      // The panel sends blank rise fields as null (no rise) and Snare 2's "The same as Snare 1" as null.
+      const cleared = await send({ song, section, rise: null, soundId2: null });
+      expect(cleared.status).toBe(200);
+      const after = (((await cleared.json()) as { song: Song }).song.arrangement[section]!.transitions as Record<string, Record<string, unknown>>)['edmSnareDrumRoll']!;
+      expect('rise' in after).toBe(false);
+      expect('soundId2' in after).toBe(false);
     } finally {
       server.close();
     }

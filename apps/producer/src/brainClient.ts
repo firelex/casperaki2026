@@ -6,12 +6,13 @@ import { z } from 'zod';
 import type { Song } from '@casperaki/song-schema/schemas';
 
 import type { ProducerSnapshot } from '../../web/src/producer/bridge';
-import type { ProducerConfig } from './config.js';
+import { PRODUCER_SECRET_HEADER, type ProducerConfig } from './config.js';
 import { DEMO_LOGIN, GATEWAY_HEADER, type Studio } from './studio.js';
 
 const ToolsAnswer = z.object({ tools: z.array(z.unknown()) });
 const ListenAnswer = z.object({ text: z.string(), clip: z.object({ fromS: z.number(), toS: z.number() }) });
 const VoiceAnswer = z.object({ lines: z.array(z.object({ id: z.string(), file: z.string(), seconds: z.number(), url: z.string() })) });
+const SongsDbAnswer = z.object({ path: z.string() });
 const DryRunAnswer = z.object({ summary: z.string(), song: z.unknown().optional() });
 const RefusalAnswer = z.object({ error: z.string() });
 
@@ -41,6 +42,14 @@ export interface BrainClient {
   dryRun(name: string, args: unknown, snapshot: ProducerSnapshot): Promise<DryRun>;
   listen(req: ListenRequest): Promise<{ text: string; clip: { fromS: number; toS: number } }>;
   voice(lines: readonly VoiceLine[]): Promise<{ lines: { id: string; file: string; seconds: number; url: string }[] }>;
+  /** The songs database the brain writes (its full path). */
+  songsDb(): Promise<{ path: string }>;
+}
+
+/** The headers every call to the brain's producer routes carries: the session cookie, the gateway sign-in and the
+ *  producer's secret. */
+export function producerHeaders(cfg: Pick<ProducerConfig, 'producerSecret'>, cookie: string): Record<string, string> {
+  return { cookie, ...GATEWAY_HEADER, [PRODUCER_SECRET_HEADER]: cfg.producerSecret };
 }
 
 /** The Cookie header value for the brain, from the Studio page's cookies. Throws when the page holds none. */
@@ -64,11 +73,11 @@ export async function demoCookie(brainUrl: string): Promise<string> {
   return cookies.join('; ');
 }
 
-export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {
+export function brainClient(cfg: Pick<ProducerConfig, 'brainUrl' | 'producerSecret'>, cookie: string): BrainClient {
   async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; json: any }> {
     const res = await fetch(new URL(path, cfg.brainUrl), {
       method,
-      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...GATEWAY_HEADER },
+      headers: { ...producerHeaders(cfg, cookie), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await res.text();
@@ -98,6 +107,9 @@ export function brainClient(cfg: ProducerConfig, cookie: string): BrainClient {
     },
     async voice(lines) {
       return parsed(VoiceAnswer, 'voice', (await call('POST', '/api/producer/voice', { lines })).json);
+    },
+    async songsDb() {
+      return parsed(SongsDbAnswer, 'songs-db', (await call('GET', '/api/producer/songs-db')).json);
     },
   };
 }

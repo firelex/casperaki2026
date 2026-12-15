@@ -275,9 +275,10 @@ const SetRollBody = z
     lengthInBars: z.number().int().optional(),
     stepsPerBar: z.union([z.literal(32), z.literal(192)]).optional(),
     pattern: z.object({ snareDrum1: z.string(), snareDrum2: z.string().optional() }).strict().optional(),
-    rise: Rise.optional(),
+    // null: no rise / no second snare of its own (the panel's blank fields)
+    rise: Rise.nullable().optional(),
     soundId: z.string().min(1).optional(),
-    soundId2: z.string().min(1).optional(),
+    soundId2: z.string().min(1).nullable().optional(),
   })
   .strict();
 

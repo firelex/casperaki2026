@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -144,6 +144,15 @@ describe('a recording that was never stopped', () => {
     } finally {
       errors.mockRestore();
     }
+  });
+});
+
+describe('a recording whose last line is whole but wrong', () => {
+  it('throws: only a half-written line (not JSON) is dropped (final review minor 9)', async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rec-')), 'recording-1');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.jsonl'), `${JSON.stringify({ kind: 'frame', file: '/f1.jpg', atMs: 1 })}\n${JSON.stringify({ kind: 'picture', file: '/x', atMs: 2 })}`);
+    expect(() => recoverRecording(dir, null)).toThrow(/line 2 is not a frame or audio entry/u);
   });
 });
 

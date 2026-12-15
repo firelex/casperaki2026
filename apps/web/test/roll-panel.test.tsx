@@ -56,8 +56,13 @@ describe('the roll draft', () => {
     expect((requestOf('bridge2', mid, draftOf(mid)) as { request: { atBar?: number } }).request.atBar).toBe(9);
     const d: RollDraft = { ...draftOf(roll), rise: { from: '0.5', semitones: '', to: '1' } };
     expect(requestOf('chorus1', roll, d)).toEqual({ problem: 'Fill in all three rise values (or none).' });
+    // Blank rise fields mean no rise: sent as null, so a stored rise is taken away, never silently kept (final review I3).
     const none: RollDraft = { ...draftOf({ ...roll, rise: undefined }) };
-    expect('rise' in (requestOf('chorus1', roll, none) as { request: object }).request).toBe(false);
+    expect((requestOf('chorus1', roll, none) as { request: { rise: unknown } }).request.rise).toBeNull();
+    const blanked: RollDraft = { ...draftOf(roll), rise: { from: ' ', semitones: '', to: '' } };
+    expect((requestOf('chorus1', roll, blanked) as { request: { rise: unknown } }).request.rise).toBeNull();
+    // Snare 2 set back to "The same as Snare 1" is sent as null: its own snare is taken away (final review minor 3).
+    expect((requestOf('chorus1', roll, { ...draftOf(roll), soundId2: '' }) as { request: { soundId2: unknown } }).request.soundId2).toBeNull();
   });
 });
 

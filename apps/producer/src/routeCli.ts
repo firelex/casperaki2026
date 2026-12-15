@@ -11,7 +11,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadConfig, required } from './config.js';
+import { loadConfig, producerSecret, required } from './config.js';
 import { checkRoute, type RouteCheck } from './route/check.js';
 import { GROUPS } from './route/plan.js';
 import { rehearsalSummary, rehearseRoute } from './route/rehearse.js';
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   const projectId = ids[0]!;
   const brainUrl = required(process.env, 'PRODUCER_BRAIN_URL');
   const outDir = join(required(process.env, 'PRODUCER_OUT_DIR'), `route-${projectId}${detour ? '-detour' : ''}`);
-  const r = await checkRoute({ brainUrl }, projectId, { detour });
+  const r = await checkRoute({ brainUrl, producerSecret: producerSecret() }, projectId, { detour });
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, 'route.json');
   writeFileSync(file, `${JSON.stringify({ projectId, templateProjectId: r.templateProjectId, detour: r.detour, steps: r.steps, refused: r.refused, left: r.left }, null, 2)}\n`);

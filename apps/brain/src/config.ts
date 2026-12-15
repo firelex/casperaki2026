@@ -5,6 +5,8 @@
 // process.env directly. Defaults are spelled out below; required values
 // (none today) would throw via Zod.
 
+import { existsSync, readFileSync } from 'node:fs';
+
 import { z } from 'zod';
 
 const ConfigSchema = z.object({
@@ -108,6 +110,8 @@ const ConfigSchema = z.object({
   avatarBuilderUrl: z.string().url().optional(),
   avatarLibraryFile: z.string().min(1).optional(),
   taskFilesDir: z.string().min(1).optional(),
+  /** The AI producer's secret (read from BRAIN_PRODUCER_SECRET_FILE). Unset → the /api/producer routes are not mounted. */
+  producerSecret: z.string().min(16, 'the producer secret (BRAIN_PRODUCER_SECRET_FILE) must be at least 16 characters').optional(),
   /** ACE layer: the ace service (svc-ace, the ace-layer adapter on the serving harness) as a base URL. Needs
    *  BRAIN_TASK_FILES_DIR, BRAIN_VOCAL_TAKES_DIR and per-song rendering. Unset → ACE layer answers 503. */
   aceServiceUrl: z.string().url().optional(),
@@ -199,6 +203,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     avatarBuilderUrl: env.AVATAR_BUILDER_URL || undefined,
     avatarLibraryFile: env.AVATAR_LIBRARY_FILE || undefined,
     taskFilesDir: env.BRAIN_TASK_FILES_DIR || undefined,
+    producerSecret: env.BRAIN_PRODUCER_SECRET_FILE ? readProducerSecret(env.BRAIN_PRODUCER_SECRET_FILE) : undefined,
     aceServiceUrl: env.ACE_SERVICE_URL || undefined,
     artworkServiceUrl: env.ARTWORK_SERVICE_URL || undefined,
     musicListeningUrl: env.MUSIC_LISTENING_URL || undefined,
@@ -210,6 +215,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     adminEmails: env.BRAIN_ADMIN_EMAILS,
     demoLogin: env.BRAIN_DEMO_LOGIN || undefined,
   });
+}
+
+/** The producer's secret from its file (BRAIN_PRODUCER_SECRET_FILE), trimmed; throws naming the file when it is missing. */
+function readProducerSecret(file: string): string {
+  if (!existsSync(file)) throw new Error(`BRAIN_PRODUCER_SECRET_FILE names ${file}, which is missing`);
+  return readFileSync(file, 'utf8').trim();
 }
 
 /** OIDC is "configured" only when issuer + client id/secret are all present. */

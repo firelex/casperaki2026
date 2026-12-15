@@ -248,12 +248,16 @@ export function recoverRecording(segmentDir: string, loggedEndMs: number | null)
   };
   const entries = lines.map((l, i) => parse(l, i + 1));
   if (tail !== '') {
+    let whole = true;
     try {
-      entries.push(parse(tail, lines.length + 1));
+      JSON.parse(tail);
     } catch {
-      // Expected after a crash, not an error: the half line is reported and left out.
-      console.error(`[recorder] ${file}: the last line was never finished and is dropped: ${tail}`);
+      whole = false;
     }
+    // A half-written line (not JSON) is expected after a crash: reported and left out. A whole line of the wrong shape
+    // is a real fault: parse throws it.
+    if (whole) entries.push(parse(tail, lines.length + 1));
+    else console.error(`[recorder] ${file}: the last line was never finished and is dropped: ${tail}`);
   }
   const frames: { file: string; atMs: number }[] = [];
   const audio: { file: string; atMs: number; stream: number }[] = [];

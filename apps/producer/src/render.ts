@@ -7,11 +7,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { BrainClient, VoiceLine } from './brainClient.js';
+import { producerHeaders, type BrainClient, type VoiceLine } from './brainClient.js';
 import type { ProducerConfig } from './config.js';
 import { clipSeconds, DUCK_DB, shownMs, type Clip, type EditPlan } from './edit.js';
 import { framesToConcatList, type SegmentFiles } from './recorder.js';
-import { GATEWAY_HEADER } from './studio.js';
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
@@ -46,7 +45,7 @@ export async function voiceNarration(
     const v = answer.lines.find((a) => a.id === l.id);
     if (!v) throw new Error(`voiceNarration: the brain did not voice the line ${l.id}`);
     const url = new URL(v.url, cfg.brainUrl);
-    const res = await fetch(url, { headers: { cookie, ...GATEWAY_HEADER } });
+    const res = await fetch(url, { headers: producerHeaders(cfg, cookie) });
     if (res.status !== 200) throw new Error(`voiceNarration: GET ${url.href} answered ${res.status}: ${await res.text()}`);
     const ext = /\.(\w+)$/u.exec(v.file)?.[1];
     if (!ext) throw new Error(`voiceNarration: the voiced file ${v.file} of line ${l.id} has no extension`);

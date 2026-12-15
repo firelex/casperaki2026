@@ -13,9 +13,12 @@ import { brainClient, demoCookie, type BrainClient } from '../brainClient.js';
 import { GATEWAY_HEADER } from '../studio.js';
 import { diffSongs, effectiveMix, type Difference, type RackChain } from './diff.js';
 import { assignShow, GROUPS, kindOf, LEAD_EDIT_TOOL, leadEdits, leadEditWords, leadOf, melodyVariantOf, planRoute, type LeadEdit, type MelodyDetour, type PlanContext, type RouteStep } from './plan.js';
+import { requireTestBrain } from './testBrain.js';
 
 export interface RouteCheckConfig {
   readonly brainUrl: string;
+  /** The brain's producer secret (config.ts producerSecret). */
+  readonly producerSecret: string;
 }
 
 export interface DetourReport {
@@ -61,7 +64,10 @@ class Brain {
 
   static async signIn(cfg: RouteCheckConfig): Promise<Brain> {
     const cookie = await demoCookie(cfg.brainUrl);
-    return new Brain(cfg.brainUrl, cookie, brainClient({ brainUrl: cfg.brainUrl, chromePath: 'unused', outRoot: 'unused' }, cookie));
+    const client = brainClient(cfg, cookie);
+    // The check writes its template project: only on the test brain, never on the live demo account.
+    requireTestBrain((await client.songsDb()).path);
+    return new Brain(cfg.brainUrl, cookie, client);
   }
 
   async call(method: 'GET' | 'POST', path: string, body?: unknown, okStatuses: readonly number[] = [200, 201]): Promise<{ status: number; json: any }> {

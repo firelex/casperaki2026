@@ -109,15 +109,15 @@ async function runDesk(episodeDir: string, brief: string, start: { songId?: stri
     await studio.page.evaluate(nameHelper);
     await installCursor(studio.page);
     // A route is followed on the test brain only: New song and the saved songs make and change projects there.
-    if (route !== undefined) requireTestBrain((await pageCall<{ path: string }>(studio, 'GET', '/api/producer/songs-db')).path);
+    const brain = brainClient(cfg, await cookieOf(studio, cfg));
+    if (route !== undefined) requireTestBrain((await brain.songsDb()).path);
     if (start.newRoute === true) {
       if (route === undefined) throw new Error('runDesk: a new route session needs its route');
-      await prepareStart(studio, { final: route.finished.song, templateProjectId: route.templateProjectId, finishedProjectId: route.projectId, title: `Episode start ${new Date().toISOString()}` });
+      await prepareStart(studio, brain, { final: route.finished.song, templateProjectId: route.templateProjectId, finishedProjectId: route.projectId, title: `Episode start ${new Date().toISOString()}` });
     } else if (start.songId !== undefined) {
       await studio.openSong(start.songId);
       await studio.waitSettled(SETTLE_MS);
     }
-    const brain = brainClient(cfg, await cookieOf(studio, cfg));
     const recordingDir = nextRecordingDir(episodeDir);
     // export_audio downloads the mix here (the episode's media, never committed).
     const exportDir = join(episodeDir, EXPORT_DIR);

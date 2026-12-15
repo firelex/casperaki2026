@@ -92,6 +92,17 @@ describe('planRoute', () => {
     expect(() => planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, { ...CTX, soundNames: { u2: 'Rise Up' } })).toThrow(/p9/u);
   });
 
+  it("names a changed sound in its reason by the public name the Studio shows, never the library's name (final review I2)", () => {
+    const steps = planRoute(fixtureSong(), finishedSong(), FINAL_PROJECT, { ...CTX, soundNames: { ...CTX.soundNames, p9: 'Ultra Circuit' } });
+    const change = steps.find((s) => s.tool === 'change_sound')!;
+    expect(change.why).toContain('Ultra Circuit');
+    expect(change.why).not.toMatch(/PD|Huge Waves|serum/u);
+    // a sound change with no catalog id is refused, not named by anything else
+    const f = finishedSong() as any;
+    delete f.generator.params.params.trackEdits[1].soundId;
+    expect(() => planRoute(fixtureSong(), f, FINAL_PROJECT, CTX)).toThrow(/Pad 2.*no catalog sound id/u);
+  });
+
   it('sets a bus setting that is not the standard value with the slider, and refuses a sound with no name to search', () => {
     const steps = planRoute(fixtureSong(), finishedSong(), { ...FINAL_PROJECT, mix: { lanes: {}, buses: { kicks: { '1': [0.7] } } } }, CTX).filter((s) => s.group === 'mix');
     expect(steps.map((s) => [s.tool, s.args])).toEqual([

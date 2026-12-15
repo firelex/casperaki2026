@@ -4,7 +4,7 @@
 // start, in the middle or at the end of the section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, isSilentLane, parseSong, rollPlace, rollRoom, snareRollAt, ROLL_LANES, type RollPattern, type RollRise, type RollStepsPerBar, type Song } from '@casperaki/song-schema';
+import { baseGenre, isSilentLane, parseSong, rollPlace, rollRoom, snareRollAt, NoSnareRollError, ROLL_LANES, type RollPattern, type RollRise, type RollStepsPerBar, type Song } from '@casperaki/song-schema';
 
 import { buildEdmSnareRollPattern } from '../arrangement-polish/edm-snare-roll.js';
 import { EDM_SNARE_DRUM_ROLL, EDM_SNARE_ROLL_MAX_BARS } from '../arrangement-polish/transitions.js';
@@ -150,12 +150,13 @@ export interface SetRollRequest {
   /** 'x' (hit) or '0' (rest) a step, lengthInBars × stepsPerBar steps; replaces the whole pattern (no snareDrum2, or
    *  one with no hit: the second snare plays nothing). */
   readonly pattern?: RollPattern;
-  /** Velocity from fromVelocity to toVelocity (0 to 1) and pitch up by semitones, from the roll's first hit to its last. */
-  readonly rise?: RollRise;
+  /** Velocity from fromVelocity to toVelocity (0 to 1) and pitch up by semitones, from the roll's first hit to its last;
+   *  null: no rise (a stored one is taken away). */
+  readonly rise?: RollRise | null;
   /** The snare on the first lane; the second snare stays. */
   readonly soundId?: string;
-  /** The snare on the second lane; the first stays. */
-  readonly soundId2?: string;
+  /** The snare on the second lane; the first stays. null: none of its own (the second snare plays the first's sound). */
+  readonly soundId2?: string | null;
 }
 
 /**
@@ -174,7 +175,9 @@ export function setRoll(working: Song, req: SetRollRequest): Song {
   try {
     roll = snareRollAt(working, req.section, req.atBar);
   } catch (err) {
-    return refuse('no_roll', err instanceof Error ? err.message : String(err));
+    // Only a missing roll is the request's fault; a broken stored roll is a data error and goes up as it is.
+    if (err instanceof NoSnareRollError) return refuse('no_roll', err.message);
+    throw err;
   }
   const place = rollPlace(req.section, roll.atBar);
   const lengthInBars = req.lengthInBars ?? roll.lengthInBars;
@@ -194,8 +197,9 @@ export function setRoll(working: Song, req: SetRollRequest): Song {
     }
     if (!/^[x0]*$/u.test(grid)) refuse('bad_pattern', `The roll up to ${place}: the ${lane} pattern may hold only x (a hit) and 0 (a rest).`);
   }
-  const rise = req.rise ?? roll.rise;
-  if (req.rise !== undefined) {
+  // Left out: the roll's rise as it is (an edit of other fields); null: no rise.
+  const rise = req.rise === undefined ? roll.rise : req.rise === null ? undefined : req.rise;
+  if (req.rise !== undefined && req.rise !== null) {
     for (const k of ['fromVelocity', 'toVelocity'] as const) {
       const v = req.rise[k];
       if (!(typeof v === 'number' && v >= 0 && v <= 1)) refuse('bad_rise', `A roll's ${k} is 0 to 1, not ${String(v)}.`);
@@ -205,12 +209,13 @@ export function setRoll(working: Song, req: SetRollRequest): Song {
   }
   const catalog = loadValidatedCatalog();
   for (const id of [req.soundId, req.soundId2]) {
-    if (id !== undefined && !isTransitionSoundFor(catalog, EDM_SNARE_DRUM_ROLL, id)) refuse('sound_not_for_transition', `Sound ${id} is not a snare-roll snare.`);
+    if (id !== undefined && id !== null && !isTransitionSoundFor(catalog, EDM_SNARE_DRUM_ROLL, id)) refuse('sound_not_for_transition', `Sound ${id} is not a snare-roll snare.`);
   }
   const transitions = { ...(working.arrangement[req.section]!.transitions ?? {}) } as Record<string, unknown>;
-  const { stepsPerBar: _s, pattern: _p, rise: _r, ...kept } = transitions[roll.key] as Record<string, unknown>;
+  const { stepsPerBar: _s, pattern: _p, rise: _r, soundId: _i1, soundId2: _i2, ...kept } = transitions[roll.key] as Record<string, unknown>;
   const soundId = req.soundId ?? roll.soundId;
-  const soundId2 = req.soundId2 ?? roll.soundId2;
+  // Left out: the second snare as it is; null: none of its own.
+  const soundId2 = req.soundId2 === undefined ? roll.soundId2 : req.soundId2 === null ? undefined : req.soundId2;
   transitions[roll.key] = {
     ...kept,
     lengthInBars,
