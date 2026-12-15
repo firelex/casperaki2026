@@ -3,10 +3,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { BrainClient } from './brainClient.js';
+import type { ProducerConfig } from './config.js';
 
 import { clipSeconds, type Clip } from './edit.js';
-import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, faceOverlayFilter, FPS, LABEL_FONT, renderEpisode, validatePlan } from './render.js';
+import { audioStreams, clipFrameCounts, clipFrames, clipVideoFilter, faceOverlayFilter, FPS, LABEL_FONT, renderEpisode, validatePlan, VOICE_BATCH, voiceNarration } from './render.js';
 
 describe('clipFrameCounts', () => {
   it('carries the rounding from clip to clip, so the total stays within one frame of the plan', () => {
@@ -148,5 +151,28 @@ describe('validatePlan', () => {
     const plan = { clips: [{ fromMs: 0, toMs: 5000, speed: 1, holdS: 0, music: 'full' as const, dir: '/rec' }], totalS: 5, avatarBox: { x: 1500, y: 660, w: 380, h: 380 } as const };
     const rec = new Map([['/rec', { frames: [{ file: '/f.jpg', atMs: 0 }], audio: [{ file: '/a.webm', atMs: 0, stream: 1 }], endMs: 1000 }]]);
     expect(() => validatePlan(plan, rec)).toThrow(/clip 0.*after the recording's end/);
+  });
+});
+
+describe('voiceNarration', () => {
+  it('asks the brain for at most VOICE_BATCH lines at a time, and keeps every line', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'voices-'));
+    const asked: number[] = [];
+    const brain = {
+      voice: async (lines: readonly { id: string }[]) => {
+        asked.push(lines.length);
+        return { lines: lines.map((l) => ({ id: l.id, file: `${l.id}.wav`, seconds: 1, url: `/v/${l.id}.wav` })) };
+      },
+    } as unknown as BrainClient;
+    vi.stubGlobal('fetch', async () => new Response('RIFF', { status: 200 }));
+    try {
+      const lines = Array.from({ length: 45 }, (_, i) => ({ id: `line-${i + 1}`, text: 'x' }));
+      const voices = await voiceNarration(brain, { brainUrl: 'http://brain' } as unknown as ProducerConfig, 'c', lines, dir);
+      expect(asked).toEqual([VOICE_BATCH, VOICE_BATCH, 45 - 2 * VOICE_BATCH]);
+      expect([...voices.keys()]).toEqual(lines.map((l) => l.id));
+    } finally {
+      vi.unstubAllGlobals();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

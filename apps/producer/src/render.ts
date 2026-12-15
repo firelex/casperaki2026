@@ -25,6 +25,9 @@ function ffmpeg(args: string[]): void {
   if (r.status !== 0) throw new Error(`ffmpeg failed (${String(r.status)}): ffmpeg ${args.join(' ')}\n${r.stderr}`);
 }
 
+/** The most lines the brain voices in one request (apps/brain/src/producer/routes.ts VOICE_MAX_LINES). */
+export const VOICE_BATCH = 20;
+
 /**
  * Voices the say lines in Deejay One's voice through the brain and downloads each line's file into `dir` as
  * `<id>.<ext>` (through the brain's URL, so it works when the brain runs elsewhere). Returns each id's file and length.
@@ -39,10 +42,12 @@ export async function voiceNarration(
 ): Promise<Map<string, { file: string; seconds: number }>> {
   for (const l of lines) if (!/^[\w-]+$/u.test(l.id)) throw new Error(`voiceNarration: the line id "${l.id}" is not made of letters, digits, _ and - only`);
   mkdirSync(dir, { recursive: true });
-  const answer = await brain.voice(lines);
+  // The brain speaks at most VOICE_BATCH lines a request (its VOICE_MAX_LINES): a longer episode goes in batches.
+  const answered: { id: string; file: string; seconds: number; url: string }[] = [];
+  for (let i = 0; i < lines.length; i += VOICE_BATCH) answered.push(...(await brain.voice(lines.slice(i, i + VOICE_BATCH))).lines);
   const voices = new Map<string, { file: string; seconds: number }>();
   for (const l of lines) {
-    const v = answer.lines.find((a) => a.id === l.id);
+    const v = answered.find((a) => a.id === l.id);
     if (!v) throw new Error(`voiceNarration: the brain did not voice the line ${l.id}`);
     const url = new URL(v.url, cfg.brainUrl);
     const res = await fetch(url, { headers: producerHeaders(cfg, cookie) });

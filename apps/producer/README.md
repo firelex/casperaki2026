@@ -74,7 +74,7 @@ pnpm -C apps/producer do <tool> '<json args>'   # one tool; prints its outcome
 pnpm -C apps/producer desk -- resume <episodeDir>   # after a crash: goes on with the log (and the route)
 ```
 
-- `say {text}` is a narration line (at most 40 words; 1100 words and 6 listens per session). It plays over the next
+- `say {text}` is a narration line (at most 40 words; 1100 words and 60 listens per session; every audible change needs a listen before the next). It plays over the next
   thing shown.
 - `listen {question, seconds, fromSection?}` plays part of the song on screen and asks a music-listening model.
 - `wait_for_jobs {}` waits for running jobs; `finish {}` ends the session (only after `export_audio`).
