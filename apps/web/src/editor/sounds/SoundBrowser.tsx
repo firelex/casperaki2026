@@ -6,7 +6,9 @@ import { livePlayer, patternPlayer } from '../../audio/livePlayer';
 import { useLiveState } from '../../audio/useLivePlayer';
 import { GENRE_LABELS } from '../../types/genres';
 
-const STYLES = ['brightPop', 'edm', 'latin', 'urban', 'ballad', 'rock', 'schlager', '8bit'] as const;
+const STYLES = ['brightPop', 'edm', 'latin', 'urban', 'ballad', 'rock', 'schlager', '8bit', 'kids'] as const;
+/** Styles that are no genre (yet): the children's and Christmas sounds (2026-12-16). */
+const STYLE_LABELS: Readonly<Record<string, string>> = { '8bit': '8-bit', kids: "Children's" };
 /** The results table's columns (header and rows share them). */
 const ROW = 'grid grid-cols-[44px_minmax(160px,2fr)_minmax(120px,1.2fr)_minmax(120px,1.4fr)_100px_96px] items-center gap-3';
 
@@ -122,7 +124,7 @@ export function SoundBrowser({
           ) : null}
           <StyleChip label="All styles" active={style === ''} onClick={() => setStyle('')} />
           {STYLES.map((s) => (
-            <StyleChip key={s} label={GENRE_LABELS[s as keyof typeof GENRE_LABELS] ?? (s === '8bit' ? '8-bit' : s)} active={style === s} onClick={() => setStyle(s)} />
+            <StyleChip key={s} label={GENRE_LABELS[s as keyof typeof GENRE_LABELS] ?? STYLE_LABELS[s] ?? s} active={style === s} onClick={() => setStyle(s)} />
           ))}
         </div>
         {status ? <div className="ml-auto text-[12px]">{status}</div> : null}

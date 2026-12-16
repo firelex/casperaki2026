@@ -2,9 +2,9 @@
   "$schemaVersion": 1,
   "$description": "Catalog-vs-disk audit. Compares each entry in the frozen instrument catalog snapshot against an observed sample-library disk index, classifying matched / missing / ambiguous rows + duplicate-claim and unmatched-file diagnostics. `contentHash` is a SHA-256 over the canonical bytes of summary + matched + missing + ambiguous + duplicateCandidates + unmatchedDiskFiles; auditedAt and sampleRoot are outside the hashed region so the audit identity depends only on (catalog state, disk state).",
   "LEGACY_PROVENANCE": {
-    "catalogContentHash": "23366e7873da7dcbf4b8f501e5aaa61b6e71bb2a813572d62b7b8bb32106c540",
+    "catalogContentHash": "7a5c7024ea02d6a4826313a53e61d61b2207b9adfd3e675ea488784093ad6c9a",
     "sampleRoot": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments",
-    "auditedAt": "2026-12-03T21:32:12.062Z",
+    "auditedAt": "2026-12-16T13:10:47.393Z",
     "auditor": "packages/arrangement/scripts/audit-sample-library.mjs",
     "rules": "Each catalog row is resolved against an ordered list of candidate relative paths produced by named join rules. The first rule whose path exists on disk wins; if none match, the row is reported missing with every candidate listed. Rules in order: [simple] {family} - {lowLevel} - {mainStyle} - [{library} - ]{preset}[ - {key}].mp3 — nulls skipped; key appended only when present.  |  [fx-key-bpm] fx rows where the catalog preset ends with \" - {bpm}\": strip that suffix and format the file as \"{prefix} - {presetStem} - {key} {bpm}bpm.mp3\".  |  [simple-enharmonic] Simple rule with enharmonic-sharp key spelling (catalog flat → disk sharp: Eb→D#, Bb→A#, Db→C#, Gb→F#, Ab→G#). Only emits a candidate when the catalog key is flat-spelled.  |  [fx-key-bpm-enharmonic] fx-key-bpm rule with enharmonic-sharp key spelling. Only fires when the catalog key is flat-spelled.",
     "aliasesApplied": [
@@ -40,10 +40,10 @@
       }
     ]
   },
-  "contentHash": "9ce20cc30144260349ab8e1503b74102e2f283eb04bef4d9061624c8080b68eb",
+  "contentHash": "9c2db29bc6a7b963557dee0725dc0aea039d9d6bb741de1028958b2e0a83aa43",
   "summary": {
-    "catalogRowsChecked": 25033,
-    "matched": 25016,
+    "catalogRowsChecked": 25053,
+    "matched": 25036,
     "missing": 17,
     "ambiguous": 0,
     "duplicateCandidates": 0,
@@ -116,8 +116,8 @@
         "ambiguous": 0
       },
       "percussionMisc": {
-        "rowsChecked": 95,
-        "matched": 95,
+        "rowsChecked": 100,
+        "matched": 100,
         "missing": 0,
         "ambiguous": 0
       },
@@ -128,8 +128,8 @@
         "ambiguous": 0
       },
       "keys": {
-        "rowsChecked": 58,
-        "matched": 58,
+        "rowsChecked": 64,
+        "matched": 64,
         "missing": 0,
         "ambiguous": 0
       },
@@ -146,20 +146,20 @@
         "ambiguous": 0
       },
       "orchestral": {
-        "rowsChecked": 46,
-        "matched": 44,
+        "rowsChecked": 52,
+        "matched": 50,
         "missing": 2,
         "ambiguous": 0
       },
       "popBrass": {
-        "rowsChecked": 18,
-        "matched": 18,
+        "rowsChecked": 20,
+        "matched": 20,
         "missing": 0,
         "ambiguous": 0
       },
       "popStrings": {
-        "rowsChecked": 8,
-        "matched": 8,
+        "rowsChecked": 9,
+        "matched": 9,
         "missing": 0,
         "ambiguous": 0
       },
@@ -191,7 +191,7 @@
     "rulesApplied": [
       {
         "rule": "simple",
-        "matches": 24963,
+        "matches": 24983,
         "description": "{family} - {lowLevel} - {mainStyle} - [{library} - ]{preset}[ - {key}].mp3 — nulls skipped; key appended only when present."
       },
       {
@@ -12473,6 +12473,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "18fa54802ed9a3e4",
+      "matchedPath": "orchestral/orchestralViolinSolo/orchestral - orchestralViolinSolo - kids - kontakt - taylorDavis - Fiddle Legato.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "18fd60c593c2c458",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - latin - FLP_CONGAS_122bpm_04_modified.mp3",
       "matchedRule": "simple"
@@ -15528,6 +15533,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "1f878ef3be67c8fa",
+      "matchedPath": "orchestral/orchestralHarp/orchestral - orchestralHarp - kids - kontakt - factory - Harp.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "1f8cfb9c7b663214",
       "matchedPath": "percussionBreaks/percussionBreaksBuildups/percussionBreaks - percussionBreaksBuildups - edm - oversampled - UFBT_build_loop_14_122bpm_modified_extended.mp3",
       "matchedRule": "simple"
@@ -15625,6 +15635,11 @@
     {
       "catalogId": "1fd9ec922c575169",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - riemann - BTG3_Groove_Loop_01a_143bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "1fd9fa2853512959",
+      "matchedPath": "keys/keysToy/keys - keysToy - kids - kontakt - hybridKeys - Antique Toy.mp3",
       "matchedRule": "simple"
     },
     {
@@ -17608,6 +17623,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "240443944fc2fb1c",
+      "matchedPath": "popStrings/popHighStringsLegato/popStrings - popHighStringsLegato - kids - kontakt - berlinStrings - Whole Ensemble.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "2406bbe070515cc6",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_90-119bpm/percussionLoops - percussionLoopsElectronic_90-119bpm - latin - SLP93bpmTop_Drum_Loop_18_modified.mp3",
       "matchedRule": "simple"
@@ -18195,6 +18215,11 @@
     {
       "catalogId": "25444171e8f32048",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_bigdubs_139bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "25449d66932e5c0f",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Glockenspiel HardLong.mp3",
       "matchedRule": "simple"
     },
     {
@@ -24395,6 +24420,11 @@
     {
       "catalogId": "312da50bbf166a79",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - latin - FLP_CONGAS_124bpm_24_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "312de60ed67f8086",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - factory - Flute.mp3",
       "matchedRule": "simple"
     },
     {
@@ -50378,6 +50408,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "6585678cf792473e",
+      "matchedPath": "keys/keysToy/keys - keysToy - kids - kontakt - factory - Music Box.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "658915089d18b490",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_nineties techn_1F2_150bpm_modified.mp3",
       "matchedRule": "simple"
@@ -50530,6 +50565,11 @@
     {
       "catalogId": "65e3055a96c8196b",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - latin - FLP_BONGOS_131bpm_14_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "65e83ce10a5ffc1c",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - broadwayBigBand - Clarinet Legato Mic1.mp3",
       "matchedRule": "simple"
     },
     {
@@ -52218,6 +52258,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "6958fc3d3b4b0fec",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Vibraphone HardLong.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "69590c69c3c75033",
       "matchedPath": "percussionBreaks/percussionBreaksFills/percussionBreaks - percussionBreaksFills - latin - FLP_TIMBALE_123bpm_12_modified.mp3",
       "matchedRule": "simple"
@@ -53745,6 +53790,11 @@
     {
       "catalogId": "6cb26d54444b2668",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - edm - bigZ - Bongo Loop 10 (131bpm)_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "6cb4ad882b2f66ea",
+      "matchedPath": "percussionMisc/percussionMiscAcousticHigh/percussionMisc - percussionMiscAcousticHigh - kids - Sleigh Bell 3.mp3",
       "matchedRule": "simple"
     },
     {
@@ -60713,6 +60763,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "7ac1442fdf75f8f1",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - factory - French Oboe.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "7ac30c50eb7bb670",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_complete_126bpm_modified.mp3",
       "matchedRule": "simple"
@@ -63240,6 +63295,11 @@
     {
       "catalogId": "7ff10aeb4c0682d1",
       "matchedPath": "hiHatsClosed/hiHatsClosedElectronic/hiHatsClosed - hiHatsClosedElectronic - edm - bigZ - Closed Hat 5.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "7ff1c0ea90abef13",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - factory - Celesta.mp3",
       "matchedRule": "simple"
     },
     {
@@ -78013,6 +78073,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "9e34c0bee8f886c1",
+      "matchedPath": "percussionMisc/percussionMiscAcousticHigh/percussionMisc - percussionMiscAcousticHigh - kids - Sleigh Bell 1.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "9e3961ee568baa1e",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_90-119bpm/percussionLoops - percussionLoopsAcoustic_90-119bpm - latin - FLP_DJEMBE_110bpm_16_modified.mp3",
       "matchedRule": "simple"
@@ -82725,6 +82790,11 @@
     {
       "catalogId": "a876e42c664b0549",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_phathouse_142bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "a87b064be5a3b9fb",
+      "matchedPath": "percussionMisc/percussionMiscAcousticHigh/percussionMisc - percussionMiscAcousticHigh - kids - Sleigh Bell 4.mp3",
       "matchedRule": "simple"
     },
     {
@@ -88905,6 +88975,11 @@
     {
       "catalogId": "b561fbc95cbb2224",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_90-119bpm/percussionLoops - percussionLoopsAcoustic_90-119bpm - latin - FLP_SHAKERS_114bpm_14_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "b5677722c7e9239c",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - ethnoWorld6 - RecorderKey.mp3",
       "matchedRule": "simple"
     },
     {
@@ -101328,6 +101403,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "ceef83a2461743f1",
+      "matchedPath": "percussionMisc/percussionMiscAcousticHigh/percussionMisc - percussionMiscAcousticHigh - kids - Woodblock.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "cef14308be9a5372",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_minimalist_130bpm_modified.mp3",
       "matchedRule": "simple"
@@ -103615,6 +103695,11 @@
     {
       "catalogId": "d39a5e13921f0485",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_crusha_122bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "d39b1eb280dceabc",
+      "matchedPath": "percussionMisc/percussionMiscAcousticHigh/percussionMisc - percussionMiscAcousticHigh - kids - Sleigh Bell 2.mp3",
       "matchedRule": "simple"
     },
     {
@@ -107405,6 +107490,16 @@
     {
       "catalogId": "dbd091fe88249775",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_anthem_139bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "dbd0f56e68fd676c",
+      "matchedPath": "popBrass/popBrassSoloLegato/popBrass - popBrassSoloLegato - kids - kontakt - sessionHornsPro - Mute Trumpet.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "dbd5514282eda7b1",
+      "matchedPath": "popBrass/popBrassHarmonica/popBrass - popBrassHarmonica - kids - kontakt - swing - Harmonica.mp3",
       "matchedRule": "simple"
     },
     {
@@ -123080,6 +123175,11 @@
     {
       "catalogId": "fb99bd38d0faaa35",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - latin - FLP_DJEMBE_121bpm_16_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "fb9a6a4488932723",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Xylophone HardLong.mp3",
       "matchedRule": "simple"
     },
     {

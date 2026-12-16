@@ -49,6 +49,8 @@ export const MainStyleSchema = z.enum([
   'brightPop',
   'edm',
   'gospel',
+  // Children's and Christmas songs: the producer's sounds of 2026-12-16 (celesta, toy piano, sleigh bells ...).
+  'kids',
   'latin',
   'rock',
   'schlager',

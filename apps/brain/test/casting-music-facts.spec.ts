@@ -26,6 +26,12 @@ describe('the music facts', () => {
     expect(() => plainSound('kazooSolo')).toThrow(/kazooSolo/u);
   });
 
+  it("names the children's and Christmas sounds (2026-12-16)", () => {
+    expect(['keysMallets', 'keysToy', 'orchestralHarp', 'orchestralWoodwindsSolo', 'popBrassHarmonica', 'popBrassSoloLegato'].map(plainSound)).toEqual(
+      ['mallets', 'toy piano', 'harp', 'woodwinds', 'harmonica', 'brass'],
+    );
+  });
+
   it('names every sound heard by its family, and no track name of ours', () => {
     const facts = musicFacts(song, [verse, chorus]).join('\n');
     for (const d of song.instrumentDefinitions) {

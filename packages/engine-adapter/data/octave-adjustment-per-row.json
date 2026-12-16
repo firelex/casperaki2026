@@ -5,11 +5,12 @@
     "catalogContentHash": "baa174e1dd10d4411d8f9710882dfa4bfcc5a0415cc4044102fa8c99cee4b047",
     "auditContentHash": "6eedfe76eeede708821854166dcfd1dd5da7f715209b4049a755154395b23773",
     "sampleLibraryRoot": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments",
-    "legacyRerun": "2026-11-22: c3-slot rows re-classified with the legacy tool itself (sonic-annotator 1.7 + vamp:pyin:yin:f0, sox silence 1 0.1 1% trim 0-1s, legacy frequency ranges, most votes wins, none -> 0), replacing the log2 +-0.25-octave rule, which left low, oddly tuned samples at 0. c#3-slot rows (guitars, which legacy skipped) keep the pYIN value."
+    "legacyRerun": "2026-11-22: c3-slot rows re-classified with the legacy tool itself (sonic-annotator 1.7 + vamp:pyin:yin:f0, sox silence 1 0.1 1% trim 0-1s, legacy frequency ranges, most votes wins, none -> 0), replacing the log2 +-0.25-octave rule, which left low, oddly tuned samples at 0. c#3-slot rows (guitars, which legacy skipped) keep the pYIN value.",
+    "kidsSounds2026-12-16": "15 rows of the children's sounds added by hand from packages/arrangement/scripts/kids-sounds/import-producer-renders.py measurements (not by the classifier)"
   },
   "summary": {
-    "totalTonalRows": 286,
-    "classified": 264,
+    "totalTonalRows": 301,
+    "classified": 279,
     "skipped": 22
   },
   "byCatalogId": {
@@ -5547,6 +5548,156 @@
       "voicedFraction": 0.9701492537313433,
       "adjustment": 0,
       "adjustmentReliable": true
+    },
+    "7ff1c0ea90abef13": {
+      "family": "keys",
+      "lowLevel": "keysMallets",
+      "library": "kontakt - factory",
+      "preset": "Celesta",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - factory - Celesta.mp3",
+      "adjustment": -2,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 2 octave(s) above its slots' notes"
+    },
+    "25449d66932e5c0f": {
+      "family": "keys",
+      "lowLevel": "keysMallets",
+      "library": "kontakt - malletFlux",
+      "preset": "Glockenspiel HardLong",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Glockenspiel HardLong.mp3",
+      "adjustment": -3,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 3 octave(s) above its slots' notes"
+    },
+    "6958fc3d3b4b0fec": {
+      "family": "keys",
+      "lowLevel": "keysMallets",
+      "library": "kontakt - malletFlux",
+      "preset": "Vibraphone HardLong",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Vibraphone HardLong.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "fb9a6a4488932723": {
+      "family": "keys",
+      "lowLevel": "keysMallets",
+      "library": "kontakt - malletFlux",
+      "preset": "Xylophone HardLong",
+      "matchedPath": "keys/keysMallets/keys - keysMallets - kids - kontakt - malletFlux - Xylophone HardLong.mp3",
+      "adjustment": -2,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 2 octave(s) above its slots' notes"
+    },
+    "6585678cf792473e": {
+      "family": "keys",
+      "lowLevel": "keysToy",
+      "library": "kontakt - factory",
+      "preset": "Music Box",
+      "matchedPath": "keys/keysToy/keys - keysToy - kids - kontakt - factory - Music Box.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "1fd9fa2853512959": {
+      "family": "keys",
+      "lowLevel": "keysToy",
+      "library": "kontakt - hybridKeys",
+      "preset": "Antique Toy",
+      "matchedPath": "keys/keysToy/keys - keysToy - kids - kontakt - hybridKeys - Antique Toy.mp3",
+      "adjustment": -3,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 3 octave(s) above its slots' notes"
+    },
+    "1f878ef3be67c8fa": {
+      "family": "orchestral",
+      "lowLevel": "orchestralHarp",
+      "library": "kontakt - factory",
+      "preset": "Harp",
+      "matchedPath": "orchestral/orchestralHarp/orchestral - orchestralHarp - kids - kontakt - factory - Harp.mp3",
+      "adjustment": 0,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 0 octave(s) above its slots' notes"
+    },
+    "18fa54802ed9a3e4": {
+      "family": "orchestral",
+      "lowLevel": "orchestralViolinSolo",
+      "library": "kontakt - taylorDavis",
+      "preset": "Fiddle Legato",
+      "matchedPath": "orchestral/orchestralViolinSolo/orchestral - orchestralViolinSolo - kids - kontakt - taylorDavis - Fiddle Legato.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "65e83ce10a5ffc1c": {
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
+      "library": "kontakt - broadwayBigBand",
+      "preset": "Clarinet Legato Mic1",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - broadwayBigBand - Clarinet Legato Mic1.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "b5677722c7e9239c": {
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
+      "library": "kontakt - ethnoWorld6",
+      "preset": "RecorderKey",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - ethnoWorld6 - RecorderKey.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "312de60ed67f8086": {
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
+      "library": "kontakt - factory",
+      "preset": "Flute",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - factory - Flute.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "7ac1442fdf75f8f1": {
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
+      "library": "kontakt - factory",
+      "preset": "French Oboe",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - factory - French Oboe.mp3",
+      "adjustment": -1,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
+    },
+    "dbd5514282eda7b1": {
+      "family": "popBrass",
+      "lowLevel": "popBrassHarmonica",
+      "library": "kontakt - swing",
+      "preset": "Harmonica",
+      "matchedPath": "popBrass/popBrassHarmonica/popBrass - popBrassHarmonica - kids - kontakt - swing - Harmonica.mp3",
+      "adjustment": 0,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 0 octave(s) above its slots' notes"
+    },
+    "dbd0f56e68fd676c": {
+      "family": "popBrass",
+      "lowLevel": "popBrassSoloLegato",
+      "library": "kontakt - sessionHornsPro",
+      "preset": "Mute Trumpet",
+      "matchedPath": "popBrass/popBrassSoloLegato/popBrass - popBrassSoloLegato - kids - kontakt - sessionHornsPro - Mute Trumpet.mp3",
+      "adjustment": 0,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 0 octave(s) above its slots' notes"
+    },
+    "240443944fc2fb1c": {
+      "family": "popStrings",
+      "lowLevel": "popHighStringsLegato",
+      "library": "kontakt - berlinStrings",
+      "preset": "Whole Ensemble",
+      "matchedPath": "popStrings/popHighStringsLegato/popStrings - popHighStringsLegato - kids - kontakt - berlinStrings - Whole Ensemble.mp3",
+      "adjustment": 0,
+      "adjustmentReliable": true,
+      "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 0 octave(s) above its slots' notes"
     }
   },
   "summaryByLowLevel": {
@@ -5762,9 +5913,9 @@
       }
     },
     "popBrassSoloLegato": {
-      "count": 1,
+      "count": 2,
       "adjDistribution": {
-        "0": 1
+        "0": 2
       }
     },
     "popBrassSoloStaccato": {
@@ -5890,6 +6041,51 @@
       "adjDistribution": {
         "0": 3,
         "2": 1
+      }
+    },
+    "keysMallets": {
+      "count": 4,
+      "adjDistribution": {
+        "-2": 2,
+        "-3": 1,
+        "-1": 1
+      }
+    },
+    "keysToy": {
+      "count": 2,
+      "adjDistribution": {
+        "-1": 1,
+        "-3": 1
+      }
+    },
+    "orchestralHarp": {
+      "count": 1,
+      "adjDistribution": {
+        "0": 1
+      }
+    },
+    "orchestralViolinSolo": {
+      "count": 1,
+      "adjDistribution": {
+        "-1": 1
+      }
+    },
+    "orchestralWoodwindsSolo": {
+      "count": 4,
+      "adjDistribution": {
+        "-1": 4
+      }
+    },
+    "popBrassHarmonica": {
+      "count": 1,
+      "adjDistribution": {
+        "0": 1
+      }
+    },
+    "popHighStringsLegato": {
+      "count": 1,
+      "adjDistribution": {
+        "0": 1
       }
     }
   }
