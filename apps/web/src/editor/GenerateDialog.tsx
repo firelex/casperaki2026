@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { aiSongOffered, genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
+import { aiSongOffered, genreTempoRange, humSongOffered, type SongGenre } from '@casperaki/song-schema/genres';
 import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
@@ -48,8 +48,10 @@ const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 /** An empty song's tempo: any from 40 to 240 bpm (a backing track's). */
 const EMPTY_TEMPO_RANGE = { min: 40, max: 240 } as const;
 
-/** The creativities offered for a genre: AI only where aiSongOffered (not for a children's song). */
-export const creativitiesFor = (genre: string): typeof CREATIVITY => CREATIVITY.filter((c) => c.value !== 'ai' || aiSongOffered(genre));
+/** The creativities offered for a genre: AI only where aiSongOffered, Hum only where humSongOffered (neither for a
+ *  children's song). */
+export const creativitiesFor = (genre: string): typeof CREATIVITY =>
+  CREATIVITY.filter((c) => (c.value === 'ai' ? aiSongOffered(genre) : c.value === 'hum' ? humSongOffered(genre) : true));
 
 const randomSeed = () => `seed-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -183,8 +185,9 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
-    // The AI creativity is not offered for a children's song (aiSongOffered): it goes back to Casperaki.
-    if (creativity === 'ai' && !aiSongOffered(g)) setCreativity('casperaki');
+    // The AI and Hum creativities are not offered for a children's song (aiSongOffered, humSongOffered): it goes back to
+    // Casperaki.
+    if ((creativity === 'ai' && !aiSongOffered(g)) || (creativity === 'hum' && !humSongOffered(g))) setCreativity('casperaki');
     setMelody(melodyAfterGenre(genre, g, melody));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };

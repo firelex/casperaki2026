@@ -52,6 +52,8 @@ import { brassAnswersOn, brassInChoruses } from '../arrangement-polish/brass-ans
 import { applyEdmBuilds } from '../arrangement-polish/edm-builds.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
+import { CHILDREN_TUNES_PARAM, childrenTunesAfter } from '../vocals/catchy/children-tunes.js';
+import { isChildren } from '../vocals/catchy/children-rules.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
 import { applyArrangementOverrides, chosenDrumOverridesOf, decideDrumOverrides, withChosenDrumOverrides } from '../arrangement-polish/overrides.js';
 import { generateChords } from '../chords/index.js';
@@ -196,10 +198,12 @@ export function orchestrate(params: GenerateParams): Song {
   const fills = generateFills(ctx, structureWithChords, selection, builds.rolled);
   const mutes = generateMutes(ctx, structureWithChords, selection);
   const signalProcessors = applyBrassLevels(ctx, structureWithChords, selection, applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection))))));
+  // A children's song stores each type's tune as drawn, so its words are always fitted to the tune (children-tunes.ts).
+  const tunes = isChildren(params.genre) ? childrenTunesAfter(params.params, melodies) : undefined;
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
     // and its progressions and melodies, so it keeps them when the banks change.
-    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners, ...(progressions ? { [PROGRESSIONS_PARAM]: progressions } : {}), ...(Object.keys(melodies).length > 0 ? { [CHOSEN_MELODIES_PARAM]: melodies } : {}) } },
+    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners, ...(progressions ? { [PROGRESSIONS_PARAM]: progressions } : {}), ...(Object.keys(melodies).length > 0 ? { [CHOSEN_MELODIES_PARAM]: melodies } : {}), ...(tunes && Object.keys(tunes).length > 0 ? { [CHILDREN_TUNES_PARAM]: tunes } : {}) } },
     structure: structureWithChords,
     selection,
     patterns,

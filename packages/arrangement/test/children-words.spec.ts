@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorContext, generatorParams, newRhythm, orchestrate, sungSections } from '../src/index.js';
+import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorContext, generatorParams, newMelody, newRhythm, orchestrate, setLyricLines, sungSections } from '../src/index.js';
 import { STRONG_BEATS_SLACK } from '../src/edits/vocal-edits.js';
 import { chordsOf, chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import { profileOf } from '../src/vocals/catchy/melody-profile.js';
@@ -109,12 +109,29 @@ function wordsFor(song: Song): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   const verses = song.songStructure.filter((s) => typeOf(s.name) === 'verse' && song.arrangement[s.name]?.overrides['Vocal']);
   const tune = childrenTunes(song).verse;
-  const splittable = tune ? tuneLines(tune.melody.notes, tune.melody.bars)[0]!.some((n) => n.duration >= 1) : false;
+  const splittable = tune ? tuneLines(tune.notes, tune.bars)[0]!.some((n) => n.duration >= 1) : false;
   verses.forEach((s, v) => {
     out[s.name] = counts.verse!.map((n, i) => line(v > 0 && i === 0 ? (splittable ? n + 1 : n - 1) : v > 0 && i === counts.verse!.length - 1 && n > 2 ? n - 1 : n, v * 3 + i));
   });
   if (counts.chorus) out.chorus = counts.chorus.map((n, i) => line(n, i + 5));
   return out;
+}
+
+/** Every verse of the song with words is sung to its stored tune, at most 2 split or merged notes a line, its line counts
+ *  its words' syllables; every sung section keeps the toddler melody rules. */
+function expectOnTune(song: Song, words: Readonly<Record<string, readonly string[]>>, label = String(song.generator?.seed)): void {
+  const tune = childrenTunes(song).verse!;
+  const lines = tuneLines(tune.notes, tune.bars);
+  const chosen = chosenMelodiesOf(generatorParams(song).params);
+  for (const part of Object.keys(words).filter((p) => typeOf(p) === 'verse')) {
+    const own = tuneLines(chosen[part]!.notes, chosen[part]!.bars);
+    expect(own.map((l) => l.length), `${label} ${part}`).toEqual(words[part]!.map((l) => l.split(' ').length));
+    own.forEach((l, i) => expect(tuneChanges(lines[i]!, l), `${label} ${part} line ${i + 1}`).toBeLessThanOrEqual(2));
+  }
+  for (const s of song.songStructure.filter((x) => song.arrangement[x.name]?.overrides['Vocal'])) {
+    const check = childrenMelodyOk(leadNotes(song, s.name));
+    expect(check.ok, `${label} ${s.name}: ${check.why}`).toBe(true);
+  }
 }
 
 describe("a children's song's words", () => {
@@ -129,17 +146,10 @@ describe("a children's song's words", () => {
         // Every song has verses (a tune alone is sung as verses), each repeat with words of its own.
         expect(verses.length).toBeGreaterThan(0);
         if (verses.length > 1) expect(new Set(verses.map((v) => words[v]!.join('/'))).size).toBe(verses.length);
-        if (verses.length > 0) {
-          const first = tunes.verse!;
-          expect(first.part).toBe(verses[0]);
-          const firstLines = tuneLines(first.melody.notes, first.melody.bars);
-          for (const part of verses.slice(1)) {
-            const own = tuneLines(chosen[part]!.notes, chosen[part]!.bars);
-            expect(own.map((l) => l.length)).toEqual(words[part]!.map((l) => l.split(' ').length));
-            own.forEach((l, i) => expect(tuneChanges(firstLines[i]!, l)).toBeLessThanOrEqual(2));
-            expect(own.some((l, i) => tuneChanges(firstLines[i]!, l) > 0)).toBe(true);
-          }
-        }
+        // Every verse, the first too, is sung to the stored tune: at most 2 split or merged notes a line.
+        expect(tunes.verse).toEqual(childrenTunes(song).verse);
+        expectOnTune(written, words);
+        expect(verses.slice(1).some((part) => tuneLines(chosen[part]!.notes, chosen[part]!.bars).some((l, i) => tuneChanges(tuneLines(tunes.verse!.notes, tunes.verse!.bars)[i]!, l) > 0))).toBe(verses.length > 1);
         // Every verse sings its own words, line by line.
         for (const part of verses) expect(sungSections(written).find((s) => s.name === part)!.words.slice(0, words[part]!.length).map((w) => w.toLowerCase())).toEqual(words[part]);
         // The refrain keeps its words: every chorus sings the same lines.
@@ -184,8 +194,8 @@ describe("a children's song's forms and New rhythm", () => {
         const next = newRhythm(written, 'verse');
         const chosen = chosenMelodiesOf(generatorParams(next).params);
         const first = childrenTunes(next).verse!;
-        const firstLines = tuneLines(first.melody.notes, first.melody.bars);
-        for (const [part, m] of Object.entries(chosen).filter(([p]) => typeOf(p) === 'verse' && p !== first.part)) {
+        const firstLines = tuneLines(first.notes, first.bars);
+        for (const [part, m] of Object.entries(chosen).filter(([p]) => typeOf(p) === 'verse')) {
           tuneLines(m.notes, m.bars).forEach((l, i) => expect(tuneChanges(firstLines[i]!, l), `${String(song.generator?.seed)} ${part}`).toBeLessThanOrEqual(2));
         }
         for (const s of next.songStructure.filter((x) => next.arrangement[x.name]?.overrides['Vocal'])) {
@@ -210,4 +220,58 @@ describe("a children's song's forms and New rhythm", () => {
     const written = applyLyricsFirst(song, wordsFor(song));
     expect(() => newRhythm(written, 'verse')).toThrow(/at most 11 syllables a line/u);
   });
+});
+
+describe("a children's song's tune stays the tune", () => {
+  it('New melody after words draws new pitches once on the tune: every verse follows it, at most 2 changes a line', () => {
+    for (const kind of CHILDREN_KINDS) {
+      for (const song of songsOf(kind, 3, 'nm')) {
+        const words = wordsFor(song);
+        const written = applyLyricsFirst(song, words);
+        const { song: next } = newMelody(written, 'verse');
+        const tune = childrenTunes(next).verse!;
+        expect(tune.notes.map((n) => n.midi)).not.toEqual(childrenTunes(written).verse!.notes.map((n) => n.midi));
+        // the tune's rhythm is kept: only its pitches are new
+        expect(tune.notes.map((n) => [n.start, n.duration])).toEqual(childrenTunes(written).verse!.notes.map((n) => [n.start, n.duration]));
+        expectOnTune(next, words);
+      }
+    }
+  }, 600_000);
+
+  it('four rewrites of the words in a row leave the stored tune as it was drawn, every verse on it', () => {
+    for (const song of songsOf('childrenListening', 2, 'rw')) {
+      const tune = childrenTunes(song).verse!;
+      const bounds = tuneLineBounds(tune.notes, tune.bars);
+      const verses = song.songStructure.filter((s) => typeOf(s.name) === 'verse' && song.arrangement[s.name]?.overrides['Vocal']).map((s) => s.name);
+      let now = song;
+      for (let round = 0; round < 4; round++) {
+        // each round another line of each verse one syllable off (more where it can split, else fewer)
+        const words: Record<string, string[]> = {};
+        verses.forEach((part, v) => {
+          words[part] = bounds.map((b, i) => line((i + round + v) % bounds.length === 0 ? (b.max > b.target ? b.target + 1 : b.target - 1) : b.target, round * 5 + v * 3 + i));
+        });
+        const counts = childrenTuneSyllables(now);
+        if (counts.chorus) words.chorus = counts.chorus.map((n, i) => line(n, round + i + 5));
+        now = applyLyricsFirst(now, words);
+        expect(childrenTunes(now).verse, `round ${round + 1}`).toEqual(tune);
+        expectOnTune(now, words, `round ${round + 1}`);
+      }
+    }
+  }, 600_000);
+
+  it("a verse's words edited on its notes, a syllable more or fewer, stay on the tune", () => {
+    for (const song of songsOf('childrenAction', 2, 'ed')) {
+      const words = wordsFor(song);
+      const written = applyLyricsFirst(song, words);
+      const verses = Object.keys(words).filter((p) => typeOf(p) === 'verse');
+      const part = verses[verses.length - 1]!;
+      const tune = childrenTunes(written).verse!;
+      const b = tuneLineBounds(tune.notes, tune.bars)[1]!;
+      const edited = [...words[part]!];
+      edited[1] = line(b.max > b.target ? b.target + 1 : b.target - 1, 11);
+      const next = setLyricLines(written, part, edited);
+      expect(childrenTunes(next).verse).toEqual(tune);
+      expectOnTune(next, { ...words, [part]: edited });
+    }
+  }, 600_000);
 });

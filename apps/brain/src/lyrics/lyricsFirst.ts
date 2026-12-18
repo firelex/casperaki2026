@@ -263,12 +263,12 @@ function childrenBrief(r: LyricsFirstRequest): string {
     ...(refrain ? ['The Chorus is a refrain: it is sung with the same words every time it comes round.'] : []),
     'The tune is already written, and every verse is sung to the same tune, one syllable on each note. So every line must have exactly the number of syllables its tune has. Here they are for each part, line by line:',
     ...counts,
-    'Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
+    '- Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
     '- Use only common English words: no made-up words, no numbers written as digits.',
     ...(r.about ? [`The song is about: ${r.about}.`] : []),
     ...(r.kept && r.kept.length > 0
       ? [
-          'These parts of the song already have their words and stay as they are. Write only the parts asked for above, so that they go with these, and do not end a line on a word that ends one of their lines:',
+          'These parts of the song already have their words and stay as they are. Write only the parts asked for above, so that they go with these (repeating their lines is welcome):',
           ...r.kept.map((k) => `- ${k.label}: ${k.lines.join(' / ')}`),
         ]
       : []),

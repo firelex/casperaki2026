@@ -996,3 +996,10 @@ const CHILDREN_SECTION_TYPES: readonly SongSectionType[] = ['intro', 'verse', 'c
 export function aiSongOffered(genre: string): boolean {
   return baseGenre(genre) !== 'children';
 }
+
+/** Whether the New song dialog's Hum creativity (a hummed melody becomes the chorus) is offered for the genre: not for a
+ *  children's song, whose forms are mostly verses with no chorus to put the hum in and whose tempo is the kind's own
+ *  (controller ruling, children final review). */
+export function humSongOffered(genre: string): boolean {
+  return baseGenre(genre) !== 'children';
+}

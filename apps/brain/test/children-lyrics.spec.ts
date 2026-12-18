@@ -6,7 +6,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, childrenTuneBounds, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, tuneChanges, tuneLines } from '@casperaki/arrangement';
+import { applyLyricsFirst, childrenTuneBounds, childrenTunes, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, TuneFitError, tuneChanges, tuneLines } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
@@ -149,7 +149,7 @@ const send = async (method: string, url: string, body?: unknown) => {
 };
 
 describe("Write lyrics on a children's song", () => {
-  it('writes to the tune and applies: later verses keep the first verse\'s notes, at most 2 split or merged a line', async () => {
+  it('writes to the tune and applies: every verse keeps the tune\'s notes, at most 2 split or merged a line', async () => {
     const model = toddlerModel();
     const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), lyricModel: model });
     const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
@@ -178,13 +178,14 @@ describe("Write lyrics on a children's song", () => {
       const chosen = (generatorParams(saved).params as { chosenMelodies: Record<string, { bars: number; notes: { start: number; duration: number; midi: number }[] }> }).chosenMelodies;
       const verses = Object.keys(chosen).filter((p) => /^verse\d+$/u.test(p)).sort();
       expect(verses.length).toBeGreaterThanOrEqual(2);
-      const first = tuneLines(chosen[verses[0]!]!.notes, chosen[verses[0]!]!.bars);
+      const tune = childrenTunes(saved).verse!;
+      const first = tuneLines(tune.notes, tune.bars);
       for (const part of verses.slice(1)) {
         const own = tuneLines(chosen[part]!.notes, chosen[part]!.bars);
         own.forEach((l, i) => expect(tuneChanges(first[i]!, l)).toBeLessThanOrEqual(2));
         expect(tuneChanges(first[0]!, own[0]!)).toBe(1);
       }
-      // Verse 1 alone again: the kept verses must still follow it, so a line off them is sent back with the count needed.
+      // Verse 1 alone again: a line far off the tune is sent back with the count needed.
       const savedId = applied.body.songId as string;
       model.offFirstLine = true;
       const again = await send('POST', `${url}/api/tasks`, { kind: 'writeLyrics', songId: savedId, song: saved, types: ['verse1'] });
@@ -201,19 +202,18 @@ describe("Write lyrics on a children's song", () => {
 });
 
 describe("Write lyrics of one verse of a children's song", () => {
-  it('a kept verse that cannot follow the new first verse becomes a problem on the first verse, with the syllables needed', () => {
+  it('asks for what the tune takes whatever the kept verses sing, and sends back only a line of the verse written now', () => {
     let song: Song | undefined;
     for (let i = 0; !song; i++) {
       if (i > 60) throw new Error('no children song with two verses and a line that can split and merge in 60 seeds');
       const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `kv-${i}` }));
-      const room = childrenTuneBounds(s).verse?.some((b) => b.max >= b.target + 1 && b.min <= b.target - 2);
+      const room = childrenTuneBounds(s).verse?.some((b) => b.max >= b.target + 1 && b.min <= b.target - 1);
       if (s.songStructure.filter((x) => /^verse/u.test(x.name)).length >= 2 && room) song = s;
     }
     const counts = childrenTuneSyllables(song).verse!;
     const bounds = childrenTuneBounds(song).verse!;
-    // a line that can take one more syllable and two fewer: the kept verse sings one more, the new first verse two fewer
-    const at = bounds.findIndex((b) => b.max >= b.target + 1 && b.min <= b.target - 2);
-    expect(at).toBeGreaterThanOrEqual(0);
+    // a line that can take one more syllable and one fewer: the kept verse sings one more, the new first verse one fewer
+    const at = bounds.findIndex((b) => b.max >= b.target + 1 && b.min <= b.target - 1);
     const W = ['clap', 'your', 'hands', 'and', 'jump', 'up', 'high', 'the', 'big', 'red', 'ball', 'spin', 'round'];
     const line = (n: number) => Array.from({ length: n }, (_, k) => W[k % W.length]!).join(' ');
     const parts = lyricsFirstParts(generatorParams(song));
@@ -222,16 +222,17 @@ describe("Write lyrics of one verse of a children's song", () => {
     const words = Object.fromEntries(verses.map((p, k) => [p.part, k === 0 ? counts.map(line) : keptLines]));
     const written = applyLyricsFirst(song, { ...words, ...(parts.some((p) => p.type === 'chorus') ? { chorus: childrenTuneSyllables(song).chorus!.map(line) } : {}) });
     const unchanged = Object.fromEntries(verses.slice(1).map((p) => [p.part, keptLines]));
-    const c = childrenLyrics(written, lyricsFirstParts(generatorParams(written)), [{ type: verses[0]!.part, label: 'Verse 1' }], unchanged, undefined);
-    // verse 1 may differ from the kept verses by 2 a line at most
-    const kept = counts.map((n, i) => (i === at ? n + 1 : n));
-    c.tuneSyllables![verses[0]!.part]!.forEach((b, i) => {
-      expect(b.min).toBeGreaterThanOrEqual(kept[i]! - 2);
-      expect(b.max).toBeLessThanOrEqual(kept[i]! + 2);
-    });
-    // a first verse two under its tune there, three under the kept verse: the kept verse cannot follow; the first verse is told
-    const misfit = c.fitTune!({ [verses[0]!.part]: counts.map((n, i) => line(i === at ? n - 2 : n)) });
-    expect(misfit).toMatchObject({ type: verses[0]!.part, line: at });
-    expect(misfit!.message).toContain(`its line ${at + 1} has ${kept[at]} syllables, so give this line ${kept[at]! - 2} to ${kept[at]! + 2} syllables`);
+    const c = childrenLyrics(written, [{ type: verses[0]!.part, label: 'Verse 1' }], unchanged, undefined);
+    // the tune's own bounds: every verse is sung to the tune, not to the first verse
+    c.tuneSyllables![verses[0]!.part]!.forEach((b, i) => expect(b).toEqual({ target: bounds[i]!.target, min: Math.max(bounds[i]!.min, bounds[i]!.target - 1), max: Math.min(bounds[i]!.max, bounds[i]!.target + 1) }));
+    // a first verse one under its tune where the kept verse is one over: both are sung to the tune
+    expect(c.fitTune!({ [verses[0]!.part]: counts.map((n, i) => line(i === at ? n - 1 : n)) })).toBeUndefined();
+    // a line three under the tune is sent back, naming it
+    const far = counts.findIndex((n) => n > 3);
+    const misfit = c.fitTune!({ [verses[0]!.part]: counts.map((n, i) => line(i === far ? n - 3 : n)) });
+    expect(misfit).toMatchObject({ type: verses[0]!.part, line: far });
+    // a kept verse the tune cannot take is not the writer's to fix: it stands as an error
+    const off = { ...unchanged, [verses[1]!.part]: counts.map((n, i) => line(i === far ? n - 3 : n)) };
+    expect(() => childrenLyrics(written, [{ type: verses[0]!.part, label: 'Verse 1' }], off, undefined).fitTune!({ [verses[0]!.part]: counts.map(line) })).toThrow(TuneFitError);
   });
 });

@@ -24,7 +24,7 @@ import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import { hum } from '@casperaki/arrangement';
-import { formatGenreTempoRange, genreLabel, isBpmInGenreTempoRange, SongGenreSchema } from '@casperaki/song-schema';
+import { formatGenreTempoRange, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema } from '@casperaki/song-schema';
 
 import {
   amtChords,
@@ -384,6 +384,13 @@ export function createHumRouter(deps: HumRouterDeps): Router {
       const a = await load(req, body.data.analysisId);
       if (!a) return res.status(404).json({ error: 'not_found', message: 'No such hum analysis.' });
       const { genre, alternative } = body.data;
+      if (!humSongOffered(genre)) {
+        return res.status(400).json({
+          error: 'hum_not_offered',
+          step: 'building the song',
+          message: `A hummed melody cannot make a ${genreLabel(genre)} song: children's songs are mostly verses with no chorus to put the hum in. Pick another style.`,
+        });
+      }
       if (!isBpmInGenreTempoRange(genre, a.bpm)) {
         return res.status(400).json({
           error: 'tempo_out_of_range',

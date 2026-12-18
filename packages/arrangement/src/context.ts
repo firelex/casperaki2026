@@ -18,7 +18,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, generationRecipe, tempoRangeForGenre, type GenreRecipe } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, generationRecipe, humSongOffered, tempoRangeForGenre, type GenreRecipe } from '@casperaki/song-schema';
 
 import { REAL_FORMS_MARK, STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -91,6 +91,8 @@ export type Seeded<T> = T;
  *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
  *  rules they were made with. */
 export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
+  // A hummed chorus makes no children's song (humSongOffered): its forms are mostly verses, its tempo the kind's own.
+  if (chosen.params?.['userChorus'] !== undefined && !humSongOffered(chosen.genre)) throw new Error(`a hummed chorus (params.userChorus) cannot make a ${chosen.genre} song: children's songs take no hummed melody`);
   const genre = styleVariant(chosen.genre, chosen.seed);
   return freshParamsOfGenre({ ...chosen, genre, bpm: bpmInKindRange(genre, chosen) });
 }

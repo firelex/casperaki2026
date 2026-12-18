@@ -11,7 +11,8 @@ import { generatorParams, TrackEditError } from '../../edits/track-edits.js';
 import { lyricLines } from '../lyric-lines.js';
 import { recutBars } from '../recut.js';
 import { pronounceLine, wordsOf } from '../written-lyrics.js';
-import { chosenMelodiesOf, type ChosenMelody } from './choose.js';
+import type { ChosenMelody } from './choose.js';
+import { CHILDREN_TUNES_PARAM, storedChildrenTunes } from './children-tunes.js';
 import { childrenMelodyOk, isChildren } from './children-rules.js';
 
 /** The most notes of a lyric line that may split or merge to fit its words. */
@@ -190,27 +191,26 @@ export function tuneChanges(from: readonly TuneNote[], to: readonly TuneNote[]):
   return changes;
 }
 
-/** A children's song's tunes: per sung section type, the melody of its first part in song order (the section itself, or
- *  the type when its sections share one). */
-export function childrenTunes(song: Song): Record<string, { readonly part: string; readonly melody: ChosenMelody }> {
+/** A children's song's tunes, by sung section type (as stored: CHILDREN_TUNES_PARAM). A sung type with no stored tune is an
+ *  error: its notes have been fitted to words, so they are not the tune. */
+export function childrenTunes(song: Song): Record<string, ChosenMelody> {
   const params = generatorParams(song);
   if (!isChildren(params.genre)) throw new Error(`children's words: the song is ${params.genre}, not a children's song`);
-  const chosen = chosenMelodiesOf(params.params);
-  const out: Record<string, { part: string; melody: ChosenMelody }> = {};
+  const stored = storedChildrenTunes(params.params);
+  const out: Record<string, ChosenMelody> = {};
   for (const s of song.songStructure) {
     const type = segmentType(s.name);
     if (out[type] || !song.arrangement[s.name]?.overrides['Vocal']) continue;
-    const part = chosen[s.name] ? s.name : type;
-    const melody = chosen[part];
-    if (!melody) throw new Error(`children's words: the song has no tune recorded for its ${s.name} (params.chosenMelodies)`);
-    out[type] = { part, melody };
+    const tune = stored[type];
+    if (!tune) throw new Error(`children's words: the song has no stored tune for its ${type} (params.${CHILDREN_TUNES_PARAM}); choose a new ${type} melody to store one`);
+    out[type] = tune;
   }
   return out;
 }
 
 /** The syllables per line of each sung type's tune (the lyric writer aims at them). */
 export function childrenTuneSyllables(song: Song): Record<string, number[]> {
-  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, { melody }]) => [type, tuneLineSyllables(melody.notes, melody.bars)]));
+  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineSyllables(melody.notes, melody.bars)]));
 }
 
 /** Per line of a tune, the syllable counts it can be sung with: from `min` to `max`, as far either way from its notes
@@ -242,5 +242,5 @@ export function tuneLineBounds(notes: readonly TuneNote[], bars: number): TuneLi
 
 /** tuneLineBounds of each sung type's tune (childrenTunes). */
 export function childrenTuneBounds(song: Song): Record<string, TuneLineBounds[]> {
-  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, { melody }]) => [type, tuneLineBounds(melody.notes, melody.bars)]));
+  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineBounds(melody.notes, melody.bars)]));
 }

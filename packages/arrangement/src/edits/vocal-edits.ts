@@ -32,7 +32,8 @@ import { chordsOf, cutChildrenWords } from '../vocals/catchy/choose.js';
 import { profileOf } from '../vocals/catchy/melody-profile.js';
 import { pitchMeasures, strongBeatsOnChords } from '../vocals/catchy/profile-rules.js';
 import { termOn } from '../vocals/catchy/rule-audit.js';
-import { childrenTunes, fitWordsToTune, lineSyllableCount, TuneFitError, type TuneNote } from '../vocals/catchy/children-words.js';
+import { childrenTunes, fitWordsToTune, lineSyllableCount, TuneFitError } from '../vocals/catchy/children-words.js';
+import { withChildrenTune } from '../vocals/catchy/children-tunes.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
@@ -219,6 +220,12 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
       const v = (melodyVariantsOf(next.params)[type] ?? 0) + 1;
       const again = withChosenAgain(next, current, type, { bars: Object.values(not)[0]!.bars, parts: [{ part: type }], not, stream: `vocals/catchy/${type}#v${v}` }).params;
       next = withInner(again, { ...(again.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...melodyVariantsOf(next.params), [type]: v } });
+      // a children's song's new melody is its new tune (children-tunes.ts)
+      if (isChildren(params.genre)) {
+        const drawn = chosenOfType(next, type)[type];
+        if (!drawn) throw new Error(`write melody: the children's song's new ${type} melody was not recorded under ${type}`);
+        next = withChildrenTune(next, type, drawn);
+      }
       continue;
     }
     const before = vocalSignature(current, type);
@@ -311,6 +318,7 @@ export function newMelody(working: Song, type: string): NewMelody {
     throw new TrackEditError(400, 'not_sung', `The song has no sung ${type} section.`);
   }
   const variants = melodyVariantsOf(params.params);
+  if (isChosenType(params, type) && isChildren(params.genre)) return newChildrenMelody(working, params, current, type, variants);
   if (isChosenType(params, type)) {
     // Only the pitches are drawn again: the rhythm, the words, the chords and every other track stay.
     const now = chosenOfType(params, type);
@@ -696,22 +704,18 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
     }
     if (isChosenType(shown, type) && isChildren(shown.genre)) {
-      // A children's song: the same tune, new words (children-words.ts). The first part in song order is sung to the
-      // tune, each later one to the first part's notes, a note split or two merged where a line has a syllable more or
-      // fewer (at most 2 a line; more is an error naming the line). Nothing is chosen again.
+      // A children's song: the same tune, new words (children-words.ts). Every part is sung to the type's stored tune
+      // (children-tunes.ts), a note split or two merged where a line has a syllable more or fewer (at most 2 a line; more
+      // is an error naming the line). Nothing is chosen again, and the tune stays as it was drawn.
       const tune = childrenTunes(generated)[type];
       if (!tune) throw new Error(`lyrics first: the children's song has no tune for its ${type}`);
-      if (tune.melody.bars !== bars) throw new Error(`lyrics first: the ${type} tune is ${tune.melody.bars} bars, but its words are laid over ${bars}`);
-      const order = (part: string) => generated.songStructure.findIndex((s) => sectionsOfPart(generated, part).some((x) => x.name === s.name));
-      const ordered = [...parts].sort((a, b) => order(a) - order(b));
-      const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(tune.melody.rhythm, tune.melody.bars, tune.melody.notes);
-      const melodies: Record<string, typeof tune.melody> = {};
-      let first: TuneNote[] | undefined;
-      for (const part of ordered) {
-        const notes = fitWordsToTune(first ? { notes: first, bars } : tune.melody, lyrics[part]!, part);
-        first ??= notes;
-        melodies[part] = { ...tune.melody, notes };
-        recuts[part] = { pattern: tune.melody.rhythm, source, bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
+      if (tune.bars !== bars) throw new Error(`lyrics first: the ${type} tune is ${tune.bars} bars, but its words are laid over ${bars}`);
+      const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(tune.rhythm, tune.bars, tune.notes);
+      const melodies: Record<string, typeof tune> = {};
+      for (const part of parts) {
+        const notes = fitWordsToTune(tune, lyrics[part]!, part);
+        melodies[part] = { ...tune, notes };
+        recuts[part] = { pattern: tune.rhythm, source, bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
         written = { ...written, ...linesBySection(generated, part, lyrics[part]!) };
       }
       base = withChosenMelodies(base, type, melodies);
@@ -811,6 +815,54 @@ export function newRhythm(working: Song, type: string): Song {
   throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
 }
 
+/** New melody on a children's song (the same tune, new words: children-words.ts): new pitches drawn once on the stored
+ *  tune's rhythm (its notes' timing kept), stored as the new tune, and every part with words fitted to it again (at most
+ *  2 split or merged notes a line), so the verses still sing one tune. A draw a part's words cannot follow (TuneFitError)
+ *  is passed over for the next, as one that changes nothing. */
+function newChildrenMelody(working: Song, params: GenerateParams, current: Song, type: string, variants: Readonly<Record<string, number>>): NewMelody {
+  const tune = childrenTunes(current)[type];
+  if (!tune) throw new Error(`new melody: the children's song has no ${type} tune`);
+  const now = chosenOfType(params, type);
+  const cut = lyricRhythmsOf(params.params);
+  const worded = Object.keys(now).filter((part) => cut[part]);
+  // Parts with words of their own (after Write lyrics), or the type's melody alone (before): nothing in between.
+  if (worded.length > 0 && worded.length !== Object.keys(now).length) throw new Error(`new melody: of the ${type} melodies ${Object.keys(now).join(', ')}, only ${worded.join(', ')} have words`);
+  if (worded.length === 0 && Object.keys(now).join() !== type) throw new Error(`new melody: the ${type} melodies ${Object.keys(now).join(', ')} have no words, but are not the ${type}'s one melody`);
+  const words = wordsOfParts(params, current, worded);
+  const unsung = paramsWithoutSung(params, new Set([type]), true);
+  const before = vocalSignature(current, type);
+  let passed = '';
+  for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
+    const drawn = chosenOfType(
+      withChosenAgain(unsung, current, type, { bars: tune.bars, parts: [{ part: type }], keep: { laid: { [type]: { notes: tune.notes } }, rhythmId: tune.rhythm }, not: { [type]: tune }, stream: `vocals/catchy/${type}#v${v}` }).params,
+      type,
+    )[type];
+    if (!drawn) throw new Error(`new melody: the children's song's new ${type} melody was not recorded under ${type}`);
+    const melodies: Record<string, typeof drawn> = {};
+    const recuts: Record<string, RecutRhythm> = {};
+    try {
+      for (const part of worded) {
+        const notes = fitWordsToTune(drawn, words[part]!, part);
+        melodies[part] = { ...drawn, notes };
+        recuts[part] = { ...cut[part]!, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
+      }
+    } catch (err) {
+      // Only words that cannot follow this tune pass it over; anything else is a bug and stands.
+      if (!(err instanceof TuneFitError)) throw err;
+      passed = err.message;
+      continue;
+    }
+    if (worded.length === 0) melodies[type] = drawn;
+    const chosen = withChildrenTune(withChosenMelodies(unsung, type, melodies), type, drawn);
+    const recut = worded.length > 0 ? withRhythms(chosen, new Set([type]), recuts) : chosen;
+    const next = withInner(recut, { ...(recut.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...variants, [type]: v } });
+    const generated = orchestrate(next);
+    if (vocalSignature(generated, type) === before) continue;
+    return { song: applyVocalParams(working, next, new Set([type])), generated, sections: sungSections(current).filter((s) => s.type === type).map((s) => s.name) };
+  }
+  throw new TrackEditError(409, 'no_other_melody', `No other ${type} melody changes this song and keeps every verse on the tune${passed ? ` (the last passed over: ${passed})` : ''}.`);
+}
+
 /** New rhythm on a children's song (the same tune, new words: children-words.ts): the first part in song order gets
  *  another rhythm drawn from the banks, recut to its words, its notes keeping their pitches in order (one note per
  *  syllable before and after, so the tune's moves, range and steps stay); every later part is fitted to the first
@@ -828,8 +880,7 @@ function newChildrenRhythm(
   variants: Readonly<Record<string, number>>,
 ): Song {
   const tunes = childrenTunes(current);
-  const tune = tunes[type];
-  if (!tune) throw new Error(`new rhythm: the children's song has no ${type} tune`);
+  if (!tunes[type]) throw new Error(`new rhythm: the children's song has no ${type} tune`);
   const order = (part: string) => current.songStructure.findIndex((s) => sectionsOfPart(current, part).some((x) => x.name === s.name));
   const [first, ...later] = [...parts].sort((a, b) => order(a) - order(b));
   const own = chosenOfType(params, type)[first!];
@@ -897,11 +948,13 @@ function newChildrenRhythm(
       passed = rules.why ?? '';
       continue;
     }
-    const melodies: Record<string, typeof own> = { [first!]: { ...own, rhythm: String(rhythm.id), notes } };
+    // The first verse's notes on the new rhythm are the new tune (children-tunes.ts): the later verses are fitted to it.
+    const tune = { ...own, rhythm: String(rhythm.id), notes };
+    const melodies: Record<string, typeof own> = { [first!]: tune };
     const recuts: Record<string, RecutRhythm> = { [first!]: cut };
     try {
       for (const part of later) {
-        const fitted = fitWordsToTune({ notes, bars }, lines[part]!, part);
+        const fitted = fitWordsToTune(tune, lines[part]!, part);
         melodies[part] = { ...own, rhythm: String(rhythm.id), notes: fitted };
         recuts[part] = { pattern: cut.pattern, source: cut.source, bars, notes: fitted.map((n) => ({ start: n.start, duration: n.duration })) };
       }
@@ -911,7 +964,7 @@ function newChildrenRhythm(
       passed = err.message;
       continue;
     }
-    const next = paramsWithoutSung(withRhythms(withChosenMelodies(params, type, melodies), new Set([type]), recuts, { [type]: v }), new Set([type]), true);
+    const next = paramsWithoutSung(withRhythms(withChildrenTune(withChosenMelodies(params, type, melodies), type, tune), new Set([type]), recuts, { [type]: v }), new Set([type]), true);
     if (rhythmSignature(orchestrate(next), type) === before) continue;
     return applyVocalParams(working, next, new Set([type]));
   }

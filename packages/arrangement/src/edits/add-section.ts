@@ -9,6 +9,7 @@ import { SECTION_TYPES } from '../structure/index.js';
 import { parseSong, type Song } from '@casperaki/song-schema';
 
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
+import { CHILDREN_TUNES_PARAM } from '../vocals/catchy/children-tunes.js';
 import { WRITTEN_LYRICS_PARAM } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 
@@ -79,7 +80,9 @@ export function addSection(working: Song, type: string, index: number, bars?: nu
   const named = structure.every((s, i) => i === index || s.name === working.songStructure[i < index ? i : i - 1]!.name);
   // and the melody chosen for a type the song did not sing before.
   const chosen = generatorParams(regenerated).params?.[CHOSEN_MELODIES_PARAM];
-  const melodies = chosen === undefined ? {} : { [CHOSEN_MELODIES_PARAM]: chosen };
+  // (a children's song stores that type's tune with it: children-tunes.ts)
+  const tunes = generatorParams(regenerated).params?.[CHILDREN_TUNES_PARAM];
+  const melodies = { ...(chosen === undefined ? {} : { [CHOSEN_MELODIES_PARAM]: chosen }), ...(tunes === undefined ? {} : { [CHILDREN_TUNES_PARAM]: tunes }) };
   const generator = named ? { ...working.generator, params: { ...params, params: { ...(params.params ?? {}), structure, ...melodies } } } : working.generator;
   const song = parseSong({ ...working, generator, songStructure, arrangement: { ...working.arrangement, [name]: filtered } });
   return { song, name };

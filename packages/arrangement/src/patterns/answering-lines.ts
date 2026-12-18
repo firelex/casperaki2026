@@ -65,7 +65,8 @@ export function sectionSungSpans(structure: SongStructure, vocals: VocalResult):
         for (const [key, evs] of Object.entries(bar.notes)) {
           for (const e of evs ?? []) {
             const from = start + b * BEATS_PER_BAR + Number.parseFloat(key);
-            global.push([from, from + (e.duration ?? 0)]);
+            if (e.duration === undefined) throw new Error(`answering lines: a vocal note at beat ${key} of bar ${b + 1} of "${seg.segmentName}" has no duration`);
+            global.push([from, from + e.duration]);
           }
         }
       });

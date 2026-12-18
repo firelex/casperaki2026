@@ -44,7 +44,7 @@ const ShapeSchema = z
 /** A chosen melody: its pitch shape as placed in the song's key (kept, so New rhythm can lay it again), the id of its rhythm, and its notes over one
  *  pattern of `bars` bars (MIDI, in the song's key). */
 /** `rules`: the rule weights a melody of a genre with a melody profile was chosen with (drawn per melody). */
-const ChosenMelodySchema = z.object({ shape: ShapeSchema, rhythm: z.string().min(1), bars: z.number().int().positive(), notes: z.array(NoteSchema).min(1).readonly(), rules: RuleWeightsSchema.optional() }).strict();
+export const ChosenMelodySchema = z.object({ shape: ShapeSchema, rhythm: z.string().min(1), bars: z.number().int().positive(), notes: z.array(NoteSchema).min(1).readonly(), rules: RuleWeightsSchema.optional() }).strict();
 export type ChosenMelody = z.infer<typeof ChosenMelodySchema>;
 /** By part: a section type, or a section with words of its own ("verse2"). */
 export type ChosenMelodies = Readonly<Record<string, ChosenMelody>>;

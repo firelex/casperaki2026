@@ -20,7 +20,7 @@ describe('AI songwriting', () => {
   });
 
   it("is not offered for a children's song", () => {
-    for (const genre of ['children', 'childrenAction', 'childrenListening', 'childrenWindDown']) expect(creativitiesFor(genre).map((c) => c.value)).toEqual(['casperaki', 'hum']);
+    for (const genre of ['children', 'childrenAction', 'childrenListening', 'childrenWindDown']) expect(creativitiesFor(genre).map((c) => c.value)).toEqual(['casperaki']);
     expect(creativitiesFor('brightPop').map((c) => c.value)).toEqual(['casperaki', 'ai', 'hum']);
   });
 

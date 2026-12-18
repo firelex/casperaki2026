@@ -162,6 +162,13 @@ describe('POST /api/hum/*', () => {
     expect(tooFast.status).toBe(400);
     expect(((await tooFast.json()) as { message: string }).message).toMatch(/70 bpm; Dance songs are 115-150 bpm/u);
 
+    // A children's song takes no hummed melody (mostly verses, no chorus to put it in): refused, saying why.
+    for (const genre of ['children', 'childrenAction']) {
+      const child = await fetch(`${url}/api/hum/song`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ analysisId: a.id, alternative: 0, genre }) });
+      expect(child.status).toBe(400);
+      expect((await child.json()) as { error: string; message: string }).toMatchObject({ error: 'hum_not_offered', message: expect.stringContaining('no chorus to put the hum in') });
+    }
+
     const song = await fetch(`${url}/api/hum/song`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ analysisId: a.id, alternative: 0, genre: 'ballad' }) });
     expect(song.status).toBe(201);
     const { songId } = (await song.json()) as { songId: string };
