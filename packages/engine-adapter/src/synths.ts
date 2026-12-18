@@ -229,14 +229,18 @@ export function pluckedSynthsDefinition(
 
 export const POP_STRINGS_DISPLAY_NAME = 'PopStrings';
 export const POP_BRASS_DISPLAY_NAME = 'PopBrass';
+/** The children's genre's harp / solo woodwinds / fiddle track. */
+export const ORCHESTRAL_SOLO_DISPLAY_NAME = 'Orchestral';
 
 /** vst wrapper ids — clear of Synths=39140, Plucked=39160, Bass=38842,
  *  Keys=38907, Pad=38972, Guitar=39111, transition/loop bases. */
 export const DEFAULT_POP_STRINGS_VST_ID = 39180;
 export const DEFAULT_POP_BRASS_VST_ID = 39200;
+export const DEFAULT_ORCHESTRAL_SOLO_VST_ID = 39220;
 /** Sample id bases — clear of Synths(4000..4016) + Plucked(4020..4036). */
 export const DEFAULT_POP_STRINGS_SAMPLE_ID_BASE = 4040;
 export const DEFAULT_POP_BRASS_SAMPLE_ID_BASE = 4060;
+export const DEFAULT_ORCHESTRAL_SOLO_SAMPLE_ID_BASE = 4080;
 
 export interface BuildOrchestralInstInput {
   def: InstrumentDefinition;
@@ -313,6 +317,17 @@ export function buildPopStringsInst(input: BuildOrchestralInstInput) {
     'popHighStringsStaccato',
     DEFAULT_POP_STRINGS_VST_ID,
     DEFAULT_POP_STRINGS_SAMPLE_ID_BASE,
+    input,
+  );
+}
+
+export function buildOrchestralSoloInst(input: BuildOrchestralInstInput) {
+  return buildOrchestralInst(
+    ORCHESTRAL_SOLO_DISPLAY_NAME,
+    'orchestral',
+    'orchestralWoodwindsSolo',
+    DEFAULT_ORCHESTRAL_SOLO_VST_ID,
+    DEFAULT_ORCHESTRAL_SOLO_SAMPLE_ID_BASE,
     input,
   );
 }

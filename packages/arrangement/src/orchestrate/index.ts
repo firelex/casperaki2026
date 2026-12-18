@@ -96,6 +96,8 @@ const DISPLAY_NAME_FOR_ROLE: Readonly<Record<InstrumentFamily, string>> = {
   // brass), so other genres don't sprout `false` flags.
   popStrings: 'PopStrings',
   popBrass: 'PopBrass',
+  // The children's genre's harp / solo woodwinds / fiddle track; like PopStrings, only present where selected.
+  orchestral: 'Orchestral',
 };
 const VOCAL_DISPLAY_NAME = 'Vocal';
 // Legacy display names for the backing vocal lanes (Step 17d; see

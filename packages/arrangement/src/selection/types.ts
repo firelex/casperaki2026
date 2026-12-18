@@ -23,6 +23,8 @@ export const InstrumentFamilySchema = z.enum([
   'drums', 'bass', 'keys', 'pad', 'guitar', 'synths', 'pluckedSynths',
   // docs/58 — orchestral pop strings + brass (route through Synths.h).
   'popStrings', 'popBrass',
+  // The children's genre: harp, solo woodwinds and solo violin (fiddle) on one "Orchestral" track.
+  'orchestral',
 ]);
 export type InstrumentFamily = z.infer<typeof InstrumentFamilySchema>;
 

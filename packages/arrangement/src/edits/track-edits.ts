@@ -75,6 +75,7 @@ export const FAMILY_LABELS: Readonly<Record<InstrumentFamily, string>> = {
   pluckedSynths: 'Plucked synths',
   popStrings: 'Strings',
   popBrass: 'Brass',
+  orchestral: 'Orchestral',
 };
 
 export interface TrackOptions {

@@ -114,6 +114,8 @@ import {
 import {
   DEFAULT_PLUCKED_SYNTHS_SAMPLE_ID_BASE,
   DEFAULT_PLUCKED_SYNTHS_VST_ID,
+  DEFAULT_ORCHESTRAL_SOLO_SAMPLE_ID_BASE,
+  DEFAULT_ORCHESTRAL_SOLO_VST_ID,
   DEFAULT_POP_BRASS_SAMPLE_ID_BASE,
   DEFAULT_POP_BRASS_VST_ID,
   DEFAULT_POP_STRINGS_SAMPLE_ID_BASE,
@@ -122,6 +124,7 @@ import {
   DEFAULT_SYNTHS_VST_ID,
   buildPluckedSynthsInst,
   buildPopBrassInst,
+  buildOrchestralSoloInst,
   buildPopStringsInst,
   buildSynthsInst,
 } from './synths.js';
@@ -669,6 +672,7 @@ interface EngineSong {
 //   acoustic/electricGuitars       → guitar  (parametric, Guitar.h)
 //   popStrings                     → strings (parametric, Synths.h)
 //   popBrass                       → brass   (parametric, Synths.h)
+//   orchestral                     → orchestral (harp / solo woodwinds / fiddle, parametric, Synths.h)
 // Anything else (kickDrums, Vocal, percussion, …) → not a tonal lane.
 
 type LaneBuilderKind =
@@ -679,7 +683,8 @@ type LaneBuilderKind =
   | 'synths'
   | 'guitar'
   | 'strings'
-  | 'brass';
+  | 'brass'
+  | 'orchestral';
 
 const FIXTURE_KINDS: ReadonlySet<LaneBuilderKind> = new Set(['bass', 'keys', 'pad']);
 
@@ -706,6 +711,8 @@ const KIND_CONFIG: Record<LaneBuilderKind, KindConfig> = {
   plucked: { slot: 7, vstId: DEFAULT_PLUCKED_SYNTHS_VST_ID, sampleBase: DEFAULT_PLUCKED_SYNTHS_SAMPLE_ID_BASE },
   strings: { slot: 8, vstId: DEFAULT_POP_STRINGS_VST_ID, sampleBase: DEFAULT_POP_STRINGS_SAMPLE_ID_BASE },
   brass: { slot: 9, vstId: DEFAULT_POP_BRASS_VST_ID, sampleBase: DEFAULT_POP_BRASS_SAMPLE_ID_BASE },
+  // Slot 90: clear of the duplicate-lane slots (10+).
+  orchestral: { slot: 90, vstId: DEFAULT_ORCHESTRAL_SOLO_VST_ID, sampleBase: DEFAULT_ORCHESTRAL_SOLO_SAMPLE_ID_BASE },
 };
 
 // Duplicate-lane allocation. Each occurrence>0 lane gets a 1000-wide sample
@@ -726,6 +733,7 @@ const CHORD_TYPE_BY_KIND: Record<LaneBuilderKind, string> = {
   plucked: DEFAULT_SYNTHS_CHORD_TYPE,
   strings: DEFAULT_SYNTHS_CHORD_TYPE,
   brass: DEFAULT_SYNTHS_CHORD_TYPE,
+  orchestral: DEFAULT_SYNTHS_CHORD_TYPE,
 };
 
 /** Map a catalog family (`instrumentGroup`) + lowLevel to a builder kind.
@@ -752,10 +760,19 @@ function kindFromGroup(
       return 'strings';
     case 'popBrass':
       return 'brass';
+    case 'orchestral':
+      return 'orchestral';
     default:
-      return undefined;
+      if (group === undefined || NON_TONAL_GROUPS.has(group)) return undefined;
+      throw new Error(`toEngineFixture: instrument group "${group}" is neither a tonal lane family nor a known non-tonal one; refusing to drop the lane silently`);
   }
 }
+
+/** Instrument groups that are not tonal lanes (drum hits, loops, vocals, effects): they have their own emit paths. */
+const NON_TONAL_GROUPS: ReadonlySet<string> = new Set([
+  'fx', 'drumKits', 'kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen', 'toms', 'cymbals', 'shakers',
+  'percussionBreaks', 'percussionLoops', 'percussionMisc', 'percussion', 'vocals', 'Vocal', 'tonalLoops',
+]);
 
 /** Back-compat fallback for lanes that appear in `arrangement` overrides
  *  without a matching `instrumentDefinitions` entry (the hand-built Song
@@ -780,6 +797,8 @@ function kindFromLegacyName(name: string): LaneBuilderKind | undefined {
       return 'strings';
     case 'PopBrass':
       return 'brass';
+    case 'Orchestral':
+      return 'orchestral';
     default:
       return undefined;
   }
@@ -916,6 +935,10 @@ function buildLaneInst(
     }
     case 'brass': {
       const built = buildPopBrassInst({ def: lane.def!, vstId: lane.vstId, sampleIdBase: lane.sampleBase, filenameIndex });
+      return finishParametricLaneInst(lane, built);
+    }
+    case 'orchestral': {
+      const built = buildOrchestralSoloInst({ def: lane.def!, vstId: lane.vstId, sampleIdBase: lane.sampleBase, filenameIndex });
       return finishParametricLaneInst(lane, built);
     }
     case 'guitar': {

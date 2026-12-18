@@ -46,7 +46,7 @@ const DetailsQuery = z.object({ genre: SongGenreSchema.transform((g) => baseGenr
 
 /** The kind of part a borrowed preview plays, in words. */
 const FAMILY_PART: Readonly<Record<InstrumentFamily, string>> = {
-  drums: 'drum', bass: 'bass', keys: 'keys', pad: 'pad', guitar: 'guitar', synths: 'lead synth', pluckedSynths: 'plucked synth', popStrings: 'staccato string', popBrass: 'brass',
+  drums: 'drum', bass: 'bass', keys: 'keys', pad: 'pad', guitar: 'guitar', synths: 'lead synth', pluckedSynths: 'plucked synth', popStrings: 'staccato string', popBrass: 'brass', orchestral: 'orchestral',
 };
 
 /** One mix lookup for the brain's mix config (loaded on first use). */

@@ -34,7 +34,7 @@ import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 const BEATS_PER_BAR = 4;
 
 /** Families that play chord-tone patterns. */
-export const CHORD_TONE_FAMILIES = ['keys', 'pad', 'popStrings', 'popBrass', 'synths', 'pluckedSynths'] as const;
+export const CHORD_TONE_FAMILIES = ['keys', 'pad', 'popStrings', 'popBrass', 'orchestral', 'synths', 'pluckedSynths'] as const;
 export type ChordToneFamily = (typeof CHORD_TONE_FAMILIES)[number];
 
 export const EnergySchema = z.enum(['low', 'high']);

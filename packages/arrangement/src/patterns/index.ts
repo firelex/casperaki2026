@@ -23,7 +23,7 @@ import { generateDrumPattern } from './drums.js';
 import { generateGuitarPattern } from './guitar.js';
 import { virtualGuitaristBankHasPatterns } from './virtual-guitarist-bank.js';
 import { generateKeysPattern } from './keys.js';
-import { generateBrassPattern, generateStringsPattern } from './orchestral.js';
+import { generateBrassPattern, generateOrchestralPattern, generateStringsPattern } from './orchestral.js';
 import { generatePadPattern } from './pad.js';
 import { lanePreviewFromParams, type LanePreview } from './proposals.js';
 import { generatePluckedSynthsPattern, generateSynthsPattern } from './synths.js';
@@ -35,6 +35,7 @@ export {
   generateDrumPattern,
   generateGuitarPattern,
   generateKeysPattern,
+  generateOrchestralPattern,
   generatePadPattern,
   generatePluckedSynthsPattern,
   generateStringsPattern,
@@ -63,6 +64,7 @@ const GENERATOR_BY_FAMILY: Readonly<Record<InstrumentFamily, FamilyGenerator>> =
   pluckedSynths: generatePluckedSynthsPattern,
   popStrings: generateStringsPattern,
   popBrass: generateBrassPattern,
+  orchestral: generateOrchestralPattern,
 };
 
 export function generatePatterns(

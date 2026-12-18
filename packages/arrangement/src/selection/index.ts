@@ -80,6 +80,7 @@ const LANE_BASE_NAME: Readonly<Record<InstrumentFamily, string>> = {
   pluckedSynths: 'PluckedSynths',
   popStrings: 'PopStrings',
   popBrass: 'PopBrass',
+  orchestral: 'Orchestral',
 };
 
 // Legacy `ArrangementsClass.js:508-523 + 681-708` — the genres that activate
@@ -126,6 +127,8 @@ const ORCHESTRAL_GENRE_SUPPORT: Readonly<Partial<Record<InstrumentFamily, Readon
   // gate lights up the BRASS lanes that rollLatin/rollPopLoose already push.
   // (c1 was schlager-only; we follow c2.)
   popBrass: new Set(['schlager', 'latin', 'organicVibes']),
+  // Harp, solo woodwinds and fiddle: only the children's genre rolls them (the roster comes with its genre).
+  orchestral: new Set(['children']),
 };
 
 function laneSupportedForGenre(familyClass: InstrumentFamily, genre: string): boolean {
@@ -141,7 +144,7 @@ function laneSupportedForGenre(familyClass: InstrumentFamily, genre: string): bo
  * patterns of their own (docs/68). Strings (owner 2026-12-04, stabbed strings on the chorus of a Casperaki Pop song):
  * the same, with the edm string stabs for the styles without string patterns of their own.
  */
-const USER_ANY_GENRE: ReadonlySet<InstrumentFamily> = new Set(['popBrass', 'popStrings']);
+const USER_ANY_GENRE: ReadonlySet<InstrumentFamily> = new Set(['popBrass', 'popStrings', 'orchestral']);
 
 // ---------------------------------------------------------------------------
 // Lane catalog-resolution config (the original ROLE_CONFIG, generalized to a
@@ -302,6 +305,16 @@ const BRASS: LaneSpec = {
       'popBrassBrightBrassSectionStaccato',
     ],
     fallbackToAnyGenre: true,
+  },
+};
+
+/** The children's genre's orchestral track: harp, solo woodwinds (flute, oboe, clarinet, recorder, harmonica) and solo violin (fiddle). */
+export const ORCHESTRAL_KIDS: LaneSpec = {
+  familyClass: 'orchestral',
+  token: 'orchestralKids',
+  cfg: {
+    family: 'orchestral',
+    lowLevels: ['orchestralHarp', 'orchestralWoodwindsSolo', 'orchestralViolinSolo'],
   },
 };
 
@@ -1255,7 +1268,7 @@ function segmentType(name: string): string {
 const ALL_LANE_SPECS: readonly LaneSpec[] = [
   DRUMS_SPEC, BASS_SPEC, SOFT_PAD, BRIGHT_PAD, ACOUSTIC_GUITAR, ELECTRIC_GUITAR_CLEAN,
   ELECTRIC_GUITAR_DIST, PIANO_ACOUSTIC, PIANO_ELECTRONIC, LEAD_SOFT, LEAD_BRIGHT, LEAD_ANALOG,
-  PLUCKED, STRINGS, BRASS,
+  PLUCKED, STRINGS, BRASS, ORCHESTRAL_KIDS,
 ];
 
 /** Lane display-name base per family (`Keys`, `Pad`, …); duplicates add ` 2`, ` 3`. */
@@ -1291,8 +1304,9 @@ export function familySoundPool(family: InstrumentFamily, genre: string): readon
  * The track family a library sound can be used on when the user picks it
  * (Use in song, Change sound), regardless of the genre's own pool:
  * keys → keys, basses → bass, pads → pad, plucked synths → pluckedSynths,
- * lead synths → synths, guitars → guitar, pop strings / brass → themselves.
- * Undefined for sounds no track type plays (orchestral, wobble-bass tempo
+ * lead synths → synths, guitars → guitar, pop strings / brass → themselves,
+ * every orchestral sound (harp, solo woodwinds, fiddle, strings sections, hits, …) → orchestral.
+ * Undefined for sounds no track type plays (wobble-bass tempo
  * loops, drum hits, loops, fx).
  */
 export function userSoundFamily(entry: Pick<ValidatedCatalogEntry, 'family' | 'lowLevel'>): InstrumentFamily | undefined {
@@ -1312,6 +1326,8 @@ export function userSoundFamily(entry: Pick<ValidatedCatalogEntry, 'family' | 'l
       return 'popStrings';
     case 'popBrass':
       return 'popBrass';
+    case 'orchestral':
+      return 'orchestral';
     default:
       return undefined;
   }

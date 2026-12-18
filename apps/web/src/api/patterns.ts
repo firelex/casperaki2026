@@ -45,7 +45,7 @@ export interface GuitarStrumPattern {
   readonly fx?: ReadonlyArray<readonly [number, string]>;
 }
 
-export type LaneFamily = 'keys' | 'pad' | 'popStrings' | 'popBrass' | 'synths' | 'pluckedSynths';
+export type LaneFamily = 'keys' | 'pad' | 'popStrings' | 'popBrass' | 'orchestral' | 'synths' | 'pluckedSynths';
 
 interface ProposalBase {
   readonly id: string;

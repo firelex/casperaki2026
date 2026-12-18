@@ -5,7 +5,7 @@ import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
 
 /** Instrument families the generator can write a part for. */
 export type InstrumentFamily =
-  | 'drums' | 'bass' | 'keys' | 'pad' | 'guitar' | 'synths' | 'pluckedSynths' | 'popStrings' | 'popBrass';
+  | 'drums' | 'bass' | 'keys' | 'pad' | 'guitar' | 'synths' | 'pluckedSynths' | 'popStrings' | 'popBrass' | 'orchestral';
 
 export interface TrackSound {
   readonly id: string;

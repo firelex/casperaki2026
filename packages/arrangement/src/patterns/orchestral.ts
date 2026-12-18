@@ -62,6 +62,17 @@ export function generateStringsPattern(
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
+/** The Orchestral track (harp, solo woodwinds, fiddle). Until the children's genre has its own patterns it plays the
+ *  strings bank's chord-tone patterns. */
+export function generateOrchestralPattern(
+  ctx: GeneratorContext,
+  segment: Segment,
+  activity: readonly InstrumentFamily[],
+): FamilyPattern | undefined {
+  if (!activity.includes('orchestral')) return undefined;
+  return emitOrchestral(ctx, segment, 'popStrings');
+}
+
 export function generateBrassPattern(
   ctx: GeneratorContext,
   segment: Segment,

@@ -32,8 +32,9 @@ const FAMILY_LABELS: Record<Family, string> = {
   pluckedSynths: 'Plucked synths',
   popStrings: 'Strings',
   popBrass: 'Brass',
+  orchestral: 'Orchestral',
 };
-const FAMILY_ORDER: readonly Family[] = ['drums', 'bass', 'keys', 'guitar', 'pad', 'popStrings', 'popBrass', 'synths', 'pluckedSynths'];
+const FAMILY_ORDER: readonly Family[] = ['drums', 'bass', 'keys', 'guitar', 'pad', 'popStrings', 'popBrass', 'orchestral', 'synths', 'pluckedSynths'];
 
 /**
  * Pattern lab (admins): review the patterns Casperaki suggests to fill thin

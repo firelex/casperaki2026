@@ -167,12 +167,6 @@ function donorKind(family: string, lowLevel: string): { family: InstrumentFamily
       // for a demo: staccato brass plays the staccato string part, legato
       // brass the pad's held chords.
       return short ? { family: 'popStrings', prefer: ['popHighStringsStaccato'] } : { family: 'pad', prefer: [] };
-    case 'orchestral':
-      // No genre writes orchestral parts: they borrow the staccato string,
-      // pad or bass part that fits their articulation (hits play staccato).
-      if (short) return { family: 'popStrings', prefer: [low ? 'popLowStringsStaccato' : 'popHighStringsStaccato'] };
-      if (/Bass(Legato|Solo)$/u.test(lowLevel)) return { family: 'bass', prefer: ['bassesAcoustic'] };
-      return { family: 'pad', prefer: [] };
     default:
       throw new Error(`donorKind: no generator family plays "${family}" sounds`);
   }
@@ -248,7 +242,7 @@ export function soundCatalog(): Built {
       } else if (entry) {
         // A sound a track kind can use gets its own part generated (in any
         // genre that writes that kind). Brass (whose generated parts are
-        // sparse fills) and orchestral sounds borrow a part (see donorKind).
+        // sparse fills) borrows a part (see donorKind). Orchestral sounds have their own track type.
         const own = userSoundFamily(entry);
         let family: InstrumentFamily;
         let donorId: string;

@@ -199,7 +199,7 @@ export const TOOLS = [
   tool({
     name: 'search_sounds',
     description:
-      'Search the sound library by words (name, type, style). Give transition (a transition type) for transition sounds, useAs (a track kind such as keys, bass, pad, guitar, synths) to find sounds for a track, or family for drum hits (kickDrums, snareDrums, clapsSnaps, hiHatsClosed, hiHatsOpen, cymbals, toms, shakers, percussionMisc). Returns names with ids; always use an id from here.',
+      'Search the sound library by words (name, type, style). Give transition (a transition type) for transition sounds, useAs (a track kind such as keys, bass, pad, guitar, synths, orchestral) to find sounds for a track, or family for drum hits (kickDrums, snareDrums, clapsSnaps, hiHatsClosed, hiHatsOpen, cymbals, toms, shakers, percussionMisc). Returns names with ids; always use an id from here.',
     params: z
       .object({
         query: z.string().optional().describe('Words to look for, e.g. "warm piano" or "808".'),
@@ -350,7 +350,7 @@ export const TOOLS = [
   }),
   tool({
     name: 'add_track',
-    description: 'Add a track of a kind (keys, bass, pad, guitar, synths, pluckedSynths, popStrings, popBrass) playing in the sections given, optionally with a sound id.',
+    description: 'Add a track of a kind (keys, bass, pad, guitar, synths, pluckedSynths, popStrings, popBrass, orchestral: harp, flute and other solo woodwinds, fiddle) playing in the sections given, optionally with a sound id.',
     params: z.object({ family: InstrumentFamilySchema, sections: z.array(z.string()).min(1), soundId: z.string().optional() }).strict(),
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
