@@ -34,7 +34,7 @@ import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import type { BarPattern, PatternResult } from '../patterns/types.js';
 import type { SelectionResult } from '../selection/types.js';
-import type { Song, SongStructure } from '@casperaki/song-schema';
+import { baseGenre, type Song, type SongStructure } from '@casperaki/song-schema';
 
 import { isPlayfulNote } from '../patterns/synths.js';
 import { chorusStringAccentsOn } from '../selection/index.js';
@@ -203,6 +203,8 @@ export function followsMelodyTrack(song: Song, track: string): boolean {
   const def = song.instrumentDefinitions.find((d) => d.name === track);
   // The brass writer's brass is written from the melody, so it follows it in every song that has the writer's mark.
   if (params?.[BRASS_WRITER_PARAM] === true && def?.instrumentGroup === 'popBrass') return true;
+  // A children's song's Orchestral track answers the singer (patterns/answering-lines.ts): written from the melody.
+  if (def?.instrumentGroup === 'orchestral' && song.genre !== undefined && baseGenre(song.genre) === 'children') return true;
   if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
   // A track without a catalog family (an uploaded or recorded track) is not the generator's: it follows nothing.
   if (!def || def.instrumentGroup === undefined || def.instrumentGroup === 'Vocal') return false;

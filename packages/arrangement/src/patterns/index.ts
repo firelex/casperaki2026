@@ -23,6 +23,8 @@ import { generateDrumPattern } from './drums.js';
 import { generateGuitarPattern } from './guitar.js';
 import { virtualGuitaristBankHasPatterns } from './virtual-guitarist-bank.js';
 import { generateKeysPattern } from './keys.js';
+import { generateAnsweringLine, sectionSungSpans } from './answering-lines.js';
+import type { VocalResult } from '../vocals/types.js';
 import { generateBrassPattern, generateOrchestralPattern, generateStringsPattern } from './orchestral.js';
 import { generatePadPattern } from './pad.js';
 import { lanePreviewFromParams, type LanePreview } from './proposals.js';
@@ -78,6 +80,8 @@ export function generatePatterns(
   /** Named pattern streams (thin-section partner tracks): lane → fork name used instead of `lane/<name>`; a
    *  variation n > 0 of such a lane forks `<name>#v<n>`. */
   laneForks: ReadonlyMap<string, string> = new Map(),
+  /** The song's vocals: a children's song's Orchestral track answers them (answering-lines.ts). */
+  vocals?: VocalResult,
 ): PatternResult {
   // Every chord root the song uses: the bass decides its octave on them.
   const songChordRoots = new Set(structure.flatMap((seg) => seg.bars.flatMap((bar) => bar.chords.map((c) => parseChord(c).root))));
@@ -108,6 +112,9 @@ export function generatePatterns(
   // came out silent).
   const slowAttackLanes = new Set(selection.instruments.filter((s) => isSlowAttack(s.entry.info)).map((s) => s.lane));
 
+  // A children's song's Orchestral track answers the singer: where everyone sings, by section.
+  const answers = ctx.params.genre === 'children' && selection.instruments.some((s) => s.family === 'orchestral') ? sungSpansFor(structure, vocals) : undefined;
+
   const segments: SegmentPatterns[] = structure.map((segment, i) => {
     const activity = selection.segments[i]!;
     if (activity.segmentName !== segment.name) {
@@ -129,11 +136,15 @@ export function generatePatterns(
       if (family === 'popBrass' && brassWriterOn(ctx)) continue;
       const laneCtx: GeneratorContext = { ...ctx, rng: ctx.rng.fork(laneFork(laneName)) };
       // Pattern lab: a previewed or approved Casperaki-written style.
-      const authored = authoredPattern(laneCtx, segment, family, lanePreview, slowAttackLanes.has(laneName));
+      // A children's song's Orchestral track answers the singer (no pattern-lab style; a preview of one still plays).
+      const answering = family === 'orchestral' && answers !== undefined && lanePreview?.family !== 'orchestral';
+      const authored = answering ? undefined : authoredPattern(laneCtx, segment, family, lanePreview, slowAttackLanes.has(laneName));
       // The synths generator needs the lane's lowLevel to force leadSynthsAnalog
       // (docs/62 A6); every other family uses the uniform 3-arg signature.
       const pattern = authored
         ? authored
+        : answering
+          ? generateAnsweringLine(laneCtx, segment, answers.get(segment.name)!)
         : family === 'synths'
           ? generateSynthsPattern(laneCtx, segment, [family], lowLevelByLane.get(laneName))
           : GENERATOR_BY_FAMILY[family](laneCtx, segment, [family]);
@@ -154,6 +165,12 @@ export function generatePatterns(
   });
 
   return { segments };
+}
+
+/** Where the song's vocals sing, by section (answering-lines.ts); a children's song without its vocals is an error. */
+function sungSpansFor(structure: SongStructure, vocals: VocalResult | undefined): Map<string, [number, number][]> {
+  if (!vocals) throw new Error("generatePatterns: a children's song's Orchestral track answers the singer, but no vocals were passed");
+  return sectionSungSpans(structure, vocals);
 }
 
 /**

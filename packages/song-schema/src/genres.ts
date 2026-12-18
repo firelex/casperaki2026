@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { GENRE_TEMPO_RANGES, GenreSchema, registerDerivedGenre, type Genre, type GenreTempoRange } from './schemas/common.js';
 import { EMPTY_MIX_OVERRIDES, isEmptyMixOverrides, pruneMixOverrides, type MixOverrides } from './schemas/mix-overrides.js';
-import { isSongSectionType, type SongSectionType } from './section-types.js';
+import { isSongSectionType, SONG_SECTION_TYPES, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
 export const ALWAYS_PLAYING_LANES = ['electricGuitarClean', 'synthsPlucked', 'leadSynthsBright'] as const;
@@ -398,6 +398,11 @@ const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
  *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
  *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
  *  bass) on simple held or kick-locked lines, and never a synth, a pad or brass. */
+/** One drum style in every section type of a children's song (the wind-down kind has no drums track at all: its roster,
+ *  arrangement selection rollChildrenRoster, leaves it out). */
+const childrenDrums = (style: string) =>
+  Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, [style]]));
+
 const CHILDREN_SHARED = {
   base: 'children',
   soundStyle: 'kids',
@@ -716,12 +721,19 @@ export const GENRE_RECIPES = {
     label: "Children's – Action",
     blurb: 'Clap, stamp and jump along',
     ...CHILDREN_SHARED,
+    // Gentle drums (arrangement data/patterns/drums/authored/children-bounce.json): kick on 1 and 3, a soft snare or a
+    // clap on 2 and 4, shaker eighths, sometimes a closed hat on the beats.
+    drumStyles: childrenDrums('childrenBounce'),
     tempoRange: { min: 100, max: 126, defaultBpm: 112, legacyStyle: 'popLoose' },
   },
   childrenListening: {
     label: "Children's – Listening",
     blurb: 'Gentle songs to listen to',
     ...CHILDREN_SHARED,
+    // Shaker eighths and a clap on 2 and 4, nothing else (children-shaker.json).
+    drumStyles: childrenDrums('childrenShaker'),
+    // No kick to lock to: the bass holds the chords' roots.
+    bassLines: Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, ['held']])),
     tempoRange: { min: 84, max: 108, defaultBpm: 96, legacyStyle: 'popLoose' },
   },
   childrenWindDown: {

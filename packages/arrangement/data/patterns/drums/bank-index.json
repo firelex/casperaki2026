@@ -224,6 +224,12 @@
     },
     "techno-drop": {
       "authoredAlgo": "technoDrop"
+    },
+    "childrenBounce": {
+      "file": "authored/children-bounce.json"
+    },
+    "childrenShaker": {
+      "file": "authored/children-shaker.json"
     }
   },
   "genreStyles": {
@@ -284,7 +290,8 @@
       "authored-gmd-urban-soul-funk-pocket"
     ],
     "children": [
-      "popLooseAlgo"
+      "childrenBounce",
+      "childrenShaker"
     ]
   }
 }

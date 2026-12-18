@@ -248,7 +248,7 @@ export function arrangeParts(
     chosenDrumOverridesOf(ctx.params.params),
   );
   const written = (sel: SelectionResult, variants: ReadonlyMap<string, number>, forks: ReadonlyMap<string, string>) =>
-    applyArrangementOverrides(ctx, structureWithChords, sel, generatePatterns(ctx, structureWithChords, sel, variants, forks), drumDecisions);
+    applyArrangementOverrides(ctx, structureWithChords, sel, generatePatterns(ctx, structureWithChords, sel, variants, forks, vocals), drumDecisions);
   // Parts that get in each other's way are adjusted after they are written (arrangement-polish/clashes.ts): a
   // second busy part calms down, a part in rhythmic unison with another in its register is moulded around it.
   // Then thin sections get a partner track of the same kind as their thin part, and clashes and thinness are checked

@@ -62,14 +62,18 @@ export function generateStringsPattern(
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
-/** The Orchestral track (harp, solo woodwinds, fiddle). Until the children's genre has its own patterns it plays the
- *  strings bank's chord-tone patterns. */
+/** The Orchestral track (harp, solo woodwinds, fiddle) of a song of any genre but the children's (a sound a user
+ *  added): the strings bank's chord-tone patterns. A children's song's Orchestral track answers the singer instead
+ *  (answering-lines.ts, written by generatePatterns with the song's vocals). */
 export function generateOrchestralPattern(
   ctx: GeneratorContext,
   segment: Segment,
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('orchestral')) return undefined;
+  if (ctx.params.genre === 'children') {
+    throw new Error("generateOrchestralPattern: a children's song's Orchestral track answers the singer (answering-lines.ts), it never plays the strings bank");
+  }
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
