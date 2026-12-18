@@ -70,6 +70,16 @@ export class SongTitler {
   }
 
   private async run({ ownerId, songId, song, placeholderTitle }: UntitledSong): Promise<void> {
+    const title = await this.titleFor(ownerId, song, placeholderTitle);
+    const project = this.store.getProject(ownerId, songId);
+    if (!project) return; // deleted meanwhile
+    if (project.title !== placeholderTitle) return; // renamed by the user meanwhile
+    this.store.renameProject({ ownerId, songId, title, updatedAt: this.now() });
+  }
+
+  /** A title for `song` (saved or not: the AI songwriting journey names a song before it is made), unlike the owner's
+   *  recent titles (but `placeholderTitle`, the one the song has while it is named). */
+  async titleFor(ownerId: string, song: Song, placeholderTitle?: string): Promise<string> {
     const taken = this.store
       .listProjects(ownerId)
       .map((p) => p.title)
@@ -87,10 +97,7 @@ export class SongTitler {
       else rejected.push(answer);
     }
     if (title === undefined) throw new Error(`the title model copied an example title ${MAX_ATTEMPTS} times`);
-    const project = this.store.getProject(ownerId, songId);
-    if (!project) return; // deleted meanwhile
-    if (project.title !== placeholderTitle) return; // renamed by the user meanwhile
-    this.store.renameProject({ ownerId, songId, title, updatedAt: this.now() });
+    return title;
   }
 
   private async ask(prompt: string): Promise<string> {

@@ -55,7 +55,7 @@ export interface SingLines {
   readonly indexes: readonly number[];
 }
 
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx' | 'aiSong';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -87,6 +87,17 @@ export interface BackgroundTask {
   readonly steps?: readonly TaskStep[];
   /** Sing: the singer it sang with; Add a singer: the singer it makes. */
   readonly singerId?: string;
+  /** A new song written with the AI, once done: the song it made. */
+  readonly madeSongId?: string;
+}
+
+/** What a new song written with the AI starts from (the New song dialog's choices). */
+export interface AiSongRequest {
+  readonly genre: string;
+  readonly key: string;
+  readonly bpm: number;
+  readonly seed: string | number;
+  readonly title?: string;
 }
 
 export interface AppliedTask {
@@ -103,6 +114,8 @@ export const tasksQueryKey = ['tasks'] as const;
 const startRequest = (songId: string, song: Song, job: JobRequest) => defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { ...job, songId, song });
 
 export const tasksApi = {
+  /** A new song written with the AI (POST /api/songs/ai): a task on no song; done, its madeSongId is the song. */
+  startAiSong: (request: AiSongRequest) => defaultBrainClient.post<{ task: BackgroundTask }>('/api/songs/ai', request),
   list: (signal?: AbortSignal) => defaultBrainClient.get<{ tasks: BackgroundTask[] }>('/api/tasks', { signal }),
   startRequest,
   /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind); `about`: what the
@@ -145,4 +158,4 @@ export const tasksApi = {
 };
 
 /** What a task does, in words ("Write lyrics"). */
-export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', adlibs: 'Sing ad-libs', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX' };
+export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', adlibs: 'Sing ad-libs', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX', aiSong: 'New song with AI' };

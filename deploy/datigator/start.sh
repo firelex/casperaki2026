@@ -12,6 +12,7 @@
 #   svc-ace          add one instrument part to a song (ACE-Step 1.5 lego, ace-layer adapter), port 16515
 #   svc-speech       spoken lines in described voices and singers' speaking voices (Breeze TTS 2), port 16516
 #   svc-avatars      realistic avatars built in Blender (MakeHuman; avatar-builder adapter), port 16517
+#   tunnel-ace-music ssh tunnel to ACE Music Flash on the Spark (New song's Creativity "AI"), port 16519
 #
 # At boot the Windows task "Start WSL at boot" starts WSL; systemd starts cron, whose @reboot line runs this
 # (crontab: @reboot $HOME/apps/casperaki/deploy/datigator/start.sh >> $HOME/casperaki-data/boot.log 2>&1).
@@ -65,6 +66,10 @@ start svc-ace "cd $SERVING && exec python3 harness.py --adapter ace-layer --port
 start svc-speech "cd $SERVING && exec python3 harness.py --adapter speech --port 16516 2>&1 | tee -a run/svc-speech.log"
 # Realistic avatars (avatar-builder adapter: Blender + MakeHuman in ~/apps/blender; brain.env AVATAR_BUILDER_URL, AVATAR_LIBRARY_FILE).
 start svc-avatars "cd $SERVING && BLENDER_BIN=$HOME/apps/blender/blender-4.5.17-linux-x64/blender exec python3 harness.py --adapter avatar-builder --port 16517 2>&1 | tee -a run/svc-avatars.log"
+# The AI songwriter: ACE Music Flash runs on the Spark (spark-fa14, port 23765) and answers only to a loopback host, so
+# the brain reaches it through this tunnel (brain.env ACE_MUSIC_URL=http://127.0.0.1:16519). ssh exits when the link
+# drops; the loop opens it again.
+start tunnel-ace-music "while true; do ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:16519:127.0.0.1:23765 spark; echo \"\$(date '+%F %T') tunnel closed (exit \$?); reopening in 5 s\"; sleep 5; done 2>&1 | tee -a $DATA/tunnel-ace-music.log"
 for name in $ONLY; do
   if [[ $KNOWN != *" $name "* ]]; then echo "$name: not a session this script starts" >&2; FAILED=1; fi
 done

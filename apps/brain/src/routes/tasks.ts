@@ -20,6 +20,8 @@
 //                                     (place: exactly these moments, approved, added: 400 invalid_place / invalid_options)
 //                                     (src/vocalFx/vocalFxTask.ts; 400 no_takes when no section's lead take plays);
 //                                     previews: GET /api/songs/:songId/vocal-fx/:fxId/:which (src/routes/vocalFx.ts)
+//   POST /api/songs/ai             { genre, key, bpm, seed, title? } -> { task } a new song written with the AI (a task on
+//                                     no song: its steps as it goes; done: madeSongId, the new song)
 //   POST /api/tasks/:id/apply      -> { task, songId, result } a ready result saved into the song (its new id);
 //                                     result: what the task made (writeLyrics: section → lines)
 //   POST /api/tasks/:id/retry      -> { task }                a failed task started again
@@ -41,6 +43,7 @@ import type { TaskRow } from '../store.js';
 import type { SongsStore } from '../store.js';
 import { MAX_RECORDING_BYTES } from '../sing/transcribeTask.js';
 import { AddSingerOptionsSchema } from '../singers/addSingerTask.js';
+import { AiSongOptionsSchema } from '../aiSong/aiSongTask.js';
 import { SpeakingVoiceOptionsSchema } from '../singers/speakingVoiceTask.js';
 import { TaskError, type BackgroundTasks, type SingOptions } from '../tasks/tasks.js';
 import { VocalFxPlaceSchema } from '../vocalFx/vocalFxTask.js';
@@ -74,18 +77,26 @@ const StartBody = z.union([
   z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional(), hears: z.unknown().optional(), hearsTracks: z.unknown().optional() }).strict(),
 ]);
 
+/** An AI song's task: its title once named (the first step's text), else the one asked for, else "New song". */
+function aiSongTitle(t: TaskRow): string {
+  const named = t.steps.find((s) => s.id === 'title' && s.state === 'done')?.text;
+  return named ?? AiSongOptionsSchema.parse(t.options).title ?? 'New song';
+}
+
 /** A task as pages see it; `title` is its song's (an Add a singer task, on no song, is titled with the singer's name). */
 export function taskJson(t: TaskRow, title: string) {
   return {
     id: t.id,
     kind: t.kind,
     songId: t.songId,
-    title: t.kind === 'addSinger' ? AddSingerOptionsSchema.parse(t.options).name : t.kind === 'speakingVoice' ? `${SpeakingVoiceOptionsSchema.parse(t.options).name}: speaking voice` : title,
+    title: t.kind === 'addSinger' ? AddSingerOptionsSchema.parse(t.options).name : t.kind === 'aiSong' ? aiSongTitle(t) : t.kind === 'speakingVoice' ? `${SpeakingVoiceOptionsSchema.parse(t.options).name}: speaking voice` : title,
     state: t.state,
     ...(t.message !== null ? { message: t.message } : {}),
     startedAt: t.startedAt,
     ...(t.finishedAt !== null ? { finishedAt: t.finishedAt } : {}),
     steps: t.steps,
+    // A new song written with the AI, once made: its song.
+    ...(t.kind === 'aiSong' && t.state === 'done' ? { madeSongId: z.object({ songId: z.string().min(1) }).parse(t.result).songId } : {}),
     // Add a singer: the singer it makes.
     ...(t.kind === 'addSinger' ? { singerId: AddSingerOptionsSchema.parse(t.options).singerId } : {}),
     ...(t.kind === 'speakingVoice' ? { singerId: SpeakingVoiceOptionsSchema.parse(t.options).singerId } : {}),
@@ -143,6 +154,9 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
     if (b.kind === 'writeLyrics' && (b.types || b.about !== undefined)) return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startWriteLyrics(owner, b.songId, song, b.types, b.about)) }));
     return answer(res, () => res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song)) }));
   });
+
+  // A new song written with the AI (the New song dialog's Creativity: AI): a task on no song; its result is { songId }.
+  router.post('/api/songs/ai', (req, res) => answer(res, () => res.status(201).json({ task: titled(ownerOf(req), tasks.startAiSong(ownerOf(req), req.body)) })));
 
   router.post('/api/tasks/:id/apply', (req, res) => {
     const owner = ownerOf(req);

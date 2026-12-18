@@ -25,6 +25,7 @@ import {
 import { click, encodeWav, RECORDER_WORKLET } from '../audio/recorder';
 import { AppHeader } from '../layout/AppHeader';
 import { GENRE_LABELS } from '../types/genres';
+import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDialog';
 
 /**
  * Hum a song: record a melody (with a click, or freely), see it as notes with three chord choices and, when the hum
@@ -68,7 +69,21 @@ export function HumSongPage() {
   const [error, setError] = useState<{ step: string; message: string } | undefined>(undefined);
   const [analysis, setAnalysis] = useState<HumAnalysis | undefined>(undefined);
   const [choice, setChoice] = useState(0);
-  const [genre, setGenre] = useState<Genre | undefined>(undefined);
+  // The New song dialog's Hum way in brings its genre (?genre=); kept when the hum's tempo suits it.
+  const [genre, setGenre] = useState<Genre | undefined>(() => {
+    const g = params.get('genre');
+    return g !== null && g in GENRE_LABELS ? (g as Genre) : undefined;
+  });
+  /** The progress window's steps while Casperaki works on the hum (undefined: closed). */
+  const [progress, setProgress] = useState<ProgressStep[] | undefined>(undefined);
+  const stepTo = (label: string, state: ProgressStep['state'], text?: string) =>
+    setProgress((steps) => {
+      const all = steps ?? [];
+      const i = all.findIndex((s) => s.label === label);
+      const step: ProgressStep = { label, state, ...(state === 'running' ? { startedAt: Date.now() } : i >= 0 && all[i]!.startedAt !== undefined ? { startedAt: all[i]!.startedAt } : {}), ...(text ? { text } : {}) };
+      return i >= 0 ? all.map((s, j) => (j === i ? step : s)) : [...all, step];
+    });
+  const failText = (err: unknown) => (err instanceof Error ? err.message : String(err));
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [playing, setPlaying] = useState(false);
   const [playBeat, setPlayBeat] = useState<number | undefined>(undefined);
@@ -96,31 +111,44 @@ export function HumSongPage() {
     setPhase('analysing');
     setError(undefined);
     setAnalysis(undefined);
+    const listening = 'Transcribing your hum and finding chords';
+    setProgress(undefined);
+    stepTo(listening, 'running');
     let a: HumAnalysis;
     try {
       a = await humApi.analyse(audio, opts);
     } catch (err) {
       fail(err, 'transcribing');
+      stepTo(listening, 'failed', failText(err));
       setPhase('idle');
       return;
     }
+    stepTo(listening, 'done');
     setAnalysis(a);
     setEdits([]);
     setChoice(0);
     setPhase('done');
     // Shorter than 8 bars: finish the melody, one version at a time (several seconds each), visibly.
+    let failed = false;
     for (let i = 0; i < a.alternatives.length; i++) {
       if (a.alternatives[i]!.completed) continue;
       setBusy(`Finishing the melody: version ${i + 1} of ${a.alternatives.length}…`);
+      const finishing = `Completing the melody: version ${i + 1} of ${a.alternatives.length}`;
+      stepTo(finishing, 'running');
       try {
         a = await humApi.complete(a.id, i);
         setAnalysis(a);
+        stepTo(finishing, 'done');
       } catch (err) {
         fail(err, 'completing');
+        stepTo(finishing, 'failed', failText(err));
+        failed = true;
         break;
       }
     }
     setBusy(undefined);
+    // Done: the window goes, for choosing and editing a version; a failure stays up until closed.
+    if (!failed) setProgress(undefined);
   };
 
   const startRecording = async () => {
@@ -286,11 +314,15 @@ export function HumSongPage() {
     stopPlay.current?.();
     setBusy('Making the song…');
     setError(undefined);
+    const building = 'Building the song around your melody';
+    setProgress(undefined);
+    stepTo(building, 'running');
     try {
       const { songId } = await humApi.song(analysis.id, choice, genre, edited ? { melody: edited.melody, chords: edited.chords } : undefined);
       navigate(`/editor/${songId}/timeline`);
     } catch (err) {
       fail(err, 'building the song');
+      stepTo(building, 'failed', failText(err));
       setBusy(undefined);
     }
   };
@@ -571,6 +603,7 @@ export function HumSongPage() {
           </section>
         ) : null}
       </main>
+      {progress ? <SongProgressDialog journey="Hum" steps={progress} onHide={() => setProgress(undefined)} /> : null}
     </div>
   );
 }

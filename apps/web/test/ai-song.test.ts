@@ -1,0 +1,25 @@
+// New song with Creativity "AI" (docs/superpowers/specs/2026-12-18-ai-songwriting-design.md): the request, and where the
+// Tasks menu takes an AI song's task.
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { defaultBrainClient } from '../src/api/client';
+import { tasksApi, type BackgroundTask } from '../src/api/tasks';
+import { taskPage } from '../src/layout/TasksMenu';
+
+const task = (over: Partial<BackgroundTask>): BackgroundTask => ({ id: 't1', kind: 'aiSong', songId: null, title: 'New song', state: 'running', startedAt: '2026-12-18T00:00:00Z', ...over });
+
+describe('AI songwriting', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('posts the chosen genre, key, tempo, seed and title', async () => {
+    const post = vi.spyOn(defaultBrainClient, 'post').mockResolvedValue({ task: task({}) } as never);
+    await tasksApi.startAiSong({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'seed-x', title: 'Hello' });
+    expect(post.mock.calls[0]).toEqual(['/api/songs/ai', { genre: 'brightPop', key: 'C', bpm: 120, seed: 'seed-x', title: 'Hello' }]);
+  });
+
+  it('opens the songs page while the song is written, and the song once made', () => {
+    expect(taskPage(task({}))).toBe('/studio');
+    expect(taskPage(task({ state: 'done', madeSongId: 'abc' }))).toBe('/editor/abc/timeline');
+  });
+});

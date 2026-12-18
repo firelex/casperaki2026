@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, marksOf, profileLineSyllables, subPhrasesOf, withMarks, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, lyricsFirstParts, marksOf, subPhrasesOf, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -32,7 +32,8 @@ import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionL
 import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
-import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
+import { AiSongOptionsSchema, runAiSong, type AiSongDeps } from '../aiSong/aiSongTask.js';
+import { lyricsStyleOf } from '../lyrics/lyricsStyle.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, LinesRefusal, planLines, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
@@ -246,6 +247,9 @@ export interface BackgroundTasksDeps {
   /** Music videos told shot by shot (src/musicVideo): the language model that writes the shot lists and the task
    *  files folder; without it, they answer 503. */
   readonly musicVideo?: MusicVideoDeps;
+  /** New songs written with the AI (src/aiSong): ACE Music Flash, the title model and how to save a song; without it
+   *  (or without lyricModel), they answer 503. */
+  readonly aiSong?: Omit<AiSongDeps, 'writeLyrics' | 'recentOpenings'>;
 }
 
 export interface CastingDeps {
@@ -429,6 +433,7 @@ export const NO_CONSENT = 'Tick "I have the right to use this voice" to add a si
 export const SPEAKING_NOT_SET_UP = "Speaking voices are not set up: the brain needs SPEECH_SERVICE_URL, the assistant's language model (ASSISTANT_LLM_URL), BRAIN_TASK_FILES_DIR and BRAIN_SINGERS_DATA_DIR.";
 export const AVATAR_BUILD_NOT_SET_UP = "Realistic avatars are not set up: the brain needs AVATAR_BUILDER_URL, AVATAR_LIBRARY_FILE, BRAIN_TASK_FILES_DIR and BRAIN_SINGERS_DATA_DIR.";
 export const ADD_SINGER_NOT_SET_UP = 'Adding singers is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_SINGERS_DATA_DIR.';
+export const AI_SONG_NOT_SET_UP = 'Writing songs with the AI is not set up: the brain needs ACE_MUSIC_URL (ACE Music Flash, through the tunnel to the Spark) and a language model (ASSISTANT_LLM_URL).';
 
 /** "4 min 5 s" */
 function minutes(seconds: number): string {
@@ -783,6 +788,23 @@ export class BackgroundTasks {
         return { kind: 'aceLayer', options };
       }
     }
+  }
+
+  /** Starts a new song written with the AI (src/aiSong/aiSongTask.ts): a task on no song whose result is the new
+   *  song's id. 400 for options that are not a song's (genre, key, tempo in the genre's range, seed, title). */
+  startAiSong(ownerId: string, raw: unknown): TaskRow {
+    if (!this.deps.aiSong) throw new TaskError(503, 'no_ai_songwriter', AI_SONG_NOT_SET_UP);
+    if (!this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'An AI song cannot be written: the brain has no language model for its lyrics (ASSISTANT_LLM_URL).');
+    const parsed = AiSongOptionsSchema.safeParse(raw);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new TaskError(400, 'invalid_options', `${issue?.path.join('.') || 'the options'}: ${issue?.message ?? 'invalid'}`);
+    }
+    const id = randomUUID();
+    this.deps.store.insertTask({ id, ownerId, songId: null, kind: 'aiSong', input: '', startedAt: this.deps.clock(), options: parsed.data });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: null, state: 'running' });
+    this.enqueue(ownerId, id, 'aiSong');
+    return this.deps.store.getTask(ownerId, id)!;
   }
 
   /** Starts Add a singer for the owner: the recording is checked (the consent box, female or male, readable
@@ -1684,6 +1706,8 @@ export class BackgroundTasks {
       if (!this.deps.castingVideo) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
     } else if (task.kind === 'avatarBuild') {
       if (!this.deps.avatarBuild) throw new TaskError(503, 'no_avatar_builder', AVATAR_BUILD_NOT_SET_UP);
+    } else if (task.kind === 'aiSong') {
+      if (!this.deps.aiSong || !this.deps.lyricModel) throw new TaskError(503, 'no_ai_songwriter', AI_SONG_NOT_SET_UP);
     } else if (task.kind === 'addSinger') {
       const a = this.deps.addSinger;
       if (!a) throw new TaskError(503, 'no_singer_service', ADD_SINGER_NOT_SET_UP);
@@ -1983,6 +2007,25 @@ export class BackgroundTasks {
 
   /** The task's result. */
   private async work(task: TaskRow, signal: AbortSignal): Promise<unknown> {
+    if (task.kind === 'aiSong') {
+      const a = this.deps.aiSong;
+      const lyricModel = this.deps.lyricModel;
+      if (!a || !lyricModel) throw new Error(AI_SONG_NOT_SET_UP);
+      const { store, events, clock } = this.deps;
+      return await runAiSong(
+        { ...a, writeLyrics: async (r) => (await writeLyricsFirst(lyricModel, r)).lyrics, recentOpenings: (ownerId) => recentOpenings(store, ownerId, '') },
+        task.ownerId,
+        AiSongOptionsSchema.parse(task.options),
+        (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: null, state: 'running' });
+        },
+        signal,
+        clock,
+      );
+    }
     if (task.kind === 'writeLyrics') {
       const model = this.deps.lyricModel;
       if (!model) throw new Error('the brain has no language model to write lyrics with (ASSISTANT_LLM_URL)');
@@ -2015,7 +2058,6 @@ export class BackgroundTasks {
           const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
-      const melodyStyle = melodyStyleOf(generatorContext(params));
       const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
       const written = await writeLyricsFirst(model, {
         onDraft: draft.publish,
@@ -2027,12 +2069,7 @@ export class BackgroundTasks {
         // What the user said the song is about replaces the drawn situation; the artist is still drawn.
         inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
         ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
-        // A genre with a melody profile: each song's lines have their own length, as its real songs do (owner 2026-12-08).
-        ...(() => {
-          const profile = profileOf(generatorContext(params));
-          return profile ? { lineSyllables: profileLineSyllables(profile, params.seed, types.map((t) => t.type)) } : {};
-        })(),
-        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
+        ...lyricsStyleOf(params, types.map((t) => t.type)),
       }).finally(draft.flush);
       // The verses of a written type that were not chosen go in with their words and sub-phrase marks as they are (the
       // words of a type are put in together: applyLyricsFirst).

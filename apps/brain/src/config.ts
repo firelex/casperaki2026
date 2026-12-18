@@ -111,6 +111,9 @@ const ConfigSchema = z.object({
   /** ACE layer: the ace service (svc-ace, the ace-layer adapter on the serving harness) as a base URL. Needs
    *  BRAIN_TASK_FILES_DIR, BRAIN_VOCAL_TAKES_DIR and per-song rendering. Unset → ACE layer answers 503. */
   aceServiceUrl: z.string().url().optional(),
+  /** The AI songwriter: ACE Music Flash on the Spark, reached through an ssh tunnel (deploy/datigator/start.sh), as a
+   *  base URL. Unset → New song's Creativity "AI" answers 503. */
+  aceMusicUrl: z.string().url().optional(),
   /** Song artwork: the image service (svc-artwork, small-sd on the serving harness) and the directory the pictures
    *  are kept in. Both or neither (without them songs get no artwork). */
   artworkServiceUrl: z.string().url().optional(),
@@ -200,6 +203,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     avatarLibraryFile: env.AVATAR_LIBRARY_FILE || undefined,
     taskFilesDir: env.BRAIN_TASK_FILES_DIR || undefined,
     aceServiceUrl: env.ACE_SERVICE_URL || undefined,
+    aceMusicUrl: env.ACE_MUSIC_URL || undefined,
     artworkServiceUrl: env.ARTWORK_SERVICE_URL || undefined,
     musicListeningUrl: env.MUSIC_LISTENING_URL || undefined,
     artworkDir: env.BRAIN_ARTWORK_DIR || undefined,

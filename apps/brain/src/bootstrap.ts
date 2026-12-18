@@ -18,10 +18,11 @@ import { createCatalogRouter } from './routes/catalog.js';
 import { createRendersRouter } from './routes/renders.js';
 import { createLoudnessRouter } from './routes/loudness.js';
 import { LoudnessChecks } from './render/loudnessCheck.js';
-import { createSongsRouter, hashCanonical, ownerOf } from './routes/songs.js';
+import { createSongsRouter, generateProject, hashCanonical, ownerOf } from './routes/songs.js';
+import { aceMusicClient } from './aiSong/aceMusicClient.js';
 import { createTasksRouter } from './routes/tasks.js';
 import { BackgroundTasks, type AceDeps } from './tasks/tasks.js';
-import { applyMixOverrides, canonicalStringifySong, isEmptyMixOverrides } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, isEmptyMixOverrides, type Song } from '@casperaki/song-schema';
 import { VocalsClient } from './sing/vocalsClient.js';
 import { EventHub } from './events.js';
 import { ArtworkTasks, HarnessImageService, type ImageService } from './artwork/tasks.js';
@@ -56,7 +57,7 @@ import { loadRealisticLibrary } from './avatars/realisticDesign.js';
 import { createMelodyLibraryRouter } from './routes/melodyLibrary.js';
 import { MelodyLibrary } from './melodies/melodyLibrary.js';
 import { MelodyEdits } from './melodies/melodyEdits.js';
-import { exportApprovedPatterns, PATTERN_LIBRARY_DIRS, setPrecedentEdits, type PatternLibraryDirs } from '@casperaki/arrangement';
+import { exportApprovedPatterns, generatorParams, PATTERN_LIBRARY_DIRS, setPrecedentEdits, type PatternLibraryDirs } from '@casperaki/arrangement';
 import { commitAndPush, type Committer } from './git.js';
 import { PlaybackService } from './render/playbackService.js';
 import { openSongsStore, type SongsStore } from './store.js';
@@ -491,7 +492,18 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (!musicVideoRender) console.warn('[brain] rendering, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_ACTING_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR (with BRAIN_SINGERS_DATA_DIR) not set — music video renders answer 503.');
   const musicVideo = lyricModel && config.taskFilesDir ? { chat: lyricModel, filesDir: resolve(config.taskFilesDir), ...(musicVideoRender ? { render: musicVideoRender } : {}) } : undefined;
   if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
-  const tasks = new BackgroundTasks({ store, events, ...(titler ? { naming: (owner: string, songId: string) => titler.naming(owner, songId) } : {}), ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
+  // New songs written with the AI (src/aiSong): ACE Music Flash writes the form, chords and melody.
+  const aiSong =
+    config.aceMusicUrl && titler
+      ? {
+          aceMusic: aceMusicClient(config.aceMusicUrl),
+          titleFor: (ownerId: string, song: Song) => titler.titleFor(ownerId, song),
+          save: async (ownerId: string, song: Song, title: string) =>
+            (await generateProject({ store, clock: () => new Date().toISOString(), ...(artwork ? { artwork } : {}) }, ownerId, generatorParams(song), title, song)).id,
+        }
+      : undefined;
+  if (!aiSong) console.warn('[brain] ACE_MUSIC_URL (or ASSISTANT_LLM_URL) not set — New song cannot write songs with the AI.');
+  const tasks = new BackgroundTasks({ store, events, ...(aiSong ? { aiSong } : {}), ...(titler ? { naming: (owner: string, songId: string) => titler.naming(owner, songId) } : {}), ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createAdlibsRouter(lyricModel ? { chat: lyricModel } : {}));
   app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
   const soundRange = deps.soundRange ?? (config.sampleLibraryRoot ? playableRanges(config.sampleLibraryRoot) : undefined);

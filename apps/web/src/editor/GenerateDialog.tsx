@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
 import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
 import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
+import { tasksApi, type BackgroundTask } from '../api/tasks';
+import { useTasks } from '../state/tasks';
+import { SongProgressDialog, type ProgressStep } from './SongProgressDialog';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { MAIN_GENRES, SPECIAL_GENRES } from '../types/song';
@@ -14,7 +18,19 @@ import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, st
  * "New song" dialog: pick a genre, optionally a title, tempo and key, and
  * Casperaki writes a first draft (POST /api/songs/generate). The seed —
  * which makes a draft reproducible — sits under "More options".
+ *
+ * Creativity (owner 2026-12-18) picks one of three ways in: Casperaki (the genre's generator writes the melody with the
+ * song), AI (lyrics first, then the AI writes the form, chords and melody to them, and the genre's generator makes the
+ * backing: POST /api/songs/ai, a background task) or Hum (the Hum a song page, with the genre chosen). A progress window
+ * follows each one.
  */
+export type Creativity = 'casperaki' | 'ai' | 'hum';
+
+const CREATIVITY: ReadonlyArray<{ value: Creativity; label: string; blurb: string }> = [
+  { value: 'casperaki', label: 'Casperaki', blurb: 'Casperaki writes the melody along with the song.' },
+  { value: 'ai', label: 'AI', blurb: 'Lyrics first; the AI writes the form, chords and melody to them, and Casperaki builds the backing. About a minute or two.' },
+  { value: 'hum', label: 'Hum', blurb: 'Hum or sing your tune; Casperaki finds its chords and writes the song around it.' },
+];
 export interface GenerateDialogProps {
   open: boolean;
   /** Genre preselected when the dialog opens (e.g. from the empty state). */
@@ -36,7 +52,13 @@ const randomSeed = () => `seed-${Math.random().toString(36).slice(2, 8)}`;
 
 export function GenerateDialog({ open, initialGenre, onClose, onCreated }: GenerateDialogProps) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { setActiveSong } = useSession();
+  const [creativity, setCreativity] = useState<Creativity>('casperaki');
+  /** The AI song task being followed in the progress window (until hidden). */
+  const [aiTaskId, setAiTaskId] = useState<string | undefined>(undefined);
+  /** The progress window is open (Hide closes it; the work goes on). */
+  const [progressOpen, setProgressOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState<SongGenre>(initialGenre ?? 'brightPop');
   const [key, setKey] = useState('C');
@@ -58,7 +80,38 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setSeed(randomSeed());
     setEmpty(false);
     setMelody(standardMelody(g));
+    setCreativity('casperaki');
+    setAiTaskId(undefined);
+    setProgressOpen(false);
   }, [open, initialGenre]);
+
+  const opened = (data: GeneratedSong) => {
+    setActiveSong(data);
+    void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
+    queryClient.setQueryData(songsQueryKeys.song(data.id), data);
+    onCreated(data.id);
+  };
+
+  // AI: the song is written in a background task; the window follows its steps and opens the song when it is made.
+  const aiStart = useMutation<{ task: BackgroundTask }, Error>({
+    mutationFn: () =>
+      tasksApi.startAiSong({ genre, key, bpm, seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed, ...(title.trim() ? { title: title.trim() } : {}) }),
+    onSuccess: ({ task }) => setAiTaskId(task.id),
+  });
+  const { data: tasks } = useTasks();
+  const aiTask = aiTaskId ? tasks?.find((t) => t.id === aiTaskId) : undefined;
+  const madeSongId = aiTask?.state === 'done' ? aiTask.madeSongId : undefined;
+  useEffect(() => {
+    if (!madeSongId || !progressOpen) return;
+    let gone = false;
+    void songsApi.get(madeSongId).then((song) => {
+      if (!gone) opened(song);
+    });
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per made song
+  }, [madeSongId, progressOpen]);
 
   const mutation = useMutation<GeneratedSong, Error>({
     mutationFn: () =>
@@ -73,10 +126,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         ...melodyStyleParams(genre, melody),
       }),
     onSuccess: (data) => {
-      setActiveSong(data);
-      void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
-      queryClient.setQueryData(songsQueryKeys.song(data.id), data);
-      onCreated(data.id);
+      opened(data);
       // Untitled songs are named by the server's language model a moment
       // after they are created: re-read the project so the title shows up.
       if (!title.trim()) {
@@ -100,6 +150,33 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const submit = () => {
+    if (creativity === 'hum') {
+      onClose();
+      navigate(`/hum?genre=${encodeURIComponent(genre)}`);
+      return;
+    }
+    setProgressOpen(true);
+    if (creativity === 'ai') aiStart.mutate();
+    else mutation.mutate();
+  };
+
+  // The progress window's steps: the AI task's own; Casperaki's one request (it writes the whole song at once, in about
+  // a second, so its form, chords, melody and backing cannot be told apart).
+  const progress: { steps: ProgressStep[]; error?: string } | undefined = !progressOpen
+    ? undefined
+    : creativity === 'ai'
+      ? {
+          steps: aiTask?.steps?.length
+            ? aiTask.steps.map((s) => ({ label: s.label, state: s.state, ...(s.startedAt ? { startedAt: s.startedAt } : {}), ...(s.text ? { text: s.text } : {}) }))
+            : [{ label: 'Starting', state: aiStart.isError ? 'failed' : 'running', startedAt: Date.now() }],
+          ...(aiStart.isError ? { error: errorText(aiStart.error) } : aiTask?.state === 'failed' && !aiTask.steps?.some((s) => s.state === 'failed') ? { error: aiTask.message ?? 'no reason given' } : {}),
+        }
+      : {
+          steps: [{ label: empty ? 'Making the empty song' : 'Writing the form, chords, melody and backing', state: mutation.isError ? 'failed' : mutation.isSuccess ? 'done' : 'running', startedAt: mutation.submittedAt || Date.now() }],
+          ...(mutation.isError ? { error: errorText(mutation.error) } : {}),
+        };
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
@@ -162,9 +239,29 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
           className="flex flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault();
-            mutation.mutate();
+            submit();
           }}
         >
+          <label className="flex flex-col gap-2">
+            <span className="text-[14px] font-semibold text-white">Creativity</span>
+            <select
+              value={creativity}
+              onChange={(e) => {
+                const c = e.target.value as Creativity;
+                setCreativity(c);
+                if (c !== 'casperaki') pickEmpty(false);
+              }}
+              className="h-11 rounded-[8px] border border-line bg-bg px-3 text-[15px] text-white outline-none focus:border-white/50"
+            >
+              {CREATIVITY.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <span className="text-[13px] text-white/55">{CREATIVITY.find((c) => c.value === creativity)!.blurb}</span>
+          </label>
+
           <fieldset>
             <legend className="mb-3 text-[14px] font-semibold text-white">Genre</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -177,13 +274,15 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </div>
           </fieldset>
 
-          {!empty && hasMelodyStyles(genre) && (
+          {creativity === 'casperaki' && !empty && hasMelodyStyles(genre) && (
             <fieldset>
               <legend className="mb-3 text-[14px] font-semibold text-white">Melody</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{melodyChoices(genre).map(melodyTile)}</div>
             </fieldset>
           )}
 
+          {creativity !== 'hum' && (
+          <>
           <label className="flex flex-col gap-2">
             <span className="text-[14px] font-semibold text-white">
               Title <span className="font-normal text-white/50">(optional)</span>
@@ -197,6 +296,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             />
           </label>
 
+          {creativity === 'casperaki' && (
           <label className="flex items-start gap-3">
             <input type="checkbox" checked={empty} onChange={(e) => pickEmpty(e.target.checked)} className="mt-1" />
             <span className="flex flex-col">
@@ -204,6 +304,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
               <span className="text-[13px] text-white/55">No generated tracks: upload a backing track, record over it, mix and export. The style sets the mix and mastering.</span>
             </span>
           </label>
+          )}
 
           <div className="grid gap-6 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
@@ -283,8 +384,10 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
               </div>
             </div>
           </details>
+          </>
+          )}
 
-          {mutation.isError ? <ErrorLine error={mutation.error} /> : null}
+          {mutation.isError && !progressOpen ? <ErrorLine error={mutation.error} /> : null}
 
           <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
             <button type="button" onClick={onClose} className="h-11 rounded-full px-5 text-[15px] text-white/75 hover:text-white">
@@ -292,16 +395,34 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || aiStart.isPending || (aiTask !== undefined && aiTask.state === 'running')}
               className="h-11 rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#e00000] disabled:opacity-60"
             >
-              {mutation.isPending ? 'Creating…' : 'Create song'}
+              {creativity === 'hum' ? 'Hum a song' : mutation.isPending || aiStart.isPending ? 'Creating…' : 'Create song'}
             </button>
           </div>
         </form>
       </div>
+      {progress ? (
+        <SongProgressDialog
+          journey={CREATIVITY.find((c) => c.value === creativity)!.label}
+          steps={progress.steps}
+          {...(progress.error !== undefined ? { error: progress.error } : {})}
+          onHide={() => {
+            setProgressOpen(false);
+            // An AI song goes on in the background (the Tasks menu); the dialog closes.
+            if (creativity === 'ai' && aiTask?.state === 'running') onClose();
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+function errorText(error: Error): string {
+  return error instanceof BrainError
+    ? (error.body?.issues?.map((i) => `${i.path}: ${i.message}`).join('; ') ?? error.body?.message ?? error.message)
+    : error.message;
 }
 
 function ErrorLine({ error }: { error: Error }) {
