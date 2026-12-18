@@ -102,8 +102,53 @@ describe("children's patterns", () => {
           expect(under, `${String(song.generator?.seed)} (${kind}): orchestral note at beat ${at}-${end} under a sung note at ${under?.[0]}-${under?.[1]}`).toBeUndefined();
         }
       }
-      expect(notes, kind).toBeGreaterThan(songs.length * 8);
+      // Wind-down answers sparsely (about every other gap), the others in every gap.
+      expect(notes, kind).toBeGreaterThan(songs.length * (kind === 'childrenWindDown' ? 4 : 8));
     }
+  });
+
+  it('action songs: the orchestral track itself answers in the gaps between sung lines (not only the shaker)', () => {
+    let gaps = 0;
+    let answered = 0;
+    for (const song of byKind.get('childrenAction')!) {
+      const spans = sung(song);
+      const orchestral = events(song, 'Orchestral').map(({ at }) => at);
+      // Only gaps inside sections where the Orchestral track plays.
+      const playing = new Set(song.songStructure.filter((s) => song.arrangement[s.name]!.instruments.Orchestral === true).map((s) => s.name));
+      const sectionAt = (beat: number) => {
+        let start = 0;
+        for (const s of song.songStructure) {
+          if (beat < start + s.bars.length * 4) return s.name;
+          start += s.bars.length * 4;
+        }
+        return undefined;
+      };
+      let end = spans[0]![1];
+      for (const [s, e] of spans.slice(1)) {
+        const from = end;
+        const name = sectionAt(from);
+        if (s - from >= 2 - EPS && name !== undefined && sectionAt(s - EPS) === name && playing.has(name)) {
+          gaps++;
+          if (orchestral.some((at) => at >= from - EPS && at < s - EPS)) answered++;
+        }
+        end = Math.max(end, e);
+      }
+    }
+    expect(gaps).toBeGreaterThan(PER_KIND * 4);
+    expect(answered / gaps).toBeGreaterThan(0.9);
+  });
+
+  it('wind-down songs answer sparsely: clearly fewer answers per sung bar than action songs', () => {
+    const perSungBar = (song: Song) => {
+      const sungBars = song.songStructure
+        .filter((s) => ((song.arrangement[s.name]!.overrides.Vocal as { bars?: { notes?: Record<string, unknown[]> }[] } | undefined)?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0))
+        .reduce((n, s) => n + s.bars.length, 0);
+      return events(song, 'Orchestral').length / sungBars;
+    };
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+    const action = median(byKind.get('childrenAction')!.map(perSungBar));
+    const windDown = median(byKind.get('childrenWindDown')!.map(perSungBar));
+    expect(windDown, `wind-down ${windDown.toFixed(2)} vs action ${action.toFixed(2)} answers per sung bar`).toBeLessThanOrEqual(0.25 * action); // dense wind-down answers measured 0.33 of action's, sparse ones 0.17
   });
 
   it('a new melody moves the answers with it: still never under a sung note', () => {
@@ -160,6 +205,25 @@ describe('generateAnsweringLine', () => {
       const pc = ((60 + e.distanceFromMiddleC! - chord.root) % 12 + 12) % 12;
       expect(chord.intervals.map((i) => i % 12), `beat ${at}`).toContain(pc);
     }
+  });
+
+  it('wind-down: one answer per gap, about every other gap, and every 2 bars at most where nobody sings', () => {
+    const wind = generatorContext({ ...freshGenerateParams({ genre: 'children', key: 'C', bpm: 70, seed: 'answer-1' }), genre: 'childrenWindDown' });
+    expect(wind.recipeGenre).toBe('childrenWindDown');
+    const onsets = (p: ReturnType<typeof generateAnsweringLine>) => p.bars.flatMap((bar, b) => Object.keys(bar.notes).map((k) => b * 4 + Number.parseFloat(k))).sort((x, y) => x - y);
+    // Four 2-beat gaps (after each 6-beat line): two answered.
+    const lines: [number, number][] = [[0, 6], [8, 14], [16, 22], [24, 30]];
+    const answered = [[6, 8], [14, 16], [22, 24], [30, 32]].filter(([a, z]) => onsets(generateAnsweringLine(wind, segment, lines)).some((at) => at >= a! && at < z!));
+    expect(answered.length).toBe(2);
+    // Two long gaps (12 and 8 beats): one of them answered, once, at its start (2 or 3 notes within 4 beats).
+    const long = onsets(generateAnsweringLine(wind, segment, [[0, 6], [18, 24]]));
+    expect(long.length).toBeGreaterThanOrEqual(2);
+    expect(long.length).toBeLessThanOrEqual(3);
+    expect(long.every((at) => (at >= 6 && at < 10) || (at >= 24 && at < 28))).toBe(true);
+    expect(long.every((at) => at < 10) || long.every((at) => at >= 24)).toBe(true);
+    // Nobody sings: one answer every 2 bars.
+    const unsung = generateAnsweringLine(wind, { name: 'intro1', bars: bars(4) }, []);
+    expect(unsung.bars.map((bar) => Object.keys(bar.notes).length > 0)).toEqual([true, false, true, false]);
   });
 
   it('a section nobody sings in answers in every bar', () => {

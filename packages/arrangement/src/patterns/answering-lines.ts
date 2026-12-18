@@ -125,7 +125,7 @@ function chordPitches(symbol: string): number[] {
  *  the chord tones up or down from a note near a drawn centre. */
 function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room: number): void {
   const fits = FIGURES.filter((f) => f.room <= room + EPS);
-  if (fits.length === 0) return;
+  if (fits.length === 0) throw new Error(`answering lines: no answer fits ${room} beats at beat ${at} of ${segment.name}`);
   const figure = rng.pick(fits);
   let up = rng.next() < 0.5;
   const centre = rng.int(CENTRE.low, CENTRE.high);
@@ -158,10 +158,16 @@ function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room
   }
 }
 
+/** The wind-down kind's answers are sparse (design, kinds table: "flute or strings, sparse"): about every other gap
+ *  between sung lines (which one first drawn per section), one answer per gap however long, and in a section nobody
+ *  sings in one answer every 2 bars at most. */
+const WIND_DOWN = 'childrenWindDown';
+const SPARSE_UNSUNG_EVERY = 2 * BEATS_PER_BAR;
+
 /**
  * A children's song's Orchestral part for one section: answers of 2 or 3 chord tones in each gap of 2 beats or more
  * between `sung` stretches (beats from the section's start, every vocal track: sectionSungSpans), one in every 4 beats
- * of a long gap, and nothing under a sung note. Throws for any other genre.
+ * of a long gap, and nothing under a sung note; sparser in wind-down songs (WIND_DOWN). Throws for any other genre.
  */
 export function generateAnsweringLine(ctx: GeneratorContext, segment: Segment, sung: readonly (readonly [number, number])[]): FamilyPattern {
   if (ctx.params.genre !== 'children') {
@@ -169,10 +175,21 @@ export function generateAnsweringLine(ctx: GeneratorContext, segment: Segment, s
   }
   const rng = ctx.rng.fork('patterns/answering-lines');
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
-  for (const [from, to] of answerGaps(sung, segment.bars.length * BEATS_PER_BAR)) {
-    // On the eighth after the line ends, then every 4 beats while there is room for one.
+  const length = segment.bars.length * BEATS_PER_BAR;
+  const sparse = ctx.recipeGenre === WIND_DOWN;
+  if (sparse && sung.length === 0) {
+    // Nobody sings here (an intro, an outro): one answer every 2 bars.
+    for (let at = 0; length - at >= MIN_ROOM - EPS; at += SPARSE_UNSUNG_EVERY) answer(rng, segment, bars, at, Math.min(ANSWER_EVERY, length - at));
+    return { bars };
+  }
+  // Sparse: every other gap, starting with the first or the second (drawn).
+  let turn = sparse ? rng.int(0, 1) : 0;
+  for (const [from, to] of answerGaps(sung, length)) {
+    if (sparse && turn++ % 2 === 1) continue;
+    // On the eighth after the line ends, then (but in sparse songs) every 4 beats while there is room for one.
     for (let at = Math.ceil(from * 2 - EPS) / 2; to - at >= MIN_ROOM - EPS; at += ANSWER_EVERY) {
       answer(rng, segment, bars, at, Math.min(ANSWER_EVERY, to - at));
+      if (sparse) break;
     }
   }
   return { bars };

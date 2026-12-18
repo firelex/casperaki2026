@@ -394,15 +394,15 @@ const EDGY_GUITAR_INSERTS = { electricGuitars: [{ factory: 'makeHuge', params: [
  *  no sends by default). */
 const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
 
-/** What every children's song shares, its base recipe and its three kinds alike (docs/superpowers/specs/
- *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
- *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
- *  bass) on simple held or kick-locked lines, and never a synth, a pad or brass. */
 /** One drum style in every section type of a children's song (the wind-down kind has no drums track at all: its roster,
  *  arrangement selection rollChildrenRoster, leaves it out). */
 const childrenDrums = (style: string) =>
   Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, [style]]));
 
+/** What every children's song shares, its base recipe and its three kinds alike (docs/superpowers/specs/
+ *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
+ *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
+ *  bass) on simple held or kick-locked lines, and never a synth, a pad or brass. */
 const CHILDREN_SHARED = {
   base: 'children',
   soundStyle: 'kids',
