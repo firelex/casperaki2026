@@ -354,7 +354,7 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false, sectionPickup = 0): Note[] {
+function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false, sectionPickup = 0, noPickup = false): Note[] {
   const sixteenths = phrasing?.sixteenths === true;
   const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
@@ -442,7 +442,8 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
     let to: number;
     if (first) {
       // A section's first line may start on its rhythm's pickup (`sectionPickup` steps before the section).
-      from = prev ? lineStart - PICKUP_STEPS : lineStart - sectionPickup;
+      // A line after a rest of its own (everyLineRests) takes no pickup: the rest before it stays empty.
+      from = noPickup ? lineStart : prev ? lineStart - PICKUP_STEPS : lineStart - sectionPickup;
       to = lineStart + MAX_REST;
     } else {
       from = st.last!.s + st.last!.d;
@@ -618,7 +619,7 @@ function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bar
  *  ends that many beats before its bars do: the voice rests at the end of each 4 bars, room for vocal effects (a genre
  *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). With `repeatLines`, a line
  *  with the words of an earlier one is sung to its rhythm (a chorus's title line, owner 2026-12-04). */
-export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number; readonly repeatLines?: boolean; readonly phrasing?: RecutPhrasing }): RecutRhythm {
+export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number; readonly everyLineRests?: boolean; readonly repeatLines?: boolean; readonly phrasing?: RecutPhrasing }): RecutRhythm {
   if (lines.length * LINE_BARS !== opts.bars) {
     throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
   }
@@ -633,7 +634,8 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   const firstSame = lines.map((text, i) => (opts.repeatLines ? lines.findIndex((l) => bareLine(l) === bareLine(text)) : i));
   // A repeated line keeps the rhythm it has the first time, its own rests too.
   const repeated = (i: number) => opts.repeatLines === true && firstSame.some((f, k) => k !== i && f === firstSame[i]);
-  const restSteps = (i: number) => (i % 2 === 1 && !repeated(i) ? (opts.restBeats ?? 0) * Q : 0);
+  // everyLineRests (a children's action song, children-rules.ts): every line rests, and no line takes a pickup into it.
+  const restSteps = (i: number) => (opts.everyLineRests === true || (i % 2 === 1 && !repeated(i)) ? (opts.restBeats ?? 0) * Q : 0);
   const lineLimits = lines.map((_, i) => (i + 1) * LINE_STEPS - restSteps(i));
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
@@ -668,11 +670,13 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     // back as it was: the pickup a repeat may take put "un-TIL" on other notes than "STAY un-til" had), unless they
     // would run into the line before.
     const asBefore = opts.phrasing?.stressPushes === true && same < i && (prev === undefined || copied[0]!.s >= prev.s + prev.d);
-    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing, i === 0 ? sectionPickup : 0);
+    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing, i === 0 ? sectionPickup : 0, opts.everyLineRests === true);
     const schlager = opts.phrasing?.schlager !== undefined;
     const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
     asLaid.push(roomy);
-    const laid = echoed(singOn(roomy, syl, lineStart, opts.bpm, schlager), text, lineLimits[i]!);
+    const sungOn = echoed(singOn(roomy, syl, lineStart, opts.bpm, schlager), text, lineLimits[i]!);
+    // A line's rest stays empty: its last note is not sung on into it.
+    const laid = opts.everyLineRests === true ? sungOn.map((n) => (n.s + n.d > lineLimits[i]! ? { s: n.s, d: lineLimits[i]! - n.s } : n)) : sungOn;
     notes.push(...laid);
     lineEnds.push(notes.length - 1);
     const last = laid.at(-1)!;

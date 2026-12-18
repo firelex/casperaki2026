@@ -30,6 +30,7 @@ import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
+import { ACTION_GAP_BEATS, actionGapsOk, CHILDREN_DRAWS, childrenMelodyOk, isChildren, withActionGaps } from './children-rules.js';
 import { drawRuleWeights, inOwnStyle, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
 import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, JOINED_LEAP_COST, JOINED_LEAPS_PARAM, joinedLeaps, jumpCost, mendJoinedLeaps, strongBeatsOnChords, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
 
@@ -269,7 +270,7 @@ function sixteenthsOf(ctx: GeneratorContext): boolean {
   return v;
 }
 
-function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[], form?: LineForm, weights?: RuleWeights, opensSong = false): Laid {
+function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[], form?: LineForm, weights?: RuleWeights, opensSong = false, gap = false): Laid {
   const profile = profileOf(ctx);
   const out: Record<string, LaidRhythm> = {};
   const habits = phrasingRhythm(ctx, type);
@@ -292,7 +293,8 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
     }
     // The lines' sub-phrase marks, stored apart from the words (sub-phrases.ts).
     const marked = phrasing && { ...phrasing, subPhrases: marksOf(subPhrasesOf(ctx.params.params), part, lines) };
-    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus', ...(marked ? { phrasing: marked } : {}) });
+    // An action song's tune (children-rules.ts): every line leaves its last 2 beats empty, under words too.
+    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus', ...(gap ? { restBeats: ACTION_GAP_BEATS, everyLineRests: true } : {}), ...(marked ? { phrasing: marked } : {}) });
     out[part] = { notes: recut.notes, recut };
     wordFit += (recutFit(recut, lines) + (type === 'chorus' ? BROKEN_PHRASE * silences(recut) + HOOK_LOST * hookLost(p, recut) : 0)) / parts.length;
   }
@@ -345,12 +347,50 @@ export interface ChooseRequest {
   readonly stream: string;
   /** The type opens the song: its sections take no pickup (there is nothing before the song). */
   readonly opensSong?: boolean;
+  /** The song's sung section types (children's songs: the repeated tune is the verse, or the chorus without one). */
+  readonly sungTypes?: readonly string[];
 }
 export type Chosen = Readonly<Record<string, ChosenMelody & { readonly recut?: RecutRhythm }>>;
 
 const isRecutError = (err: unknown): err is Error => err instanceof Error && err.message.startsWith('recut:');
 
+/** A section type's melody. A children's song's is drawn again until it keeps the toddler rules (children-rules.ts):
+ *  a narrow range, mostly steps, and in an action song the gap at the end of every line of the repeated tune; after
+ *  CHILDREN_DRAWS draws it is an error naming the last reason. */
 export function chooseMelody(r: ChooseRequest): Chosen {
+  const genre = songGenre(r.ctx);
+  if (!isChildren(genre)) return chooseOnce(r, false);
+  if (!r.sungTypes) throw new Error(`catchy: a children's ${r.type} melody needs the song's sung section types (which one is the repeated tune)`);
+  const tune = r.sungTypes.includes('verse') ? 'verse' : 'chorus';
+  const gap = genre === 'childrenAction' && r.type === tune;
+  let why = '';
+  for (let draw = 0; draw < CHILDREN_DRAWS; draw++) {
+    const chosen = chooseOnce(draw === 0 ? r : { ...r, stream: `${r.stream}/children-${draw}` }, gap);
+    // A kept shape is the song's own tune, checked when it was drawn (words laid on it are Task 7's same-tune rule,
+    // docs/superpowers/specs/2026-12-18-children-genre-design.md "Form"); the gap is the rhythm's, checked always.
+    why = Object.entries(chosen).flatMap(([part, m]) => [...(r.keep?.shape ? [] : [childrenMelodyOk(m.notes)]), ...(gap ? [actionGapsOk(m.notes, m.bars)] : [])].filter((c) => !c.ok).map((c) => `${part}: ${c.why}`))[0] ?? '';
+    if (why === '') return chosen;
+  }
+  throw new Error(`catchy: no children's ${r.type} melody kept the toddler melody rules in ${CHILDREN_DRAWS} draws (the last: ${why})`);
+}
+
+/** A rhythm with the action gap (children-rules.ts), laid over `bars` bars: the precedent repeated to the section's
+ *  length, then the last 2 beats of each 2-bar line left empty. */
+function withGaps(p: Precedent, bars: number): Precedent {
+  const from = p.properties.start * 4;
+  const length = (p.properties.end - p.properties.start) * 4;
+  const own = Object.entries(p.melody).map(([beat, ns]) => ({ start: Number.parseFloat(beat) - from, duration: ns[0]!.duration, ns })).filter((n) => n.start >= 0 && n.start < length);
+  const laid: typeof own = [];
+  for (let at = 0; at < bars * 4; at += length) for (const n of own) if (at + n.start < bars * 4) laid.push({ ...n, start: at + n.start });
+  laid.sort((a, b) => a.start - b.start);
+  const clipped = laid.map((n, i) => ({ ...n, duration: Math.min(n.duration, (laid[i + 1]?.start ?? bars * 4) - n.start) }));
+  const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
+  const kept = withActionGaps(clipped, bars);
+  if (kept.length === 0) throw new Error(`catchy: the rhythm ${String(p.id)} has no notes outside the action gaps`);
+  return { ...p, properties: { ...p.properties, start: 0, end: bars }, melody: Object.fromEntries(kept.map((n) => [key(n.start), n.ns.map((x, i) => (i === 0 ? { ...x, duration: n.duration } : x))])) };
+}
+
+function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
   const { ctx, type, bars, chorus } = r;
   const rng = ctx.rng.fork(r.stream);
   const strategy: Strategy = songStrategy(ctx);
@@ -401,7 +441,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
     const candidates = r.keep?.source ? [r.keep.source, ...(r.keep.otherRhythms ? rhythmsFor(ctx, type, bars, rng.fork('rhythms')) : [])] : whole ?? rhythmsFor(ctx, type, bars, rng.fork('rhythms'));
     for (const p of candidates) {
       try {
-        rhythms.push(layRhythm(ctx, type, p, bars, r.parts, form, weights, r.opensSong === true));
+        rhythms.push(layRhythm(ctx, type, gap ? withGaps(p, bars) : p, bars, r.parts, form, weights, r.opensSong === true, gap));
       } catch (err) {
         // These words do not go on this rhythm; the others are tried, and none left stops below.
         if (!isRecutError(err)) throw err;
@@ -547,7 +587,7 @@ export function songMelodies(
     const section = sections.find((s) => s.type === type)!;
     const sungChorus = ofType('chorus');
     const chorus = type === 'chorus' ? undefined : (hummed ?? (sungChorus ? register(sungChorus.notes) : undefined));
-    Object.assign(out, chooseMelody({ ctx, type, bars: patternBars(section.bars.length), chordAt: chordsOf(section.bars), parts: [{ part: type }], ...(chorus ? { chorus } : {}), stream: `vocals/catchy/${type}` }));
+    Object.assign(out, chooseMelody({ ctx, type, bars: patternBars(section.bars.length), chordAt: chordsOf(section.bars), parts: [{ part: type }], ...(chorus ? { chorus } : {}), stream: `vocals/catchy/${type}`, sungTypes: types }));
   }
   return out;
 }

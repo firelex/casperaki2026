@@ -45,7 +45,8 @@
     "$7": "`melodic` is one bank id or a list of bank ids, e.g. \"melodic\": [\"hooks\", \"schlager\"]. With a list a bank is picked first, every usable listed bank equally likely (so a small bank is not drowned by a large one), then an entry of that bank. A single-bank rule draws no bank pick.",
     "$8": "Every bank entry carries properties.useOriginal (may be sung whole, exactly as written, moved by whole octaves only), properties.useRemix (may take part in the mixing merge) and properties.source ({ kind: song | melodySauce | casperaki, title?, artist? }). Hooks have both flags; legacy banks are remix-only. Within the picked bank: whole candidates are useOriginal entries of the section's type, suiting the tempo (hooks: tempoMin..tempoMax; legacy entries: their tempo within 10 bpm) and fitting [43..maxNote] by an octave shift; remix candidates are useRemix entries (legacy: merged exactly as the legacy port, rhythm from the rule's rhythmic bank; hooks: of the section type and tempo, mixed with another such hook, so two are needed). With no whole candidate the remix merge runs directly with the legacy draws (every rule today). Otherwise one entry is drawn from both sets: whole-only is sung whole, remix-only runs the merge, both: sung whole with probability `wholeShare`. When no listed bank has a candidate, generation stops with an error naming the section, tempo and each bank's reason.",
     "$10": "`recipes` (per section type, relative weights, to be calibrated by ear): how a section melody is made. hookWhole = a hook sung whole; hookOnHook = a hook's pitch shape and chords on another hook's rhythm; hookOnStyle = a hook's pitch shape and chords on the genre rule's rhythmic bank; curatedOnStyle = a curated bank (drawn by curatedBanks weight) sung as the legacy merge; curatedOnHook = a curated melody on a hook's rhythm. Choruses lean to whole hooks and schlager (catchiest). See precedents.ts \"selection: recipes\".",
-    "$9": "`hooks` names the hooks bank (our own complete melodies, built by scripts/build-hooks.mjs from data/vocals/hooks/*.hooks, append-only) and `maxNote` per section type for placing hooks (whole and mixed) in place of the rule's maxNote; legacy entries keep the rule's maxNote. The hooks bank cannot be a rhythmic bank. A lead-in bar (start 1, end 9) is cut off like the legacy start-1 entries (dropped in an 8-bar section). Since 2026-11-24 every rule lists the hooks bank."
+    "$9": "`hooks` names the hooks bank (our own complete melodies, built by scripts/build-hooks.mjs from data/vocals/hooks/*.hooks, append-only) and `maxNote` per section type for placing hooks (whole and mixed) in place of the rule's maxNote; legacy entries keep the rule's maxNote. The hooks bank cannot be a rhythmic bank. A lead-in bar (start 1, end 9) is cut off like the legacy start-1 entries (dropped in an 8-bar section). Since 2026-11-24 every rule lists the hooks bank.",
+    "$11": "children: `rhythmic` is `real-children` (the nursery songs' rhythms, for every melody path). `melodic` stays `limitedRange`: only the older melody path (songs without catchy melodies, and the precedent merge every song runs for its chords) reads it, and that merge needs a chord on beat 0, which the real-* banks lack (their sections start at bar 1; Bingo, Old MacDonald and The Wheels on the Bus carry no chords). New children songs take their pitches from the children melody profile, whose shapes are the real-children sections (data/vocals/profiles/children.json)."
   },
   "recipes": {
     "verse":     { "hookWhole": 1,   "hookOnHook": 1,   "hookOnStyle": 1,   "curatedOnStyle": 3,   "curatedOnHook": 1,   "curatedBanks": { "limitedRange": 2, "drLuke": 1.5, "schlager": 1 } },
@@ -103,10 +104,10 @@
       "bridge":    { "melodic": ["hooks", "drLuke", "schlager", "limitedRange"], "rhythmic": "rhythmic-urban" }
     },
     "children": {
-      "verse":     { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes", "maxNote": 55 },
-      "preChorus": { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" },
-      "chorus":    { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" },
-      "bridge":    { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" }
+      "verse":     { "melodic": ["limitedRange"], "rhythmic": "real-children", "maxNote": 55 },
+      "preChorus": { "melodic": ["limitedRange"], "rhythmic": "real-children" },
+      "chorus":    { "melodic": ["limitedRange"], "rhythmic": "real-children" },
+      "bridge":    { "melodic": ["limitedRange"], "rhythmic": "real-children" }
     }
   }
 }

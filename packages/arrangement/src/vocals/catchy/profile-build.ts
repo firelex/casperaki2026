@@ -188,7 +188,8 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
     lifts: { levelOrLower: share((x) => x <= LEVEL_LIFT), up: share((x) => x > LEVEL_LIFT && x < HIGH_LIFT), high: share((x) => x >= HIGH_LIFT) },
     rhythm: { pickups: pickups / lines, midHolds: heldOn / held, commonCellNotes, songCellPool },
     pitch: { strongChordTone: meanSd(strong), step: meanSd(step), third: meanSd(third) },
-    types: Object.fromEntries(SUNG_TYPES.map((t) => [t, measureType(bank, t, tonic)])),
+    // A bank without a pre-chorus or a bridge (the nursery songs) leaves the type out; verse and chorus are needed.
+    types: Object.fromEntries(SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t)).map((t) => [t, measureType(bank, t, tonic)])),
     cells: {
       library: library.map(([key, s]) => {
         const [iv, du] = key.split('|');

@@ -230,6 +230,22 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     endsOnTonicRoot: 0.17,
     endsOnDominant: 0.25,
   },
+  // The children's nursery songs (2026-12-18, 19 songs; 16 fresh songs under the adult lyrics above): each row the gap
+  // measured then plus 0.08, at least the other genres' floors. Quarters (real 0.51, ours 0.12), chorus repeats (0.85,
+  // 0.43) and shared chorus bars (0.26, 0.06) are the widest gaps: the toddler rules redraw pitches, not rhythms.
+  children: {
+    pickups: 0.29,
+    sixteenths: 0.17,
+    quarters: 0.47,
+    strongChordTones: 0.15,
+    steps: 0.15,
+    onwardAfterJump: 0.15,
+    hugeMoves: 0.09,
+    chorusRepeats: 0.5,
+    sharedChorusBars: 0.29,
+    endsOnTonicRoot: 0.19,
+    endsOnDominant: 0.25,
+  },
   urban: {
     // 0.5 since 2026-12-11: the stress pushes cost Urban 0.002 over 0.47 (a pickup lands a weak syllable on a push).
     pickups: 0.5,

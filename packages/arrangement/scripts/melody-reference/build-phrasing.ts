@@ -15,7 +15,7 @@ import { schlagerSections, type StyleSection } from './schlager.js';
 
 /** With fewer notes, a section type learns from all the source's sections. */
 const MIN_NOTES = 40;
-const RHYTHM_BANKS = ['drLuke', 'schlager', 'limitedRange', 'rhythmic-ballad', 'rhythmic-dance', 'rhythmic-latin', 'rhythmic-organicVibes', 'rhythmic-urban'] as const;
+const RHYTHM_BANKS = ['drLuke', 'schlager', 'limitedRange', 'rhythmic-ballad', 'rhythmic-dance', 'rhythmic-latin', 'rhythmic-organicVibes', 'rhythmic-urban', 'real-children'] as const;
 
 const work = process.argv[2];
 if (!work) throw new Error('build-phrasing needs the folder hooktheory.py wrote to');

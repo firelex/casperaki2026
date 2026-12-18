@@ -13,7 +13,7 @@ import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
 
 import { loadPrecedentBank, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { notesByLine, type MelodyNote, type NoteKind } from './measure.js';
-import { CHORD_FUNCTIONS, ENDING_ROLES, type ChordFunction, type EndingRole, type MelodyProfile } from './melody-profile.js';
+import { CHORD_FUNCTIONS, ENDING_ROLES, type ChordFunction, type EndingRole, type MelodyProfile, typeProfile } from './melody-profile.js';
 import { chordTones } from './repair.js';
 import { termOn } from './rule-audit.js';
 import type { SungType } from './habits.js';
@@ -353,7 +353,7 @@ export function mendJoinedLeaps(notes: readonly MelodyNote[]): MelodyNote[] {
 }
 
 export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], bars: number, type: SungType, largestLeap?: number): number {
-  const h = profile.types[type].jumps;
+  const h = typeProfile(profile, type).jumps;
   const m = jumpMeasures(notes, bars);
   let cost = 0;
   if (termOn('jumpCost')) {
@@ -371,7 +371,7 @@ export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], b
 }
 
 /** A section's targets: one of the real songs' sections of its type (its widest leap, motif reuse and contour mix). */
-export const drawShapeTargets = (profile: MelodyProfile, type: SungType, rng: Rng): ShapeMeasures => rng.pick(profile.types[type].targets);
+export const drawShapeTargets = (profile: MelodyProfile, type: SungType, rng: Rng): ShapeMeasures => rng.pick(typeProfile(profile, type).targets);
 
 const MOTIF_SD = 0.15;
 const CONTOUR_WEIGHT = 3;
@@ -420,8 +420,8 @@ export function endingShares(profile: MelodyProfile, type: SungType, last: boole
     return out;
   };
   const total = (c: Record<EndingRole, number>) => ENDING_ROLES.reduce((a, r) => a + c[r], 0);
-  const types = Object.values(profile.types);
-  for (const rows of [[profile.types[type].endings[pos][fn]], types.map((t) => t.endings[pos][fn]), types.flatMap((t) => [t.endings.last[fn], t.endings.other[fn]])]) {
+  const types = Object.values(profile.types).filter((t) => t !== undefined);
+  for (const rows of [[typeProfile(profile, type).endings[pos][fn]], types.map((t) => t.endings[pos][fn]), types.flatMap((t) => [t.endings.last[fn], t.endings.other[fn]])]) {
     const c = count(rows);
     const n = total(c);
     if (n >= ENDINGS_ENOUGH) return Object.fromEntries(ENDING_ROLES.map((r) => [r, c[r] / n])) as Record<EndingRole, number>;
@@ -500,7 +500,7 @@ export function formOf(notes: readonly MelodyNote[], first = 0, lines = 4): Line
  *  forms do not make the style's choruses repeat like the genre's (2026-12-10: Bright pop with the Dr. Luke bank's
  *  choruses made Short and sweet's repeat like Dr. Luke's). */
 function formPool(profile: MelodyProfile, type: SungType, light: boolean): (LineRepeat | undefined)[][] {
-  const all = profile.types[type].forms.map((f) => f.map((x) => x ?? undefined));
+  const all = typeProfile(profile, type).forms.map((f) => f.map((x) => x ?? undefined));
   const pool = type === 'chorus' && CHORUS_MUST_REPEAT ? all.filter((f) => f.some((x) => x !== undefined)) : all;
   const one = pool.filter((f) => f.filter((x) => x !== undefined).length === 1);
   return light && one.length > 0 ? one : pool;
@@ -601,7 +601,7 @@ export function lineSyllables(profile: MelodyProfile, seed: string | number, typ
     const base = type.replace(/[0-9]+$/u, '');
     const own = (['verse', 'preChorus', 'chorus', 'bridge'] as const).find((t) => t === (base === 'break' ? 'bridge' : base));
     if (!own) throw new Error(`melody profile: no section type for the part "${type}"`);
-    out[type] = createRng(`${String(seed)}:schlager-syllables:${own}`).pick(profile.types[own].lineLengths);
+    out[type] = createRng(`${String(seed)}:schlager-syllables:${own}`).pick(typeProfile(profile, own).lineLengths);
   }
   return out;
 }

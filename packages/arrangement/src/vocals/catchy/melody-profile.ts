@@ -78,13 +78,22 @@ export const MelodyProfileSchema = z
       })
       .strict(),
     pitch: z.object({ strongChordTone: Stat, step: Stat, third: Stat }).strict(),
-    types: z.object({ verse: TypeProfile, preChorus: TypeProfile, chorus: TypeProfile, bridge: TypeProfile }).strict(),
+    /** Per section type; a bank that sings no pre-chorus or bridge (the nursery songs) has none of it. */
+    types: z.object({ verse: TypeProfile, preChorus: TypeProfile.optional(), chorus: TypeProfile, bridge: TypeProfile.optional() }).strict(),
     /** Pitch-and-rhythm cells of four notes several of the real songs share. */
     cells: z.object({ library: z.array(Cell).min(1), libraryShare: Stat }).strict(),
   })
   .strict();
 export type MelodyProfile = z.infer<typeof MelodyProfileSchema>;
 export type TypeProfileData = z.infer<typeof TypeProfile>;
+
+/** The profile's measures of a section type; an error when its real songs sing none of the type (a children's song has
+ *  no pre-chorus or bridge). */
+export function typeProfile(profile: MelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): TypeProfileData {
+  const own = profile.types[type];
+  if (!own) throw new Error(`melody profile: the ${profile.genre} songs it is measured from (${profile.banks.join(', ')}) sing no ${type}, so a ${profile.genre} song has no ${type} melody`);
+  return own;
+}
 
 export const PROFILES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data', 'vocals', 'profiles');
 const cache = new Map<string, MelodyProfile | null>();

@@ -312,8 +312,11 @@ describe('bank index checks', () => {
     expect(index.wholeShare).toBe(0.5);
     expect(index.hooks).toEqual({ bank: 'hooks', maxNote: { verse: 55, preChorus: 64, chorus: 64, bridge: 64 } });
     expect(Object.keys(index.banks)).not.toContain('stefan');
-    for (const rules of Object.values(index.genres)) {
-      for (const rule of Object.values(rules)) expect(rule.melodic).toEqual(['hooks', 'drLuke', 'schlager', 'limitedRange']);
+    for (const [genre, rules] of Object.entries(index.genres)) {
+      // The children's genre sings narrow tunes: its older-path melodies come from the limited-range bank only, its
+      // rhythms from the nursery songs (bank-index.json $11).
+      for (const rule of Object.values(rules)) expect(rule.melodic).toEqual(genre === 'children' ? ['limitedRange'] : ['hooks', 'drLuke', 'schlager', 'limitedRange']);
+      if (genre === 'children') for (const rule of Object.values(rules)) expect(rule.rhythmic).toBe('real-children');
     }
   });
 });

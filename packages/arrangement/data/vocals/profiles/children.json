@@ -1,0 +1,1012 @@
+{
+ "$description": "Melody profile of children, measured from the precedent banks \"real-children\" (its own melody style: the standard Catchy hook) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
+ "genre": "children",
+ "banks": [
+  "real-children"
+ ],
+ "style": null,
+ "sixteenths": true,
+ "lifts": {
+  "levelOrLower": 0.8,
+  "up": 0.2,
+  "high": 0
+ },
+ "rhythm": {
+  "pickups": 0.37735849056603776,
+  "midHolds": 0.38372093023255816,
+  "commonCellNotes": [
+   "0:4",
+   "0:8",
+   "12:4",
+   "4:4",
+   "8:4",
+   "8:8"
+  ],
+  "songCellPool": [
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.25 1.75:0.5 2.25:0.25 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.5 2:0.5 2.5:0.5 3:0.5 3.5:0.5",
+    4
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.5 2:0.5 2.5:0.5 3:1",
+    6
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.5 2:1 3:1",
+    7
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.5 2:2",
+    4
+   ],
+   [
+    "0:0.5 0.5:0.5 1:1 2:0.5 2.5:0.5 3:1",
+    5
+   ],
+   [
+    "0:1 1:0.5 1.5:0.5 2:1 3:1",
+    5
+   ],
+   [
+    "0:1 1:1 2:1 3:1",
+    43
+   ],
+   [
+    "0:1 1:1 2:2",
+    30
+   ],
+   [
+    "0:2 2:0.5 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:2 2:2",
+    13
+   ],
+   [
+    "0:3",
+    3
+   ],
+   [
+    "0:4",
+    9
+   ],
+   [
+    "1:1 2:1 3:1",
+    3
+   ]
+  ]
+ },
+ "pitch": {
+  "strongChordTone": {
+   "mean": 0.9058035714285714,
+   "sd": 0.1667427414601563
+  },
+  "step": {
+   "mean": 0.414283629626173,
+   "sd": 0.2015252460814406
+  },
+  "third": {
+   "mean": 0.11072436348432037,
+   "sd": 0.10183504414069997
+  }
+ },
+ "types": {
+  "verse": {
+   "targets": [
+    {
+     "largestLeap": 5,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.06666666666666667,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.6470588235294118,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.16,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.5,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 2.6,
+     "sd": 1.7435595774162693
+    },
+    "huge": 0,
+    "acrossBig": 0.14285714285714285,
+    "places": {
+     "start": 0,
+     "mid": 0.8571428571428571,
+     "end": 0.14285714285714285
+    },
+    "afters": {
+     "stepBack": 0,
+     "leapBack": 0.14285714285714285,
+     "same": 0.7142857142857143,
+     "onward": 0,
+     "none": 0.14285714285714285
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "root": 2
+     },
+     "V": {
+      "root": 1
+     }
+    },
+    "other": {
+     "ii": {
+      "fifth": 1
+     },
+     "V": {
+      "root": 1,
+      "fifth": 1,
+      "third": 1
+     },
+     "vi": {
+      "third": 1
+     }
+    }
+   }
+  },
+  "chorus": {
+   "targets": [
+    {
+     "largestLeap": 2,
+     "motif": 0.21052631578947367,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.19230769230769232,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.75,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.1724137931034483,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.42105263157894735,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.72,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 6,
+     "motif": 0,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.41304347826086957,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.75,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 19,
+     "motif": 0.0625,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.21428571428571427,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.2857142857142857,
+     "contours": {
+      "flat": 0,
+      "zigzag": 1,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 3,
+     "motif": 0.2608695652173913,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 2,
+     "motif": 0.4444444444444444,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.4090909090909091,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 1,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 14,
+     "motif": 0.25,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.034482758620689655,
+     "contours": {
+      "flat": 0.3333333333333333,
+      "zigzag": 0.6666666666666666,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.32,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.75,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.15384615384615385,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.20833333333333334,
+     "contours": {
+      "flat": 0,
+      "zigzag": 1,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 2.982456140350877,
+     "sd": 3.756434922116943
+    },
+    "huge": 0.013636363636363636,
+    "acrossBig": 0.10869565217391304,
+    "places": {
+     "start": 0.10416666666666667,
+     "mid": 0.7083333333333334,
+     "end": 0.1875
+    },
+    "afters": {
+     "stepBack": 0.1875,
+     "leapBack": 0.22916666666666666,
+     "same": 0.1875,
+     "onward": 0.20833333333333334,
+     "none": 0.1875
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 2,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 2,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    6,
+    7,
+    8,
+    6,
+    6,
+    9,
+    9,
+    9,
+    7,
+    8,
+    6,
+    7,
+    7
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "third": 1,
+      "root": 10,
+      "fifth": 1
+     },
+     "V": {
+      "fifth": 3,
+      "third": 1
+     },
+     "IV": {
+      "seventh": 1
+     }
+    },
+    "other": {
+     "I": {
+      "fifth": 17,
+      "root": 8,
+      "third": 3
+     },
+     "V": {
+      "fifth": 7,
+      "seventh": 1
+     },
+     "IV": {
+      "third": 1,
+      "sixth": 2
+     },
+     "vi": {
+      "third": 1
+     }
+    }
+   }
+  }
+ },
+ "cells": {
+  "library": [
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 5
+   },
+   {
+    "intervals": [
+     0,
+     -2,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 4
+   },
+   {
+    "intervals": [
+     -2,
+     -1,
+     -2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     2,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     2,
+     0,
+     -2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     2
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     2,
+     1,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     2,
+     2,
+     1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     -1,
+     0,
+     -2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     2
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -1,
+     1,
+     2
+    ],
+    "durations": [
+     1,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     -2,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     -2,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     0,
+     -1
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -1,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     2,
+     2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     7,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     1,
+     -1,
+     1
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     2,
+     -2,
+     -2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     2,
+     0,
+     -2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     2,
+     1,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     7,
+     0,
+     2
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   }
+  ],
+  "libraryShare": {
+   "mean": 0.22266826267785347,
+   "sd": 0.19432067000738976
+  }
+ }
+}
