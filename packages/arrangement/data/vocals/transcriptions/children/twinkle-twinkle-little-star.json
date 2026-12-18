@@ -1,0 +1,316 @@
+{
+  "title": "Twinkle, Twinkle, Little Star",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 12
+    },
+    {
+      "type": "Chorus",
+      "bars": 12
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Twin"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "kle"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "twin"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "kle"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lit"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "tle"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "star,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "how"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "won"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "der"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "what"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "are."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Up"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "bove"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "world"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "so"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "high,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "dia"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "mond"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "sky."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "Bars 1 to 8 of the 12-bar tune (A A B: the first line comes back in bars 9 to 12)."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Sung twice with the same words, as it usually is."
+}

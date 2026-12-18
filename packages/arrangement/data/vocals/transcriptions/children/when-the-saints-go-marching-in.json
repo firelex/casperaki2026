@@ -1,0 +1,252 @@
+{
+  "title": "When the Saints Go Marching In",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Oh"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "when"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 1.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "saints"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "march"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "in,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "oh"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "when"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "saints"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "go"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "march"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "in,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "oh",
+              "unsure": true
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Lord",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "I",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 0 is the pickup. Bars 1 to 8 of the 16-bar tune. Bar 8 (the pickup to \"Oh Lord, I want to be in that number\") is the least certain bar, marked unsure."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. A gospel tune sung in children's songbooks; usually sung through three times with new words."
+}

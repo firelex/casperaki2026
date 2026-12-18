@@ -1,0 +1,214 @@
+{
+  "title": "Hot Cross Buns",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 96,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Hot"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "cross"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "buns,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 1.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "hot"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "cross"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "buns,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 1.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "one"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "pen"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ny,"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "two"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "pen"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ny,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "hot"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "cross"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "buns."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 1.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "The whole tune, 4 bars."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Sung a few times over; the second verse (\"If you have no daughters\") has the same tune."
+}

@@ -1,0 +1,318 @@
+{
+  "title": "The Alphabet Song",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 12
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "A"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "B"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "C"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "D"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "E"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "F"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "G,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "H"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "J"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "K"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "L"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "M"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "N"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "O"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "P,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Q"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "R"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "S,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "T"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "U"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "V,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "dou"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ble"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "u"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "X,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Y"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "and"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "Z."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "Bars 1 to 8 of 12 (the alphabet; \"Now I know my ABCs\" follows in bars 9 to 12 on the first line's tune). The tune is Twinkle, Twinkle with its own rhythm (L-M-N-O in eighths)."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Charles Bradlee, 1835."
+}

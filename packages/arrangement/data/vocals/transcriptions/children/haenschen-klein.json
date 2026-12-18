@@ -1,0 +1,430 @@
+{
+  "title": "Hänschen klein",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 104,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Häns"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "chen"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "klein"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ging"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "lein"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "die"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "wei"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Welt"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "hin"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ein."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Stock"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "und"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Hut"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "steht"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ihm"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "gut,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "ist"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "gar"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "wohl"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ge"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "mut."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ber"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Mut"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "wei"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "net"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "sehr,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "hat"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ja"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "nun"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "kein"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Häns"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "chen"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "mehr."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Wünsch"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "dir"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Glück,"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "sagt"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ihr"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Blick,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "kehr"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "nur"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bald"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "zu"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "rück!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "The whole stanza, 8 bars of 4/4 (16 of 2/4). Known in English as \"Lightly Row\"."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. German children's song; three verses."
+}

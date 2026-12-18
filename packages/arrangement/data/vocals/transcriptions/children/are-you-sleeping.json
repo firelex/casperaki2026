@@ -1,0 +1,332 @@
+{
+  "title": "Are You Sleeping (Frère Jacques)",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Are"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "sleep"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "are"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "sleep"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Broth"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "er"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "John,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Broth"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "er"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "John?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Morn"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bells"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ring"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "morn"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bells"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ring"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ding"
+            },
+            {
+              "pitch": "G3",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "dang"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "dong,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G",
+              "start": 1.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ding"
+            },
+            {
+              "pitch": "G3",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "dang"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "dong."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G",
+              "start": 1.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "The whole tune. A round: it stays on C all the way."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Sung three times (in a round, each voice enters two bars later)."
+}

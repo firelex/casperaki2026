@@ -1,0 +1,528 @@
+{
+  "title": "Au clair de la lune",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 92,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Au"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "clair"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "de"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "la"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "lu"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "ne,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "mon"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "mi"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Pier"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "rot,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "prê"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "te"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "moi"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ta"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "plu"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "me"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "pour"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "é"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "crire"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "un"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "mot."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "The first tune, sung twice."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Ma"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "chan"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "delle"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "est"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "mor"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "te,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "je"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "n'ai"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "plus"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "de"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            },
+            {
+              "chord": "D7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "feu;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ou"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "vre"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "moi"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ta"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "por"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "te"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "pour"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "l'a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "mour"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "de"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "Dieu."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "The middle tune (bars 9 to 12, leaning to G) and the first tune again."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. French children's song; three verses."
+}

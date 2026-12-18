@@ -1,0 +1,330 @@
+{
+  "title": "This Old Man",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 112,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "This"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "old"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "man,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "he"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "played"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "one,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "he"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "played"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "knick"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "knack"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "thumb,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "knick"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "knack"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "pad"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "dy"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "whack,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "give"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "dog"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "bone,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "old"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "man"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "came"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "roll"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "home."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 3.0
+            }
+          ]
+        }
+      ],
+      "notes": "The whole tune, 6 bars of 4/4 (12 of 2/4), sung again for each number (two: on my shoe, three: on my knee, ...)."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Ten verses, one for each number."
+}

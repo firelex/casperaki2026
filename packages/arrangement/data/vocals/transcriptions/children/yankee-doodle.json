@@ -1,0 +1,506 @@
+{
+  "title": "Yankee Doodle",
+  "artist": "Traditional",
+  "arrangement": "Own transcription of the traditional tune (no sheet music)",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 112,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Yan"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "kee"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Doo"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "dle"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "went"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "town,"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "rid"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "po"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ny,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "G7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "stuck"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "fea"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ther"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "his"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "cap"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "called"
+            },
+            {
+              "pitch": "G3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "mac"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ro"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "ni."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "The verse tune, 4 bars of 4/4 (8 of 2/4)."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Yan"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "kee"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Doo"
+            },
+            {
+              "pitch": "G3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "dle"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "keep"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "up,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Yan"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "kee"
+            },
+            {
+              "pitch": "G3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Doo"
+            },
+            {
+              "pitch": "F3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "dle"
+            },
+            {
+              "pitch": "E3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "dan"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "dy,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "mind"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "mu"
+            },
+            {
+              "pitch": "G3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "sic"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "step"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "girls"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "han"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "dy."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "The refrain, 4 bars of 4/4."
+    }
+  ],
+  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Verse and refrain alternate."
+}
