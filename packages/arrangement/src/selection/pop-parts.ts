@@ -148,8 +148,14 @@ export function popParts(rng: Rng, segments: readonly SegmentActivity[], lanes: 
   const chorus = byType.get('chorus');
   let verse = byType.get('verse');
   if (verse && chorus) {
-    for (const extra of [lanes.pluck, lanes.pad, lanes.orchestral]) {
+    for (const extra of [lanes.pluck, lanes.pad]) {
       if (extra && verse.length >= chorus.length) verse = verse.filter((p) => p !== extra);
+    }
+    // A song with an orchestral track (the children's) keeps its answers in the verse: the chorus grows instead, with
+    // the strings or the second harmony instrument.
+    if (lanes.orchestral) {
+      const more = [lanes.strings, ...lanes.harmony].filter((x): x is string => !!x && !chorus.includes(x));
+      while (verse.length >= chorus.length && more.length > 0) chorus.push(more.shift()!);
     }
     if (verse.length >= chorus.length) throw new Error(`pop parts: the chorus (${chorus.join(', ')}) is not bigger than the verse (${verse.join(', ')})`);
     byType.set('verse', verse);

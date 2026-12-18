@@ -10,12 +10,12 @@ import { loadValidatedCatalog } from '../src/catalog/validated-catalog.js';
 
 const KEYS = ['C', 'G', 'F', 'D'];
 const byKind = new Map<string, ReturnType<typeof orchestrate>[]>();
-for (let i = 0; byKind.size < 3 || [...byKind.values()].some((s) => s.length < 30); i++) {
+for (let i = 0; byKind.size < 3 || [...byKind.values()].some((s) => s.length < 40); i++) {
   const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `ch-${i}` }));
   const list = byKind.get(song.genre) ?? [];
-  if (list.length < 30) list.push(song);
+  if (list.length < 40) list.push(song);
   byKind.set(song.genre, list);
-  if (i > 400) throw new Error('children songs: a kind was not drawn 30 times in 400 seeds');
+  if (i > 400) throw new Error('children songs: a kind was not drawn 40 times in 400 seeds');
 }
 const all = [...byKind.values()].flat();
 type Song = (typeof all)[number];
@@ -28,10 +28,10 @@ const drumEvents = (song: Song) =>
   }, 0);
 
 describe("children's songs (new songs)", () => {
-  it('30 songs of every kind generate, each keeping its kind', () => {
+  it('40 songs of every kind generate, each keeping its kind', () => {
     expect([...byKind.keys()].sort()).toEqual([...CHILDREN_KINDS].sort());
     for (const [kind, songs] of byKind) {
-      expect(songs.length).toBe(30);
+      expect(songs.length).toBe(40);
       for (const s of songs) expect(s.genre).toBe(kind);
     }
   });
@@ -55,12 +55,26 @@ describe("children's songs (new songs)", () => {
         expect(entry!.mainStyle === 'kids' || entry!.lowLevel === 'keysAcousticPiano', `${d.name}: ${entry!.lowLevel} ${entry!.mainStyle}`).toBe(true);
       }
     }
-    expect(checked).toBeGreaterThan(90);
+    expect(checked).toBeGreaterThan(120);
   });
 
-  it('an Orchestral track in at least 80% of songs', () => {
-    const withOrchestral = all.filter((s) => familiesOf(s).includes('orchestral')).length;
-    expect(withOrchestral / all.length).toBeGreaterThanOrEqual(0.8);
+  it('the orchestral track answers in every verse of every kind', () => {
+    let verses = 0;
+    for (const song of all) {
+      for (const s of song.songStructure.filter((x) => x.name.startsWith('verse'))) {
+        verses++;
+        expect(song.arrangement[s.name]!.instruments.Orchestral, `${song.genre} ${s.name}`).toBe(true);
+      }
+    }
+    expect(verses).toBeGreaterThan(300);
+  });
+
+  it('the keys: kids keys, a soft acoustic piano in about a quarter of songs', () => {
+    const keys = all.map((song) => catalog.byId.get(String(song.instrumentDefinitions.find((d) => d.name === 'Keys')!.id))!);
+    const piano = keys.filter((e) => e.lowLevel === 'keysAcousticPiano').length;
+    expect(keys.filter((e) => e.lowLevel !== 'keysAcousticPiano').every((e) => e.mainStyle === 'kids')).toBe(true);
+    expect(piano / all.length).toBeGreaterThan(0.15);
+    expect(piano / all.length).toBeLessThan(0.35);
   });
 
   it('wind-down songs have no drums; action and listening songs do', () => {
@@ -75,7 +89,7 @@ describe("children's songs (new songs)", () => {
   });
 
   it('regenerating a song keeps its kind and roster', () => {
-    for (const song of all.slice(0, 6)) {
+    for (const song of [...byKind.values()].flatMap((songs) => songs.slice(0, 2))) {
       const again = orchestrate(generatorParams(song));
       expect(again.genre).toBe(song.genre);
       expect(again.instrumentDefinitions.map((d) => d.id)).toEqual(song.instrumentDefinitions.map((d) => d.id));

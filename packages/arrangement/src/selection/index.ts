@@ -161,6 +161,9 @@ interface RoleConfig {
   /** Chord stabs (catalogue info "chord stab, ...") may be drawn: only the pluck, whose stabs then play the chord's root
    *  alone (club-lines.ts); any other track's chords would stack on the stab's chord. */
   readonly chordStabs?: boolean;
+  /** Take the genre's own sounds even when the recipe has a sound style (the children's soft acoustic piano beside
+   *  the kids keys of its style). */
+  readonly ignoreSoundStyle?: true;
   /** Restrict candidates to entries whose `preset` EQUALS one of these. */
   readonly presetEquals?: readonly string[];
   /** When the genre-tagged pool is empty, fall back to the any-genre pool at
@@ -319,11 +322,17 @@ export const ORCHESTRAL_KIDS: LaneSpec = {
 };
 
 /** The children's keys: the kids mallets (celesta, glockenspiel, vibraphone, xylophone) and toy keys (music box, toy
- *  piano) of the recipe's sound style, an acoustic piano where the style has none. */
+ *  piano) of the recipe's sound style. */
 const KIDS_KEYS: LaneSpec = {
   familyClass: 'keys',
   token: 'keysKids',
-  cfg: { family: 'keys', lowLevels: ['keysMallets', 'keysToy', 'keysAcousticPiano'] },
+  cfg: { family: 'keys', lowLevels: ['keysMallets', 'keysToy'] },
+};
+/** The children's other keys: a soft acoustic piano (in 1 song of 4, rollChildrenRoster), whatever the sound style. */
+const KIDS_PIANO: LaneSpec = {
+  familyClass: 'keys',
+  token: 'keysAcousticPiano',
+  cfg: { family: 'keys', lowLevels: ['keysAcousticPiano'], ignoreSoundStyle: true },
 };
 /** The children's strings: a soft legato section (the kids "Whole Ensemble" of the recipe's sound style). */
 const STRINGS_LEGATO: LaneSpec = {
@@ -346,7 +355,7 @@ const ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
   organicVibes: [ACOUSTIC_GUITAR, ELECTRIC_GUITAR_CLEAN, PIANO_ACOUSTIC, PIANO_ELECTRONIC, BRASS],
   rock: [ELECTRIC_GUITAR_CLEAN, ELECTRIC_GUITAR_DIST, PIANO_ACOUSTIC],
   urban: [PIANO_ACOUSTIC, PIANO_ELECTRONIC, LEAD_ANALOG, PLUCKED],
-  children: [KIDS_KEYS, ORCHESTRAL_KIDS],
+  children: [KIDS_KEYS, KIDS_PIANO, ORCHESTRAL_KIDS],
 };
 const BREAK_ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
   ballad: [PIANO_ACOUSTIC],
@@ -383,10 +392,10 @@ interface RosterRoll {
   readonly without?: { readonly drums?: true; readonly bass?: true };
 }
 
-function rollRoster(rng: Rng, genre: string): RosterRoll {
+function rollRoster(rng: Rng, genre: string, withChorus: boolean): RosterRoll {
   switch (genre) {
     case 'children':
-      return rollChildrenRoster(rng, genre);
+      return rollChildrenRoster(rng, genre, withChorus);
     case 'ballad':
       return rollBallad(rng);
     case 'brightPop':
@@ -613,7 +622,7 @@ function candidatesFor(
     return true;
   });
 
-  if (soundStyle !== undefined) {
+  if (soundStyle !== undefined && cfg.ignoreSoundStyle !== true) {
     // Chord stabs sound a whole chord on every note: only the pluck takes them, whose stabs then play the chord's root
     // alone (club-lines.ts); the other tonal lanes' chord voicings would stack chords.
     const own = inFamily.filter((e) => e.mainStyle === (soundStyle as MainStyle) && (cfg.chordStabs === true || !(e.info ?? '').startsWith('chord stab')));
@@ -832,19 +841,21 @@ export function selectInstruments(
   const catalog = loadValidatedCatalog();
 
   // --- Roster roll (Phase 1) ---
+  // (the children's listening songs with a chorus always get strings, which make the chorus bigger than the verse)
+  const withChorus = structure.some((s) => segmentType(s.name) === 'chorus');
   const plan = ctx.recipe?.partsPlan;
   const roll =
     plan === 'pop'
       ? genre === 'organicVibes'
         ? rollOrganicRoster(rng.fork('roster'))
         : genre === 'children'
-          ? rollChildrenRoster(rng.fork('roster'), ctx.recipeGenre ?? genre)
+          ? rollChildrenRoster(rng.fork('roster'), ctx.recipeGenre ?? genre, withChorus)
           : rollPopRoster(rng.fork('roster'))
       : plan === 'techno'
         ? rollTechnoRoster(rng.fork('roster'))
         : plan !== undefined
           ? rollClubRoster(rng.fork('roster'))
-          : rollRoster(rng.fork('roster'), genre);
+          : rollRoster(rng.fork('roster'), genre, withChorus);
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
@@ -1091,17 +1102,22 @@ function rollOrganicRoster(rng: Rng): RosterRoll {
  *   - action: drums, bass, kids keys, an acoustic guitar, orchestral;
  *   - listening: drums (percussion), bass, kids keys, orchestral, strings in half the songs;
  *   - wind-down: kids keys, orchestral, strings, a bass in half the songs, no drums.
+ *  The keys are the kids keys, or a soft acoustic piano in 1 song of 4. Listening songs with a chorus always get the
+ *  strings (the chorus, where they join, must be bigger than the verse, which keeps the orchestral answers).
  *  `kind` is the song's own genre key; the base genre `children` itself (a song made as plain `children`, not one of
  *  its kinds: the all-genre checks, hand-made params) draws one of the three kinds' rosters with equal chance. */
-function rollChildrenRoster(rng: Rng, kind: string): RosterRoll {
+function rollChildrenRoster(rng: Rng, kind: string, withChorus: boolean): RosterRoll {
   const own = kind === 'children' ? rng.pick(['childrenAction', 'childrenListening', 'childrenWindDown']) : kind;
+  const keys = rng.next() < 0.25 ? KIDS_PIANO : KIDS_KEYS;
   switch (own) {
     case 'childrenAction':
-      return { padSpec: null, nonEssential: [KIDS_KEYS, ACOUSTIC_GUITAR, ORCHESTRAL_KIDS] };
-    case 'childrenListening':
-      return { padSpec: null, nonEssential: [KIDS_KEYS, ORCHESTRAL_KIDS, ...(rng.next() < 0.5 ? [STRINGS_LEGATO] : [])] };
+      return { padSpec: null, nonEssential: [keys, ACOUSTIC_GUITAR, ORCHESTRAL_KIDS] };
+    case 'childrenListening': {
+      const strings = rng.next() < 0.5 || withChorus;
+      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, ...(strings ? [STRINGS_LEGATO] : [])] };
+    }
     case 'childrenWindDown':
-      return { padSpec: null, nonEssential: [KIDS_KEYS, ORCHESTRAL_KIDS, STRINGS_LEGATO], without: { drums: true, ...(rng.next() < 0.5 ? { bass: true as const } : {}) } };
+      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, STRINGS_LEGATO], without: { drums: true, ...(rng.next() < 0.5 ? { bass: true as const } : {}) } };
     default:
       throw new Error(`rollChildrenRoster: "${kind}" is not the children's genre or one of its kinds`);
   }
@@ -1123,7 +1139,8 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
     if (!name) throw new Error(`selectInstruments: the pop rules need a ${what} track`);
     return name;
   };
-  const harmony = [of('guitar'), of('keys')].filter((x): x is string => !!x);
+  // (the children's keys carry the verse: keys first)
+  const harmony = (children ? [of('keys'), of('guitar')] : [of('guitar'), of('keys')]).filter((x): x is string => !!x);
   const pluck = of('pluckedSynths');
   const lead = of('synths');
   const strings = of('popStrings');
@@ -1342,7 +1359,7 @@ const ALL_LANE_SPECS: readonly LaneSpec[] = [
 /** A genre's own lane specs, whose sounds its tracks may take besides every genre's (the children's kids keys and
  *  legato strings). */
 const GENRE_LANE_SPECS: Readonly<Partial<Record<string, readonly LaneSpec[]>>> = {
-  children: [KIDS_KEYS, STRINGS_LEGATO],
+  children: [KIDS_KEYS, KIDS_PIANO, STRINGS_LEGATO],
 };
 
 /** Lane display-name base per family (`Keys`, `Pad`, …); duplicates add ` 2`, ` 3`. */
