@@ -1,0 +1,14 @@
+{
+ "about": "Real songs' forms (childrenFilm), from data/vocals/transcriptions/childrenFilm by scripts/real-forms/build-real-forms.ts: intro and outro bars and the body as [section type, bars]. Do not edit by hand.",
+ "songs": [
+  {"title":"A Spoonful of Sugar","file":"childrenFilm/a-spoonful-of-sugar.json","intro":0,"outro":0,"form":[["verse",8],["preChorus",8],["chorus",16],["verse",8],["preChorus",8],["chorus",16]]},
+  {"title":"Hakuna Matata","file":"childrenFilm/hakuna-matata.json","intro":8,"outro":8,"form":[["chorus",12],["break",8],["verse",16],["break",8],["chorus",12],["chorus",12],["break",12],["break",12],["chorus",12]]},
+  {"title":"I Just Can't Wait to Be King","file":"childrenFilm/i-just-cant-wait-to-be-king.json","intro":16,"outro":0,"form":[["verse",12],["verse",12],["chorus",4],["bridge",16],["break",8],["verse",12],["verse",12],["chorus",4],["break",8],["verse",12],["preChorus",12],["chorus",4],["chorus",4],["chorus",4]]},
+  {"title":"I Wan'na Be Like You","file":"childrenFilm/i-wanna-be-like-you.json","intro":4,"outro":0,"form":[["verse",16],["chorus",16],["verse",16],["chorus",16],["verse",16],["chorus",16]]},
+  {"title":"Surface Pressure","file":"childrenFilm/surface-pressure.json","intro":4,"outro":4,"form":[["verse",12],["preChorus",8],["chorus",8],["chorus",8],["verse",12],["bridge",12],["chorus",8],["chorus",8]]},
+  {"title":"The Bare Necessities","file":"childrenFilm/the-bare-necessities.json","intro":0,"outro":0,"form":[["chorus",16],["verse",12],["verse",12],["chorus",16],["chorus",16],["verse",12],["verse",12],["chorus",16],["chorus",16],["verse",12],["verse",12],["chorus",16]]},
+  {"title":"Try Everything","file":"childrenFilm/try-everything.json","intro":8,"outro":12,"form":[["verse",8],["preChorus",8],["chorus",8],["chorus",8],["break",8],["verse",8],["chorus",8],["chorus",8],["bridge",12]]},
+  {"title":"Under the Sea","file":"childrenFilm/under-the-sea.json","intro":0,"outro":4,"form":[["verse",16],["chorus",16],["break",4],["verse",16],["chorus",16],["chorus",16],["bridge",16],["break",8],["chorus",16],["chorus",16]]},
+  {"title":"You've Got a Friend in Me","file":"childrenFilm/youve-got-a-friend-in-me.json","intro":0,"outro":4,"form":[["chorus",4],["verse",8],["break",4],["chorus",4],["verse",8],["bridge",8],["verse",8],["chorus",4]]}
+ ]
+}

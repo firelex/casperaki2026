@@ -35,6 +35,7 @@ export const REAL_FORM_FOLDERS: Readonly<Record<string, string>> = {
   latin: 'latin',
   ballad: 'ballad',
   schlager: 'schlager',
+  children: 'children',
 };
 
 export type SectionType = 'intro' | 'verse' | 'preChorus' | 'chorus' | 'bridge' | 'break' | 'outro';
@@ -50,6 +51,28 @@ export interface GenreForms {
   readonly outros: readonly number[];
   /** The body of the song (no intro or outro). */
   readonly forms: readonly Form[];
+}
+
+/** The most repeats of the tune in a children's song (design: one tune repeated 3 to 8 times). */
+const CHILDREN_MAX_SECTIONS = 8;
+
+/** A nursery song's body capped at CHILDREN_MAX_SECTIONS sung sections: the first ones, cut back to end on the song's own
+ *  last section type (a verse and refrain song ends on its refrain). */
+export function cappedChildrenForm(form: Form): Form {
+  if (form.length <= CHILDREN_MAX_SECTIONS) return form;
+  const lastType = form[form.length - 1]![0];
+  const kept = form.slice(0, CHILDREN_MAX_SECTIONS);
+  while (kept[kept.length - 1]![0] !== lastType) kept.pop();
+  return kept;
+}
+
+function childrenForms(): Form[] {
+  const forms = new Map<string, Form>();
+  for (const s of loadRealForms('children')) {
+    const form = cappedChildrenForm(s.form);
+    forms.set(JSON.stringify(form), form);
+  }
+  return [...forms.values()];
 }
 
 const V = (bars = 8) => ['verse', bars] as const;
@@ -119,18 +142,13 @@ export const GENRE_FORMS: Readonly<Record<string, GenreForms>> = {
       [C(), V(16), C(), B(), V(16), C()],
     ],
   },
-  // The children's genre (its kinds run as it): one tune repeated 3 to 6 times, or a verse and a refrain alternating,
-  // short intros and endings, at most 2½ minutes. Hand-written until the nursery songs' real forms replace them.
+  // The children's genre (its kinds run as it): forms from the nursery songs (real-forms-children.json, the film songs
+  // are in the childrenFilm folder, not here): one tune repeated 3 to 8 times, or a verse and a refrain alternating;
+  // short intros and endings (2 or 4 bars, whatever the sheets print), at most 2½ minutes. Children is new, so no song
+  // was made with older forms and this mapping needs no new mark (REAL_FORMS_MARK covers it).
   children: {
     minSec: 40, maxSec: 150, intros: [2, 4], outros: [2, 4],
-    forms: [
-      [V(), V(), V()],
-      [V(), V(), V(), V()],
-      [V(), V(), V(), V(), V(), V()],
-      [V(), C(), V(), C()],
-      [V(), C(), V(), C(), V(), C()],
-      [C(), V(), C(), V(), C()],
-    ],
+    forms: childrenForms(),
   },
   // Schlager is fast (120-129 bpm): its forms double the choruses and repeat the last one, as the genre does.
   schlager: {
@@ -161,6 +179,12 @@ export function realGenreForms(genre: string): GenreForms {
   if (hit) return hit;
   const songs = loadRealForms(folder);
   const forms = new Map<string, Form>();
+  // Children: capped repeats, and intro and outro 2 or 4 bars (many nursery sheets print none): the entry's own.
+  if (genre === 'children') {
+    const spec: GenreForms = { ...own, forms: childrenForms() };
+    realCache.set(genre, spec);
+    return spec;
+  }
   for (const s of songs) forms.set(JSON.stringify(s.form), s.form);
   const lengths = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
   const spec: GenreForms = { minSec: own.minSec, maxSec: own.maxSec, intros: lengths(songs.map((s) => s.intro)), outros: lengths(songs.map((s) => s.outro)), forms: [...forms.values()] };
