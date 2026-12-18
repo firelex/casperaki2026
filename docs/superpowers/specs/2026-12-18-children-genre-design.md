@@ -83,8 +83,8 @@ Casperaki is for the education sector; toddler songs are a natural part of that.
 
 ### Genre and kinds
 
-- A new base genre `children`, label "Children's", with its own tile. **(my call)** It stays hidden from non-admin users
-  until the owner has listened to a batch and says it's ready.
+- A new base genre `children`, label "Children's", with its own tile, visible to every user from the start (owner,
+  2026-12-18).
 - Each fresh song draws one kind, action, listening or wind-down, with equal chance **(my call)**, and stores it on
   the song (like the Bright Pop style), so regenerating parts keeps the kind. The kind sets:
 
