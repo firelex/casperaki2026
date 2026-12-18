@@ -9,7 +9,7 @@ import { parseChord } from '@casperaki/music-theory';
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate } from '../src/index.js';
+import { applyLyricsFirst, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate } from '../src/index.js';
 import { lineEndings, precedentNotes, type MelodyNote } from '../src/vocals/catchy/measure.js';
 import { loadProfile, PROFILES_DIR, type MelodyProfile } from '../src/vocals/catchy/melody-profile.js';
 import { bankSections, chordFunction, endingRole, formOf, jumpMeasures, pitchMeasures } from '../src/vocals/catchy/profile-rules.js';
@@ -27,6 +27,8 @@ const LYRICS = [
   },
 ];
 
+const TODDLER_WORDS = ['clap', 'your', 'hands', 'the', 'duck', 'says', 'quack', 'big', 'red', 'ball', 'jump', 'up', 'high', 'and', 'spin', 'round'];
+
 interface Section {
   readonly song: number;
   readonly type: 'verse' | 'chorus';
@@ -43,10 +45,18 @@ function ourSections(genre: string): Section[] {
     const key = keys[i % keys.length]!;
     const base = orchestrate(freshGenerateParams({ genre, key, bpm: 110 + ((i * 7) % 25), seed: `profile-table-${i}` }));
     const set = LYRICS[i % LYRICS.length]!;
-    const song: Song = applyLyricsFirst(base, Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? set.chorus : set.verse)[k % (p.type === 'chorus' ? 4 : 8)]!)])));
+    // A children's song is written to its tune, one syllable a note (children-words.ts; Task 7): words of that many
+    // syllables a line; the others take the adult lyrics above.
+    const tunes = genre === 'children' ? childrenTuneSyllables(base) : undefined;
+    const toddler = (n: number, k: number) => Array.from({ length: n }, (_, j) => TODDLER_WORDS[(k + j) % TODDLER_WORDS.length]!).join(' ');
+    const song: Song = applyLyricsFirst(base, Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p, q) => [p.part, tunes ? tunes[p.type]!.map((n, k) => toddler(n, q + k)) : Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? set.chorus : set.verse)[k % (p.type === 'chorus' ? 4 : 8)]!)])));
     const seen = new Set<string>();
+    // A children's song's lone tune is sung as verses (structure/genre-forms.ts childrenTuneAsVerses) but transcribed as a
+    // Chorus in the real songs: measured as a chorus here, like with like.
+    const loneTune = genre === 'children' && !song.songStructure.some((s) => s.name.startsWith('chorus'));
     for (const s of song.songStructure) {
-      const type = s.name.replace(/[0-9]+$/u, '');
+      const named = s.name.replace(/[0-9]+$/u, '');
+      const type = loneTune && named === 'verse' ? 'chorus' : named;
       if ((type !== 'verse' && type !== 'chorus') || seen.has(type)) continue;
       const bars = song.arrangement[s.name]?.overrides?.['Vocal']?.bars ?? [];
       const notes = bars.flatMap((b, j) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ start: j * 4 + Number.parseFloat(k), duration: (e as { duration: number }).duration, midi: (e as { note: number }).note })))).sort((a, b) => a.start - b.start);

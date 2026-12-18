@@ -99,12 +99,24 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number):
   };
 }
 
+/** The bank with every song that has chorus sections and no verse given each chorus again as a verse (its id marked). */
+function withLoneTunesAsVerses(bank: readonly Precedent[]): Precedent[] {
+  const typesOf = new Map<string, Set<string | undefined>>();
+  for (const p of bank) (typesOf.get(titleOf(p)) ?? typesOf.set(titleOf(p), new Set()).get(titleOf(p))!).add(typeOf(p));
+  const lone = (p: Precedent) => typeOf(p) === 'chorus' && !typesOf.get(titleOf(p))!.has('verse');
+  return [...bank, ...bank.filter(lone).map((p) => ({ ...p, id: `${String(p.id)}~verse`, properties: { ...p.properties, type: 'Verse' } }))];
+}
+
 /** A genre's profile, measured from its banks merged (profileBank; in C: every entry's key); `style` is the genre's own
  *  melody style (null: the standard Catchy hook). */
 export function buildProfile(genre: string, banks: readonly string[], style: string | null): MelodyProfile {
   if (style === '') throw new Error('profile: no melody style named');
   const bankId = banks.join(' + ');
   const bank = profileBank(banks);
+  // Children (Task 7 review ruling): a nursery song with one tune only (transcribed as a lone Chorus) is sung as verses in
+  // the app (structure/genre-forms.ts childrenTuneAsVerses), so its tune is measured as a verse too: in the verse's
+  // section measures only (the lifts and the whole-bank habits count each section once).
+  const verseBank = genre === 'children' ? withLoneTunesAsVerses(bank) : bank;
   if (bank.some((p) => p.properties.key !== undefined && p.properties.key !== 'C')) throw new Error(`profile: the bank ${bankId} is not all in C`);
   const tonic = parseChord('C').root;
 
@@ -189,7 +201,7 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
     rhythm: { pickups: pickups / lines, midHolds: heldOn / held, commonCellNotes, songCellPool },
     pitch: { strongChordTone: meanSd(strong), step: meanSd(step), third: meanSd(third) },
     // A bank without a pre-chorus or a bridge (the nursery songs) leaves the type out; verse and chorus are needed.
-    types: Object.fromEntries(SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t)).map((t) => [t, measureType(bank, t, tonic)])),
+    types: Object.fromEntries(SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t)).map((t) => [t, measureType(t === 'verse' ? verseBank : bank, t, tonic)])),
     cells: {
       library: library.map(([key, s]) => {
         const [iv, du] = key.split('|');

@@ -162,26 +162,208 @@
       "descending": 0,
       "level": 0
      }
+    },
+    {
+     "largestLeap": 2,
+     "motif": 0.21052631578947367,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.19230769230769232,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.75,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.1724137931034483,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.72,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.41304347826086957,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.75,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 19,
+     "motif": 0.0625,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.21428571428571427,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.2857142857142857,
+     "contours": {
+      "flat": 0,
+      "zigzag": 1,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 3,
+     "motif": 0.2608695652173913,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 2,
+     "motif": 0.4444444444444444,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 14,
+     "motif": 0.25,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.034482758620689655,
+     "contours": {
+      "flat": 0.3333333333333333,
+      "zigzag": 0.6666666666666666,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.32,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.75,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.15384615384615385,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
     }
    ],
    "jumps": {
     "jumps": {
-     "mean": 2.6,
-     "sd": 1.7435595774162693
+     "mean": 3.1403508771929824,
+     "sd": 3.760856859989441
     },
-    "huge": 0,
-    "acrossBig": 0.14285714285714285,
+    "huge": 0.013856812933025405,
+    "acrossBig": 0.09523809523809523,
     "places": {
-     "start": 0,
-     "mid": 0.8571428571428571,
-     "end": 0.14285714285714285
+     "start": 0.08333333333333333,
+     "mid": 0.7291666666666666,
+     "end": 0.1875
     },
     "afters": {
-     "stepBack": 0,
-     "leapBack": 0.14285714285714285,
-     "same": 0.7142857142857143,
-     "onward": 0,
-     "none": 0.14285714285714285
+     "stepBack": 0.0625,
+     "leapBack": 0.25,
+     "same": 0.2916666666666667,
+     "onward": 0.20833333333333334,
+     "none": 0.1875
     }
    },
    "forms": [
@@ -190,21 +372,127 @@
      null,
      null,
      null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 2,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 2,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null,
+     null
     ]
    ],
    "lineLengths": [
     6,
     7,
     9,
-    10
+    10,
+    6,
+    7,
+    8,
+    9,
+    9,
+    7,
+    8,
+    7,
+    7
    ],
    "endings": {
     "last": {
      "I": {
-      "root": 2
+      "root": 8,
+      "third": 1,
+      "fifth": 1
      },
      "V": {
-      "root": 1
+      "root": 1,
+      "fifth": 3,
+      "third": 1
+     },
+     "IV": {
+      "seventh": 1
      }
     },
     "other": {
@@ -213,11 +501,21 @@
      },
      "V": {
       "root": 1,
-      "fifth": 1,
-      "third": 1
+      "fifth": 6,
+      "third": 1,
+      "seventh": 1
      },
      "vi": {
       "third": 1
+     },
+     "I": {
+      "fifth": 14,
+      "root": 6,
+      "third": 3
+     },
+     "IV": {
+      "third": 1,
+      "sixth": 2
      }
     }
    }

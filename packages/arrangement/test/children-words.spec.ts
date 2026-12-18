@@ -5,8 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorParams, newRhythm, orchestrate, sungSections } from '../src/index.js';
-import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
+import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorContext, generatorParams, newRhythm, orchestrate, sungSections } from '../src/index.js';
+import { STRONG_BEATS_SLACK } from '../src/edits/vocal-edits.js';
+import { chordsOf, chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
+import { profileOf } from '../src/vocals/catchy/melody-profile.js';
+import { pitchMeasures } from '../src/vocals/catchy/profile-rules.js';
 import { childrenMelodyOk } from '../src/vocals/catchy/children-rules.js';
 import { childrenTunes, childrenTuneSyllables, fitWordsToTune, tuneChanges, tuneLineBounds, tuneLines, TuneFitError, type TuneNote } from '../src/vocals/catchy/children-words.js';
 
@@ -161,9 +164,22 @@ describe("a children's song's forms and New rhythm", () => {
     }
   });
 
-  it('New rhythm on the verses of 30 songs never fails, and later verses stay within 2 splits or merges a line of the first', () => {
+  it('New rhythm on the verses of 30 songs never fails, keeps later verses within 2 splits or merges a line of the first, and keeps the strong beats on their chords', () => {
+    const mean = profileOf(generatorContext(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: 'mean' })))!.pitch.strongChordTone.mean;
+    const strongOf = (song: Song) => {
+      const first = song.songStructure.find((s) => typeOf(s.name) === 'verse')!;
+      const chosen = chosenMelodiesOf(generatorParams(song).params);
+      return pitchMeasures((chosen[first.name] ?? chosen.verse)!.notes, chordsOf(first.bars)).strongChordTone;
+    };
     for (const kind of CHILDREN_KINDS) {
-      for (const song of songsOf(kind, 10, 'nr')) {
+      // songs whose verse lines New rhythm can cut (at most 11 syllables a line: recut.ts)
+      const songs: Song[] = [];
+      for (let i = 0; songs.length < 10; i++) {
+        if (i > 400) throw new Error(`no 10 ${kind} songs with verse lines of at most 11 notes in 400 seeds`);
+        const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `nr-${kind}-${i}` }));
+        if (song.genre === kind && Math.max(...childrenTuneSyllables(song).verse!) <= 10) songs.push(song);
+      }
+      for (const song of songs) {
         const written = applyLyricsFirst(song, wordsFor(song));
         const next = newRhythm(written, 'verse');
         const chosen = chosenMelodiesOf(generatorParams(next).params);
@@ -176,7 +192,22 @@ describe("a children's song's forms and New rhythm", () => {
           const check = childrenMelodyOk(leadNotes(next, s.name));
           expect(check.ok, `${String(song.generator?.seed)} ${s.name}: ${check.why}`).toBe(true);
         }
+        // (a tune with no note on a strong beat is judged against the real songs' mean alone; one after it, not at all)
+        const before = strongOf(written);
+        const after = strongOf(next);
+        if (after !== undefined) expect(after, `${String(song.generator?.seed)}: strong beats on chords ${before} before`).toBeGreaterThanOrEqual(Math.min(before ?? mean, mean) - STRONG_BEATS_SLACK - 1e-9);
       }
     }
   }, 600_000);
+
+  it('New rhythm refuses a verse line of more than 11 syllables, saying so', () => {
+    let song: Song | undefined;
+    for (let i = 0; !song; i++) {
+      if (i > 400) throw new Error('no children song with a verse line of more than 11 notes in 400 seeds');
+      const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `nl-${i}` }));
+      if (Math.max(...childrenTuneSyllables(s).verse!) > 11) song = s;
+    }
+    const written = applyLyricsFirst(song, wordsFor(song));
+    expect(() => newRhythm(written, 'verse')).toThrow(/at most 11 syllables a line/u);
+  });
 });
