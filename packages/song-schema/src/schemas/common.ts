@@ -60,6 +60,7 @@ export const GenreSchema = z.enum([
   'rock',
   'schlager',
   'urban',
+  'children',
 ]);
 export type Genre = z.infer<typeof GenreSchema>;
 
@@ -87,6 +88,7 @@ export const GENRE_TEMPO_RANGES = {
   rock: { min: 100, max: 129, defaultBpm: 120, legacyStyle: 'rock' },
   schlager: { min: 120, max: 129, defaultBpm: 120, legacyStyle: 'schlager' },
   urban: { min: 60, max: 100, defaultBpm: 90, legacyStyle: 'urban' },
+  children: { min: 60, max: 126, defaultBpm: 100, legacyStyle: 'popLoose' },
 } as const satisfies Record<Genre, GenreTempoRange>;
 
 export const DEFAULT_BPM_BY_GENRE = Object.fromEntries(

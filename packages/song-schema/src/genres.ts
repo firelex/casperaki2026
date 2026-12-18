@@ -688,7 +688,37 @@ export const GENRE_RECIPES = {
     // the DJ intro and outro groove: a club bass that fits their beat
     bassLines: { ...EDM_CLUB.bassLines, intro: ['offbeat', 'rolling', 'gaps', 'kickLocked'], outro: ['offbeat', 'rolling', 'gaps', 'kickLocked'] },
   },
+  childrenAction: {
+    label: "Children's – Action",
+    blurb: 'Clap, stamp and jump along',
+    base: 'children',
+    soundStyle: 'kids',
+    tempoRange: { min: 100, max: 126, defaultBpm: 112, legacyStyle: 'popLoose' },
+    drumStyles: {},
+    alwaysPlays: [],
+  },
+  childrenListening: {
+    label: "Children's – Listening",
+    blurb: 'Gentle songs to listen to',
+    base: 'children',
+    soundStyle: 'kids',
+    tempoRange: { min: 84, max: 108, defaultBpm: 96, legacyStyle: 'popLoose' },
+    drumStyles: {},
+    alwaysPlays: [],
+  },
+  childrenWindDown: {
+    label: "Children's – Wind-down",
+    blurb: 'Soft songs for winding down',
+    base: 'children',
+    soundStyle: 'kids',
+    tempoRange: { min: 60, max: 76, defaultBpm: 68, legacyStyle: 'popLoose' },
+    drumStyles: {},
+    alwaysPlays: [],
+  },
 } as const satisfies Record<string, GenreRecipe>;
+
+/** The kinds of the children's genre: one is drawn per fresh song (GENRE_VARIANTS), each with its own tempo range. */
+export const CHILDREN_KINDS = ['childrenAction', 'childrenListening', 'childrenWindDown'] as const;
 
 export type RecipeGenre = keyof typeof GENRE_RECIPES;
 
@@ -702,6 +732,8 @@ export const GENRE_VARIANTS: Readonly<Partial<Record<string, readonly { readonly
     { genre: 'casperakiPopBubblegum', weight: 1 },
     { genre: 'casperakiPopCandidate', weight: 1 },
   ],
+  // The base genre itself is never drawn: every fresh children's song is one of its three kinds.
+  children: CHILDREN_KINDS.map((genre) => ({ genre, weight: 1 })),
 };
 
 /** A base genre's own recipe: generated as itself, with the recipe's differences (no new genre). Owner 2026-12-02,
@@ -789,6 +821,16 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     alwaysPlays: [],
     partsPlan: 'pop',
   },
+  // Simple nursery songs for toddlers (docs/superpowers/specs/2026-12-18-children-genre-design.md). Every fresh song is
+  // one of its three kinds (CHILDREN_KINDS); later tasks add selection, patterns, forms, melody and lyrics.
+  children: {
+    label: "Children's",
+    blurb: 'Simple songs for little ones',
+    base: 'children',
+    drumStyles: {},
+    alwaysPlays: [],
+    partsPlan: 'pop',
+  },
 };
 
 for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base, recipe.tempoRange);
@@ -857,6 +899,7 @@ const BASE_VOCAL_SEND_LIFTS: Readonly<Record<Genre, VocalSendLifts>> = {
   rock: {},
   schlager: {},
   urban: {},
+  children: {},
 };
 
 const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };
@@ -879,6 +922,7 @@ const BASE_LABELS: Readonly<Record<Genre, string>> = {
   rock: 'Rock',
   schlager: 'Schlager',
   urban: 'Urban',
+  children: "Children's",
 };
 
 const BASE_BLURBS: Readonly<Record<Genre, string>> = {
@@ -890,6 +934,7 @@ const BASE_BLURBS: Readonly<Record<Genre, string>> = {
   rock: 'Guitars, live drums, energy',
   schlager: 'Sing-along four-to-the-floor',
   urban: 'Hip-hop and R&B beats',
+  children: 'Simple songs for little ones',
 };
 
 const recipeField = (k: 'label' | 'blurb'): Record<RecipeGenre, string> =>

@@ -18,7 +18,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, GENRE_VARIANTS, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, generationRecipe, tempoRangeForGenre, type GenreRecipe } from '@casperaki/song-schema';
 
 import { REAL_FORMS_MARK, STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -91,7 +91,18 @@ export type Seeded<T> = T;
  *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
  *  rules they were made with. */
 export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
-  return freshParamsOfGenre({ ...chosen, genre: styleVariant(chosen.genre, chosen.seed) });
+  const genre = styleVariant(chosen.genre, chosen.seed);
+  return freshParamsOfGenre({ ...chosen, genre, bpm: bpmInKindRange(genre, chosen) });
+}
+
+/** A children's kind has its own tempo range (wind-down is slower than the dialog's default of 100): a chosen bpm
+ *  outside it moves to a whole bpm drawn inside it; one already inside is kept. Other genres keep the chosen bpm. */
+function bpmInKindRange(genre: string, chosen: GenerateParams): GenerateParams['bpm'] {
+  if (!(CHILDREN_KINDS as readonly string[]).includes(genre)) return chosen.bpm;
+  const range = tempoRangeForGenre(genre);
+  if (!range) throw new Error(`children's kind ${genre} has no tempo range`);
+  if (chosen.bpm >= range.min && chosen.bpm <= range.max) return chosen.bpm;
+  return range.min + Math.floor(createRng(`${String(chosen.seed)}:kind-tempo`).next() * (range.max - range.min + 1));
 }
 
 /** A fresh song's params for exactly `params.genre`, without drawing one of its style variants (freshGenerateParams). */
