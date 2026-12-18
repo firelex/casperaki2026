@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorContext, generatorParams, newMelody, newRhythm, orchestrate, setLyricLines, sungSections } from '../src/index.js';
+import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorContext, generatorParams, newMelody, newRhythm, orchestrate, setLeadPitch, setLyricLines, sungSections } from '../src/index.js';
 import { STRONG_BEATS_SLACK } from '../src/edits/vocal-edits.js';
 import { chordsOf, chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import { profileOf } from '../src/vocals/catchy/melody-profile.js';
@@ -274,4 +274,56 @@ describe("a children's song's tune stays the tune", () => {
       expectOnTune(next, { ...words, [part]: edited });
     }
   }, 600_000);
+});
+
+describe("a hand edit of a children's song's notes", () => {
+  /** A note of the tune (on or after the section start) moved a semitone or two so the tune still keeps the toddler rules,
+   *  and the pitch it gets. */
+  function editable(notes: readonly TuneNote[]): { start: number; midi: number } {
+    for (const n of notes.filter((x) => x.start >= 0)) {
+      for (const d of [1, -1, 2, -2]) {
+        const midi = n.midi + d;
+        if (childrenMelodyOk(notes.map((x) => (x === n ? { ...x, midi } : x))).ok) return { start: n.start, midi };
+      }
+    }
+    throw new Error('no note of the tune can move and keep the toddler rules');
+  }
+  const pitchAt = (notes: readonly TuneNote[], start: number) => notes.find((n) => Math.abs(n.start - start) < 1e-6)?.midi;
+  const firstVerse = (song: Song) => song.songStructure.find((s) => typeOf(s.name) === 'verse' && song.arrangement[s.name]?.overrides['Vocal'])!.name;
+
+  it('a pitch moved on the verse before words is the tune: every verse sings it after Write lyrics', () => {
+    for (const song of songsOf('childrenListening', 2, 'hp')) {
+      const edit = editable(childrenTunes(song).verse!.notes);
+      const edited = setLeadPitch(song, { section: firstVerse(song), ...edit });
+      expect(pitchAt(childrenTunes(edited).verse!.notes, edit.start)).toBe(edit.midi);
+      const words = wordsFor(edited);
+      const written = applyLyricsFirst(edited, words);
+      expect(pitchAt(childrenTunes(written).verse!.notes, edit.start)).toBe(edit.midi);
+      // every verse is on that tune, pitch for pitch (a split keeps its note's pitch, a merge the first's)
+      expectOnTune(written, words);
+      const chosen = chosenMelodiesOf(generatorParams(written).params);
+      expect(pitchAt(chosen[firstVerse(written)]!.notes, edit.start)).toBe(edit.midi);
+    }
+  });
+
+  it('a pitch moved on verse 1 after words is kept when the words are written again; one on a later verse stays with it', () => {
+    for (const song of songsOf('childrenAction', 2, 'hr')) {
+      const words = wordsFor(song);
+      const written = applyLyricsFirst(song, words);
+      const verse1 = firstVerse(written);
+      const chosen = chosenMelodiesOf(generatorParams(written).params);
+      const edit = editable(chosen[verse1]!.notes);
+      const edited = setLeadPitch(written, { section: verse1, ...edit });
+      const again = applyLyricsFirst(edited, words);
+      expect(pitchAt(chosenMelodiesOf(generatorParams(again).params)[verse1]!.notes, edit.start)).toBe(edit.midi);
+      expect(pitchAt(childrenTunes(again).verse!.notes, edit.start)).toBe(edit.midi);
+      // a later verse's edit leaves the tune as it was
+      const later = Object.keys(words).filter((p) => typeOf(p) === 'verse' && p !== verse1)[0];
+      if (later) {
+        const own = chosenMelodiesOf(generatorParams(again).params)[later]!.notes;
+        const off = editable(own);
+        expect(childrenTunes(setLeadPitch(again, { section: later, ...off })).verse).toEqual(childrenTunes(again).verse);
+      }
+    }
+  });
 });

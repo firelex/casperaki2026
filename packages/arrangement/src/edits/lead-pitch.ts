@@ -6,7 +6,10 @@ import type { Song } from '@casperaki/song-schema';
 import { PICKUP_MAX_BEATS } from '@casperaki/song-schema/pickup';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
-import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
+import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf, type ChosenMelodies } from '../vocals/catchy/choose.js';
+import { CHILDREN_TUNES_PARAM, storedChildrenTunes } from '../vocals/catchy/children-tunes.js';
+import { isChildren } from '../vocals/catchy/children-rules.js';
+import type { GenerateParams } from '../context.js';
 import { SECTION_PICKUP_BEATS } from '../vocals/recut.js';
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf } from '../vocals/sung-melody.js';
 import { lyricLines } from '../vocals/lyric-lines.js';
@@ -28,6 +31,19 @@ function pickupRoom(working: Song, section: string): number {
 function chosenPickupRoom(working: Song, type: string): number {
   return working.songStructure[0] !== undefined && segmentType(working.songStructure[0].name) === type ? 0 : SECTION_PICKUP_BEATS;
 }
+/** A children's song's tune follows a hand edit of the notes it is sung from (children-tunes.ts): an edit to the type's
+ *  own part (`verse`, before words) or to its first part in song order (verse1) stores that part's new notes as the
+ *  type's tune, so the next Write lyrics sings them in every verse; an edit to a later verse stays with that verse. */
+function followTune(working: Song, base: GenerateParams, inner: Record<string, unknown>, chosen: ChosenMelodies, part: string): void {
+  if (!isChildren(base.genre)) return;
+  const type = segmentType(part);
+  const first = working.songStructure.find((s) => segmentType(s.name) === type && s.name in chosen)?.name;
+  if (part !== type && part !== first) return;
+  const edited = (inner[CHOSEN_MELODIES_PARAM] as ChosenMelodies)[part];
+  if (!edited) throw new Error(`lead edit: the children's song's ${part} melody is not recorded after the edit`);
+  inner[CHILDREN_TUNES_PARAM] = { ...storedChildrenTunes(base.params), [type]: edited };
+}
+
 /** The least a neighbour shortened by a lengthened or moved note keeps (beats: a 32nd note). */
 const MIN_NEIGHBOUR = 0.125;
 
@@ -81,6 +97,7 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
     if (same && same.midi === was.midi) next[other] = { ...m, notes: moved(m.notes, there) };
   }
   inner[CHOSEN_MELODIES_PARAM] = next;
+  followTune(working, base, inner, chosen, part);
   const changed = new Set([part, ...kin.filter((o) => next[o] !== chosen[o])]);
   // The sections singing a changed part: the part's own section, or every section of the type without a part of its own.
   const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
@@ -140,6 +157,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
   const at = start % pattern;
   const notes = retimed(melody.notes, at, to - start, pattern, chosenPickupRoom(working, type));
   inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
+  followTune(working, base, inner, chosen, part);
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
   const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
   keepLyricLines(working, inner, base.params, only, melody.notes, notes, pattern);
@@ -235,6 +253,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
     }
   }
   inner[CHOSEN_MELODIES_PARAM] = next;
+  followTune(working, base, inner, chosen, part);
   const sings = (name: string) => changed.has(name) || (changed.has(segmentType(name)) && !(name in chosen));
   const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
   if (rows === 0) keepLyricLines(working, inner, base.params, only, melody.notes, partNotes, pattern);
@@ -296,6 +315,7 @@ function addLeadNoteNotes(working: Song, edit: { readonly section: string; reado
   // their lines cannot take; its notes may be moved there)
   const { notes, index } = added(melody.notes, start % pattern, pattern);
   inner[CHOSEN_MELODIES_PARAM] = { ...chosen, [part]: { ...melody, notes } };
+  followTune(working, base, inner, chosen, part);
   const sings = (name: string) => name === part || (part === segmentType(name) && !(name in chosen));
   const only = (name: string) => !(name in playedMelodyOf(base.params)) && !(name in sungMelodyOf(base.params)) && sings(name);
   // the old notes in their new places (the new one aside), in the same order as before
