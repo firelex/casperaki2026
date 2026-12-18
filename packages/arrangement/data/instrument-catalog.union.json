@@ -67,7 +67,7 @@
     ],
     "transform": "From the source audit `unmatchedDiskFiles`, drop variant renders (`_modified`, `<KEY> <BPM>bpm`, ` - <BPM>` trailers) and the `percussionLoops` loop domain; invert RULE_SIMPLE on each survivor to recover (family, lowLevel, mainStyle, library, preset); keep only files whose parsed entry round-trips back to the exact disk path via preferredExpectedPath; assign deterministic disk sourceRows; union with the xlsx rows; re-sort and re-hash exactly as build-snapshot does."
   },
-  "contentHash": "7a5c7024ea02d6a4826313a53e61d61b2207b9adfd3e675ea488784093ad6c9a",
+  "contentHash": "ec855e8a693d3c6a2a4fbedc655a62e265258e18533f639d42c1174b30a370f4",
   "vocabulary": {
     "families": [
       "fx",
@@ -244,7 +244,6 @@
       "popBrass": [
         "popBrassBrightBrassSectionLegato",
         "popBrassBrightBrassSectionStaccato",
-        "popBrassHarmonica",
         "popBrassReedsSectionLegato",
         "popBrassReedsSectionStaccato",
         "popBrassReedsSoloLegato",
@@ -436659,6 +436658,25 @@
       "source": "import"
     },
     {
+      "id": "fc83df667d7a73e1",
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
+      "mainStyle": "kids",
+      "addStyles": [],
+      "library": "kontakt - swing",
+      "preset": "Harmonica",
+      "info": "harmonica; the producer's render, 2026-12-16",
+      "addPlugins": null,
+      "bpm": null,
+      "key": null,
+      "normalisation": "-24 LUFS",
+      "status": null,
+      "legacyReplacement": null,
+      "sourceSheet": "orchestral",
+      "sourceRow": 2022425,
+      "source": "import"
+    },
+    {
       "id": "709c1d5d830bc219",
       "family": "orchestral",
       "lowLevel": "orchestralWoodwindsStaccato",
@@ -436758,25 +436776,6 @@
       "sourceSheet": "popBrass",
       "sourceRow": 3,
       "source": "xlsx"
-    },
-    {
-      "id": "dbd5514282eda7b1",
-      "family": "popBrass",
-      "lowLevel": "popBrassHarmonica",
-      "mainStyle": "kids",
-      "addStyles": [],
-      "library": "kontakt - swing",
-      "preset": "Harmonica",
-      "info": "harmonica; the producer's render, 2026-12-16",
-      "addPlugins": null,
-      "bpm": null,
-      "key": null,
-      "normalisation": "-24 LUFS",
-      "status": null,
-      "legacyReplacement": null,
-      "sourceSheet": "popBrass",
-      "sourceRow": 2022416,
-      "source": "import"
     },
     {
       "id": "65dd381e39143a4b",

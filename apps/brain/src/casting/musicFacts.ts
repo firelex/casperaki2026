@@ -27,7 +27,6 @@ const FAMILIES: readonly (readonly [RegExp, string])[] = [
   [/^keysMallets/u, 'mallets'],
   [/^keysToy/u, 'toy piano'],
   [/^orchestralHarp/u, 'harp'],
-  [/^popBrassHarmonica/u, 'harmonica'],
   [/^leadSynths/u, 'lead synth'],
   [/^synths(Bright|Soft)Pad/u, 'synth pad'],
   [/^synthsPlucked/u, 'plucked synth'],

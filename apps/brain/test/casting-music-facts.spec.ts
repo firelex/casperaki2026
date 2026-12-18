@@ -27,8 +27,8 @@ describe('the music facts', () => {
   });
 
   it("names the children's and Christmas sounds (2026-12-16)", () => {
-    expect(['keysMallets', 'keysToy', 'orchestralHarp', 'orchestralWoodwindsSolo', 'popBrassHarmonica', 'popBrassSoloLegato'].map(plainSound)).toEqual(
-      ['mallets', 'toy piano', 'harp', 'woodwinds', 'harmonica', 'brass'],
+    expect(['keysMallets', 'keysToy', 'orchestralHarp', 'orchestralWoodwindsSolo', 'popBrassSoloLegato'].map(plainSound)).toEqual(
+      ['mallets', 'toy piano', 'harp', 'woodwinds', 'brass'],
     );
   });
 

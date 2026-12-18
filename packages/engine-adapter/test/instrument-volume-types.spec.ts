@@ -24,7 +24,7 @@ describe('RECOGNIZED_LOW_LEVEL_TYPES', () => {
   });
 
   it("covers the children's and Christmas sounds' types (2026-12-16; levels in mix-config.json)", () => {
-    for (const t of ['keysMallets', 'keysToy', 'orchestralHarp', 'orchestralWoodwindsSolo', 'popBrassHarmonica']) {
+    for (const t of ['keysMallets', 'keysToy', 'orchestralHarp', 'orchestralWoodwindsSolo']) {
       expect(RECOGNIZED_LOW_LEVEL_TYPES.has(t)).toBe(true);
     }
   });

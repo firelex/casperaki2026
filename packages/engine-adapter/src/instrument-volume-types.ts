@@ -134,7 +134,6 @@ export const RECOGNIZED_LOW_LEVEL_TYPES: ReadonlySet<string> = new Set([
   'percussionMiscVocalShout',
   'popBrassBrightBrassSectionLegato',
   'popBrassBrightBrassSectionStaccato',
-  'popBrassHarmonica',
   'popBrassReedsSectionLegato',
   'popBrassReedsSectionStaccato',
   'popBrassReedsSoloLegato',

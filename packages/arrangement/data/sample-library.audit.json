@@ -2,9 +2,9 @@
   "$schemaVersion": 1,
   "$description": "Catalog-vs-disk audit. Compares each entry in the frozen instrument catalog snapshot against an observed sample-library disk index, classifying matched / missing / ambiguous rows + duplicate-claim and unmatched-file diagnostics. `contentHash` is a SHA-256 over the canonical bytes of summary + matched + missing + ambiguous + duplicateCandidates + unmatchedDiskFiles; auditedAt and sampleRoot are outside the hashed region so the audit identity depends only on (catalog state, disk state).",
   "LEGACY_PROVENANCE": {
-    "catalogContentHash": "7a5c7024ea02d6a4826313a53e61d61b2207b9adfd3e675ea488784093ad6c9a",
+    "catalogContentHash": "ec855e8a693d3c6a2a4fbedc655a62e265258e18533f639d42c1174b30a370f4",
     "sampleRoot": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments",
-    "auditedAt": "2026-12-16T13:10:47.393Z",
+    "auditedAt": "2026-12-18T11:59:00.701Z",
     "auditor": "packages/arrangement/scripts/audit-sample-library.mjs",
     "rules": "Each catalog row is resolved against an ordered list of candidate relative paths produced by named join rules. The first rule whose path exists on disk wins; if none match, the row is reported missing with every candidate listed. Rules in order: [simple] {family} - {lowLevel} - {mainStyle} - [{library} - ]{preset}[ - {key}].mp3 — nulls skipped; key appended only when present.  |  [fx-key-bpm] fx rows where the catalog preset ends with \" - {bpm}\": strip that suffix and format the file as \"{prefix} - {presetStem} - {key} {bpm}bpm.mp3\".  |  [simple-enharmonic] Simple rule with enharmonic-sharp key spelling (catalog flat → disk sharp: Eb→D#, Bb→A#, Db→C#, Gb→F#, Ab→G#). Only emits a candidate when the catalog key is flat-spelled.  |  [fx-key-bpm-enharmonic] fx-key-bpm rule with enharmonic-sharp key spelling. Only fires when the catalog key is flat-spelled.",
     "aliasesApplied": [
@@ -40,7 +40,7 @@
       }
     ]
   },
-  "contentHash": "9c2db29bc6a7b963557dee0725dc0aea039d9d6bb741de1028958b2e0a83aa43",
+  "contentHash": "0c64f3d8a3f42f9c0953d8748e14705529109c64b02619ce6d91f4bd06a792c0",
   "summary": {
     "catalogRowsChecked": 25053,
     "matched": 25036,
@@ -146,14 +146,14 @@
         "ambiguous": 0
       },
       "orchestral": {
-        "rowsChecked": 52,
-        "matched": 50,
+        "rowsChecked": 53,
+        "matched": 51,
         "missing": 2,
         "ambiguous": 0
       },
       "popBrass": {
-        "rowsChecked": 20,
-        "matched": 20,
+        "rowsChecked": 19,
+        "matched": 19,
         "missing": 0,
         "ambiguous": 0
       },
@@ -107498,11 +107498,6 @@
       "matchedRule": "simple"
     },
     {
-      "catalogId": "dbd5514282eda7b1",
-      "matchedPath": "popBrass/popBrassHarmonica/popBrass - popBrassHarmonica - kids - kontakt - swing - Harmonica.mp3",
-      "matchedRule": "simple"
-    },
-    {
       "catalogId": "dbd6829cca7e8f00",
       "matchedPath": "percussionBreaks/percussionBreaksFills/percussionBreaks - percussionBreaksFills - edm - bigZ - Fill 13 (133bpm)_modified.mp3",
       "matchedRule": "simple"
@@ -123570,6 +123565,11 @@
     {
       "catalogId": "fc81e1c7b072ee2d",
       "matchedPath": "tonalLoops/tonalLoopsAtmo/tonalLoops - tonalLoopsAtmo - techno - riemann - MG3_Atmo_Loop_09_135bpm_modified - A#.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "fc83df667d7a73e1",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - swing - Harmonica.mp3",
       "matchedRule": "simple"
     },
     {

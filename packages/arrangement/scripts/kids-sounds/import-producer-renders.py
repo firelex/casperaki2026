@@ -45,7 +45,7 @@ RENDERS = {
     'Oboe solo - Kontakt Factory - French Oboe': ('orchestral', 'orchestralWoodwindsSolo', 'kontakt - factory', 'French Oboe', 1, ('a2', 'a5'), None, 'solo oboe'),
     'Clarinet solo - Kontakt BroadwayBigBand - Clarinet Legato Mic1': ('orchestral', 'orchestralWoodwindsSolo', 'kontakt - broadwayBigBand', 'Clarinet Legato Mic1', 1, ('d#2', 'f#5'), None, 'solo clarinet'),
     'Recorder - Kontakt EthnoWorld6 - RecorderKey': ('orchestral', 'orchestralWoodwindsSolo', 'kontakt - ethnoWorld6', 'RecorderKey', 1, ('d#3', 'f#5'), None, 'recorder'),
-    'Harmonica - Kontakt Swing - Harmonica': ('popBrass', 'popBrassHarmonica', 'kontakt - swing', 'Harmonica', 0, ('c4', 'c6'), None, 'harmonica'),
+    'Harmonica - Kontakt Swing - Harmonica': ('orchestral', 'orchestralWoodwindsSolo', 'kontakt - swing', 'Harmonica', 0, ('c4', 'c6'), None, 'harmonica'),
     'Muted trumpet - Kontakt SessionHornsPro - Mute Trumpet': ('popBrass', 'popBrassSoloLegato', 'kontakt - sessionHornsPro', 'Mute Trumpet', 0, ('f#3', 'c6'), None, 'muted trumpet'),
     'Full legato strings - Kontakt BerlinStrings - Whole Ensemble': ('popStrings', 'popHighStringsLegato', 'kontakt - berlinStrings', 'Whole Ensemble', 0, None, None, 'full string ensemble, legato, c2 to c6'),
     'Fiddle - Kontakt TaylorDavis - Legato': ('orchestral', 'orchestralViolinSolo', 'kontakt - taylorDavis', 'Fiddle Legato', 1, ('a2', 'c6'), None, 'fiddle (solo violin), legato'),

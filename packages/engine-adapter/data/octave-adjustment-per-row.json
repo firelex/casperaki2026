@@ -5669,12 +5669,12 @@
       "adjustmentReliable": true,
       "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 1 octave(s) above its slots' notes"
     },
-    "dbd5514282eda7b1": {
-      "family": "popBrass",
-      "lowLevel": "popBrassHarmonica",
+    "fc83df667d7a73e1": {
+      "family": "orchestral",
+      "lowLevel": "orchestralWoodwindsSolo",
       "library": "kontakt - swing",
       "preset": "Harmonica",
-      "matchedPath": "popBrass/popBrassHarmonica/popBrass - popBrassHarmonica - kids - kontakt - swing - Harmonica.mp3",
+      "matchedPath": "orchestral/orchestralWoodwindsSolo/orchestral - orchestralWoodwindsSolo - kids - kontakt - swing - Harmonica.mp3",
       "adjustment": 0,
       "adjustmentReliable": true,
       "method": "2026-12-16: measured by hand (pYIN per slot; spectrum peaks for the bell-like sounds): the recording sounds 0 octave(s) above its slots' notes"
@@ -6071,14 +6071,9 @@
       }
     },
     "orchestralWoodwindsSolo": {
-      "count": 4,
+      "count": 5,
       "adjDistribution": {
-        "-1": 4
-      }
-    },
-    "popBrassHarmonica": {
-      "count": 1,
-      "adjDistribution": {
+        "-1": 4,
         "0": 1
       }
     },
