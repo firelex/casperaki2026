@@ -20,7 +20,7 @@ Casperaki is for the education sector; toddler songs are a natural part of that.
 - Songs that sound like real nursery songs: a narrow melody (about an octave at most), mostly small steps, short lines
   repeated often, mostly the chords I, IV and V.
 - The song form of nursery songs: one short tune (4 to 8 bars) sung again with new words each verse, sometimes with a
-  refrain between verses (Old MacDonald, Yankee Doodle); about 1½ to 2½ minutes. No Verse–Pre-chorus–Chorus–Bridge.
+  refrain between verses (Old MacDonald, Yankee Doodle); about 1 to 2½ minutes. No Verse–Pre-chorus–Chorus–Bridge.
 - Light, friendly sounds: toy piano, music box, glockenspiel, xylophone, celesta, acoustic guitar, soft bass, harp,
   flute, recorder, clarinet, oboe, harmonica, fiddle, soft strings; shakers, woodblock and hand percussion; a light
   drum kit at most, and only in action songs.
@@ -101,19 +101,32 @@ Tempo ranges are **(my call)**, taken from the transcribed songs and common prac
 ### Melody
 
 - A melody profile `data/vocals/profiles/children.json`, built from the nursery songs only, not the 9 film songs
-  **(my call: the film songs are what the genre is not)**. Built by `scripts/melody-profile/build-profile.ts` like the
+  **(my call: the film songs are what the genre is not)**. The German and French tunes count (only the notes are used,
+  not the words). It is built now from the 19 nursery songs and rebuilt when more arrive; the build doesn't wait for
+  them **(my call)**. Built by `scripts/melody-profile/build-profile.ts` like the
   others.
 - Checks on every generated melody: range at most an octave plus a step (a ninth), at least 70% steps or repeated notes
   **(my call)**; lines 2 or 4 bars long.
 
 ### Form
 
-- Forms drawn from `real-forms-children.json` (nursery songs only): one tune repeated 3 to 6 times with new words,
-  sometimes alternating with a refrain; a 2–4 bar intro and a short ending, about 1½–2½ minutes. In the song's
+- Forms drawn from `real-forms-children.json` (nursery songs only): one tune repeated 3 to 8 times with new words,
+  sometimes alternating with a refrain; a 2–4 bar intro and a short ending, about 1 to 2½ minutes. **(my call, after
+  the builder check)** Real nursery songs are short (a 4-bar tune three times is half a minute), so length gives way
+  first: fast kinds lean on 8-bar tunes and more repeats, and one instrumental verse (the answering instruments play
+  the tune) may stand in for a sung one; a song under a minute is allowed. In the song's
   sections the repeated tune is a run of the same section type (Verse, or Chorus when it is the only tune); a refrain is
   the other type.
-- Same tune, new words: the melody of every repeat is the same notes; only the words change (the lyric writer writes
-  one verse per repeat). The usual chorus-repeat and variety machinery is off for this genre.
+- Same tune, new words **(my call, after the builder check)**: the melody is written first, once per tune; every
+  repeat sings it with new words. The lyric writer aims at the tune's syllable count per line; where a verse has a
+  syllable more or less, a note splits or two merge, as real nursery songs do (at most two such changes per line), so
+  the rhythm and contour stay recognisably the same. The usual chorus-repeat and variety machinery is off.
+- A refrain keeps the same words every time (E-I-E-I-O), like a chorus: the existing chorus reuse, sung take included
+  **(my call)**. Only the repeated verse tune gets new words.
+- Action gaps **(my call)**: in action songs the tune itself has a gap of 2 beats (sometimes a whole bar) after its
+  action lines, so every verse has the gap in the same place; the lyric writer names an action in that line in every
+  verse. In the gap the accompaniment plays a short fill (a clap or shaker hit, or an answering instrument's two or
+  three notes), never silence.
 
 ### Chords
 
@@ -131,7 +144,10 @@ ends on I. A `children` entry in `data/progressions.json`.
   one, it comes in the producer's next delivery.
 - Bass: a soft acoustic or round electric bass, simple root–fifth patterns.
 - Strings: the kids string ensemble (`popStrings`), soft, mainly in listening and wind-down songs.
-- Percussion: shakers, woodblock, claps; a light kit in action songs only. Sleigh bells are for the Christmas genre.
+- Percussion: the drum kit's existing parts only in this first version **(my call, after the builder check)**:
+  shaker, clap, snap, and a light kick/snare/hi-hat in action songs. The kit (`packages/arrangement/src/drums/kit.ts`
+  and the engine) has no woodblock, tambourine or conga part; a hand-percussion part for the kids woodblock (and later
+  the Christmas sleigh bells) is a follow-up, not part of this build.
 - Not used: the mute trumpet (no Staccato partner, brass writer can't pair it), synths of every kind, heavy kits.
 - Patterns for the new genre (drums, bass, keys, guitar, orchestral answering lines) are written through the pattern
   lab, as earlier pattern batches were.
@@ -154,7 +170,7 @@ A separate project after this genre works: teach the converter, melody profiles,
 the engine to write and play 6/8 and 3/4, then add the waltz and lilting nursery songs. Christmas and ballads also gain
 from it.
 
-## Open work this design depends on
+## Open work alongside (does not block the build)
 
 - 13 more traditional nursery tunes in 4/4 (the target is 30 to 40 nursery songs), read from published notation or
   Sheet Music Direct, not guessed. Wanted: Skip to My Lou, She'll Be Coming Round the Mountain, The Muffin Man, Polly
@@ -175,5 +191,6 @@ from it.
 
 - The owner listens to a batch (for example 6 songs of each kind) and judges: does it sound like a toddler song?
 - Automatic checks: every fresh children's song stays in its kind's tempo range, uses no synths or heavy kits, keeps
-  melodies within the range and step limits, repeats the same tune with new words, and lasts 1½–2½ minutes; no other
+  melodies within the range and step limits, repeats the same tune with new words (at most two split or merged notes
+  per line), and lasts at most 2½ minutes; no other
   genre's fresh songs use `kids` sounds or the children's profile.
