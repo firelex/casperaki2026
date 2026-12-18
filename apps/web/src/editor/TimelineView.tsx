@@ -2181,6 +2181,7 @@ export function TimelineView() {
       ) : sectionDialog?.kind === 'add' ? (
         <AddSectionDialog
           where={sectionDialog.where}
+          genre={viewSong.genre}
           onClose={() => setSectionDialog(undefined)}
           onAdd={(type, bars) => {
             const index = sectionDialog.index;

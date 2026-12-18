@@ -981,3 +981,11 @@ export function genreTempoRange(genre: string): GenreTempoRange {
   const own = Object.prototype.hasOwnProperty.call(GENRE_RECIPES, genre) ? (GENRE_RECIPES[genre as RecipeGenre] as GenreRecipe).tempoRange : undefined;
   return own ?? GENRE_TEMPO_RANGES[baseGenre(genre)];
 }
+
+/** The section types a song of the genre can be given (the Studio's Add a section): a children's song sings only its
+ *  tune and its refrain (verse and chorus; there is no children's pre-chorus or bridge melody), with an intro and an
+ *  ending; every other genre, and a song with no genre (not a children's song), every type. */
+export function sectionTypesForGenre(genre: string | undefined): readonly SongSectionType[] {
+  return genre !== undefined && baseGenre(genre) === 'children' ? CHILDREN_SECTION_TYPES : SONG_SECTION_TYPES;
+}
+const CHILDREN_SECTION_TYPES: readonly SongSectionType[] = ['intro', 'verse', 'chorus', 'outro'];

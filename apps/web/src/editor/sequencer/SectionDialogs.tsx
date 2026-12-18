@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
+import { sectionTypesForGenre } from '@casperaki/song-schema/genres';
+
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
 /** Section types the generator writes, with their default length. */
@@ -14,8 +16,11 @@ export const SECTION_TYPES: readonly { type: string; label: string; bars: number
   { type: 'outro', label: 'Outro', bars: 8 },
 ];
 
-/** Add a section: pick its type and length; the generator writes it. */
-export function AddSectionDialog({ where, onAdd, onClose }: { where: string; onAdd(type: string, bars: number): void; onClose(): void }) {
+/** Add a section: pick its type (those the song's genre can be given: sectionTypesForGenre) and length; the generator
+ *  writes it. */
+export function AddSectionDialog({ where, genre, onAdd, onClose }: { where: string; genre: string | undefined; onAdd(type: string, bars: number): void; onClose(): void }) {
+  const allowed = new Set<string>(sectionTypesForGenre(genre));
+  const types = SECTION_TYPES.filter((t) => allowed.has(t.type));
   const [type, setType] = useState('verse');
   const [bars, setBars] = useState(8);
   return (
@@ -31,7 +36,7 @@ export function AddSectionDialog({ where, onAdd, onClose }: { where: string; onA
           <fieldset>
             <legend className="mb-2 text-[13px] text-white/60">Type</legend>
             <div className="flex flex-wrap gap-2">
-              {SECTION_TYPES.map((t) => (
+              {types.map((t) => (
                 <button
                   key={t.type}
                   type="button"
