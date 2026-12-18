@@ -118,6 +118,18 @@ describe('sounds', () => {
     expect(p.bpm).toBeGreaterThan(40);
   });
 
+  it("previews a kids orchestral sound (the harp) as its own part in the children's genre, and tells its mix there", async () => {
+    const harp = '1f878ef3be67c8fa';
+    const r = await fetch(`${h.url}/api/sounds/${harp}/preview`, { method: 'POST' });
+    expect(r.status).toBe(200);
+    const p = (await r.json()) as { genres: string[]; bars: number };
+    expect(p.genres[0]).toBe('children');
+    const d = await get(`/api/sounds/${harp}/details?genre=children`);
+    expect(d.status).toBe(200);
+    expect(d.body).toMatchObject({ genre: 'children' });
+    expect(typeof d.body.volumeDb).toBe('number');
+  });
+
   it('previews a drum hit on its own, once', async () => {
     const [a] = (await get('/api/sounds?family=snareDrums&limit=1')).body.items as Array<{ id: string }>;
     const r = await fetch(`${h.url}/api/sounds/${a!.id}/preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -170,17 +182,28 @@ describe('diskPathOf', () => {
 });
 
 describe('pattern previews for every tonal sound', () => {
-  it('lends a part to sounds no genre uses (orchestral, mono guitars, brass)', async () => {
+  it('lends a part to sounds no genre uses (mono guitars, brass); orchestral sounds play their own part', async () => {
     const { soundCatalog } = await import('../src/sounds/soundCatalog.js');
     const cat = soundCatalog();
     const tonal = cat.items.filter((i) => ['acousticGuitars', 'orchestral', 'popBrass', 'keys'].includes(i.family));
     const pattern = tonal.filter((i) => i.preview === 'pattern');
     expect(pattern.length).toBeGreaterThan(tonal.length * 0.9);
-    const orch = pattern.find((i) => i.family === 'orchestral')!;
-    const p = cat.patternOf.get(orch.id)!;
-    expect(p.donorId).not.toBe(orch.id);
-    expect(p.entry.id).toBe(orch.id);
-    expect(['popStrings', 'pad', 'bass']).toContain(p.family);
+    // (an Orchestral track since the children's genre, 2026-12-18: every orchestral sound has its own part, in every genre)
+    const orchestral = pattern.filter((i) => i.family === 'orchestral');
+    expect(orchestral.length).toBeGreaterThan(0);
+    for (const orch of orchestral) {
+      const p = cat.patternOf.get(orch.id)!;
+      expect(p.donorId).toBe(orch.id);
+      expect(p.entry.id).toBe(orch.id);
+      expect(p.family).toBe('orchestral');
+    }
+    // the kids harp, woodwinds and fiddle preview first in the children's genre
+    const harp = cat.patternOf.get('1f878ef3be67c8fa')!;
+    expect(harp.genres[0]).toBe('children');
+    const brass = pattern.find((i) => i.family === 'popBrass')!;
+    const pb = cat.patternOf.get(brass.id)!;
+    expect(pb.donorId).not.toBe(brass.id);
+    expect(['popStrings', 'pad']).toContain(pb.family);
   });
 });
 

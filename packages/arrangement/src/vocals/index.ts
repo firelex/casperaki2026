@@ -46,6 +46,7 @@ const SUPPORTED_GENRES = new Set([
   'rock',
   'schlager',
   'urban',
+  'children',
 ]);
 
 const PHRASE_SEGMENT_PREFIXES = ['chorus', 'preChorus', 'bridge', 'verse'] as const;

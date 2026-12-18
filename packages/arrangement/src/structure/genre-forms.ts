@@ -119,6 +119,19 @@ export const GENRE_FORMS: Readonly<Record<string, GenreForms>> = {
       [C(), V(16), C(), B(), V(16), C()],
     ],
   },
+  // The children's genre (its kinds run as it): one tune repeated 3 to 6 times, or a verse and a refrain alternating,
+  // short intros and endings, at most 2½ minutes. Hand-written until the nursery songs' real forms replace them.
+  children: {
+    minSec: 40, maxSec: 150, intros: [2, 4], outros: [2, 4],
+    forms: [
+      [V(), V(), V()],
+      [V(), V(), V(), V()],
+      [V(), V(), V(), V(), V(), V()],
+      [V(), C(), V(), C()],
+      [V(), C(), V(), C(), V(), C()],
+      [C(), V(), C(), V(), C()],
+    ],
+  },
   // Schlager is fast (120-129 bpm): its forms double the choruses and repeat the last one, as the genre does.
   schlager: {
     minSec: 180, maxSec: 250, intros: [4, 8], outros: [0, 4, 8],

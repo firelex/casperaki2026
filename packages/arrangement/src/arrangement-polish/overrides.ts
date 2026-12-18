@@ -238,6 +238,7 @@ const LEGACY_DRUM_STYLE: Readonly<Record<string, string>> = {
   rock: 'rock',
   schlager: 'edm',
   urban: 'urban',
+  children: 'organicVibes',
 };
 
 const FLOOR_OVERRIDES: ReadonlySet<string> = new Set([

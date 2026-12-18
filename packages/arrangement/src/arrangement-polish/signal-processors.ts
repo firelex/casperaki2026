@@ -26,7 +26,8 @@ import { segmentType } from './segment-type.js';
 const DRUMS_DISPLAY_NAME = 'Drums';
 
 // Genre gates for the song-wide rolls (legacy ArrangementsClass.js:525-611).
-const FADE_GENRES = new Set(['ballad', 'latin', 'brightPop', 'organicVibes']);
+// (the children's genre: the fades only, no filter sweeps)
+const FADE_GENRES = new Set(['ballad', 'latin', 'brightPop', 'organicVibes', 'children']);
 const INTRO_LOWPASS_GENRES = new Set([
   'edm', 'latin', 'brightPop', 'organicVibes', 'schlager', 'urban',
 ]);

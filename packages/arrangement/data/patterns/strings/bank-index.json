@@ -42,6 +42,9 @@
     ],
     "urban": [
       "organicVibes"
+    ],
+    "children": [
+      "organicVibes"
     ]
   },
   "$genreStylesNote": "2026-12-04: brightPop, latin and rock map to the edm stabs too, for string tracks users add (Add track); the generator still rolls strings only in ballad / edm / schlager / organicVibes / urban (selection ORCHESTRAL_GENRE_SUPPORT)."

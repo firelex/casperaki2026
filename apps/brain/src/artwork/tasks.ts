@@ -38,6 +38,7 @@ const STYLE: Record<string, string> = {
   rock: 'a driving rock song',
   schlager: 'a cheerful German schlager song',
   urban: 'a smooth urban hip-hop and R&B track',
+  children: 'a gentle, colourful song for toddlers',
 };
 
 /** Added to every description: the look of a cover (owner 2026-11-28: literal scenes did not always fit, pure

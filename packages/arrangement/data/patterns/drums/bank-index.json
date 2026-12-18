@@ -282,6 +282,9 @@
       "authored-urban-trap-hats",
       "authored-gmd-urban-boom-bap",
       "authored-gmd-urban-soul-funk-pocket"
+    ],
+    "children": [
+      "popLooseAlgo"
     ]
   }
 }

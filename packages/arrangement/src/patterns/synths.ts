@@ -95,6 +95,8 @@ const GENRE_SYNTH_STYLES: Readonly<Record<string, readonly SynthStyle[]>> = {
   rock:         ['playful'],
   schlager:     ['EDMArpeggiator', 'keyboardMonophonic', 'keyboardMonophonicRhythmic', 'keyboardPolyphonic', 'playful'],
   urban:        ['playful'],
+  // The children's genre takes no synths (its recipe refuses the family): an empty pool, so a synth lane is an error.
+  children:     [],
 };
 
 function pianoLibraryFor(style: SynthStyle): PianoLibrary | undefined {
@@ -153,7 +155,7 @@ export function generateSynthsPattern(
   const pool = GENRE_SYNTH_STYLES[ctx.params.genre];
   if (!pool || pool.length === 0) {
     throw new Error(
-      `generateSynthsPattern: no synth style pool for genre "${ctx.params.genre}" — extend GENRE_SYNTH_STYLES`,
+      `generateSynthsPattern: no synth style pool for genre "${ctx.params.genre}" — extend GENRE_SYNTH_STYLES (an empty pool: the genre takes no synths, so no synth lane may reach here)`,
     );
   }
   // Legacy `Tools.selectRandomly` mirrors `rng.pick`.

@@ -29,6 +29,7 @@
     "organicVibes": ["chordsOneOctaveHigh", "chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesHigh", "chordsTwoOctavesMid", "chordsTwoOctavesLow", "singleNoteHigh", "singleNoteMid", "singleNoteLow"],
     "rock":         ["chordsOneOctaveHigh", "chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesHigh", "chordsTwoOctavesMid", "chordsTwoOctavesLow", "singleNoteHigh", "singleNoteMid", "singleNoteLow"],
     "schlager":     ["chordsOneOctaveHigh", "chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesHigh", "chordsTwoOctavesMid", "chordsTwoOctavesLow", "singleNoteHigh", "singleNoteMid", "singleNoteLow"],
-    "urban":        ["chordsOneOctaveHigh", "chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesHigh", "chordsTwoOctavesMid", "chordsTwoOctavesLow", "singleNoteHigh", "singleNoteMid", "singleNoteLow"]
+    "urban":        ["chordsOneOctaveHigh", "chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesHigh", "chordsTwoOctavesMid", "chordsTwoOctavesLow", "singleNoteHigh", "singleNoteMid", "singleNoteLow"],
+    "children":     ["chordsOneOctaveMid", "chordsOneOctaveLow", "chordsTwoOctavesMid", "chordsTwoOctavesLow"]
   }
 }

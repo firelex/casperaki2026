@@ -32,6 +32,11 @@ const GROUP_OF: Readonly<Record<string, HabitGroup>> = {
   latin: 'latin',
   rock: 'rock',
   urban: 'urban',
+  // (the children's genre and its kinds: simple, stepwise tunes, nearest the singer-songwriter habits)
+  children: 'sheeran',
+  childrenAction: 'sheeran',
+  childrenListening: 'sheeran',
+  childrenWindDown: 'sheeran',
 };
 
 /** The habits a song's genre (a derived one's own key) follows. */

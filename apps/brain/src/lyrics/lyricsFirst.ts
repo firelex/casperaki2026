@@ -180,6 +180,7 @@ const GENRE_LABELS: Readonly<Record<string, string>> = {
   rock: 'pop rock',
   schlager: 'Schlager-style sing-along pop',
   urban: 'urban pop (R&B and hip-hop feel)',
+  children: 'simple nursery songs for toddlers aged 1 to 3',
 };
 
 const AnswerSchema = z.object({ sections: z.array(z.object({ name: z.string(), lines: z.array(z.string()) })) });

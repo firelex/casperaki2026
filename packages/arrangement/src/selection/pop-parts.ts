@@ -19,9 +19,11 @@ import type { SegmentActivity } from './types.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 
 export interface PopLanes {
-  readonly drums: string;
-  readonly bass: string;
-  readonly pad: string;
+  /** The drums, bass and pad: every genre's but the children's, whose rosters go without a pad (no synths), and in
+   *  wind-down songs without drums and sometimes a bass. */
+  readonly drums?: string;
+  readonly bass?: string;
+  readonly pad?: string;
   /** The harmony instruments, one or two: a guitar and/or a piano. */
   readonly harmony: readonly string[];
   readonly pluck?: string;
@@ -29,6 +31,9 @@ export interface PopLanes {
   readonly strings?: string;
   /** A brass section (Organic Vibes' roster only): a chorus colour, like the strings. */
   readonly brass?: string;
+  /** An orchestral track (harp, solo woodwinds, fiddle: the children's genre only): a colour part answering the sung
+   *  lines in the verse and chorus, now and then in the intro, bridge and outro. */
+  readonly orchestral?: string;
   /** The guitar, when the pad plays wherever it does (a recipe's padUnderGuitar). */
   readonly padUnder?: string;
   /** Breaks keep a low end (a recipe's fullBreaks): the pad and the bass, sometimes a harmony instrument. */
@@ -50,11 +55,14 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
       add(oneHarmony());
       if (chance(rng, 0.3)) add(l.pluck);
       if (chance(rng, 0.4)) add(l.drums);
+      // (drawn only when the song has an orchestral track, so the other genres' draws are unchanged)
+      if (l.orchestral && chance(rng, 0.5)) add(l.orchestral);
       break;
     case 'verse':
       add(l.drums, l.bass, first);
       if (chance(rng, 0.35)) add(l.pluck);
       if (chance(rng, 0.3)) add(l.pad);
+      add(l.orchestral);
       break;
     case 'preChorus':
       add(l.drums, l.bass, l.pad, first);
@@ -67,11 +75,13 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
       if (chance(rng, 0.6)) add(l.strings);
       // (drawn only when the song has brass, so Bright Pop's draws are unchanged)
       if (l.brass && chance(rng, 0.6)) add(l.brass);
+      add(l.orchestral);
       break;
     case 'bridge':
       add(l.bass, l.pad, oneHarmony());
       if (chance(rng, 0.5)) add(l.drums);
       if (chance(rng, 0.3)) add(l.lead);
+      if (l.orchestral && chance(rng, 0.5)) add(l.orchestral);
       break;
     case 'break':
       if (l.fullBreaks) {
@@ -79,7 +89,8 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
         add(l.pad, l.bass);
         if (chance(rng, 0.5)) add(oneHarmony());
       } else {
-        add(chance(rng, 0.5) ? l.pad : oneHarmony());
+        // (a song without a pad, the children's, takes a harmony instrument)
+        add(l.pad && chance(rng, 0.5) ? l.pad : oneHarmony());
       }
       break;
     case 'outro':
@@ -88,6 +99,7 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
         add(l.drums);
         if (chance(rng, 0.6)) add(l.bass);
       }
+      if (l.orchestral && chance(rng, 0.5)) add(l.orchestral);
       break;
     default:
       throw new Error(`pop parts: no rule for the section type "${type}"`);
@@ -105,7 +117,7 @@ function capMelodic(parts: string[], l: PopLanes): string[] {
 /** The last chorus gets one part the other choruses lack (the lead, the strings, the second harmony instrument). */
 function biggerLastChorus(rng: Rng, active: readonly string[], l: PopLanes): string[] {
   const has = new Set(active);
-  const options = [l.lead, l.strings, ...l.harmony, l.brass].filter((x): x is string => !!x && !has.has(x));
+  const options = [l.lead, l.strings, ...l.harmony, l.brass, l.orchestral].filter((x): x is string => !!x && !has.has(x));
   if (options.length === 0) return [...active];
   return capMelodic([...active, rng.pick(options)], l);
 }
@@ -113,7 +125,7 @@ function biggerLastChorus(rng: Rng, active: readonly string[], l: PopLanes): str
 /** Every track plays somewhere: an unused part joins the choruses (where it fits under the cap), else the bridge. */
 function everyTrackPlays(planned: SegmentActivity[], l: PopLanes): SegmentActivity[] {
   let out = planned;
-  const all = [l.pad, ...l.harmony, l.pluck, l.lead, l.strings, l.brass].filter((x): x is string => !!x);
+  const all = [l.pad, ...l.harmony, l.pluck, l.lead, l.strings, l.brass, l.orchestral].filter((x): x is string => !!x);
   for (const lane of all) {
     if (out.some((s) => s.activeLanes.includes(lane))) continue;
     for (const type of ['chorus', 'bridge', 'preChorus', 'verse']) {
@@ -136,7 +148,7 @@ export function popParts(rng: Rng, segments: readonly SegmentActivity[], lanes: 
   const chorus = byType.get('chorus');
   let verse = byType.get('verse');
   if (verse && chorus) {
-    for (const extra of [lanes.pluck, lanes.pad]) {
+    for (const extra of [lanes.pluck, lanes.pad, lanes.orchestral]) {
       if (extra && verse.length >= chorus.length) verse = verse.filter((p) => p !== extra);
     }
     if (verse.length >= chorus.length) throw new Error(`pop parts: the chorus (${chorus.join(', ')}) is not bigger than the verse (${verse.join(', ')})`);
@@ -154,5 +166,7 @@ export function popParts(rng: Rng, segments: readonly SegmentActivity[], lanes: 
   // A finger-picked guitar alone sounds thin: the pad joins it wherever it plays (no draw, so nothing else moves).
   const under = lanes.padUnder;
   if (!under) return out;
-  return out.map((s) => (s.activeLanes.includes(under) && !s.activeLanes.includes(lanes.pad) ? { ...s, activeLanes: [...s.activeLanes, lanes.pad] } : s));
+  const pad = lanes.pad;
+  if (!pad) throw new Error('pop parts: the pad plays under the guitar, but the song has no pad');
+  return out.map((s) => (s.activeLanes.includes(under) && !s.activeLanes.includes(pad) ? { ...s, activeLanes: [...s.activeLanes, pad] } : s));
 }

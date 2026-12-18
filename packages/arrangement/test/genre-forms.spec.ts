@@ -10,7 +10,8 @@ import { drawGenreForm, GENRE_FORMS, RECIPE_WINDOWS, secondsOf, type GenreForms 
 
 const lengthOf = (genre: string, bpm: number, seed: string) => {
   const song = orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed }));
-  return { song, sec: secondsOf(song.songStructure.reduce((s, x) => s + x.bars.length, 0), bpm) };
+  // (at the song's own tempo: a children's kind moves a tempo outside its range into it)
+  return { song, sec: secondsOf(song.songStructure.reduce((s, x) => s + x.bars.length, 0), song.bpm) };
 };
 
 describe('genre forms', () => {

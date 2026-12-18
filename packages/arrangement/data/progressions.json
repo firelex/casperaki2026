@@ -354,5 +354,16 @@
 {"id":"p353","bars":["IVmaj7","vi Vsus Vsus Vsus","IVmaj7","vi Vsus Vsus Vsus"],"sections":["preChorus","chorus"],"genres":["brightPop","casperakiPop","ballad"],"strategies":["bubblegum","between"]},
 {"id":"p354","bars":["I","I","iii","iii"],"sections":["verse"],"genres":["brightPop","casperakiPop","ballad"],"strategies":["bubblegum","between"]},
 {"id":"p355","bars":["IV","I","iii","iii"],"sections":["chorus"],"genres":["brightPop","casperakiPop","ballad"],"strategies":["bubblegum","between"]},
-{"id":"p356","bars":["vi","I","V","ii"],"sections":["preChorus","chorus"],"genres":["brightPop","casperakiPop","rock"],"strategies":["between","edgy"]}
+{"id":"p356","bars":["vi","I","V","ii"],"sections":["preChorus","chorus"],"genres":["brightPop","casperakiPop","rock"],"strategies":["between","edgy"]},
+{"id":"p357","bars":["I","IV","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p358","bars":["I","V","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p359","bars":["I","I","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p360","bars":["I","IV","I","V I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p361","bars":["I","vi","IV","V I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p362","bars":["I","IV","I V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p363","bars":["I","IV I","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p364","bars":["I","vi","IV V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p365","bars":["I","I","IV","V I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p366","bars":["I","IV","I","V","I","IV","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]},
+{"id":"p367","bars":["I","V","I","V","I","IV","V","I"],"sections":["verse","preChorus","chorus","bridge"],"genres":["children"],"strategies":["between"]}
 ]

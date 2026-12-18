@@ -394,6 +394,30 @@ const EDGY_GUITAR_INSERTS = { electricGuitars: [{ factory: 'makeHuge', params: [
  *  no sends by default). */
 const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
 
+/** What every children's song shares, its base recipe and its three kinds alike (docs/superpowers/specs/
+ *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
+ *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
+ *  bass) on simple held or kick-locked lines, and never a synth, a pad or brass. */
+const CHILDREN_SHARED = {
+  base: 'children',
+  soundStyle: 'kids',
+  drumStyles: {},
+  alwaysPlays: [],
+  partsPlan: 'pop',
+  bassFit: 'pop',
+  bassLines: {
+    intro: ['held'],
+    verse: ['held', 'kickLocked'],
+    preChorus: ['held', 'kickLocked'],
+    chorus: ['kickLocked', 'held'],
+    bridge: ['held'],
+    break: ['held'],
+    outro: ['held'],
+  },
+  bassSounds: ['bassesAcoustic', 'bassesElectric'],
+  refuseFamilies: ['synths', 'pluckedSynths', 'pad', 'popBrass'],
+} as const satisfies Omit<GenreRecipe, 'label' | 'blurb'>;
+
 export const GENRE_RECIPES = {
   // Owner 2026-11-28: "like bright pop but only with Dr. Luke drums and an electric guitar on every track and hip-hop
   // drum patterns in the verse. Otherwise like brightPop."
@@ -691,29 +715,20 @@ export const GENRE_RECIPES = {
   childrenAction: {
     label: "Children's – Action",
     blurb: 'Clap, stamp and jump along',
-    base: 'children',
-    soundStyle: 'kids',
+    ...CHILDREN_SHARED,
     tempoRange: { min: 100, max: 126, defaultBpm: 112, legacyStyle: 'popLoose' },
-    drumStyles: {},
-    alwaysPlays: [],
   },
   childrenListening: {
     label: "Children's – Listening",
     blurb: 'Gentle songs to listen to',
-    base: 'children',
-    soundStyle: 'kids',
+    ...CHILDREN_SHARED,
     tempoRange: { min: 84, max: 108, defaultBpm: 96, legacyStyle: 'popLoose' },
-    drumStyles: {},
-    alwaysPlays: [],
   },
   childrenWindDown: {
     label: "Children's – Wind-down",
     blurb: 'Soft songs for winding down',
-    base: 'children',
-    soundStyle: 'kids',
+    ...CHILDREN_SHARED,
     tempoRange: { min: 60, max: 76, defaultBpm: 68, legacyStyle: 'popLoose' },
-    drumStyles: {},
-    alwaysPlays: [],
   },
 } as const satisfies Record<string, GenreRecipe>;
 
@@ -826,10 +841,7 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
   children: {
     label: "Children's",
     blurb: 'Simple songs for little ones',
-    base: 'children',
-    drumStyles: {},
-    alwaysPlays: [],
-    partsPlan: 'pop',
+    ...CHILDREN_SHARED,
   },
 };
 

@@ -38,7 +38,7 @@
 //
 // The input structure is read-only; we project from it rather than mutate.
 
-import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, type AlwaysPlayingLane, type Genre, type SongStructure } from '@casperaki/song-schema';
 
 import { brassSongRng, brassVariantOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { brassStyleFor } from '../arrangement-polish/brass-writer/styles.js';
@@ -101,7 +101,7 @@ const LOOP_GENRES: ReadonlySet<string> = new Set([
 const LOOP_DISPLAY_NAME = 'Loop';
 
 const SUPPORTED_GENRES: ReadonlySet<string> = new Set([
-  'ballad', 'brightPop', 'edm', 'latin', 'organicVibes', 'rock', 'schlager', 'urban',
+  'ballad', 'brightPop', 'edm', 'latin', 'organicVibes', 'rock', 'schlager', 'urban', 'children',
 ]);
 
 // docs/58i — orchestral (popStrings / popBrass) pattern coverage. Selection
@@ -118,7 +118,7 @@ const ORCHESTRAL_GENRE_SUPPORT: Readonly<Partial<Record<InstrumentFamily, Readon
   // strings: the real stringPatterns.json covers ballad / edm / organicVibes
   // buckets; legacy dispatch maps edm+schlager -> edm and urban -> organicVibes
   // (data/patterns/strings/bank-index.json#genreStyles).
-  popStrings: new Set(['ballad', 'edm', 'schlager', 'organicVibes', 'urban']),
+  popStrings: new Set(['ballad', 'edm', 'schlager', 'organicVibes', 'urban', 'children']),
   // docs/62 A5: casperaki2 (canonical) rosters+plays brass in latin and
   // organicVibes too — its LibraryBrass loads the genre-independent
   // StefanSchlagerPatterns bank for those genres (config brassPatterns
@@ -318,6 +318,20 @@ export const ORCHESTRAL_KIDS: LaneSpec = {
   },
 };
 
+/** The children's keys: the kids mallets (celesta, glockenspiel, vibraphone, xylophone) and toy keys (music box, toy
+ *  piano) of the recipe's sound style, an acoustic piano where the style has none. */
+const KIDS_KEYS: LaneSpec = {
+  familyClass: 'keys',
+  token: 'keysKids',
+  cfg: { family: 'keys', lowLevels: ['keysMallets', 'keysToy', 'keysAcousticPiano'] },
+};
+/** The children's strings: a soft legato section (the kids "Whole Ensemble" of the recipe's sound style). */
+const STRINGS_LEGATO: LaneSpec = {
+  familyClass: 'popStrings',
+  token: 'popStringsLegato',
+  cfg: { family: 'popStrings', lowLevels: ['popHighStringsLegato'], fallbackToAnyGenre: true },
+};
+
 // ---------------------------------------------------------------------------
 // Per-segment "add one" permitted-sets (legacy `ArrangementsClass.js:683-714`)
 // — the lane added back when a non-chorus segment dropped ≥1 non-essential.
@@ -332,6 +346,7 @@ const ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
   organicVibes: [ACOUSTIC_GUITAR, ELECTRIC_GUITAR_CLEAN, PIANO_ACOUSTIC, PIANO_ELECTRONIC, BRASS],
   rock: [ELECTRIC_GUITAR_CLEAN, ELECTRIC_GUITAR_DIST, PIANO_ACOUSTIC],
   urban: [PIANO_ACOUSTIC, PIANO_ELECTRONIC, LEAD_ANALOG, PLUCKED],
+  children: [KIDS_KEYS, ORCHESTRAL_KIDS],
 };
 const BREAK_ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
   ballad: [PIANO_ACOUSTIC],
@@ -343,6 +358,7 @@ const BREAK_ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
   organicVibes: [PIANO_ACOUSTIC, PIANO_ELECTRONIC, PLUCKED],
   rock: [PIANO_ACOUSTIC, PIANO_ELECTRONIC, PLUCKED],
   urban: [PIANO_ACOUSTIC, PIANO_ELECTRONIC, PLUCKED],
+  children: [KIDS_KEYS],
 };
 
 // ===========================================================================
@@ -360,12 +376,17 @@ const ALWAYS_PLAYING_SPECS: Readonly<Record<AlwaysPlayingLane, LaneSpec>> = {
 };
 
 interface RosterRoll {
-  readonly padSpec: LaneSpec;
+  /** The mandatory pad; null: the song has no pad (the children's genre, which takes no synths). */
+  readonly padSpec: LaneSpec | null;
   readonly nonEssential: readonly LaneSpec[];
+  /** The essentials the song goes without (the children's wind-down kind: no drums, a bass in half the songs). */
+  readonly without?: { readonly drums?: true; readonly bass?: true };
 }
 
 function rollRoster(rng: Rng, genre: string): RosterRoll {
   switch (genre) {
+    case 'children':
+      return rollChildrenRoster(rng, genre);
     case 'ballad':
       return rollBallad(rng);
     case 'brightPop':
@@ -816,7 +837,9 @@ export function selectInstruments(
     plan === 'pop'
       ? genre === 'organicVibes'
         ? rollOrganicRoster(rng.fork('roster'))
-        : rollPopRoster(rng.fork('roster'))
+        : genre === 'children'
+          ? rollChildrenRoster(rng.fork('roster'), ctx.recipeGenre ?? genre)
+          : rollPopRoster(rng.fork('roster'))
       : plan === 'techno'
         ? rollTechnoRoster(rng.fork('roster'))
         : plan !== undefined
@@ -835,11 +858,19 @@ export function selectInstruments(
   const refusesHere = (spec: LaneSpec) => refuses(spec) || (brassWriter && spec.familyClass === 'popBrass');
   const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refusesHere, ctx.recipe?.soundStyle);
 
-  // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
+  // Essentials first (stable lane names): Drums, Bass, the mandatory pad (all three, but in the children's genre, whose
+  // rosters have no pad and whose wind-down songs have no drums and sometimes no bass).
   const essentialLaneNames: string[] = [];
+  const essentials: EssentialLanes = {};
   // A recipe may narrow the bass to some kinds (Organic Vibes: no 808s, wobbles or distorted basses).
   const bassSpec: LaneSpec = ctx.recipe?.bassSounds ? { ...BASS_SPEC, cfg: { ...BASS_SPEC.cfg, lowLevels: ctx.recipe.bassSounds } } : BASS_SPEC;
-  for (const spec of [DRUMS_SPEC, bassSpec, roll.padSpec]) {
+  const essentialSpecs: [keyof EssentialLanes, LaneSpec | null][] = [
+    ['drums', roll.without?.drums ? null : DRUMS_SPEC],
+    ['bass', roll.without?.bass ? null : bassSpec],
+    ['pad', roll.padSpec],
+  ];
+  for (const [role, spec] of essentialSpecs) {
+    if (spec === null) continue;
     const name = builder.add(spec, true);
     if (!name) {
       throw new Error(
@@ -847,6 +878,7 @@ export function selectInstruments(
       );
     }
     essentialLaneNames.push(name);
+    essentials[role] = name;
   }
   // A genre recipe's lanes that play in every section (Casperaki Pop: a clean electric guitar) are essential too.
   const always = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]);
@@ -923,7 +955,7 @@ export function selectInstruments(
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
   const planned =
     plan === 'pop'
-      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential, ctx.recipe?.padUnderGuitar === true, ctx.recipe?.fullBreaks === true))
+      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentials, baseNonEssential, ctx.recipe?.padUnderGuitar === true, ctx.recipe?.fullBreaks === true, genre === 'children'))
       : plan === 'techno'
         ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
@@ -933,7 +965,7 @@ export function selectInstruments(
   // those section types; added after the picker, so its draws stay as they were.
   const pulsing = recipeLessons(ctx)?.pulsingPad;
   const withPads = pulsing
-    ? planned.map((seg) => (segmentType(seg.segmentName) in pulsing && !seg.activeLanes.includes(essentialLaneNames[2]!) ? { ...seg, activeLanes: [...seg.activeLanes, essentialLaneNames[2]!] } : seg))
+    ? planned.map((seg) => (segmentType(seg.segmentName) in pulsing && !seg.activeLanes.includes(essentials.pad!) ? { ...seg, activeLanes: [...seg.activeLanes, essentials.pad!] } : seg))
     : planned;
   // A recipe lesson's simmering pluck (EDM, owner 2026-12-03: "more simmering synths ... The intro is very empty"):
   // the plucked synth joins those section types (club-lines.ts gives it the arpeggio).
@@ -947,11 +979,11 @@ export function selectInstruments(
     ? withPads.map((seg) => {
         if (!simmer.includes(segmentType(seg.segmentName) as (typeof simmer)[number])) return seg;
         const lanes = seg.activeLanes.includes(pluckLane!) ? [...seg.activeLanes] : [...seg.activeLanes, pluckLane!];
-        const hasPad = lanes.includes(essentialLaneNames[2]!);
+        const hasPad = lanes.includes(essentials.pad!);
         return { ...seg, activeLanes: hasPad ? lanes.filter((l) => familyByLane.get(l) !== 'keys') : lanes };
       })
     : withPads;
-  const recipeSegments = recipeSectionParts(ctx, withPlucks, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
+  const recipeSegments = recipeSectionParts(ctx, withPlucks, instruments.map((l) => l.lane), essentials, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
   // stays as it was.
@@ -1053,8 +1085,38 @@ function rollOrganicRoster(rng: Rng): RosterRoll {
   return { padSpec, nonEssential };
 }
 
-/** The lanes the pop rules work with, by family. */
-function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[], padUnderGuitar = false, fullBreaks = false): PopLanes {
+/** The children's kinds' rosters (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Sounds and tracks"),
+ *  under the pop rules: no pad (no synths of any kind), the kids keys, an orchestral track (harp, solo woodwinds or
+ *  fiddle) for the answers between sung lines.
+ *   - action: drums, bass, kids keys, an acoustic guitar, orchestral;
+ *   - listening: drums (percussion), bass, kids keys, orchestral, strings in half the songs;
+ *   - wind-down: kids keys, orchestral, strings, a bass in half the songs, no drums.
+ *  `kind` is the song's own genre key; the base genre `children` itself (a song made as plain `children`, not one of
+ *  its kinds: the all-genre checks, hand-made params) draws one of the three kinds' rosters with equal chance. */
+function rollChildrenRoster(rng: Rng, kind: string): RosterRoll {
+  const own = kind === 'children' ? rng.pick(['childrenAction', 'childrenListening', 'childrenWindDown']) : kind;
+  switch (own) {
+    case 'childrenAction':
+      return { padSpec: null, nonEssential: [KIDS_KEYS, ACOUSTIC_GUITAR, ORCHESTRAL_KIDS] };
+    case 'childrenListening':
+      return { padSpec: null, nonEssential: [KIDS_KEYS, ORCHESTRAL_KIDS, ...(rng.next() < 0.5 ? [STRINGS_LEGATO] : [])] };
+    case 'childrenWindDown':
+      return { padSpec: null, nonEssential: [KIDS_KEYS, ORCHESTRAL_KIDS, STRINGS_LEGATO], without: { drums: true, ...(rng.next() < 0.5 ? { bass: true as const } : {}) } };
+    default:
+      throw new Error(`rollChildrenRoster: "${kind}" is not the children's genre or one of its kinds`);
+  }
+}
+
+/** A song's essential lanes by role (each absent when the roster goes without it: the children's genre). */
+interface EssentialLanes {
+  drums?: string;
+  bass?: string;
+  pad?: string;
+}
+
+/** The lanes the pop rules work with, by family. The drums, bass and pad are required but in the children's genre,
+ *  whose rosters may go without them; its orchestral track is a colour part, the answers between sung lines. */
+function popLanes(instruments: readonly { lane: string; family: string }[], essentials: EssentialLanes, baseNonEssential: readonly string[], padUnderGuitar = false, fullBreaks = false, children = false): PopLanes {
   const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
   const of = (f: string) => baseNonEssential.find((l) => familyOf.get(l) === f);
   const need = (name: string | undefined, what: string): string => {
@@ -1066,15 +1128,21 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
   const lead = of('synths');
   const strings = of('popStrings');
   const brass = of('popBrass');
+  const orchestral = of('orchestral');
+  const essential = (role: keyof EssentialLanes, what: string) => {
+    if (children) return essentials[role] ? { [role]: essentials[role] } : {};
+    return { [role]: need(essentials[role], what) };
+  };
   return {
-    drums: need(essentialLaneNames[0], 'drum'),
-    bass: need(essentialLaneNames[1], 'bass'),
-    pad: need(essentialLaneNames[2], 'pad'),
+    ...essential('drums', 'drum'),
+    ...essential('bass', 'bass'),
+    ...essential('pad', 'pad'),
     harmony,
     ...(pluck ? { pluck } : {}),
     ...(lead ? { lead } : {}),
     ...(strings ? { strings } : {}),
     ...(brass ? { brass } : {}),
+    ...(orchestral ? { orchestral } : {}),
     ...(padUnderGuitar && of('guitar') ? { padUnder: of('guitar')! } : {}),
     ...(fullBreaks ? { fullBreaks: true } : {}),
   };
@@ -1111,14 +1179,14 @@ function recipeSectionParts(
   ctx: GeneratorContext,
   segments: readonly SegmentActivity[],
   allLanes: readonly string[],
-  essentialLaneNames: readonly string[],
+  essentials: EssentialLanes,
   alwaysNames: ReadonlyMap<AlwaysPlayingLane, string>,
   rng: Rng,
 ): SegmentActivity[] {
   const parts = ctx.recipe?.sectionParts ?? {};
   const busier = ctx.recipe?.busierThan ?? {};
   const nameOf = (k: 'drums' | 'bass' | 'pad' | AlwaysPlayingLane): string => {
-    const n = k === 'drums' ? essentialLaneNames[0] : k === 'bass' ? essentialLaneNames[1] : k === 'pad' ? essentialLaneNames[2] : alwaysNames.get(k);
+    const n = k === 'drums' || k === 'bass' || k === 'pad' ? essentials[k] : alwaysNames.get(k);
     if (!n) throw new Error(`selectInstruments: the recipe keeps "${k}" in a section but the song has no such track`);
     return n;
   };
@@ -1128,7 +1196,7 @@ function recipeSectionParts(
     const keep = rule.keep.map(nameOf);
     // The extra part is never the drums or the bass: a section without them leaves them out on purpose (EDM's sung
     // chorus has no drums).
-    const others = allLanes.filter((l) => !keep.includes(l) && ![...alwaysNames.values()].includes(l) && l !== essentialLaneNames[0] && l !== essentialLaneNames[1]);
+    const others = allLanes.filter((l) => !keep.includes(l) && ![...alwaysNames.values()].includes(l) && l !== essentials.drums && l !== essentials.bass);
     const extra = rule.plusOne && others.length > 0 ? rng.fork(type).pick(others) : undefined;
     fixedByType.set(type, extra ? [...keep, extra] : keep);
   }
@@ -1271,6 +1339,12 @@ const ALL_LANE_SPECS: readonly LaneSpec[] = [
   PLUCKED, STRINGS, BRASS, ORCHESTRAL_KIDS,
 ];
 
+/** A genre's own lane specs, whose sounds its tracks may take besides every genre's (the children's kids keys and
+ *  legato strings). */
+const GENRE_LANE_SPECS: Readonly<Partial<Record<string, readonly LaneSpec[]>>> = {
+  children: [KIDS_KEYS, STRINGS_LEGATO],
+};
+
 /** Lane display-name base per family (`Keys`, `Pad`, …); duplicates add ` 2`, ` 3`. */
 export const LANE_BASE_NAMES: Readonly<Record<InstrumentFamily, string>> = LANE_BASE_NAME;
 
@@ -1285,17 +1359,18 @@ export function laneFamilyOf(lane: string): InstrumentFamily | undefined {
 }
 
 /** Every catalog sound a lane of `family` may use in `genre`: the union of the
- *  pools of all the family's lane specs (the same filters and genre preference
- *  the selection step uses), sorted by id. Empty when the genre has no pattern
- *  coverage for the family (orchestral gate) or the catalog has no candidate. */
+ *  pools of all the family's lane specs and the genre's own (the same filters, genre preference and the genre's own
+ *  recipe's sound style, the children's kids sounds, as the selection step uses), sorted by id. Empty when the genre
+ *  has no pattern coverage for the family (orchestral gate) or the catalog has no candidate. */
 export function familySoundPool(family: InstrumentFamily, genre: string): readonly ValidatedCatalogEntry[] {
   if (!SUPPORTED_GENRES.has(genre)) throw new Error(`familySoundPool: unsupported genre "${genre}"`);
   if (!USER_ANY_GENRE.has(family) && !laneSupportedForGenre(family, genre)) return [];
   const entries = loadValidatedCatalog().entries;
   const byId = new Map<string, ValidatedCatalogEntry>();
-  for (const spec of ALL_LANE_SPECS) {
+  const soundStyle = BASE_GENRE_RECIPES[genre as Genre]?.soundStyle;
+  for (const spec of [...ALL_LANE_SPECS, ...(GENRE_LANE_SPECS[genre] ?? [])]) {
     if (spec.familyClass !== family) continue;
-    for (const e of candidatesFor(entries, spec.cfg, soundGenre(family, genre)).candidates) byId.set(e.id, e);
+    for (const e of candidatesFor(entries, spec.cfg, soundGenre(family, genre), soundStyle).candidates) byId.set(e.id, e);
   }
   return sortById([...byId.values()]);
 }

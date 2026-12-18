@@ -383,7 +383,8 @@
     {
       "type": "cymbalsRideRim",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -19
     },
@@ -415,7 +416,8 @@
     {
       "type": "cymbalsRideBell",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -19
     },
@@ -556,7 +558,8 @@
     {
       "type": "hiHatsClosedElectronic",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -13
     },
@@ -610,7 +613,8 @@
     {
       "type": "keysAcousticPiano",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -7
     },
@@ -656,7 +660,8 @@
     {
       "type": "keysElectronicPiano",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -6
     },
@@ -926,7 +931,8 @@
     {
       "type": "popHighStringsPizzicato",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -10
     },
@@ -944,7 +950,8 @@
     {
       "type": "popHighStringsStaccato",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -10
     },
@@ -994,7 +1001,8 @@
     {
       "type": "snareDrumsElectronic",
       "genres": [
-        "organicVibes"
+        "organicVibes",
+        "children"
       ],
       "db": -9
     },

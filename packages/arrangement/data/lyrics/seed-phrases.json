@@ -76,6 +76,24 @@
         { "words": ["nothing", "but", "the", "music"] }
       ]
     },
+    "children": {
+      "verse": [
+        { "words": ["little", "baby", "sing", "a", "song"] },
+        { "words": ["walking", "in", "the", "sunshine"] }
+      ],
+      "preChorus": [
+        { "words": ["come", "and", "sing", "with", "me"] },
+        { "words": ["up", "up", "in", "the", "sky"] }
+      ],
+      "chorus": [
+        { "words": ["sing", "a", "happy", "song"] },
+        { "words": ["a", "little", "smile", "for", "me"] }
+      ],
+      "bridge": [
+        { "words": ["close", "your", "eyes", "and", "rest"] },
+        { "words": ["softly", "in", "the", "moonlight"] }
+      ]
+    },
     "organicVibes": {
       "verse": [
         { "words": ["sitting", "by", "the", "ocean", "side"] },

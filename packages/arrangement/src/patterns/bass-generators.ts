@@ -461,6 +461,7 @@ const LEGACY_BASS_GENRE_STYLES: Readonly<Record<string, readonly string[]>> = {
   rock: ['rock'],
   schlager: ['edmSimple', 'edmComplex'],
   urban: ['urban'],
+  children: ['simple'],
 };
 
 /**

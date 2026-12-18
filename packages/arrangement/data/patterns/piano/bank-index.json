@@ -1,6 +1,6 @@
 {
   "$schemaVersion": 2,
-  "$description": "Piano-bank loader index. Single-bucket libraries (edmSynthsPluckedLibrary, edmSynthsStabsLibrary) carry one fixed bucket; the multi-bucket `library` entry holds the legacy EZKeys patterns.json (7 genre buckets — ballad/edm/latin/brightPop/organicVibes/rock/urban; schlager + freestyle absent in the legacy data). docs/56c follow-on adds `library` + `altLibrary` to unlock per-genre keys + the legacy keyboardMonophonic*/keyboardPolyphonic synth styles.",
+  "$description": "Piano-bank loader index. Single-bucket libraries (edmSynthsPluckedLibrary, edmSynthsStabsLibrary) carry one fixed bucket; the multi-bucket `library` entry holds the legacy EZKeys patterns.json (7 genre buckets — ballad/edm/latin/brightPop/organicVibes/rock/urban; schlager + freestyle absent in the legacy data). 2026-12-18: an 8th `children` bucket, Organic Vibes' simple patterns (every note on the 8th grid, at most 4 right-hand onsets a bar), copied for the children's genre. docs/56c follow-on adds `library` + `altLibrary` to unlock per-genre keys + the legacy keyboardMonophonic*/keyboardPolyphonic synth styles.",
   "$legacySource": {
     "generator": "casperaki2-engine-js/api/v1.0/services/classes/patterns/pianoPatterns/LibraryPianoPatternGeneratorClass.js",
     "edmSynthsPluckedLibrary": "casperaki2-engine-js/api/v1.0/services/classes/patterns/pianoPatterns/edmSynthsPluckPatterns.json",

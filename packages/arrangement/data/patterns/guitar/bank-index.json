@@ -34,6 +34,7 @@
     "organicVibes": ["arpeggio", "funk", "jazz"],
     "rock": ["rock"],
     "schlager": ["arpeggio", "country", "funk", "pop"],
-    "urban": ["jazz", "funk", "playful"]
+    "urban": ["jazz", "funk", "playful"],
+    "children": ["arpeggio"]
   }
 }

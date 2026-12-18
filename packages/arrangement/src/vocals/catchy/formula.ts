@@ -16,6 +16,10 @@ const RHYTHM: Readonly<Record<string, number>> = {
   urban: 0.4,
   organicVibes: 0.35,
   ballad: 0.25,
+  children: 0.35,
+  childrenAction: 0.35,
+  childrenListening: 0.35,
+  childrenWindDown: 0.35,
 };
 
 export function rhythmCloseness(genre: string): number {

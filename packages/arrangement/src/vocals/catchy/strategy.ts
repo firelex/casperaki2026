@@ -22,6 +22,10 @@ const OF_GENRE: Readonly<Record<string, readonly Strategy[]>> = {
   ballad: ['between'],
   organicVibes: ['between'],
   latin: ['between'],
+  children: ['between'],
+  childrenAction: ['between'],
+  childrenListening: ['between'],
+  childrenWindDown: ['between'],
 };
 
 /** The strategies a genre (a derived one's own key) draws from. */

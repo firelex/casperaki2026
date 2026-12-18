@@ -101,6 +101,12 @@
       "preChorus": { "melodic": ["hooks", "drLuke", "schlager", "limitedRange"], "rhythmic": "rhythmic-urban" },
       "chorus":    { "melodic": ["hooks", "drLuke", "schlager", "limitedRange"],     "rhythmic": "rhythmic-urban" },
       "bridge":    { "melodic": ["hooks", "drLuke", "schlager", "limitedRange"], "rhythmic": "rhythmic-urban" }
+    },
+    "children": {
+      "verse":     { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes", "maxNote": 55 },
+      "preChorus": { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" },
+      "chorus":    { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" },
+      "bridge":    { "melodic": ["limitedRange"], "rhythmic": "rhythmic-organicVibes" }
     }
   }
 }

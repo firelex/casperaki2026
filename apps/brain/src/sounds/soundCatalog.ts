@@ -31,7 +31,7 @@ import {
   TRANSITION_TYPES,
   drumRolesForFamily,
 } from '@casperaki/arrangement';
-import { GenreSchema } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, GenreSchema } from '@casperaki/song-schema';
 
 import { drumPreviewGenres, drumPreviewRoles, samplePlanFor, type SamplePlan } from './enginePreview.js';
 import { readFileSync } from 'node:fs';
@@ -258,8 +258,9 @@ export function soundCatalog(): Built {
         }
         const all = familyGenres.get(family);
         if (!all?.length) throw new Error(`soundCatalog: no genre writes ${family} parts (for ${e.id})`);
-        // The sound's own style first, then the rest.
-        const genres = e.mainStyle && all.includes(e.mainStyle) ? [e.mainStyle, ...all.filter((g) => g !== e.mainStyle)] : all;
+        // The sound's own style first (a pack style made for one genre, the kids sounds: that genre), then the rest.
+        const ownGenre = e.mainStyle ? (all.includes(e.mainStyle) ? e.mainStyle : GenreSchema.options.find((g) => BASE_GENRE_RECIPES[g]?.soundStyle === e.mainStyle && all.includes(g))) : undefined;
+        const genres = ownGenre ? [ownGenre, ...all.filter((g) => g !== ownGenre)] : all;
         preview = 'pattern';
         patternOf.set(e.id, { family, genres, donorId, entry });
       }

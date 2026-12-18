@@ -65,6 +65,7 @@ const GENRE_LABELS: Readonly<Record<string, string>> = {
   rock: 'pop-rock',
   schlager: 'Schlager-style sing-along pop',
   urban: 'R&B / urban pop',
+  children: 'simple nursery songs for toddlers aged 1 to 3',
 };
 
 /** One piece of lyrics the model writes: a section, or a chorus shared by every repeat of it. */
