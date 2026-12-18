@@ -297,6 +297,8 @@
     },
     {
       "type": "Bridge",
+      "key": "Gb",
+      "mode": "major",
       "appearance": 1,
       "short": false,
       "bars": [

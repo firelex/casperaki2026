@@ -1102,6 +1102,8 @@
     },
     {
       "type": "Bridge",
+      "key": "C",
+      "mode": "major",
       "appearance": 1,
       "short": false,
       "bars": [

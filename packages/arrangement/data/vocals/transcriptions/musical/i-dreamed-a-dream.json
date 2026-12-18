@@ -402,6 +402,8 @@
     },
     {
       "type": "Chorus",
+      "key": "F",
+      "mode": "major",
       "appearance": 1,
       "short": true,
       "bars": [

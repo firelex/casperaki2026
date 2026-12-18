@@ -8,8 +8,8 @@
  "sixteenths": true,
  "lifts": {
   "levelOrLower": 0.13333333333333333,
-  "up": 0.5777777777777777,
-  "high": 0.28888888888888886
+  "up": 0.6,
+  "high": 0.26666666666666666
  },
  "rhythm": {
   "pickups": 0.7096774193548387,
@@ -1845,13 +1845,13 @@
     "last": {
      "V": {
       "third": 1,
-      "root": 3,
+      "root": 2,
       "fifth": 4,
       "fourth": 1,
       "sixth": 1
      },
      "IV": {
-      "sixth": 1,
+      "sixth": 2,
       "ninth": 2,
       "seventh": 1,
       "root": 1,
@@ -1868,14 +1868,12 @@
      },
      "iii": {
       "seventh": 1,
+      "root": 1,
       "chromatic": 1,
       "fifth": 1
      },
      "vi": {
       "fourth": 1
-     },
-     "other": {
-      "sixth": 1
      }
     },
     "other": {
@@ -1888,6 +1886,7 @@
      },
      "iii": {
       "fourth": 1,
+      "chromatic": 1,
       "root": 1,
       "fifth": 1
      },
@@ -1909,19 +1908,15 @@
       "fourth": 2,
       "ninth": 1,
       "root": 1,
-      "chromatic": 1,
       "sixth": 1,
       "third": 1,
       "fifth": 1,
       "seventh": 1
      },
      "I": {
-      "root": 6,
+      "root": 8,
       "ninth": 2,
       "third": 2
-     },
-     "other": {
-      "root": 2
      }
     }
    }
@@ -2900,7 +2895,7 @@
       "root": 1,
       "fourth": 5,
       "sixth": 1,
-      "fifth": 4,
+      "fifth": 3,
       "third": 2
      },
      "IV": {
@@ -2915,11 +2910,11 @@
       "third": 1,
       "seventh": 1,
       "fifth": 1,
-      "root": 1
+      "root": 2
      },
      "iii": {
       "chromatic": 2,
-      "fifth": 1
+      "fifth": 2
      },
      "I": {
       "fifth": 1,
@@ -2929,7 +2924,7 @@
      },
      "vi": {
       "fifth": 1,
-      "root": 3,
+      "root": 2,
       "third": 1,
       "fourth": 2
      }
@@ -2940,12 +2935,12 @@
       "seventh": 3,
       "fourth": 5,
       "fifth": 6,
-      "third": 1
+      "third": 3
      },
      "I": {
       "seventh": 1,
       "third": 10,
-      "fifth": 5,
+      "fifth": 4,
       "ninth": 6,
       "root": 3,
       "sixth": 3
@@ -2953,30 +2948,31 @@
      "iii": {
       "fourth": 1,
       "root": 1,
-      "third": 5,
+      "third": 3,
       "chromatic": 1,
-      "seventh": 1
+      "seventh": 1,
+      "fifth": 1
      },
      "V": {
       "ninth": 2,
-      "fifth": 10,
+      "fifth": 9,
       "third": 3,
       "fourth": 8,
       "sixth": 6,
       "seventh": 1
      },
      "IV": {
-      "seventh": 6,
+      "seventh": 5,
       "sixth": 9,
       "ninth": 2,
-      "fifth": 6,
+      "fifth": 7,
       "third": 3,
       "root": 2
      },
      "ii": {
       "third": 2,
       "root": 3,
-      "seventh": 1,
+      "seventh": 2,
       "fifth": 3,
       "fourth": 1
      }
@@ -3668,8 +3664,9 @@
     "last": {
      "V": {
       "root": 4,
-      "fifth": 3,
-      "ninth": 1
+      "fifth": 2,
+      "ninth": 1,
+      "fourth": 1
      },
      "iii": {
       "third": 1,
@@ -3683,54 +3680,56 @@
      },
      "vi": {
       "root": 1,
+      "fifth": 1,
       "third": 1
      },
      "IV": {
       "fifth": 2,
       "third": 3,
       "sixth": 2,
-      "ninth": 3
+      "ninth": 2
      },
      "ii": {
+      "ninth": 1,
       "root": 2,
-      "seventh": 1,
-      "fourth": 1
+      "seventh": 1
      }
     },
     "other": {
      "vi": {
       "root": 4,
-      "fifth": 4,
+      "fifth": 3,
       "fourth": 2,
       "chromatic": 1,
       "seventh": 3
      },
      "IV": {
-      "fifth": 7,
+      "fifth": 8,
       "root": 2,
-      "seventh": 4,
-      "third": 2,
-      "ninth": 1,
+      "seventh": 3,
+      "third": 1,
       "sixth": 2
      },
      "ii": {
       "third": 1,
-      "seventh": 2,
+      "seventh": 3,
       "fifth": 3,
       "ninth": 1,
       "fourth": 2
      },
      "I": {
-      "fifth": 3,
+      "fifth": 4,
       "ninth": 2,
-      "root": 8,
+      "root": 9,
       "third": 6,
       "seventh": 1
      },
      "V": {
       "fifth": 5,
-      "root": 3,
+      "root": 2,
       "sixth": 1,
+      "third": 1,
+      "ninth": 1,
       "fourth": 1
      },
      "iii": {
@@ -3740,7 +3739,7 @@
       "fifth": 1
      },
      "other": {
-      "fifth": 2,
+      "fifth": 1,
       "third": 1
      }
     }

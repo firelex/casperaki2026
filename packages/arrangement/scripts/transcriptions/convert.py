@@ -29,6 +29,31 @@ EPS = 1e-6
 # section type, appearance) with the reason. Every run prints them; a listed section that no longer exists is an error.
 LEFT_OUT = {
     ('supermarket-flowers.json', 'Bridge', 1): 'a wordless "Ooh" vocalise: two sung syllables in 8 bars',
+    ('beyond-the-sea.json', 'Bridge', 1): 'changes key inside its 8 bars (A major, then C major): no one key fits it',
+    ('leave-the-door-open.json', 'Bridge', 1): 'moves down a whole step inside its 8 bars (C, then Bb): no one key fits',
+    ('islands-in-the-stream.json', 'Bridge', 1): 'melody and chords disagree (A, B, D, E sung over Db, Ab, Fb): misread',
+}
+# Every section is moved into C by the key it is labelled with, so a wrong label teaches the profiles wrong scale steps.
+# The check: the share of the section's sung beats and chord notes that fall in its labelled key's scale (a minor key
+# by its relative major's scale with its own raised seventh added) must be within KEY_SLACK of the best-fitting key's share. Sections
+# whose label is right though another key fits better (modal or blues melodies) are listed here by name with the reason;
+# a listed section that passes the check or no longer exists is an error.
+KEY_SLACK = 0.1
+KEY_CHECKED = {
+    ('aint-that-a-kick-in-the-head.json', 'Bridge', 1): 'Eb major; its passing G7 and F7 chords bring B and A naturals',
+    ('candyman.json', 'Verse', 1): 'a blues in E over E7 and A7: flat thirds and sevenths (G, D)',
+    ('candyman.json', 'Pre-chorus', 1): 'a blues in E over E7 and A7: flat thirds and sevenths (G, D)',
+    ('candyman.json', 'Bridge', 1): 'a blues in E over E7 and A7: flat thirds and sevenths (G, D)',
+    ('cant-stop-the-feeling.json', 'Pre-chorus', 1): 'C major with borrowed Bb, Ab and Fm chords',
+    ('man-i-feel-like-a-woman.json', 'Verse', 1): 'a blues in Bb over Bb5 and Eb5 power chords (Db, Ab)',
+    ('get-lucky.json', 'Verse', 1): 'B dorian (G sharp) over the Bm, D, F#m, E loop',
+    ('get-lucky.json', 'Pre-chorus', 1): 'B dorian (G sharp) over the Bm, D, F#m, E loop',
+    ('corner-of-the-sky.json', 'Verse', 1): 'C mixolydian: its second half sits on B flat, its chorus is plain C',
+    ('seasons-of-love.json', 'Chorus', 1): 'F major gospel with a flat seventh (Eb) over Bb and Eb/Bb',
+    ('seasons-of-love.json', 'Bridge', 1): 'F major gospel with a flat seventh (Eb) over Bb and Eb/Bb',
+    ('you-cant-stop-the-beat.json', 'Verse', 1): 'a blues in Ab over Ab7 (Gb)',
+    ('unwritten.json', 'Verse', 1): 'F mixolydian (Eb) over F',
+    ('bang-bang.json', 'Chorus', 1): 'a blues in C over a C chord (Bb, with a few E naturals), like its C minor verse',
 }
 
 
@@ -57,6 +82,43 @@ def tonic_shift(key: str, mode: str | None) -> tuple[int, int]:
     if shift > 6:
         shift -= 12  # the nearest C: the register moves at most a tritone
     return tonic, shift
+
+
+MAJOR = (0, 2, 4, 5, 7, 9, 11)
+
+
+def chord_notes(chord: str) -> list[int]:
+    """The root, third and fifth of a chord symbol (its bass after a slash left out), as pitch classes."""
+    m = re.match(r'([A-G])(#|b)?(.*)', chord.split('/')[0])
+    if not m:
+        fail(f'not a chord: {chord!r}')
+    r, q = PC[m.group(1)] + ACC[m.group(2) or ''], m.group(3)
+    if q.startswith('dim'):
+        steps = (0, 3, 6)
+    elif q.startswith('m') and not q.startswith('maj'):
+        steps = (0, 3, 7)
+    elif 'sus' in q or q == '5':
+        steps = (0, 7)
+    elif q.startswith('aug') or q.startswith('+'):
+        steps = (0, 4, 8)
+    else:
+        steps = (0, 4, 7)
+    return [(r + x) % 12 for x in steps]
+
+
+def key_fits(notes: list, chords: list) -> tuple[list[float], list[float]]:
+    """For each major tonic (0 = C), the share of sung beats and chord notes (half a beat each) in its scale; and the
+    same with the raised seventh of its relative minor counted in, for a section labelled minor."""
+    weight = [0.0] * 12
+    for n in notes:
+        weight[n['midi'] % 12] += n['length']
+    for c in chords:
+        if c['chord'].replace('.', '').upper() != 'NC':
+            for p in chord_notes(c['chord']):
+                weight[p] += 0.5
+    total = sum(weight)
+    major = [sum(weight[(t + i) % 12] for i in MAJOR) / total for t in range(12)]
+    return major, [major[t] + weight[(t + 8) % 12] / total for t in range(12)]
 
 
 def transpose_chord(chord: str, shift: int) -> str:
@@ -115,7 +177,7 @@ def section_notes(song: dict, section: dict, beats_per_bar: float):
     return notes, chords
 
 
-def convert(genre: str, start_id: int, left_out: set):
+def convert(genre: str, start_id: int, left_out: set, key_checked: set):
     rec = recorded(genre)
     entries = []
     for f in sorted((SRC / genre).glob('*.json')):
@@ -139,6 +201,21 @@ def convert(genre: str, start_id: int, left_out: set):
             if not stype:
                 fail(f'{f.name}: section type {section["type"]!r}')
             notes, chords = section_notes(song, section, beats_per_bar)
+            name = (f.name, section['type'], section.get('appearance', 1))
+            fits, minor_fits = key_fits(notes, chords)
+            mode = section.get('mode', song.get('mode'))
+            own = (minor_fits if mode == 'minor' else fits)[tonic % 12]
+            best = max(range(12), key=lambda t: fits[t])
+            wrong = fits[best] - own > KEY_SLACK
+            if name in KEY_CHECKED:
+                if not wrong:
+                    fail(f'{f.name} {section["type"]}: in KEY_CHECKED but its labelled key fits; take it out of the list')
+                key_checked.add(name)
+            elif wrong:
+                fail(f'{f.name} {section["type"]} {name[2]}: labelled {section.get("key", song["key"])} '
+                     f'{mode} ({own:.0%} of it in that key), but '
+                     f'{fits[best]:.0%} is in the scale of {NAMES[best]} major: fix its "key"/"mode" (README), or list '
+                     f'it in KEY_CHECKED with the reason its label is right')
             for n in notes:
                 n['start'] *= scale
                 n['length'] *= scale
@@ -195,14 +272,16 @@ def convert(genre: str, start_id: int, left_out: set):
 
 def main() -> None:
     genres = sys.argv[1:] or sorted(p.name for p in SRC.iterdir() if p.is_dir())
-    left_out = set()
+    left_out, key_checked = set(), set()
     for genre in genres:
-        entries = convert(genre, 1, left_out)
+        entries = convert(genre, 1, left_out, key_checked)
         out = OUT / f'mlDataRaw-real-{genre}.json'
         out.write_text(json.dumps(entries, indent=1) + '\n')
         print(f'{out.name}: {len(entries)} sections of {len({e["properties"]["name"] for e in entries})} songs')
     if not sys.argv[1:] and left_out != set(LEFT_OUT):
         fail(f'LEFT_OUT names sections that do not exist: {sorted(set(LEFT_OUT) - left_out)}')
+    if not sys.argv[1:] and key_checked != set(KEY_CHECKED):
+        fail(f'KEY_CHECKED names sections that do not exist: {sorted(set(KEY_CHECKED) - key_checked)}')
 
 
 if __name__ == '__main__':

@@ -1071,6 +1071,8 @@
     },
     {
       "type": "Bridge",
+      "key": "C",
+      "mode": "minor",
       "appearance": 1,
       "short": true,
       "bars": [

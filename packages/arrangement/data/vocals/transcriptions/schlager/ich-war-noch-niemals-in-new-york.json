@@ -77,6 +77,8 @@
   "sections": [
     {
       "type": "Verse",
+      "key": "A",
+      "mode": "minor",
       "appearance": 1,
       "short": false,
       "bars": [
@@ -454,6 +456,8 @@
     },
     {
       "type": "Pre-chorus",
+      "key": "C",
+      "mode": "major",
       "appearance": 1,
       "short": false,
       "bars": [

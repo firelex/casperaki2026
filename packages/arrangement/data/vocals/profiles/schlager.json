@@ -9,8 +9,8 @@
  "sixteenths": false,
  "lifts": {
   "levelOrLower": 0.2,
-  "up": 0.64,
-  "high": 0.16
+  "up": 0.6,
+  "high": 0.2
  },
  "rhythm": {
   "pickups": 0.8226415094339623,
@@ -965,10 +965,9 @@
      "other": {
       "fifth": 1
      },
-     "V": {
-      "root": 3,
-      "fifth": 5,
-      "sixth": 1
+     "iii": {
+      "root": 2,
+      "fourth": 1
      },
      "vi": {
       "fifth": 1,
@@ -979,9 +978,10 @@
       "root": 1,
       "fifth": 1
      },
-     "iii": {
-      "fourth": 1,
-      "root": 1
+     "V": {
+      "fifth": 5,
+      "sixth": 1,
+      "root": 2
      },
      "ii": {
       "fourth": 1
@@ -989,10 +989,10 @@
     },
     "other": {
      "I": {
-      "root": 9,
+      "root": 10,
       "third": 7,
-      "fifth": 2,
       "seventh": 2,
+      "fifth": 1,
       "sixth": 1,
       "ninth": 1
      },
@@ -1004,20 +1004,22 @@
      },
      "vi": {
       "fourth": 2,
-      "fifth": 2,
+      "fifth": 3,
       "root": 7,
       "seventh": 1,
       "third": 4
      },
      "V": {
       "fifth": 8,
-      "root": 5,
+      "root": 4,
       "sixth": 1,
       "third": 1,
       "fourth": 1
      },
-     "other": {
-      "root": 1
+     "iii": {
+      "root": 2,
+      "third": 2,
+      "fifth": 1
      },
      "vii": {
       "third": 1
@@ -1030,11 +1032,6 @@
       "third": 2,
       "fourth": 1,
       "seventh": 1
-     },
-     "iii": {
-      "third": 2,
-      "root": 1,
-      "fifth": 1
      }
     }
    }
@@ -1383,10 +1380,9 @@
    ],
    "endings": {
     "last": {
-     "V": {
+     "iii": {
       "third": 1,
-      "fifth": 4,
-      "ninth": 1,
+      "root": 2,
       "fourth": 1
      },
      "I": {
@@ -1398,8 +1394,9 @@
      "vi": {
       "seventh": 1
      },
-     "iii": {
-      "root": 2,
+     "V": {
+      "fifth": 4,
+      "ninth": 1,
       "fourth": 1
      },
      "ii": {
@@ -1408,15 +1405,17 @@
      }
     },
     "other": {
-     "other": {
-      "root": 2
+     "I": {
+      "root": 5,
+      "third": 2
+     },
+     "V": {
+      "fifth": 4,
+      "sixth": 3,
+      "third": 1
      },
      "bVII": {
-      "fifth": 3
-     },
-     "I": {
-      "third": 2,
-      "root": 3
+      "fifth": 2
      },
      "IV": {
       "sixth": 2,
@@ -1424,11 +1423,6 @@
       "seventh": 1,
       "fifth": 2,
       "ninth": 1
-     },
-     "V": {
-      "sixth": 3,
-      "third": 1,
-      "fifth": 3
      },
      "vi": {
       "fifth": 4,
@@ -2353,7 +2347,7 @@
     "last": {
      "I": {
       "root": 8,
-      "fifth": 4,
+      "fifth": 5,
       "ninth": 1,
       "third": 4
      },
@@ -2362,10 +2356,6 @@
       "sixth": 2,
       "fourth": 3,
       "fifth": 1,
-      "third": 1
-     },
-     "vi": {
-      "fifth": 2,
       "third": 1
      },
      "IV": {
@@ -2377,13 +2367,17 @@
       "fifth": 1,
       "ninth": 1
      },
+     "vi": {
+      "fifth": 1,
+      "third": 1
+     },
      "iii": {
       "third": 2
      }
     },
     "other": {
      "I": {
-      "root": 5,
+      "root": 6,
       "fifth": 13,
       "third": 15,
       "sixth": 2,
@@ -2400,7 +2394,7 @@
      },
      "V": {
       "seventh": 11,
-      "root": 9,
+      "root": 10,
       "fifth": 10,
       "third": 1,
       "fourth": 2,
@@ -2409,24 +2403,21 @@
      },
      "iii": {
       "chromatic": 2,
-      "root": 2,
       "third": 1,
       "fifth": 1,
-      "seventh": 1
+      "seventh": 1,
+      "root": 1
      },
      "ii": {
-      "fifth": 2,
+      "fifth": 3,
       "root": 2
      },
-     "vii": {
-      "fifth": 1
-     },
      "vi": {
-      "root": 5,
       "third": 4,
       "fifth": 2,
       "seventh": 1,
-      "fourth": 2
+      "fourth": 2,
+      "root": 4
      }
     }
    }

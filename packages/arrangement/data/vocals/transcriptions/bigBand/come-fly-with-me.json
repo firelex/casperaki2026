@@ -315,6 +315,8 @@
     },
     {
       "type": "Bridge",
+      "key": "Ab",
+      "mode": "major",
       "appearance": 1,
       "short": false,
       "bars": [

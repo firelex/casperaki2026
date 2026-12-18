@@ -674,6 +674,8 @@
     },
     {
       "type": "Pre-chorus",
+      "key": "Eb",
+      "mode": "major",
       "appearance": 1,
       "short": true,
       "bars": [

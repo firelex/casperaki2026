@@ -94,6 +94,9 @@ One file per song: `<genre>/<song-title-in-lowercase-with-dashes>.json`, for exa
 - `type` is one of `Verse`, `Pre-chorus`, `Chorus`, `Bridge`, as in `songs.md`.
 - A section that comes after a key change (the key signature or the chords move to a new key) gets its own `"key"` (and
   `"mode"` if that changes too), next to its `type`, for example `"key": "D"`.
+  Check the key by the section's own chords and notes, not by the song's first page: a chorus a few semitones up, or
+  a minor pre-chorus in a major song, needs its own `"key"`/`"mode"`. The converter on datigator refuses a section whose
+  notes and chords fit another key's scale much better than the one it is labelled with.
 - `productId` is the number in the page address (`.../ID_No/<number>/Product.aspx`).
 
 ## When a song is done

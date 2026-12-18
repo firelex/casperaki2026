@@ -450,6 +450,8 @@
     },
     {
       "type": "Bridge",
+      "key": "D",
+      "mode": "major",
       "appearance": 1,
       "short": true,
       "bars": [

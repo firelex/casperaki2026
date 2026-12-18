@@ -292,6 +292,8 @@
     },
     {
       "type": "Chorus",
+      "key": "D",
+      "mode": "minor",
       "appearance": 1,
       "short": false,
       "bars": [
@@ -681,6 +683,8 @@
     },
     {
       "type": "Bridge",
+      "key": "D",
+      "mode": "minor",
       "appearance": 1,
       "short": false,
       "bars": [

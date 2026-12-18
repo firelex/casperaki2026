@@ -440,6 +440,8 @@
     },
     {
       "type": "Pre-chorus",
+      "key": "B",
+      "mode": "minor",
       "appearance": 1,
       "short": true,
       "bars": [

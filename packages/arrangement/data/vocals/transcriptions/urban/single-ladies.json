@@ -991,6 +991,8 @@
     },
     {
       "type": "Bridge",
+      "key": "E",
+      "mode": "minor",
       "appearance": 1,
       "short": false,
       "bars": [

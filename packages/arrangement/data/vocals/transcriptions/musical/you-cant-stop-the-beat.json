@@ -1173,6 +1173,8 @@
     },
     {
       "type": "Bridge",
+      "key": "A",
+      "mode": "major",
       "appearance": 1,
       "short": false,
       "bars": [

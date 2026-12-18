@@ -26311,16 +26311,16 @@
   "id": "77",
   "properties": {
    "name": "Sk8erboi",
-   "originalKey": "D",
+   "originalKey": "F",
    "key": "C",
    "tempo": "140",
    "busyness": 5.375,
    "type": "Chorus",
    "start": 1,
    "end": 9,
-   "lowestNote": 50,
-   "highestNote": 56,
-   "medianNote": 53,
+   "lowestNote": 47,
+   "highestNote": 53,
+   "medianNote": 50,
    "useOriginal": false,
    "useRemix": true,
    "source": {
@@ -26332,619 +26332,288 @@
   "melody": {
    "2.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "2.5": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "3.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "3.5": [
     {
-     "note": "ab4",
-     "midi": 56,
+     "note": "f4",
+     "midi": 53,
      "duration": 0.5
     }
    ],
    "4.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "4.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 1
     }
    ],
    "5.5": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "6.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "6.5": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "7.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "7.5": [
     {
-     "note": "ab4",
-     "midi": 56,
+     "note": "f4",
+     "midi": 53,
      "duration": 0.5
     }
    ],
    "8.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "8.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 1.5
     }
    ],
    "10.0": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "10.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "11.0": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "11.5": [
     {
-     "note": "d4",
-     "midi": 50,
+     "note": "b3",
+     "midi": 47,
      "duration": 1
     }
    ],
    "12.5": [
     {
-     "note": "d4",
-     "midi": 50,
+     "note": "b3",
+     "midi": 47,
      "duration": 1
     }
    ],
    "13.5": [
     {
-     "note": "f4",
-     "midi": 53,
+     "note": "d4",
+     "midi": 50,
      "duration": 1
     }
    ],
    "14.5": [
     {
-     "note": "d4",
-     "midi": 50,
+     "note": "b3",
+     "midi": 47,
      "duration": 1
     }
    ],
    "15.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 1.5
     }
    ],
    "18.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "18.5": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "19.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "19.5": [
     {
-     "note": "ab4",
-     "midi": 56,
+     "note": "f4",
+     "midi": 53,
      "duration": 0.5
     }
    ],
    "20.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "20.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 1
     }
    ],
    "21.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "22.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "22.5": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "23.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "23.5": [
     {
-     "note": "ab4",
-     "midi": 56,
+     "note": "f4",
+     "midi": 53,
      "duration": 0.5
     }
    ],
    "24.0": [
     {
-     "note": "g4",
-     "midi": 55,
+     "note": "e4",
+     "midi": 52,
      "duration": 0.5
     }
    ],
    "24.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 1
     }
    ],
    "25.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "26.0": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "26.5": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "27.0": [
     {
-     "note": "eb4",
-     "midi": 51,
+     "note": "c4",
+     "midi": 48,
      "duration": 0.5
     }
    ],
    "27.5": [
     {
-     "note": "d4",
-     "midi": 50,
+     "note": "b3",
+     "midi": 47,
      "duration": 1
     }
    ],
    "28.5": [
     {
-     "note": "d4",
-     "midi": 50,
+     "note": "b3",
+     "midi": 47,
      "duration": 1
     }
    ],
    "29.5": [
     {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "30.5": [
-    {
      "note": "d4",
      "midi": 50,
-     "duration": 1
-    }
-   ],
-   "31.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 4.5
-    }
-   ]
-  },
-  "chords": {
-   "0.0": {
-    "chord": "Eb5"
-   },
-   "1.0": {
-    "chord": "Eb5"
-   },
-   "2.0": {
-    "chord": "Eb5"
-   },
-   "3.0": {
-    "chord": "Eb5"
-   },
-   "4.0": {
-    "chord": "Bb5"
-   },
-   "5.0": {
-    "chord": "Bb5"
-   },
-   "6.0": {
-    "chord": "Bb5"
-   },
-   "7.0": {
-    "chord": "Bb5"
-   },
-   "8.0": {
-    "chord": "Ab5"
-   },
-   "9.0": {
-    "chord": "Ab5"
-   },
-   "10.0": {
-    "chord": "Ab5"
-   },
-   "11.0": {
-    "chord": "Ab5"
-   },
-   "12.0": {
-    "chord": "G5"
-   },
-   "13.0": {
-    "chord": "G5"
-   },
-   "14.0": {
-    "chord": "G5"
-   },
-   "15.0": {
-    "chord": "G5"
-   },
-   "16.0": {
-    "chord": "Eb5"
-   },
-   "17.0": {
-    "chord": "Eb5"
-   },
-   "18.0": {
-    "chord": "Eb5"
-   },
-   "19.0": {
-    "chord": "Eb5"
-   },
-   "20.0": {
-    "chord": "Bb5"
-   },
-   "21.0": {
-    "chord": "Bb5"
-   },
-   "22.0": {
-    "chord": "Bb5"
-   },
-   "23.0": {
-    "chord": "Bb5"
-   },
-   "24.0": {
-    "chord": "Ab5"
-   },
-   "25.0": {
-    "chord": "Ab5"
-   },
-   "26.0": {
-    "chord": "Ab5"
-   },
-   "27.0": {
-    "chord": "Ab5"
-   },
-   "28.0": {
-    "chord": "G5"
-   },
-   "29.0": {
-    "chord": "G5"
-   },
-   "30.0": {
-    "chord": "G5"
-   },
-   "31.0": {
-    "chord": "G5"
-   },
-   "32.0": {
-    "chord": "Ab5"
-   },
-   "33.0": {
-    "chord": "Ab5"
-   },
-   "34.0": {
-    "chord": "Ab5"
-   },
-   "35.0": {
-    "chord": "Ab5"
-   }
-  }
- },
- {
-  "id": "78",
-  "properties": {
-   "name": "Sk8erboi",
-   "originalKey": "D",
-   "key": "C",
-   "tempo": "140",
-   "busyness": 3.5,
-   "type": "Bridge",
-   "start": 0,
-   "end": 8,
-   "lowestNote": 47,
-   "highestNote": 55,
-   "medianNote": 51,
-   "useOriginal": false,
-   "useRemix": true,
-   "source": {
-    "kind": "song",
-    "title": "Sk8erboi",
-    "artist": "Avril Lavigne"
-   }
-  },
-  "melody": {
-   "2.0": [
-    {
-     "note": "c4",
-     "midi": 48,
-     "duration": 0.5
-    }
-   ],
-   "2.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 1
-    }
-   ],
-   "3.5": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1.0
-    }
-   ],
-   "4.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 1
-    }
-   ],
-   "5.5": [
-    {
-     "note": "c4",
-     "midi": 48,
-     "duration": 1
-    }
-   ],
-   "6.5": [
-    {
-     "note": "g4",
-     "midi": 55,
-     "duration": 1.5
-    }
-   ],
-   "8.0": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "10.0": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 0.5
-    }
-   ],
-   "10.5": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "11.5": [
-    {
-     "note": "g4",
-     "midi": 55,
-     "duration": 1
-    }
-   ],
-   "12.5": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "13.5": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1
-    }
-   ],
-   "14.5": [
-    {
-     "note": "g4",
-     "midi": 55,
-     "duration": 1.5
-    }
-   ],
-   "16.0": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "18.0": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 0.5
-    }
-   ],
-   "18.5": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1
-    }
-   ],
-   "19.5": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1
-    }
-   ],
-   "20.5": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1
-    }
-   ],
-   "21.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 1
-    }
-   ],
-   "22.5": [
-    {
-     "note": "f4",
-     "midi": 53,
-     "duration": 1.5
-    }
-   ],
-   "24.0": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1
-    }
-   ],
-   "26.0": [
-    {
-     "note": "c4",
-     "midi": 48,
-     "duration": 0.5
-    }
-   ],
-   "26.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 1
-    }
-   ],
-   "27.5": [
-    {
-     "note": "eb4",
-     "midi": 51,
-     "duration": 1.0
-    }
-   ],
-   "28.5": [
-    {
-     "note": "d4",
-     "midi": 50,
-     "duration": 1
-    }
-   ],
-   "29.5": [
-    {
-     "note": "c4",
-     "midi": 48,
      "duration": 1
     }
    ],
@@ -26957,108 +26626,439 @@
    ],
    "31.5": [
     {
+     "note": "b3",
+     "midi": 47,
+     "duration": 4.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C5"
+   },
+   "1.0": {
+    "chord": "C5"
+   },
+   "2.0": {
+    "chord": "C5"
+   },
+   "3.0": {
+    "chord": "C5"
+   },
+   "4.0": {
+    "chord": "G5"
+   },
+   "5.0": {
+    "chord": "G5"
+   },
+   "6.0": {
+    "chord": "G5"
+   },
+   "7.0": {
+    "chord": "G5"
+   },
+   "8.0": {
+    "chord": "F5"
+   },
+   "9.0": {
+    "chord": "F5"
+   },
+   "10.0": {
+    "chord": "F5"
+   },
+   "11.0": {
+    "chord": "F5"
+   },
+   "12.0": {
+    "chord": "E5"
+   },
+   "13.0": {
+    "chord": "E5"
+   },
+   "14.0": {
+    "chord": "E5"
+   },
+   "15.0": {
+    "chord": "E5"
+   },
+   "16.0": {
+    "chord": "C5"
+   },
+   "17.0": {
+    "chord": "C5"
+   },
+   "18.0": {
+    "chord": "C5"
+   },
+   "19.0": {
+    "chord": "C5"
+   },
+   "20.0": {
+    "chord": "G5"
+   },
+   "21.0": {
+    "chord": "G5"
+   },
+   "22.0": {
+    "chord": "G5"
+   },
+   "23.0": {
+    "chord": "G5"
+   },
+   "24.0": {
+    "chord": "F5"
+   },
+   "25.0": {
+    "chord": "F5"
+   },
+   "26.0": {
+    "chord": "F5"
+   },
+   "27.0": {
+    "chord": "F5"
+   },
+   "28.0": {
+    "chord": "E5"
+   },
+   "29.0": {
+    "chord": "E5"
+   },
+   "30.0": {
+    "chord": "E5"
+   },
+   "31.0": {
+    "chord": "E5"
+   },
+   "32.0": {
+    "chord": "F5"
+   },
+   "33.0": {
+    "chord": "F5"
+   },
+   "34.0": {
+    "chord": "F5"
+   },
+   "35.0": {
+    "chord": "F5"
+   }
+  }
+ },
+ {
+  "id": "78",
+  "properties": {
+   "name": "Sk8erboi",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "140",
+   "busyness": 3.5,
+   "type": "Bridge",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 44,
+   "highestNote": 52,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Sk8erboi",
+    "artist": "Avril Lavigne"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "3.5": [
+    {
      "note": "c4",
      "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "4.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "5.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "6.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "14.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "18.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "19.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "20.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "21.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "22.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "26.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "28.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "29.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "30.5": [
+    {
+     "note": "ab3",
+     "midi": 44,
+     "duration": 1
+    }
+   ],
+   "31.5": [
+    {
+     "note": "a3",
+     "midi": 45,
      "duration": 0.5
     }
    ]
   },
   "chords": {
    "0.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "1.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "2.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "3.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "4.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "5.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "6.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "7.0": {
-    "chord": "Cm"
+    "chord": "Am"
    },
    "8.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "9.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "10.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "11.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "12.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "13.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "14.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "15.0": {
-    "chord": "Eb"
+    "chord": "C"
    },
    "16.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "17.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "18.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "19.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "20.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "21.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "22.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "23.0": {
-    "chord": "Bb"
+    "chord": "G"
    },
    "24.0": {
-    "chord": "Ab"
+    "chord": "F"
    },
    "25.0": {
-    "chord": "Ab"
+    "chord": "F"
    },
    "26.0": {
-    "chord": "Ab"
+    "chord": "F"
    },
    "27.0": {
-    "chord": "Ab"
+    "chord": "F"
    },
    "28.0": {
-    "chord": "G7"
+    "chord": "E7"
    },
    "29.0": {
-    "chord": "G7"
+    "chord": "E7"
    },
    "30.0": {
-    "chord": "G7"
+    "chord": "E7"
    },
    "31.0": {
-    "chord": "G7"
+    "chord": "E7"
    }
   }
  },
@@ -37657,16 +37657,16 @@
   "id": "109",
   "properties": {
    "name": "Use Somebody",
-   "originalKey": "C",
+   "originalKey": "D",
    "key": "C",
    "tempo": "142",
    "busyness": 3.0,
    "type": "Bridge",
    "start": 1,
    "end": 8,
-   "lowestNote": 61,
-   "highestNote": 62,
-   "medianNote": 62,
+   "lowestNote": 59,
+   "highestNote": 60,
+   "medianNote": 60,
    "useOriginal": false,
    "useRemix": true,
    "source": {
@@ -37678,227 +37678,227 @@
   "melody": {
    "3.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "4.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "5.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "7.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "8.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "9.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "11.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "12.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "13.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "15.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "16.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "17.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "19.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "20.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "21.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "23.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "24.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "25.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "27.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ],
    "28.0": [
     {
-     "note": "db5",
-     "midi": 61,
+     "note": "b4",
+     "midi": 59,
      "duration": 1
     }
    ],
    "29.0": [
     {
-     "note": "d5",
-     "midi": 62,
+     "note": "c5",
+     "midi": 60,
      "duration": 1
     }
    ]
   },
   "chords": {
    "4.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "5.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "6.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "7.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "8.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "9.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "10.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "11.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "12.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "13.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "14.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "15.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "16.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "17.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "18.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "19.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "20.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "21.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "22.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "23.0": {
-    "chord": "D"
+    "chord": "C"
    },
    "24.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "25.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "26.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "27.0": {
-    "chord": "D/F#"
+    "chord": "C/E"
    },
    "28.0": {
-    "chord": "B"
+    "chord": "A"
    }
   }
  },

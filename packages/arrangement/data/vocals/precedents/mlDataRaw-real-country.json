@@ -8072,151 +8072,6 @@
  {
   "id": "24",
   "properties": {
-   "name": "Islands in the Stream",
-   "originalKey": "C",
-   "key": "C",
-   "tempo": "100",
-   "busyness": 2.5,
-   "type": "Bridge",
-   "start": 0,
-   "end": 4,
-   "lowestNote": 57,
-   "highestNote": 64,
-   "medianNote": 59,
-   "useOriginal": false,
-   "useRemix": true,
-   "source": {
-    "kind": "song",
-    "title": "Islands in the Stream",
-    "artist": "Kenny Rogers & Dolly Parton"
-   }
-  },
-  "melody": {
-   "0.0": [
-    {
-     "note": "b4",
-     "midi": 59,
-     "duration": 0.75
-    }
-   ],
-   "0.75": [
-    {
-     "note": "a4",
-     "midi": 57,
-     "duration": 0.25
-    }
-   ],
-   "1.0": [
-    {
-     "note": "a4",
-     "midi": 57,
-     "duration": 1
-    }
-   ],
-   "5.5": [
-    {
-     "note": "d5",
-     "midi": 62,
-     "duration": 1.5
-    }
-   ],
-   "7.0": [
-    {
-     "note": "d5",
-     "midi": 62,
-     "duration": 0.5
-    }
-   ],
-   "7.5": [
-    {
-     "note": "e5",
-     "midi": 64,
-     "duration": 1.5
-    }
-   ],
-   "9.0": [
-    {
-     "note": "a4",
-     "midi": 57,
-     "duration": 0.5
-    }
-   ],
-   "9.5": [
-    {
-     "note": "b4",
-     "midi": 59,
-     "duration": 1.5
-    }
-   ],
-   "11.0": [
-    {
-     "note": "a4",
-     "midi": 57,
-     "duration": 0.5
-    }
-   ],
-   "11.5": [
-    {
-     "note": "a4",
-     "midi": 57,
-     "duration": 4.5
-    }
-   ]
-  },
-  "chords": {
-   "0.0": {
-    "chord": "Db"
-   },
-   "1.0": {
-    "chord": "Ab"
-   },
-   "2.0": {
-    "chord": "Ab"
-   },
-   "3.0": {
-    "chord": "Ab"
-   },
-   "4.0": {
-    "chord": "Db"
-   },
-   "5.0": {
-    "chord": "Db"
-   },
-   "6.0": {
-    "chord": "Db"
-   },
-   "7.0": {
-    "chord": "Db"
-   },
-   "8.0": {
-    "chord": "E"
-   },
-   "9.0": {
-    "chord": "E"
-   },
-   "10.0": {
-    "chord": "E"
-   },
-   "11.0": {
-    "chord": "E"
-   },
-   "12.0": {
-    "chord": "Ab"
-   },
-   "13.0": {
-    "chord": "Ab"
-   },
-   "14.0": {
-    "chord": "Ab"
-   },
-   "15.0": {
-    "chord": "Ab"
-   }
-  }
- },
- {
-  "id": "25",
-  "properties": {
    "name": "Jolene",
    "originalKey": "E",
    "key": "C",
@@ -8464,7 +8319,7 @@
   }
  },
  {
-  "id": "26",
+  "id": "25",
   "properties": {
    "name": "Jolene",
    "originalKey": "E",
@@ -8769,7 +8624,7 @@
   }
  },
  {
-  "id": "27",
+  "id": "26",
   "properties": {
    "name": "Love Story",
    "originalKey": "D",
@@ -9144,7 +8999,7 @@
   }
  },
  {
-  "id": "28",
+  "id": "27",
   "properties": {
    "name": "Love Story",
    "originalKey": "D",
@@ -9575,7 +9430,7 @@
   }
  },
  {
-  "id": "29",
+  "id": "28",
   "properties": {
    "name": "Love Story",
    "originalKey": "D",
@@ -10026,7 +9881,7 @@
   }
  },
  {
-  "id": "30",
+  "id": "29",
   "properties": {
    "name": "Love Story",
    "originalKey": "D",
@@ -10387,7 +10242,7 @@
   }
  },
  {
-  "id": "31",
+  "id": "30",
   "properties": {
    "name": "Man! I Feel Like a Woman!",
    "originalKey": "Bb",
@@ -10707,7 +10562,7 @@
   }
  },
  {
-  "id": "32",
+  "id": "31",
   "properties": {
    "name": "Man! I Feel Like a Woman!",
    "originalKey": "Bb",
@@ -10943,7 +10798,7 @@
   }
  },
  {
-  "id": "33",
+  "id": "32",
   "properties": {
    "name": "Man! I Feel Like a Woman!",
    "originalKey": "Bb",
@@ -11311,7 +11166,7 @@
   }
  },
  {
-  "id": "34",
+  "id": "33",
   "properties": {
    "name": "Need You Now",
    "originalKey": "E",
@@ -11592,7 +11447,7 @@
   }
  },
  {
-  "id": "35",
+  "id": "34",
   "properties": {
    "name": "Need You Now",
    "originalKey": "E",
@@ -11812,7 +11667,7 @@
   }
  },
  {
-  "id": "36",
+  "id": "35",
   "properties": {
    "name": "Need You Now",
    "originalKey": "E",
@@ -12180,7 +12035,7 @@
   }
  },
  {
-  "id": "37",
+  "id": "36",
   "properties": {
    "name": "Need You Now",
    "originalKey": "E",
@@ -12332,7 +12187,7 @@
   }
  },
  {
-  "id": "38",
+  "id": "37",
   "properties": {
    "name": "Should've Been a Cowboy",
    "originalKey": "G",
@@ -12777,7 +12632,7 @@
   }
  },
  {
-  "id": "39",
+  "id": "38",
   "properties": {
    "name": "Should've Been a Cowboy",
    "originalKey": "G",
@@ -13145,7 +13000,7 @@
   }
  },
  {
-  "id": "40",
+  "id": "39",
   "properties": {
    "name": "Take Me Home, Country Roads",
    "originalKey": "A",
@@ -13382,7 +13237,7 @@
   }
  },
  {
-  "id": "41",
+  "id": "40",
   "properties": {
    "name": "Take Me Home, Country Roads",
    "originalKey": "A",
@@ -13603,7 +13458,7 @@
   }
  },
  {
-  "id": "42",
+  "id": "41",
   "properties": {
    "name": "Take Me Home, Country Roads",
    "originalKey": "A",
@@ -13908,7 +13763,7 @@
   }
  },
  {
-  "id": "43",
+  "id": "42",
   "properties": {
    "name": "The House That Built Me",
    "originalKey": "F",
@@ -14184,7 +14039,7 @@
   }
  },
  {
-  "id": "44",
+  "id": "43",
   "properties": {
    "name": "The House That Built Me",
    "originalKey": "F",
@@ -14468,7 +14323,7 @@
   }
  },
  {
-  "id": "45",
+  "id": "44",
   "properties": {
    "name": "The House That Built Me",
    "originalKey": "F",
@@ -14766,7 +14621,7 @@
   }
  },
  {
-  "id": "46",
+  "id": "45",
   "properties": {
    "name": "Wagon Wheel",
    "originalKey": "A",
@@ -15127,7 +14982,7 @@
   }
  },
  {
-  "id": "47",
+  "id": "46",
   "properties": {
    "name": "Wagon Wheel",
    "originalKey": "A",
@@ -15413,7 +15268,7 @@
   }
  },
  {
-  "id": "48",
+  "id": "47",
   "properties": {
    "name": "You Belong with Me",
    "originalKey": "F#",
@@ -15809,7 +15664,7 @@
   }
  },
  {
-  "id": "49",
+  "id": "48",
   "properties": {
    "name": "You Belong with Me",
    "originalKey": "F#",
@@ -16226,7 +16081,7 @@
   }
  },
  {
-  "id": "50",
+  "id": "49",
   "properties": {
    "name": "You Belong with Me",
    "originalKey": "F#",
@@ -16580,7 +16435,7 @@
   }
  },
  {
-  "id": "51",
+  "id": "50",
   "properties": {
    "name": "You Belong with Me",
    "originalKey": "F#",

@@ -7,8 +7,8 @@
  "style": null,
  "sixteenths": true,
  "lifts": {
-  "levelOrLower": 0.2222222222222222,
-  "up": 0.6111111111111112,
+  "levelOrLower": 0.25,
+  "up": 0.5833333333333334,
   "high": 0.16666666666666666
  },
  "rhythm": {
@@ -2650,7 +2650,8 @@
      },
      "iii": {
       "root": 1,
-      "third": 1
+      "third": 1,
+      "fifth": 1
      },
      "vi": {
       "fifth": 2,
@@ -2664,7 +2665,7 @@
      "V": {
       "ninth": 1,
       "fourth": 1,
-      "fifth": 2,
+      "fifth": 1,
       "third": 1,
       "root": 1
      }
@@ -2678,10 +2679,11 @@
       "root": 15
      },
      "IV": {
-      "fifth": 5,
+      "fifth": 6,
       "third": 5,
       "seventh": 3,
-      "ninth": 1
+      "ninth": 1,
+      "chromatic": 1
      },
      "V": {
       "ninth": 3,
@@ -2689,7 +2691,6 @@
       "root": 3,
       "sixth": 3,
       "fifth": 4,
-      "chromatic": 1,
       "third": 2,
       "seventh": 1
      },
@@ -2706,11 +2707,8 @@
       "fifth": 1,
       "ninth": 1
      },
-     "other": {
-      "fifth": 1,
-      "chromatic": 1
-     },
      "iii": {
+      "chromatic": 1,
       "fourth": 2,
       "root": 1,
       "fifth": 1
@@ -3177,7 +3175,7 @@
       "third": 3,
       "seventh": 1,
       "ninth": 2,
-      "fifth": 2
+      "fifth": 3
      },
      "iii": {
       "root": 1
@@ -3185,9 +3183,6 @@
      "vi": {
       "fifth": 1,
       "root": 1
-     },
-     "other": {
-      "fifth": 1
      }
     },
     "other": {
@@ -3201,28 +3196,24 @@
      "V": {
       "root": 2,
       "fourth": 6,
-      "sixth": 2,
-      "fifth": 1
+      "fifth": 2,
+      "sixth": 2
      },
      "ii": {
       "ninth": 3,
       "seventh": 4,
-      "third": 2,
-      "root": 3
+      "third": 2
      },
      "I": {
       "third": 9,
-      "fifth": 1
-     },
-     "vi": {
-      "fifth": 6,
+      "ninth": 1,
       "root": 3
      },
-     "other": {
-      "ninth": 1
+     "vi": {
+      "fifth": 7,
+      "root": 3
      },
      "bVII": {
-      "fifth": 1,
       "seventh": 1
      }
     }
