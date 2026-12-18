@@ -171,8 +171,10 @@ describe("children's patterns", () => {
     for (const song of byKind.get('childrenAction')!.slice(0, 4)) {
       const section = sungSections(song).find((s) => s.lines.length >= 2);
       if (!section) continue;
-      // Lines of other lengths than the notes': the rhythm is recut under the words.
-      const next = setLyricLines(song, section.name, section.lines.map((_, i) => (i % 2 === 0 ? 'clap your hands and stamp your feet and turn around' : 'jump')));
+      // Every second line a syllable short of its notes: two notes merge under the words (the same tune, new words:
+      // children-words.ts), filling the rest between them.
+      const WORDS = ['clap', 'your', 'hands', 'and', 'stamp', 'feet', 'jump', 'up', 'high', 'spin', 'round', 'now'];
+      const next = setLyricLines(song, section.name, section.lines.map((l, i) => Array.from({ length: i % 2 === 0 ? Math.max(1, l.length - 1) : l.length }, (_, k) => WORDS[(i + k) % WORDS.length]!).join(' ')));
       edited++;
       const spans = sung(next);
       for (const { at, e } of events(next, 'Orchestral')) {

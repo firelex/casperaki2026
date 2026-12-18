@@ -409,7 +409,9 @@ export { splitWord, contractSplit, type WordSplit } from './vocals/word-split.js
 export { MELODY_VARIANTS_PARAM, melodyVariantsOf } from './vocals/melody-variants.js';
 export { laneWordsOn, PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from './vocals/sung-melody.js';
 export { applyLyricsFirst, lyricsFirstParts, newRhythm, OWN_WORDS_TYPES, recutOfType, type LyricsByType } from './edits/vocal-edits.js';
-export { bareLine, checkFreeLyrics, ECHO_TYPES, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem } from './vocals/free-lyrics.js';
+export { bareLine, checkFreeLyrics, ECHO_TYPES, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, TUNE_LINE_SLACK, type FreeLyricsProblem } from './vocals/free-lyrics.js';
+export { childrenTuneSyllables, fitWordsToTune, TUNE_FIT_MAX_CHANGES, TuneFitError, tuneChanges, tuneLines } from './vocals/catchy/children-words.js';
+export { isChildren } from './vocals/catchy/children-rules.js';
 export { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf, type LyricRhythms } from './vocals/lyric-rhythms.js';
 export { lengthFits, lineLengthProblems, syllableLength, type SyllableLength } from './vocals/syllable-length.js';
 export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, setLyricLines, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';

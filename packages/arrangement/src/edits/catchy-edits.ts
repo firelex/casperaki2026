@@ -5,7 +5,7 @@ import type { Song } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { generatorContext, type GenerateParams } from '../context.js';
-import { CHOSEN_MELODIES_PARAM, chooseMelody, chordsOf, chosenMelodiesOf, usesCatchy, type ChooseRequest, type ChosenMelodies } from '../vocals/catchy/choose.js';
+import { CHOSEN_MELODIES_PARAM, chooseMelody, chordsOf, chosenMelodiesOf, usesCatchy, type ChooseRequest, type ChosenMelodies, type ChosenMelody } from '../vocals/catchy/choose.js';
 import { register } from '../vocals/catchy/cost.js';
 import type { RecutRhythm } from '../vocals/recut.js';
 import { withoutLineStarts } from '../vocals/written-lyrics.js';
@@ -56,4 +56,12 @@ export function withChosenAgain(
   }
   // a new melody's lines are cut afresh
   return { params: { ...params, params: { ...withoutLineStarts(params.params ?? {}, new Set([type]), segmentType), [CHOSEN_MELODIES_PARAM]: melodies } }, recuts };
+}
+
+/** The params with the type's melodies replaced by `melodies` (by part), as written to new words without choosing
+ *  again (a children's song: the same tune, children-words.ts). */
+export function withChosenMelodies(params: GenerateParams, type: string, melodies: Readonly<Record<string, ChosenMelody>>): GenerateParams {
+  const others = Object.fromEntries(Object.entries(chosenMelodiesOf(params.params)).filter(([part]) => segmentType(part) !== type));
+  // the words' lines are cut afresh
+  return { ...params, params: { ...withoutLineStarts(params.params ?? {}, new Set([type]), segmentType), [CHOSEN_MELODIES_PARAM]: { ...others, ...melodies } } };
 }

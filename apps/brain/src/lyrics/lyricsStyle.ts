@@ -2,13 +2,16 @@
 // genre's lyric habits and its chorus form (for songs with the catchy melodies). Shared by Write lyrics
 // (tasks/tasks.ts) and the AI songwriting journey (aiSong/aiSongTask.ts), which writes the words before there is a song.
 
-import { generatorContext, isCatchy, melodyStyleOf, profileLineSyllables, profileOf, type GenerateParams } from '@casperaki/arrangement';
+import { generatorContext, isCatchy, isChildren, melodyStyleOf, profileLineSyllables, profileOf, type GenerateParams } from '@casperaki/arrangement';
 
 import { chorusFormOf, lyricHabits } from './genreHabits.js';
 import type { LyricsFirstRequest } from './lyricsFirst.js';
 
 /** `parts`: the lyric parts in song order ("verse1", "chorus"). */
 export function lyricsStyleOf(params: GenerateParams, parts: readonly string[]): Pick<LyricsFirstRequest, 'lineSyllables' | 'habits' | 'chorusForm' | 'melodyStyle'> {
+  // A children's song is written to its tune's syllables, with its own brief (lyricsFirst.ts childrenBrief), not the pop
+  // songs' line lengths, habits and chorus forms.
+  if (isChildren(params.genre)) return {};
   const ctx = generatorContext(params);
   const melodyStyle = melodyStyleOf(ctx);
   const profile = profileOf(ctx);

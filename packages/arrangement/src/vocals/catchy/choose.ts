@@ -366,9 +366,9 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   let why = '';
   for (let draw = 0; draw < CHILDREN_DRAWS; draw++) {
     const chosen = chooseOnce(draw === 0 ? r : { ...r, stream: `${r.stream}/children-${draw}` }, gap);
-    // A kept shape is the song's own tune, checked when it was drawn (words laid on it are Task 7's same-tune rule,
-    // docs/superpowers/specs/2026-12-18-children-genre-design.md "Form"); the gap is the rhythm's, checked always.
-    why = Object.entries(chosen).flatMap(([part, m]) => [...(r.keep?.shape ? [] : [childrenMelodyOk(m.notes)]), ...(gap ? [actionGapsOk(m.notes, m.bars)] : [])].filter((c) => !c.ok).map((c) => `${part}: ${c.why}`))[0] ?? '';
+    // Every melody keeps the rules, a kept shape on a new rhythm too (words go on the tune without choosing again:
+    // children-words.ts); the gap is the rhythm's.
+    why = Object.entries(chosen).flatMap(([part, m]) => [childrenMelodyOk(m.notes), ...(gap ? [actionGapsOk(m.notes, m.bars)] : [])].filter((c) => !c.ok).map((c) => `${part}: ${c.why}`))[0] ?? '';
     if (why === '') return chosen;
   }
   throw new Error(`catchy: no children's ${r.type} melody kept the toddler melody rules in ${CHILDREN_DRAWS} draws (the last: ${why})`);

@@ -10,7 +10,7 @@ import { baseGenre, genreRecipe } from '@casperaki/song-schema';
 import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
 
 import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
-import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
+import { checkFreeLyrics, isChildren, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, TUNE_LINE_SLACK, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
@@ -78,6 +78,15 @@ export interface LyricsFirstRequest {
   /** Called as the words are written (owner 2026-12-05: the Lyrics window shows them coming in): each answer's parts
    *  as far as they have arrived, by the model's part names. Needs a model that streams (ChatModel.stream). */
   readonly onDraft?: (draft: LyricsDraft) => void;
+  /** A children's song (needed for one): by part, the syllables of each line of the tune it is sung to (every verse is
+   *  sung to the same tune: @casperaki/arrangement childrenTuneSyllables). */
+  readonly tuneSyllables?: Readonly<Record<string, readonly number[]>>;
+  /** What the user said the song is about (a children's song is about that, or only its kind's things; the drawn pop
+   *  situation and artist are not for toddlers). */
+  readonly about?: string;
+  /** A children's song: whether the words, once every check passes, can be sung to the tune (a problem naming the line
+   *  that cannot, else undefined). A problem is sent back once; a second one is an error with its message. */
+  readonly fitTune?: (lyrics: LyricsByType) => FreeLyricsProblem | undefined;
 }
 
 /** The words of one answer as far as they have arrived: its parts in order, each with its finished lines and the line
@@ -219,7 +228,54 @@ function lineLengths(r: LyricsFirstRequest): string[] {
   return [`- In this song, the lines of each part have about this many syllables: ${parts.join(', ')}. A line may have one or two more or fewer.`];
 }
 
+/** A children's song kind's own line in the brief (the design's kinds table, "Lyric brief"). */
+const CHILDREN_KIND_LINES: Readonly<Record<string, string>> = {
+  childrenAction: 'This is an action song: every line says an action the children do (clap, stamp, jump, wave, spin, nod), for example "clap, clap, clap your hands", and the music leaves a short gap after each line for doing it.',
+  childrenListening: 'This is a listening song: it tells a little story or paints a picture, with animals, their sounds and colours.',
+  childrenWindDown: 'This is a wind-down song for bedtime: sleepy things (the moon, the stars, cuddles, a teddy, a warm bed), said softly, and very repetitive.',
+};
+
+/** The brief of a children's song (docs/superpowers/specs/2026-12-18-children-genre-design.md, Goals and the kinds
+ *  table): the words a toddler knows, the kind's line, and the tune's syllables per line. */
+function childrenBrief(r: LyricsFirstRequest): string {
+  const kind = CHILDREN_KIND_LINES[r.genre];
+  if (!kind) throw new Error(`lyrics first: no lyric brief for the children's song kind "${r.genre}"`);
+  const tune = r.tuneSyllables;
+  if (!tune) throw new Error("lyrics first: a children's song needs the tune's syllables per line (tuneSyllables)");
+  const counts = r.types.map((t) => {
+    const n = tune[t.type];
+    if (!n || n.length !== t.lines) throw new Error(`lyrics first: the tune's syllables for the ${t.label} are ${n ? `for ${n.length} lines, not ${t.lines}` : 'missing'}`);
+    return `- ${t.label}: ${n.join(', ')} syllables`;
+  });
+  const refrain = r.types.some((t) => t.type === 'chorus') && r.types.some((t) => /^verse/u.test(t.type));
+  const parts = r.types.map((t) => `${t.label} (${t.lines} lines)`).join(', ');
+  return [
+    `Write the words of a simple nursery song for toddlers aged 1 to 3, called "${r.title}". A warm grown-up sings it to small children, who join in.`,
+    `Parts, in this order: ${parts}. ${verses(r)}`,
+    kind,
+    'How songs for toddlers are written:',
+    '- Only English words a two-year-old knows: animals and the sounds they make, body parts, colours, counting up to five, everyday things (the bath, breakfast, bedtime) and moving (jump, clap, spin).',
+    '- Very short lines, and the same line comes back often.',
+    '- One new word in each verse, while the rest stays nearly the same (the cow in one verse, then the duck in the next).',
+    '- Nothing scary, sad or hard to say for a small child.',
+    ...(refrain ? ['The Chorus is a refrain: it is sung with the same words every time it comes round.'] : []),
+    'The tune is already written, and every verse is sung to the same tune, one syllable on each note. So every line must have exactly the number of syllables its tune has. Here they are for each part, line by line:',
+    ...counts,
+    'Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
+    '- Use only common English words: no made-up words, no numbers written as digits.',
+    ...(r.about ? [`The song is about: ${r.about}.`] : []),
+    ...(r.kept && r.kept.length > 0
+      ? [
+          'These parts of the song already have their words and stay as they are. Write only the parts asked for above, so that they go with these, and do not end a line on a word that ends one of their lines:',
+          ...r.kept.map((k) => `- ${k.label}: ${k.lines.join(' / ')}`),
+        ]
+      : []),
+    `Answer with JSON only, in this form: ${JSON.stringify({ sections: r.types.map((t) => ({ name: t.label, lines: Array.from({ length: t.lines }, () => '...') })) })}`,
+  ].join('\n');
+}
+
 function brief(r: LyricsFirstRequest): string {
+  if (isChildren(r.genre)) return childrenBrief(r);
   // A genre recipe (Casperaki Pop) is written for as its base genre.
   const genre = GENRE_LABELS[baseGenre(r.genre)];
   if (!genre) throw new Error(`lyrics first: no description of the genre "${r.genre}" for the lyric writer`);
@@ -285,10 +341,16 @@ const describeProblem = (p: FreeLyricsProblem, r: LyricsFirstRequest) => {
 /** The words of every requested section type (type → lines), and the model's reasoning, one per answer (empty where the
  *  model gave none). */
 export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest): Promise<{ readonly lyrics: LyricsByType; readonly reasoning: readonly string[] }> {
+  const children = isChildren(r.genre);
   const messages: ChatMessage[] = [
-    { role: 'system', content: 'You are a professional pop songwriter. You write English song lyrics for today\'s charts, and you answer in JSON.' },
+    {
+      role: 'system',
+      content: children ? 'You are a songwriter of nursery songs for toddlers. You write simple English song words that small children can sing, and you answer in JSON.' : 'You are a professional pop songwriter. You write English song lyrics for today\'s charts, and you answer in JSON.',
+    },
     { role: 'user', content: brief(r) },
   ];
+  // A children's song's words that cannot be sung to the tune are sent back once (fitTune).
+  let tuneRetried = false;
   const counts = Object.fromEntries(r.types.map((t) => [t.type, t.lines]));
   let wrong = '';
   const reasoning: string[] = [];
@@ -325,12 +387,13 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
     // The checks read the lines without their sub-phrase marks.
     const plain = r.subPhrases ? Object.fromEntries(Object.entries(parsed).map(([type, lines]) => [type, lines.map(unmarked)])) : parsed;
-    const problems = checkFreeLyrics({ ...keptLines, ...plain }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
+    const problems = checkFreeLyrics({ ...keptLines, ...plain }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r), children ? r.tuneSyllables : undefined).filter((p) => p.type in counts);
     const form = r.chorusForm;
     if (form) {
       for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(plain[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
     }
-    for (const t of r.types.filter((x) => /^verse/u.test(x.type))) problems.push(...verseRepeats(plain[t.type] ?? []).map((p) => ({ ...p, type: t.type })));
+    // A toddler's song sings the same line back often (the children's brief).
+    if (!children) for (const t of r.types.filter((x) => /^verse/u.test(x.type))) problems.push(...verseRepeats(plain[t.type] ?? []).map((p) => ({ ...p, type: t.type })));
     if (r.subPhrases) {
       for (const [type, lines] of Object.entries(parsed)) {
         lines.forEach((line, i) => {
@@ -339,7 +402,13 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
         });
       }
     }
-    if (problems.length === 0) return { lyrics: parsed, reasoning };
+    if (problems.length === 0) {
+      const misfit = r.fitTune?.(parsed);
+      if (!misfit) return { lyrics: parsed, reasoning };
+      if (tuneRetried) throw new Error(`lyrics first: the words still do not fit the tune after being sent back once: ${misfit.message}`);
+      tuneRetried = true;
+      problems.push(misfit);
+    }
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(
       { role: 'assistant', content: text },

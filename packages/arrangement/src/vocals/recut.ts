@@ -694,7 +694,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
 }
 
 /** The recut's notes as vocal bars (lyric-lines.ts reads them so). */
-export function recutBars(r: RecutRhythm): { notes: Record<string, { type: 'vocalNote'; duration: number }[]> }[] {
+export function recutBars(r: Pick<RecutRhythm, 'bars' | 'notes'>): { notes: Record<string, { type: 'vocalNote'; duration: number }[]> }[] {
   return Array.from({ length: r.bars }, (_, bar) => ({
     notes: Object.fromEntries(
       // a pickup (a note before the section) in bar 0 at its negative beat

@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, lyricsFirstParts, marksOf, subPhrasesOf, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneSyllables, generatorContext, generatorParams, hasPhrasing, isChildren, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -34,7 +34,7 @@ import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
 import { AiSongOptionsSchema, runAiSong, type AiSongDeps } from '../aiSong/aiSongTask.js';
 import { lyricsStyleOf } from '../lyrics/lyricsStyle.js';
-import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
+import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, LinesRefusal, planLines, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
@@ -2058,19 +2058,6 @@ export class BackgroundTasks {
           const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
-      const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
-      const written = await writeLyricsFirst(model, {
-        onDraft: draft.publish,
-        types,
-        ...(chosen ? { kept } : {}),
-        title: project.title,
-        genre: params.genre,
-        recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
-        // What the user said the song is about replaces the drawn situation; the artist is still drawn.
-        inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
-        ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
-        ...lyricsStyleOf(params, types.map((t) => t.type)),
-      }).finally(draft.flush);
       // The verses of a written type that were not chosen go in with their words and sub-phrase marks as they are (the
       // words of a type are put in together: applyLyricsFirst).
       const stored = subPhrasesOf(params.params);
@@ -2083,6 +2070,20 @@ export class BackgroundTasks {
           return [p.part, k.lines.map((l, i) => withMarks(l, marks[i]!))];
         }),
       );
+      const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
+      const written = await writeLyricsFirst(model, {
+        onDraft: draft.publish,
+        types,
+        ...(chosen ? { kept } : {}),
+        title: project.title,
+        genre: params.genre,
+        recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
+        // What the user said the song is about replaces the drawn situation; the artist is still drawn.
+        inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
+        ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
+        ...lyricsStyleOf(params, types.map((t) => t.type)),
+        ...(isChildren(params.genre) ? childrenLyrics(input, types, unchanged, lyricOptions?.about) : {}),
+      }).finally(draft.flush);
       return { lyricsFirst: { ...unchanged, ...written.lyrics }, reasoning: written.reasoning };
     }
     if (task.kind === 'writeRapLyrics') {
@@ -2737,6 +2738,39 @@ function appliedNote(task: TaskRow, song: Song): string | null {
   const result = VocalFxResultSchema.parse(task.result);
   const { notes } = result.added === true ? addedVocalFx(song, result) : suggestedVocalFx(song, result);
   return notes.length ? `${notes.join('; ')}.` : null;
+}
+
+/** A children's song's Write lyrics (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Form"): the tune's
+ *  syllables per line for each part, and the words tried on the tune as applying them will (applyLyricsFirst), a line
+ *  that cannot be sung to it (TuneFitError) sent back to the writer once. */
+function childrenLyrics(
+  input: Song,
+  types: readonly { readonly type: string }[],
+  unchanged: Readonly<Record<string, readonly string[]>>,
+  about: string | undefined,
+): Pick<LyricsFirstRequest, 'tuneSyllables' | 'about' | 'fitTune'> {
+  const tunes = childrenTuneSyllables(input);
+  const tuneSyllables = Object.fromEntries(
+    types.map((t) => {
+      const tune = tunes[segmentType(t.type)];
+      if (!tune) throw new Error(`the children's song has no tune for its ${t.type}`);
+      return [t.type, tune];
+    }),
+  );
+  return {
+    tuneSyllables,
+    ...(about ? { about } : {}),
+    fitTune: (lyrics) => {
+      try {
+        applyLyricsFirst(input, { ...unchanged, ...lyrics });
+        return undefined;
+      } catch (err) {
+        // Only a line the tune cannot take goes back to the writer; anything else is a bug and stands.
+        if (!(err instanceof TuneFitError)) throw err;
+        return { type: err.part, line: err.line, message: err.message };
+      }
+    },
+  };
 }
 
 /** The song a task is on (an error for a task on no song: a bug). */

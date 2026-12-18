@@ -19,6 +19,9 @@ const OVERLAP_SHARE = 0.6;
  *  repeats the shape of the first couplet in the second, in verses and choruses; a bridge breaks it). The recut
  *  follows it (recut.ts, `echo`); the words must then have about as many syllables, line for line. */
 export const ECHO_TYPES: ReadonlySet<string> = new Set(['verse', 'chorus']);
+/** How many syllables a line of a children's song may differ from its tune's notes (children-words.ts): with one either
+ *  way, any two verses differ by at most two a line, which the tune takes in split or merged notes. */
+export const TUNE_LINE_SLACK = 1;
 /** How many syllables an echoing line may differ from the line it echoes. */
 const ECHO_SLACK = 1;
 
@@ -47,6 +50,9 @@ export function checkFreeLyrics(
   shortLineMaxSyllables?: number,
   /** The most syllables a line may have (a recipe's lyricLineMaxSyllables), instead of MAX_LINE_SYLLABLES. */
   maxLineSyllables: number = MAX_LINE_SYLLABLES,
+  /** A children's song: by part, the syllables of each line of the tune it is sung to (children-words.ts). A line of
+   *  such a part has that many, give or take TUNE_LINE_SLACK, instead of MIN..max; its lines need not echo. */
+  tuneSyllables?: Readonly<Record<string, readonly number[]>>,
 ): FreeLyricsProblem[] {
   if (maxLineSyllables < MIN_LINE_SYLLABLES) throw new Error(`checkFreeLyrics: a line maximum of ${maxLineSyllables} syllables is under the minimum ${MIN_LINE_SYLLABLES}`);
   const problems: FreeLyricsProblem[] = [];
@@ -66,6 +72,18 @@ export function checkFreeLyrics(
         return;
       }
       const n = words.reduce((a, w) => a + pronounce(w)!.phones.length, 0);
+      const tune = tuneSyllables?.[type];
+      if (tune) {
+        const t = tune[i];
+        if (t === undefined) throw new Error(`checkFreeLyrics: the tune of the ${type} has ${tune.length} lines, but line ${i + 1} was checked`);
+        if (Math.abs(n - t) > TUNE_LINE_SLACK) {
+          const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
+          problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}), but the tune has ${t} notes on this line, one per syllable: give it ${t} syllables (${t - TUNE_LINE_SLACK} to ${t + TUNE_LINE_SLACK} at most).` });
+          return;
+        }
+        counted[i] = n;
+        return;
+      }
       if (n < MIN_LINE_SYLLABLES || n > maxLineSyllables) {
         // Spelled out as sung (the model miscounts otherwise), with how far off it is.
         const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
@@ -81,7 +99,7 @@ export function checkFreeLyrics(
       counted[i] = n;
     });
     // Lines 3 and 4 of each group of 4 are sung to the rhythm of lines 1 and 2.
-    if (ECHO_TYPES.has(segmentType(type))) {
+    if (ECHO_TYPES.has(segmentType(type)) && !tuneSyllables?.[type]) {
       lines.forEach((text, i) => {
         if (i % 4 < 2) return;
         const a = counted[i - 2];

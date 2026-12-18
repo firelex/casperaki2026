@@ -25,7 +25,9 @@ import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchem
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
-import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
+import { chosenOfType, chosenOrder, isChosenType, withChosenAgain, withChosenMelodies } from './catchy-edits.js';
+import { isChildren } from '../vocals/catchy/children-rules.js';
+import { childrenTunes, fitWordsToTune, type TuneNote } from '../vocals/catchy/children-words.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
@@ -687,6 +689,28 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
     for (const part of parts) {
       const lines = lyrics[part]!;
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
+    }
+    if (isChosenType(shown, type) && isChildren(shown.genre)) {
+      // A children's song: the same tune, new words (children-words.ts). The first part in song order is sung to the
+      // tune, each later one to the first part's notes, a note split or two merged where a line has a syllable more or
+      // fewer (at most 2 a line; more is an error naming the line). Nothing is chosen again.
+      const tune = childrenTunes(generated)[type];
+      if (!tune) throw new Error(`lyrics first: the children's song has no tune for its ${type}`);
+      if (tune.melody.bars !== bars) throw new Error(`lyrics first: the ${type} tune is ${tune.melody.bars} bars, but its words are laid over ${bars}`);
+      const order = (part: string) => generated.songStructure.findIndex((s) => sectionsOfPart(generated, part).some((x) => x.name === s.name));
+      const ordered = [...parts].sort((a, b) => order(a) - order(b));
+      const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(tune.melody.rhythm, tune.melody.bars, tune.melody.notes);
+      const melodies: Record<string, typeof tune.melody> = {};
+      let first: TuneNote[] | undefined;
+      for (const part of ordered) {
+        const notes = fitWordsToTune(first ? { notes: first, bars } : tune.melody, lyrics[part]!, part);
+        first ??= notes;
+        melodies[part] = { ...tune.melody, notes };
+        recuts[part] = { pattern: tune.melody.rhythm, source, bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
+        written = { ...written, ...linesBySection(generated, part, lyrics[part]!) };
+      }
+      base = withChosenMelodies(base, type, melodies);
+      continue;
     }
     if (isChosenType(shown, type)) {
       // Words, new or edited, keep the melody's shape (owner 2026-12-11: "We should never have to choose again"); a line
