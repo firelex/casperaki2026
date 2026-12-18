@@ -50,9 +50,10 @@ export function checkFreeLyrics(
   shortLineMaxSyllables?: number,
   /** The most syllables a line may have (a recipe's lyricLineMaxSyllables), instead of MAX_LINE_SYLLABLES. */
   maxLineSyllables: number = MAX_LINE_SYLLABLES,
-  /** A children's song: by part, the syllables of each line of the tune it is sung to (children-words.ts). A line of
-   *  such a part has that many, give or take TUNE_LINE_SLACK, instead of MIN..max; its lines need not echo. */
-  tuneSyllables?: Readonly<Record<string, readonly number[]>>,
+  /** A children's song: by part, per line, the syllables of the tune it is sung to (`target`, its notes) and the counts
+   *  the line may have (`min` to `max`: what the tune can take, children-words.ts tuneLineBounds, and what the verses
+   *  sung to it can follow), instead of MIN..max; its lines need not echo. */
+  tuneSyllables?: Readonly<Record<string, readonly { readonly target: number; readonly min: number; readonly max: number }[]>>,
 ): FreeLyricsProblem[] {
   if (maxLineSyllables < MIN_LINE_SYLLABLES) throw new Error(`checkFreeLyrics: a line maximum of ${maxLineSyllables} syllables is under the minimum ${MIN_LINE_SYLLABLES}`);
   const problems: FreeLyricsProblem[] = [];
@@ -76,9 +77,11 @@ export function checkFreeLyrics(
       if (tune) {
         const t = tune[i];
         if (t === undefined) throw new Error(`checkFreeLyrics: the tune of the ${type} has ${tune.length} lines, but line ${i + 1} was checked`);
-        if (Math.abs(n - t) > TUNE_LINE_SLACK) {
+        if (t.min > t.max) throw new Error(`checkFreeLyrics: line ${i + 1} of the ${type} may have no number of syllables (${t.min} to ${t.max})`);
+        if (n < t.min || n > t.max) {
           const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
-          problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}), but the tune has ${t} notes on this line, one per syllable: give it ${t} syllables (${t - TUNE_LINE_SLACK} to ${t + TUNE_LINE_SLACK} at most).` });
+          const give = t.min === t.max ? `exactly ${t.min}` : t.target >= t.min && t.target <= t.max ? `${t.target} (${t.min} to ${t.max} at most)` : `${t.min} to ${t.max}`;
+          problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}), but it is sung to a tune with ${t.target} notes on this line, one per syllable: give it ${give} syllables.` });
           return;
         }
         counted[i] = n;

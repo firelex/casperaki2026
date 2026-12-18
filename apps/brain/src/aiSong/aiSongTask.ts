@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto';
 
 import { freshGenerateParams, generatedSections, lyricsFirstParts, orchestrate, type GenerateParams, type LyricsByType } from '@casperaki/arrangement';
-import { genreLabel, isBpmInGenreTempoRange, formatGenreTempoRange, SongGenreSchema, type Song } from '@casperaki/song-schema';
+import { aiSongOffered, genreLabel, isBpmInGenreTempoRange, formatGenreTempoRange, SongGenreSchema, type Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { drawInspiration } from '../lyrics/inspiration.js';
@@ -30,6 +30,10 @@ export const AiSongOptionsSchema = z
   })
   .strict()
   .superRefine((o, ctx) => {
+    if (!aiSongOffered(o.genre)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['genre'], message: `an AI song cannot be ${genreLabel(o.genre)}: its words are written to a tune that Casperaki writes first, so choose Casperaki as the creativity` });
+      return;
+    }
     if (!isBpmInGenreTempoRange(o.genre, o.bpm)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['bpm'], message: `bpm must be in the ${genreLabel(o.genre)} tempo range (${formatGenreTempoRange(o.genre)})` });
   });
 export type AiSongOptions = z.infer<typeof AiSongOptionsSchema>;

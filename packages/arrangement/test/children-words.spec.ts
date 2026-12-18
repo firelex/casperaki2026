@@ -5,10 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorParams, orchestrate, sungSections } from '../src/index.js';
+import { applyLyricsFirst, checkFreeLyrics, freshGenerateParams, generatorParams, newRhythm, orchestrate, sungSections } from '../src/index.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import { childrenMelodyOk } from '../src/vocals/catchy/children-rules.js';
-import { childrenTunes, childrenTuneSyllables, fitWordsToTune, tuneChanges, tuneLines, TuneFitError, type TuneNote } from '../src/vocals/catchy/children-words.js';
+import { childrenTunes, childrenTuneSyllables, fitWordsToTune, tuneChanges, tuneLineBounds, tuneLines, TuneFitError, type TuneNote } from '../src/vocals/catchy/children-words.js';
 
 /** A 4-bar tune of two lines: 4 notes, then 3. */
 const TUNE: { notes: TuneNote[]; bars: number } = {
@@ -65,27 +65,32 @@ describe('fitting words to the tune', () => {
 describe('the lyric check of a children song', () => {
   it("asks each line for the tune's syllables, one either way, in place of the usual 4 to 11", () => {
     const parts = { verse1: ['clap clap', 'stamp your feet', 'stamp stamp', 'what a treat'] };
-    expect(checkFreeLyrics(parts, { verse1: 4 }, 'Clap', [], undefined, undefined, { verse1: [2, 3, 3, 3] })).toEqual([]);
-    const off = checkFreeLyrics({ verse1: ['clap clap', 'stamp your little feet', 'stamp stamp', 'what a treat'] }, { verse1: 4 }, 'Clap', [], undefined, undefined, { verse1: [2, 3, 3, 3] });
-    expect(off).toEqual([{ type: 'verse1', line: 1, message: expect.stringContaining('the tune has 3 notes on this line') }]);
+    const b = (target: number, min = target - 1, max = target + 1) => ({ target, min, max });
+    expect(checkFreeLyrics(parts, { verse1: 4 }, 'Clap', [], undefined, undefined, { verse1: [b(2), b(3), b(3), b(3)] })).toEqual([]);
+    const off = checkFreeLyrics({ verse1: ['clap clap', 'stamp your little feet', 'stamp stamp', 'what a treat'] }, { verse1: 4 }, 'Clap', [], undefined, undefined, { verse1: [b(2), b(3), b(3), b(3)] });
+    expect(off).toEqual([{ type: 'verse1', line: 1, message: expect.stringContaining('a tune with 3 notes on this line, one per syllable: give it 3 (2 to 4 at most) syllables') }]);
+    // a line of eighths only takes no more syllables than it has notes: the normal repair asks for that
+    const tight = checkFreeLyrics({ verse1: ['clap clap now', 'stamp your feet', 'stamp stamp', 'what a treat'] }, { verse1: 4 }, 'Clap', [], undefined, undefined, { verse1: [b(2, 1, 2), b(3), b(3), b(3)] });
+    expect(tight).toEqual([{ type: 'verse1', line: 0, message: expect.stringContaining('give it 2 (1 to 2 at most) syllables') }]);
+  });
+
+  it("knows what each line of the tune can take: a line of eighths no more syllables, a long note one or two more", () => {
+    const eighths = Array.from({ length: 8 }, (_, i) => ({ start: i * 0.5, duration: 0.5, midi: 60 + (i % 3) }));
+    expect(tuneLineBounds([...eighths, ...TUNE.notes.slice(4)], 4)).toEqual([{ target: 8, min: 6, max: 8 }, { target: 3, min: 1, max: 5 }]);
   });
 });
 
 type Song = ReturnType<typeof orchestrate>;
 const KEYS = ['C', 'G', 'F', 'D'];
-/** Fresh songs of the kind: some with verses, some with choruses only. */
-function songsOf(kind: string): Song[] {
-  const withVerses: Song[] = [];
-  const chorusOnly: Song[] = [];
-  for (let i = 0; withVerses.length < 3 || chorusOnly.length < 1; i++) {
-    if (i > 400) throw new Error(`children words: not enough ${kind} songs in 400 seeds`);
-    const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `cw-${kind}-${i}` }));
-    if (song.genre !== kind) continue;
-    const verses = song.songStructure.filter((s) => /^verse/u.test(s.name)).length;
-    if (verses >= 2 && withVerses.length < 3) withVerses.push(song);
-    else if (verses === 0 && chorusOnly.length < 1) chorusOnly.push(song);
+/** Fresh songs of the kind (every one has verses: a tune sung alone is sung as verses). */
+function songsOf(kind: string, n = 4, from = 'cw'): Song[] {
+  const out: Song[] = [];
+  for (let i = 0; out.length < n; i++) {
+    if (i > 40 * n) throw new Error(`children words: not enough ${kind} songs in ${40 * n} seeds`);
+    const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `${from}-${kind}-${i}` }));
+    if (song.genre === kind) out.push(song);
   }
-  return [...withVerses, ...chorusOnly];
+  return out;
 }
 
 const typeOf = (name: string) => name.replace(/[0-9]+$/u, '');
@@ -118,6 +123,9 @@ describe("a children's song's words", () => {
         const chosen = chosenMelodiesOf(generatorParams(written).params);
         const tunes = childrenTunes(written);
         const verses = Object.keys(words).filter((p) => typeOf(p) === 'verse');
+        // Every song has verses (a tune alone is sung as verses), each repeat with words of its own.
+        expect(verses.length).toBeGreaterThan(0);
+        if (verses.length > 1) expect(new Set(verses.map((v) => words[v]!.join('/'))).size).toBe(verses.length);
         if (verses.length > 0) {
           const first = tunes.verse!;
           expect(first.part).toBe(verses[0]);
@@ -141,4 +149,34 @@ describe("a children's song's words", () => {
       }
     });
   }
+});
+
+describe("a children's song's forms and New rhythm", () => {
+  it('no fresh children song has a chorus without a verse', () => {
+    for (const kind of CHILDREN_KINDS) {
+      for (const song of songsOf(kind, 10, 'cf')) {
+        const types = new Set(song.songStructure.map((s) => typeOf(s.name)));
+        expect(types.has('verse'), `${String(song.generator?.seed)}: ${[...types].join(', ')}`).toBe(true);
+      }
+    }
+  });
+
+  it('New rhythm on the verses of 30 songs never fails, and later verses stay within 2 splits or merges a line of the first', () => {
+    for (const kind of CHILDREN_KINDS) {
+      for (const song of songsOf(kind, 10, 'nr')) {
+        const written = applyLyricsFirst(song, wordsFor(song));
+        const next = newRhythm(written, 'verse');
+        const chosen = chosenMelodiesOf(generatorParams(next).params);
+        const first = childrenTunes(next).verse!;
+        const firstLines = tuneLines(first.melody.notes, first.melody.bars);
+        for (const [part, m] of Object.entries(chosen).filter(([p]) => typeOf(p) === 'verse' && p !== first.part)) {
+          tuneLines(m.notes, m.bars).forEach((l, i) => expect(tuneChanges(firstLines[i]!, l), `${String(song.generator?.seed)} ${part}`).toBeLessThanOrEqual(2));
+        }
+        for (const s of next.songStructure.filter((x) => next.arrangement[x.name]?.overrides['Vocal'])) {
+          const check = childrenMelodyOk(leadNotes(next, s.name));
+          expect(check.ok, `${String(song.generator?.seed)} ${s.name}: ${check.why}`).toBe(true);
+        }
+      }
+    }
+  }, 600_000);
 });

@@ -26,8 +26,9 @@ import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain, withChosenMelodies } from './catchy-edits.js';
-import { isChildren } from '../vocals/catchy/children-rules.js';
-import { childrenTunes, fitWordsToTune, type TuneNote } from '../vocals/catchy/children-words.js';
+import { actionGapsOk, isChildren } from '../vocals/catchy/children-rules.js';
+import { cutChildrenWords } from '../vocals/catchy/choose.js';
+import { childrenTunes, fitWordsToTune, TuneFitError, type TuneNote } from '../vocals/catchy/children-words.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
@@ -783,6 +784,7 @@ export function newRhythm(working: Song, type: string): Song {
   const bars = stored[parts[0]!]!.bars;
   const before = rhythmSignature(current, type);
   const variants = rhythmVariantsOf(params.params);
+  if (isChosenType(params, type) && isChildren(params.genre)) return newChildrenRhythm(working, params, current, type, parts, lines, bars, before, variants);
   if (isChosenType(params, type)) {
     const now = chosenOfType(params, type);
     // Another rhythm bent to the same words can land on the same notes (a sixteenth takes only a syllable ending on
@@ -804,6 +806,77 @@ export function newRhythm(working: Song, type: string): Song {
   }
   throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
 }
+
+/** New rhythm on a children's song (the same tune, new words: children-words.ts): the first part in song order gets
+ *  another rhythm drawn from the banks, recut to its words, its notes keeping their pitches in order (one note per
+ *  syllable before and after, so the tune's moves, range and steps stay); every later part is fitted to the first
+ *  part's new notes (at most 2 split or merged notes a line). A draw its words cannot be cut onto, one that sings into an
+ *  action song's gaps, or one a later part cannot follow is passed over for the next, as one that changes nothing. */
+function newChildrenRhythm(
+  working: Song,
+  params: GenerateParams,
+  current: Song,
+  type: string,
+  parts: readonly string[],
+  lines: Readonly<Record<string, readonly string[]>>,
+  bars: number,
+  before: string,
+  variants: Readonly<Record<string, number>>,
+): Song {
+  const tunes = childrenTunes(current);
+  const tune = tunes[type];
+  if (!tune) throw new Error(`new rhythm: the children's song has no ${type} tune`);
+  const order = (part: string) => current.songStructure.findIndex((s) => sectionsOfPart(current, part).some((x) => x.name === s.name));
+  const [first, ...later] = [...parts].sort((a, b) => order(a) - order(b));
+  const own = chosenOfType(params, type)[first!] ?? tune.melody;
+  const pitches = [...own.notes].sort((a, b) => a.start - b.start).map((n) => n.midi);
+  // An action song's tune leaves the end of every line empty (children-rules.ts).
+  const gap = params.genre === 'childrenAction' && type === (Object.keys(tunes).includes('verse') ? 'verse' : 'chorus');
+  const ctx = generatorContext(params);
+  // a type that opens the song takes no pickup (as withChosenAgain)
+  const opensSong = segmentType(current.songStructure[0]!.name) === type;
+  let passed = '';
+  for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < CHILDREN_RHYTHM_TRIES; v++, tries++) {
+    const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm, rng: createRng(`${params.seed}/vocals/rhythm/${type}#v${v}`) });
+    let cut: RecutRhythm;
+    try {
+      cut = cutChildrenWords(ctx, type, rhythm, bars, first!, lines[first!]!, opensSong, gap);
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith('recut:')) {
+        passed = err.message;
+        continue;
+      }
+      throw err;
+    }
+    if (cut.notes.length !== pitches.length) throw new Error(`new rhythm: ${first} has ${pitches.length} notes but its words were cut onto ${cut.notes.length}`);
+    const notes = cut.notes.map((n, i) => ({ start: n.start, duration: n.duration, midi: pitches[i]! }));
+    if (gap && !actionGapsOk(notes, bars).ok) {
+      passed = actionGapsOk(notes, bars).why ?? '';
+      continue;
+    }
+    const melodies: Record<string, typeof own> = { [first!]: { ...own, rhythm: String(rhythm.id), notes } };
+    const recuts: Record<string, RecutRhythm> = { [first!]: cut };
+    try {
+      for (const part of later) {
+        const fitted = fitWordsToTune({ notes, bars }, lines[part]!, part);
+        melodies[part] = { ...own, rhythm: String(rhythm.id), notes: fitted };
+        recuts[part] = { pattern: cut.pattern, source: cut.source, bars, notes: fitted.map((n) => ({ start: n.start, duration: n.duration })) };
+      }
+    } catch (err) {
+      // Only a verse that cannot follow this rhythm passes it over; anything else is a bug and stands.
+      if (!(err instanceof TuneFitError)) throw err;
+      passed = err.message;
+      continue;
+    }
+    const next = paramsWithoutSung(withRhythms(withChosenMelodies(params, type, melodies), new Set([type]), recuts, { [type]: v }), new Set([type]), true);
+    if (rhythmSignature(orchestrate(next), type) === before) continue;
+    return applyVocalParams(working, next, new Set([type]));
+  }
+  throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song and keeps every verse on the tune${passed ? ` (the last passed over: ${passed})` : ''}.`);
+}
+/** Rhythms a children's song's New rhythm tries: more than other songs', since a draw must take the first verse's words
+ *  and the others must follow it. */
+const CHILDREN_RHYTHM_TRIES = 40;
 
 // ---- lyrics edited on the notes (owner 2026-11-28: the piano roll's words editable, Tab to the next note) ---------
 

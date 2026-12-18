@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneSyllables, generatorContext, generatorParams, hasPhrasing, isChildren, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneBounds, generatorContext, generatorParams, hasPhrasing, isChildren, lineSyllableCount, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TUNE_FIT_MAX_CHANGES, TUNE_LINE_SLACK, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -2082,7 +2082,7 @@ export class BackgroundTasks {
         inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
         ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
         ...lyricsStyleOf(params, types.map((t) => t.type)),
-        ...(isChildren(params.genre) ? childrenLyrics(input, types, unchanged, lyricOptions?.about) : {}),
+        ...(isChildren(params.genre) ? childrenLyrics(input, all, types, unchanged, lyricOptions?.about) : {}),
       }).finally(draft.flush);
       return { lyricsFirst: { ...unchanged, ...written.lyrics }, reasoning: written.reasoning };
     }
@@ -2740,21 +2740,45 @@ function appliedNote(task: TaskRow, song: Song): string | null {
   return notes.length ? `${notes.join('; ')}.` : null;
 }
 
-/** A children's song's Write lyrics (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Form"): the tune's
- *  syllables per line for each part, and the words tried on the tune as applying them will (applyLyricsFirst), a line
- *  that cannot be sung to it (TuneFitError) sent back to the writer once. */
-function childrenLyrics(
+/** A children's song's Write lyrics (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Form"): for each part,
+ *  per line, the tune's syllables and the counts the line may have (what the tune can take, TUNE_LINE_SLACK either way,
+ *  and for the first verse in song order what the verses that keep their words can follow: at most
+ *  TUNE_FIT_MAX_CHANGES from each); and the words tried on the tune as applying them will (applyLyricsFirst), a line
+ *  that cannot be sung to it (TuneFitError) sent back to the writer once: a kept verse that cannot follow the new first
+ *  verse as a problem on that first verse's line. */
+export function childrenLyrics(
   input: Song,
-  types: readonly { readonly type: string }[],
+  all: readonly { readonly part: string; readonly type: string }[],
+  types: readonly { readonly type: string; readonly label: string }[],
   unchanged: Readonly<Record<string, readonly string[]>>,
   about: string | undefined,
 ): Pick<LyricsFirstRequest, 'tuneSyllables' | 'about' | 'fitTune'> {
-  const tunes = childrenTuneSyllables(input);
+  const tunes = childrenTuneBounds(input);
+  const asked = new Set(types.map((t) => t.type));
+  const written = all.filter((p) => asked.has(p.part) || p.part in unchanged);
+  /** The part of the type that comes first in the song, of those that get words (the one the others are fitted to). */
+  const firstOf = (type: string) => written.find((p) => p.type === type)?.part;
+  const plain = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
   const tuneSyllables = Object.fromEntries(
     types.map((t) => {
-      const tune = tunes[segmentType(t.type)];
+      const type = segmentType(t.type);
+      const tune = tunes[type];
       if (!tune) throw new Error(`the children's song has no tune for its ${t.type}`);
-      return [t.type, tune];
+      const kept = firstOf(type) === t.type ? Object.entries(unchanged).filter(([part]) => segmentType(part) === type) : [];
+      return [
+        t.type,
+        tune.map((b, i) => {
+          let min = Math.max(b.min, b.target - TUNE_LINE_SLACK);
+          let max = Math.min(b.max, b.target + TUNE_LINE_SLACK);
+          for (const [, lines] of kept) {
+            const c = lineSyllableCount(plain(lines[i]!));
+            min = Math.max(min, c - TUNE_FIT_MAX_CHANGES);
+            max = Math.min(max, c + TUNE_FIT_MAX_CHANGES);
+          }
+          if (min > max) throw new Error(`${t.label}'s line ${i + 1} cannot be written so that the verses that keep their words can still be sung after it: write those verses' lyrics too`);
+          return { target: b.target, min, max };
+        }),
+      ];
     }),
   );
   return {
@@ -2767,7 +2791,12 @@ function childrenLyrics(
       } catch (err) {
         // Only a line the tune cannot take goes back to the writer; anything else is a bug and stands.
         if (!(err instanceof TuneFitError)) throw err;
-        return { type: err.part, line: err.line, message: err.message };
+        if (asked.has(err.part)) return { type: err.part, line: err.line, message: err.message };
+        // A verse that keeps its words cannot follow the new first verse: that line of the first verse is rewritten.
+        const first = firstOf(segmentType(err.part));
+        if (!first || !asked.has(first)) throw err;
+        const lo = Math.max(1, err.syllables - TUNE_FIT_MAX_CHANGES);
+        return { type: first, line: err.line, message: `Another verse keeps its words and is sung to this line's notes: its line ${err.line + 1} has ${err.syllables} syllables, so give this line ${lo} to ${err.syllables + TUNE_FIT_MAX_CHANGES} syllables, as close to ${err.syllables} as reads well. (${err.message})` };
       }
     },
   };

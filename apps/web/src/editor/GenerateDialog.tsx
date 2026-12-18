@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
+import { aiSongOffered, genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
 import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
@@ -47,6 +47,9 @@ const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 
 /** An empty song's tempo: any from 40 to 240 bpm (a backing track's). */
 const EMPTY_TEMPO_RANGE = { min: 40, max: 240 } as const;
+
+/** The creativities offered for a genre: AI only where aiSongOffered (not for a children's song). */
+export const creativitiesFor = (genre: string): typeof CREATIVITY => CREATIVITY.filter((c) => c.value !== 'ai' || aiSongOffered(genre));
 
 const randomSeed = () => `seed-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -180,6 +183,8 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
+    // The AI creativity is not offered for a children's song (aiSongOffered): it goes back to Casperaki.
+    if (creativity === 'ai' && !aiSongOffered(g)) setCreativity('casperaki');
     setMelody(melodyAfterGenre(genre, g, melody));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };
@@ -253,7 +258,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
               }}
               className="h-11 rounded-[8px] border border-line bg-bg px-3 text-[15px] text-white outline-none focus:border-white/50"
             >
-              {CREATIVITY.map((c) => (
+              {creativitiesFor(genre).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>

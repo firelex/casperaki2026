@@ -390,6 +390,15 @@ function withGaps(p: Precedent, bars: number): Precedent {
   return { ...p, properties: { ...p.properties, start: 0, end: bars }, melody: Object.fromEntries(kept.map((n) => [key(n.start), n.ns.map((x, i) => (i === 0 ? { ...x, duration: n.duration } : x))])) };
 }
 
+/** A children's song's words cut onto `rhythm` as its melodies' rhythms are (layRhythm: the song's phrasing, sixteenths
+ *  and pickups; in an action song's tune the gaps): New rhythm keeps the tune's pitches on it (vocal-edits.ts). Throws a
+ *  `recut:` error when the words do not go on it. */
+export function cutChildrenWords(ctx: GeneratorContext, type: string, rhythm: Precedent, bars: number, part: string, lines: readonly string[], opensSong: boolean, gap: boolean): RecutRhythm {
+  const laid = layRhythm(ctx, type, gap ? withGaps(rhythm, bars) : rhythm, bars, [{ part, lines }], undefined, undefined, opensSong, gap).parts[part]?.recut;
+  if (!laid) throw new Error(`catchy: the ${part}'s words were not cut onto the rhythm ${String(rhythm.id)}`);
+  return laid;
+}
+
 function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
   const { ctx, type, bars, chorus } = r;
   const rng = ctx.rng.fork(r.stream);

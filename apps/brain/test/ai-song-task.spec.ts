@@ -38,6 +38,16 @@ function deps(over: Partial<AiSongDeps> = {}) {
 
 const OPTIONS = AiSongOptionsSchema.parse({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'seed-ai' });
 
+describe('AI song options', () => {
+  it("refuse a children's song, saying why", () => {
+    for (const genre of ['children', 'childrenAction']) {
+      const r = AiSongOptionsSchema.safeParse({ genre, key: 'C', bpm: 100, seed: 's' });
+      expect(r.success).toBe(false);
+      expect(r.error!.issues[0]!.message).toContain("its words are written to a tune that Casperaki writes first");
+    }
+  });
+});
+
 describe('runAiSong', () => {
   it('names the song, writes lyrics for the genre form, asks the AI for a score, and saves the song made from it', async () => {
     const { d, asked } = deps();

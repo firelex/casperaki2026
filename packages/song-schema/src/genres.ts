@@ -989,3 +989,10 @@ export function sectionTypesForGenre(genre: string | undefined): readonly SongSe
   return genre !== undefined && baseGenre(genre) === 'children' ? CHILDREN_SECTION_TYPES : SONG_SECTION_TYPES;
 }
 const CHILDREN_SECTION_TYPES: readonly SongSectionType[] = ['intro', 'verse', 'chorus', 'outro'];
+
+/** Whether the New song dialog's AI creativity (lyrics first, then the AI writes the form, chords and melody) is offered
+ *  for the genre: not for a children's song, whose words are written to a tune that must exist first (controller ruling,
+ *  children Task 7). */
+export function aiSongOffered(genre: string): boolean {
+  return baseGenre(genre) !== 'children';
+}

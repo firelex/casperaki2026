@@ -6,7 +6,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 
-import { generatorParams, tuneChanges, tuneLines } from '@casperaki/arrangement';
+import { applyLyricsFirst, childrenTuneBounds, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, tuneChanges, tuneLines } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
@@ -14,7 +14,7 @@ import { loadConfig } from '../src/config.js';
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { writeLyricsFirst, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
-import type { BackgroundTasks } from '../src/tasks/tasks.js';
+import { childrenLyrics, type BackgroundTasks } from '../src/tasks/tasks.js';
 
 function scripted(answers: readonly string[]): ChatModel & { calls: { messages: readonly ChatMessage[] }[] } {
   const calls: { messages: readonly ChatMessage[] }[] = [];
@@ -34,6 +34,9 @@ const VERSE2 = ['jump jump', 'jump up high', 'reach reach', 'touch the sky'];
 const CHORUS = ['let us play', 'all the day'];
 const answer = (v2 = VERSE2) => JSON.stringify({ sections: [{ name: 'Verse 1', lines: VERSE1 }, { name: 'Chorus', lines: CHORUS }, { name: 'Verse 2', lines: v2 }] });
 
+/** Each line one syllable either way of the tune's notes. */
+const bounds = (targets: number[]) => targets.map((target) => ({ target, min: target - 1, max: target + 1 }));
+
 const REQUEST: LyricsFirstRequest = {
   types: [
     { type: 'verse1', label: 'Verse 1', lines: 4 },
@@ -44,7 +47,7 @@ const REQUEST: LyricsFirstRequest = {
   genre: 'childrenAction',
   recentOpenings: [],
   inspiration: { artist: 'Dua Lipa', situation: 'a text you should not send at 2 a.m.' },
-  tuneSyllables: { verse1: [2, 3, 2, 3], chorus: [3, 3], verse2: [2, 3, 2, 3] },
+  tuneSyllables: { verse1: bounds([2, 3, 2, 3]), chorus: bounds([3, 3]), verse2: bounds([2, 3, 2, 3]) },
 };
 
 describe("a children's song's lyric writer", () => {
@@ -81,6 +84,7 @@ describe("a children's song's lyric writer", () => {
     const out = await writeLyricsFirst(model, REQUEST);
     expect(out.lyrics.verse2).toEqual(VERSE2);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain('Verse 2, line 2: It has 7 syllables');
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain('give it 3 (2 to 4 at most) syllables');
   });
 
   it('has a line the tune cannot take rewritten once, then fails with the message', async () => {
@@ -106,11 +110,12 @@ describe("a children's song's lyric writer", () => {
  *  one-syllable words, each ending on a word of the title ("Play Day", so they may end many lines and all rhyme). From
  *  the second verse on, its first line has one syllable more than the tune (a note splits, or with no note long enough
  *  to split, one fewer: two merge). */
-function toddlerModel(): ChatModel & { prompts: string[] } {
+function toddlerModel(): ChatModel & { prompts: string[]; offFirstLine: boolean } {
   const FILL = ['clap', 'your', 'hands', 'and', 'jump', 'up', 'high', 'the', 'big', 'red', 'ball', 'spin', 'round'];
   const prompts: string[] = [];
-  const model: ChatModel & { prompts: string[] } = {
+  const model: ChatModel & { prompts: string[]; offFirstLine: boolean } = {
     prompts,
+    offFirstLine: false,
     async stream(messages, options, onText) {
       const text = await model.complete(messages, options);
       onText(text);
@@ -118,7 +123,10 @@ function toddlerModel(): ChatModel & { prompts: string[] } {
     },
     async complete(messages) {
       const brief = messages.find((m) => m.role === 'user')!.content;
-      prompts.push(brief);
+      prompts.push(messages.at(-1)!.content);
+      // once: verse 1's first line four syllables over its tune
+      const off = model.offFirstLine;
+      model.offFirstLine = false;
       const counts = new Map([...brief.matchAll(/^- (.+): ([\d, ]+) syllables$/gmu)].map((m) => [m[1]!, m[2]!.split(', ').map(Number)]));
       const form = JSON.parse(brief.split('\n').at(-1)!.replace(/^Answer with JSON only, in this form: /u, '')) as { sections: { name: string; lines: string[] }[] };
       const line = (n: number, k: number) => [...Array.from({ length: n - 1 }, (_, i) => FILL[(k + i) % FILL.length]!), k % 2 === 0 ? 'play' : 'day'].join(' ');
@@ -127,7 +135,7 @@ function toddlerModel(): ChatModel & { prompts: string[] } {
           const tune = counts.get(s.name);
           if (!tune) throw new Error(`the brief gives no syllables for ${s.name}`);
           const later = /^Verse [2-9]/u.test(s.name);
-          return { name: s.name, lines: tune.map((n, i) => line(later && i === 0 ? (n > 1 ? n - 1 : n + 1) : n, i)) };
+          return { name: s.name, lines: tune.map((n, i) => line(off && s.name === 'Verse 1' && i === 0 ? n + 4 : later && i === 0 ? (n > 1 ? n - 1 : n + 1) : n, i)) };
         }),
       });
     },
@@ -176,9 +184,54 @@ describe("Write lyrics on a children's song", () => {
         own.forEach((l, i) => expect(tuneChanges(first[i]!, l)).toBeLessThanOrEqual(2));
         expect(tuneChanges(first[0]!, own[0]!)).toBe(1);
       }
+      // Verse 1 alone again: the kept verses must still follow it, so a line off them is sent back with the count needed.
+      const savedId = applied.body.songId as string;
+      model.offFirstLine = true;
+      const again = await send('POST', `${url}/api/tasks`, { kind: 'writeLyrics', songId: savedId, song: saved, types: ['verse1'] });
+      expect(again.status).toBe(201);
+      await tasks.idle();
+      const second = ((await send('GET', `${url}/api/tasks`)).body.tasks as { id: string; state: string; message?: string }[]).find((t) => t.id === (again.body.task as { id: string }).id)!;
+      expect(second.state, second.message).toBe('ready');
+      expect(model.prompts.at(-1)).toMatch(/Verse 1, line 1: It has \d+ syllables .* give it/u);
     } finally {
       await tasks.idle();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   }, 120_000);
+});
+
+describe("Write lyrics of one verse of a children's song", () => {
+  it('a kept verse that cannot follow the new first verse becomes a problem on the first verse, with the syllables needed', () => {
+    let song: Song | undefined;
+    for (let i = 0; !song; i++) {
+      if (i > 60) throw new Error('no children song with two verses and a line that can split and merge in 60 seeds');
+      const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `kv-${i}` }));
+      const room = childrenTuneBounds(s).verse?.some((b) => b.max >= b.target + 1 && b.min <= b.target - 2);
+      if (s.songStructure.filter((x) => /^verse/u.test(x.name)).length >= 2 && room) song = s;
+    }
+    const counts = childrenTuneSyllables(song).verse!;
+    const bounds = childrenTuneBounds(song).verse!;
+    // a line that can take one more syllable and two fewer: the kept verse sings one more, the new first verse two fewer
+    const at = bounds.findIndex((b) => b.max >= b.target + 1 && b.min <= b.target - 2);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const W = ['clap', 'your', 'hands', 'and', 'jump', 'up', 'high', 'the', 'big', 'red', 'ball', 'spin', 'round'];
+    const line = (n: number) => Array.from({ length: n }, (_, k) => W[k % W.length]!).join(' ');
+    const parts = lyricsFirstParts(generatorParams(song));
+    const verses = parts.filter((p) => p.type === 'verse');
+    const keptLines = counts.map((n, i) => line(i === at ? n + 1 : n));
+    const words = Object.fromEntries(verses.map((p, k) => [p.part, k === 0 ? counts.map(line) : keptLines]));
+    const written = applyLyricsFirst(song, { ...words, ...(parts.some((p) => p.type === 'chorus') ? { chorus: childrenTuneSyllables(song).chorus!.map(line) } : {}) });
+    const unchanged = Object.fromEntries(verses.slice(1).map((p) => [p.part, keptLines]));
+    const c = childrenLyrics(written, lyricsFirstParts(generatorParams(written)), [{ type: verses[0]!.part, label: 'Verse 1' }], unchanged, undefined);
+    // verse 1 may differ from the kept verses by 2 a line at most
+    const kept = counts.map((n, i) => (i === at ? n + 1 : n));
+    c.tuneSyllables![verses[0]!.part]!.forEach((b, i) => {
+      expect(b.min).toBeGreaterThanOrEqual(kept[i]! - 2);
+      expect(b.max).toBeLessThanOrEqual(kept[i]! + 2);
+    });
+    // a first verse two under its tune there, three under the kept verse: the kept verse cannot follow; the first verse is told
+    const misfit = c.fitTune!({ [verses[0]!.part]: counts.map((n, i) => line(i === at ? n - 2 : n)) });
+    expect(misfit).toMatchObject({ type: verses[0]!.part, line: at });
+    expect(misfit!.message).toContain(`its line ${at + 1} has ${kept[at]} syllables, so give this line ${kept[at]! - 2} to ${kept[at]! + 2} syllables`);
+  });
 });

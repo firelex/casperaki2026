@@ -212,3 +212,35 @@ export function childrenTunes(song: Song): Record<string, { readonly part: strin
 export function childrenTuneSyllables(song: Song): Record<string, number[]> {
   return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, { melody }]) => [type, tuneLineSyllables(melody.notes, melody.bars)]));
 }
+
+/** Per line of a tune, the syllable counts it can be sung with: from `min` to `max`, as far either way from its notes
+ *  (`target`) as notes can split (long enough ones) or merge and the line still reads back as one, at most
+ *  TUNE_FIT_MAX_CHANGES. A line of eighths only cannot take more syllables than notes. */
+export interface TuneLineBounds {
+  readonly target: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+export function tuneLineBounds(notes: readonly TuneNote[], bars: number): TuneLineBounds[] {
+  const own = tuneLines(notes, bars);
+  return own.map((line, i) => {
+    const target = line.length;
+    const takes = (n: number) => {
+      if (n < 1) return false;
+      const counts = own.map((l) => l.length);
+      counts[i] = n;
+      return variants(line, n).some((v) => lineCounts([...own.slice(0, i), v, ...own.slice(i + 1)].flat(), bars).join('/') === counts.join('/'));
+    };
+    let max = target;
+    while (max < target + TUNE_FIT_MAX_CHANGES && takes(max + 1)) max++;
+    let min = target;
+    while (min > target - TUNE_FIT_MAX_CHANGES && takes(min - 1)) min--;
+    return { target, min, max };
+  });
+}
+
+/** tuneLineBounds of each sung type's tune (childrenTunes). */
+export function childrenTuneBounds(song: Song): Record<string, TuneLineBounds[]> {
+  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, { melody }]) => [type, tuneLineBounds(melody.notes, melody.bars)]));
+}

@@ -10,7 +10,7 @@ import { baseGenre, genreRecipe } from '@casperaki/song-schema';
 import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
 
 import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
-import { checkFreeLyrics, isChildren, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, TUNE_LINE_SLACK, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
+import { checkFreeLyrics, isChildren, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, type FreeLyricsProblem, type LyricsByType, type TuneLineBounds } from '@casperaki/arrangement';
 import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
@@ -78,9 +78,11 @@ export interface LyricsFirstRequest {
   /** Called as the words are written (owner 2026-12-05: the Lyrics window shows them coming in): each answer's parts
    *  as far as they have arrived, by the model's part names. Needs a model that streams (ChatModel.stream). */
   readonly onDraft?: (draft: LyricsDraft) => void;
-  /** A children's song (needed for one): by part, the syllables of each line of the tune it is sung to (every verse is
-   *  sung to the same tune: @casperaki/arrangement childrenTuneSyllables). */
-  readonly tuneSyllables?: Readonly<Record<string, readonly number[]>>;
+  /** A children's song (needed for one): by part, per line, the syllables of the tune it is sung to (`target`: every
+   *  verse is sung to the same tune) and the counts the line may have (`min` to `max`: what the tune can take and what
+   *  the verses that keep their words can follow; @casperaki/arrangement tuneLineBounds). The brief asks for the target,
+   *  moved into min..max. */
+  readonly tuneSyllables?: Readonly<Record<string, readonly TuneLineBounds[]>>;
   /** What the user said the song is about (a children's song is about that, or only its kind's things; the drawn pop
    *  situation and artist are not for toddlers). */
   readonly about?: string;
@@ -245,7 +247,7 @@ function childrenBrief(r: LyricsFirstRequest): string {
   const counts = r.types.map((t) => {
     const n = tune[t.type];
     if (!n || n.length !== t.lines) throw new Error(`lyrics first: the tune's syllables for the ${t.label} are ${n ? `for ${n.length} lines, not ${t.lines}` : 'missing'}`);
-    return `- ${t.label}: ${n.join(', ')} syllables`;
+    return `- ${t.label}: ${n.map((b) => Math.min(b.max, Math.max(b.min, b.target))).join(', ')} syllables`;
   });
   const refrain = r.types.some((t) => t.type === 'chorus') && r.types.some((t) => /^verse/u.test(t.type));
   const parts = r.types.map((t) => `${t.label} (${t.lines} lines)`).join(', ');

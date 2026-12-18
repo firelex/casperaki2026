@@ -66,10 +66,19 @@ export function cappedChildrenForm(form: Form): Form {
   return kept;
 }
 
+/** A nursery form whose only sung tune is one section type sings it as verses: every repeat has words of its own
+ *  (OWN_WORDS_TYPES). A chorus is only ever the refrain between verses, keeping its words (controller ruling, Task 7). */
+export function childrenTuneAsVerses(form: Form): Form {
+  const sung = new Set(form.map(([type]) => type).filter((t) => t !== 'intro' && t !== 'outro' && t !== 'break'));
+  if (sung.size !== 1 || sung.has('verse')) return form;
+  const [only] = [...sung];
+  return form.map(([type, bars]) => (type === only ? (['verse', bars] as const) : ([type, bars] as const)));
+}
+
 function childrenForms(): Form[] {
   const forms = new Map<string, Form>();
   for (const s of loadRealForms('children')) {
-    const form = cappedChildrenForm(s.form);
+    const form = childrenTuneAsVerses(cappedChildrenForm(s.form));
     forms.set(JSON.stringify(form), form);
   }
   return [...forms.values()];

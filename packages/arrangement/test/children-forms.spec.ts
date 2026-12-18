@@ -48,18 +48,20 @@ describe("children's forms", () => {
     }
   });
 
-  it('every sung section has melody notes and lyric slots, chorus-only forms included', () => {
-    let chorusOnly = 0;
+  it('every sung section has melody notes and lyric slots, verse-only forms included; no chorus without a verse', () => {
+    let verseOnly = 0;
     for (const song of songs) {
       const sung = song.songStructure.filter((s) => ['verse', 'chorus'].includes(typeOf(s.name)));
-      if (sung.every((s) => typeOf(s.name) === 'chorus')) chorusOnly++;
+      // A tune sung alone (Baby Shark, This Old Man) is sung as verses, each with its own words (Task 7 review ruling).
+      expect(sung.some((s) => typeOf(s.name) === 'verse'), song.title).toBe(true);
+      if (sung.every((s) => typeOf(s.name) === 'verse')) verseOnly++;
       for (const s of sung) {
         const bars = song.arrangement[s.name]!.overrides.Vocal?.bars;
         expect(bars, `${song.title} ${s.name}`).toBeDefined();
         expect(lyricSlots(bars as VocalBarsLike).length, `${song.title} ${s.name}`).toBeGreaterThan(0);
       }
     }
-    expect(chorusOnly).toBeGreaterThan(0);
+    expect(verseOnly).toBeGreaterThan(0);
   });
 
   it('the children bank names no film song', () => {

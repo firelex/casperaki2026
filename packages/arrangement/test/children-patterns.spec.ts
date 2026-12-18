@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChord } from '@casperaki/music-theory';
 
-import { freshGenerateParams, generatorContext, newMelody, orchestrate, setLyricLines, sungSections } from '../src/index.js';
+import { applyLyricsFirst, childrenTuneSyllables, freshGenerateParams, generatorContext, generatorParams, lyricsFirstParts, newMelody, orchestrate } from '../src/index.js';
 import { generateAnsweringLine } from '../src/patterns/answering-lines.js';
 
 const KEYS = ['C', 'G', 'F', 'D'];
@@ -102,8 +102,9 @@ describe("children's patterns", () => {
           expect(under, `${String(song.generator?.seed)} (${kind}): orchestral note at beat ${at}-${end} under a sung note at ${under?.[0]}-${under?.[1]}`).toBeUndefined();
         }
       }
-      // Wind-down answers sparsely (about every other gap), the others in every gap.
-      expect(notes, kind).toBeGreaterThan(songs.length * (kind === 'childrenWindDown' ? 4 : 8));
+      // Wind-down answers sparsely (about every other gap), the others in every gap. (A tune sung alone is sung as verses
+      // since Task 7's review, whose tunes are busier than the old chorus-only songs': fewer gaps, about 7 answers a song.)
+      expect(notes, kind).toBeGreaterThan(songs.length * (kind === 'childrenWindDown' ? 4 : 6));
     }
   });
 
@@ -169,17 +170,19 @@ describe("children's patterns", () => {
   it('new words that recut the rhythm move the answers with them', () => {
     let edited = 0;
     for (const song of byKind.get('childrenAction')!.slice(0, 4)) {
-      const section = sungSections(song).find((s) => s.lines.length >= 2);
-      if (!section) continue;
-      // Every second line a syllable short of its notes: two notes merge under the words (the same tune, new words:
-      // children-words.ts), filling the rest between them.
+      // Words for every sung part (each verse its own), every second line a syllable short of its notes: two notes merge
+      // under the words (the same tune, new words: children-words.ts), filling the rest between them.
       const WORDS = ['clap', 'your', 'hands', 'and', 'stamp', 'feet', 'jump', 'up', 'high', 'spin', 'round', 'now'];
-      const next = setLyricLines(song, section.name, section.lines.map((l, i) => Array.from({ length: i % 2 === 0 ? Math.max(1, l.length - 1) : l.length }, (_, k) => WORDS[(i + k) % WORDS.length]!).join(' ')));
+      const tunes = childrenTuneSyllables(song);
+      const words = Object.fromEntries(
+        lyricsFirstParts(generatorParams(song)).map((p, k) => [p.part, tunes[p.type]!.map((n, i) => Array.from({ length: i % 2 === 0 ? Math.max(1, n - 1) : n }, (_, j) => WORDS[(k + i + j) % WORDS.length]!).join(' '))]),
+      );
+      const next = applyLyricsFirst(song, words);
       edited++;
       const spans = sung(next);
       for (const { at, e } of events(next, 'Orchestral')) {
         const end = at + (e.duration ?? 0);
-        expect(spans.find(([s, z]) => at < z - EPS && end > s + EPS), `${String(song.generator?.seed)} after new words in ${section.name}: orchestral note at ${at}`).toBeUndefined();
+        expect(spans.find(([s, z]) => at < z - EPS && end > s + EPS), `${String(song.generator?.seed)} after new words: orchestral note at ${at}`).toBeUndefined();
       }
     }
     expect(edited).toBeGreaterThan(2);
