@@ -142,7 +142,7 @@ describe('generateVocalMelody (brightPop)', () => {
 
   it('no BarBeat key is >= beatsPerBar()', () => {
     const { result } = generate('bar-range-check');
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     forEachEvent(result, (_, __, key) => {
       const b = parseBarBeat(key);
       expect(b).toBeGreaterThanOrEqual(0);

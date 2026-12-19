@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { lyricSlots, type VocalBarsLike } from './lyric-lines.js';
 import { PICKUP_MAX_BEATS } from './pickup.js';
 import type { Song } from './schemas/song.js';
+import { timeSignatureOf } from './time-signature.js';
 
 /** Generator params key: section name → its marked notes (start, beats from the section start) and their level. */
 export const NOTE_LEVELS_PARAM = 'noteLevels';
@@ -46,5 +47,5 @@ export function sectionNoteLevelSpans(song: Song, section: string): { startSec: 
   if (marks === undefined || marks.length === 0) return [];
   const bars = song.arrangement[section]?.overrides?.Vocal?.bars;
   if (!bars) return [];
-  return noteLevelSpans(marks, lyricSlots(bars as VocalBarsLike), song.bpm);
+  return noteLevelSpans(marks, lyricSlots(bars as VocalBarsLike, timeSignatureOf(song)), song.bpm);
 }

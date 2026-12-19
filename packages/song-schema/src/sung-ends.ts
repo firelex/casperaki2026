@@ -4,7 +4,9 @@
 // apps/models/services/vocals/pipeline/soulx.py exactly (phrase_groups, _sung_until and phrases(): its constants
 // LINE_BARS, SPLIT_REST_BEATS, CODA_BEATS and BREATH_BEATS are copied below; change both together).
 //
-// Pure. Beats are counted from the section start.
+// Pure. Beats are counted from the section start. A block is LINE_BARS bars of the song's metre (time-signature.ts).
+
+import { beatsPerBar, type TimeSignature } from './time-signature.js';
 
 /** soulx.py LINE_BARS: a phrase per this many bars of lyric line. */
 export const LINE_BARS = 4;
@@ -24,7 +26,6 @@ export const PICKUP_NOTE = 1;
 export const PICKUP_GAP = 0.5;
 export const PICKUP_LEAD = 1;
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-9;
 
 /**
@@ -33,10 +34,11 @@ const EPS = 1e-9;
  * at a rest of SPLIT_REST_BEATS or more. soulx.py _timing_groups, the one rule of the sung lines (sungLines) and the
  * sung ends; the table test/fixtures/sung-lines.json pins both.
  */
-export function timingGroups(notes: readonly { readonly start: number; readonly end: number }[]): number[][] {
-  const span = LINE_BARS * BEATS_PER_BAR;
+export function timingGroups(notes: readonly { readonly start: number; readonly end: number }[], ts: TimeSignature): number[][] {
+  const per = beatsPerBar(ts);
+  const span = LINE_BARS * per;
   // A pickup before the section (a negative start) is in the first block.
-  const blockOf = notes.map((n) => Math.max(0, Math.floor(Math.floor(n.start / BEATS_PER_BAR + EPS) / LINE_BARS)));
+  const blockOf = notes.map((n) => Math.max(0, Math.floor(Math.floor(n.start / per + EPS) / LINE_BARS)));
   for (let i = notes.length - 2; i >= 0; i--) {
     const next = notes[i + 1]!;
     if (blockOf[i + 1]! <= blockOf[i]! || next.start - blockOf[i + 1]! * span > PICKUP_LEAD + EPS) continue;
@@ -81,7 +83,7 @@ function sungUntil(writtenEnd: number, sectionBeats: number, restAfter: number |
  * when none follows); every note stops at the next note or phrase. A last word ending in "s" sings its "s" as a note of
  * its own inside that same end, so the end found here is where the voice stops either way.
  */
-export function sungEnds(notes: readonly WrittenNote[], sectionBeats: number, restAfter: number | null): number[] {
+export function sungEnds(notes: readonly WrittenNote[], sectionBeats: number, restAfter: number | null, ts: TimeSignature): number[] {
   if (!(sectionBeats > 0)) throw new Error(`sungEnds: the section length must be positive, got ${sectionBeats} beats`);
   if (restAfter !== null && !(restAfter >= 0)) throw new Error(`sungEnds: the rest after the section must be 0 beats or more, got ${restAfter}`);
   notes.forEach((n, i) => {
@@ -90,7 +92,7 @@ export function sungEnds(notes: readonly WrittenNote[], sectionBeats: number, re
   if (notes.length === 0) return [];
   const ns = notes.map((n) => ({ start: n.start, end: n.start + n.duration, word: n.word ?? '' }));
   // phrase_groups (it measures the rest from the written end)
-  const groups = timingGroups(ns).map((g) => g.map((i) => ns[i]!));
+  const groups = timingGroups(ns, ts).map((g) => g.map((i) => ns[i]!));
   // inside a word, a note is sung up to the next one
   for (const g of groups) {
     for (let k = 0; k + 1 < g.length; k++) {

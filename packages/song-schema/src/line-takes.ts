@@ -4,11 +4,11 @@ import { stableStringify } from './canonical/stringify.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
 import { laneSungNotes, laneTimedNotes, leadSungNotes, LEAD_LANE, sungLines, SungNotesError, type SungNote } from './sung-lines.js';
 import { lyricLines, type VocalBarsLike } from './lyric-lines.js';
+import { beatsPerBar, timeSignatureOf } from './time-signature.js';
 
 // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): which lines of a sung take are out of date.
 // Pure and browser-safe (no node: imports): the hash is passed in (node:crypto in vocal-takes.ts, WebCrypto in the web).
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 /** One recorded line of a sung take (the artifact's `lines`). */
@@ -106,7 +106,7 @@ export function restAfterOf(song: Song, segment: string): number | null {
   for (const next of structure.slice(at + 1)) {
     const first = laneTimedNotes(song, next.name, LEAD_LANE)[0];
     if (first !== undefined) return beats + first.start;
-    beats += next.bars.length * BEATS_PER_BAR;
+    beats += next.bars.length * beatsPerBar(timeSignatureOf(song));
   }
   return null;
 }
@@ -215,7 +215,7 @@ export function takeRestAfter(song: Song, segment: string): number | null {
 /** What the last line of `segment`'s take is fitted against, in beats from the section start (takeRestAfter), null
  *  when nothing is sung after. */
 function lastLineFitTo(song: Song, segment: string): number | null {
-  const sectionBeats = song.songStructure.find((x) => x.name === segment)!.bars.length * BEATS_PER_BAR;
+  const sectionBeats = song.songStructure.find((x) => x.name === segment)!.bars.length * beatsPerBar(timeSignatureOf(song));
   const least = takeRestAfter(song, segment);
   return least === null ? null : sectionBeats + least;
 }
@@ -224,7 +224,7 @@ function lastLineFitTo(song: Song, segment: string): number | null {
 export function currentLines(song: Song, segment: string): { startBeat: number; endBeat: number; notes: SungNote[]; fitTo: number | null }[] {
   const { notes } = leadSungNotes(song, segment);
   const after = lastLineFitTo(song, segment);
-  return sungLines(notes).map((group, g, all) => {
+  return sungLines(notes, timeSignatureOf(song)).map((group, g, all) => {
     const own = group.map((i) => notes[i]!);
     const next = all[g + 1];
     const fitTo = next !== undefined ? notes[next[0]!]!.start : after;
@@ -237,7 +237,7 @@ export function currentLines(song: Song, segment: string): { startBeat: number; 
 export function lyricLineStartsOf(song: Song, segment: string): number[] {
   const bars = song.arrangement[segment]?.overrides?.[LEAD_LANE]?.bars as VocalBarsLike | undefined;
   if (bars === undefined) throw new Error(`lyricLineStartsOf: ${segment} has no ${LEAD_LANE} lane`);
-  return lyricLines(bars).map((l) => l[0]!.start);
+  return lyricLines(bars, timeSignatureOf(song)).map((l) => l[0]!.start);
 }
 
 /** A sung line's parts (positions into `notes`, the line's notes in time order): split before a note that starts a

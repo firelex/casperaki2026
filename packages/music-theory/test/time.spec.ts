@@ -31,18 +31,26 @@ describe('parseBarBeat round-trips formatBarBeat', () => {
 });
 
 describe('time conversions', () => {
-  it('beatsPerBar returns 4 (4/4)', () => {
-    expect(beatsPerBar()).toBe(4);
+  it('beatsPerBar(ts): 4 in 4/4, 3 in 3/4 and 6/8', () => {
+    expect(beatsPerBar('4/4')).toBe(4);
+    expect(beatsPerBar('3/4')).toBe(3);
+    expect(beatsPerBar('6/8')).toBe(3);
+  });
+  it('beatsPerBar throws on a missing or unknown metre', () => {
+    expect(() => beatsPerBar(undefined as never)).toThrow(/unknown time signature/u);
+    expect(() => beatsPerBar('2/4' as never)).toThrow(/unknown time signature "2\/4"/u);
   });
   it('barsToBeats multiplies', () => {
-    expect(barsToBeats(2)).toBe(8);
+    expect(barsToBeats(2, '4/4')).toBe(8);
+    expect(barsToBeats(2, '3/4')).toBe(6);
   });
   it('barsToSeconds at 120 bpm', () => {
     // 2 bars * 4 beats * 60/120 = 4 seconds
-    expect(barsToSeconds(2, 120)).toBeCloseTo(4, 6);
+    expect(barsToSeconds(2, 120, '4/4')).toBeCloseTo(4, 6);
+    expect(barsToSeconds(2, 120, '6/8')).toBeCloseTo(3, 6);
   });
   it('rejects non-positive bpm', () => {
-    expect(() => barsToSeconds(1, 0)).toThrow();
-    expect(() => barsToSeconds(1, -1)).toThrow();
+    expect(() => barsToSeconds(1, 0, '4/4')).toThrow();
+    expect(() => barsToSeconds(1, -1, '4/4')).toThrow();
   });
 });

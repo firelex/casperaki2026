@@ -7,10 +7,15 @@
 // the canonical form (always `<integer>.<decimal>`, no trailing zeros
 // except a single `.0` for integer beats).
 
-const BEATS_PER_BAR = 4; // brain only supports 4/4 today; the engine ditto
+/** The three metres (a copy of @casperaki/song-schema's TIME_SIGNATURES: music-theory does not depend on it). The
+ *  source is packages/song-schema/src/time-signature.ts; change both together. */
+export type TimeSignature = '4/4' | '3/4' | '6/8';
 
-export function beatsPerBar(): number {
-  return BEATS_PER_BAR;
+/** Beats (quarter notes) in a bar: 4 in 4/4, 3 in 3/4 and 6/8 (song-schema beatsPerBar). Throws on any other value. */
+export function beatsPerBar(ts: TimeSignature): 3 | 4 {
+  if (ts === '4/4') return 4;
+  if (ts === '3/4' || ts === '6/8') return 3;
+  throw new Error(`unknown time signature "${String(ts)}"`);
 }
 
 /** Format a beat offset as the engine's bar-position key. */
@@ -31,12 +36,12 @@ export function parseBarBeat(key: string): number {
 }
 
 /** Bars × beats-per-bar = total beats. */
-export function barsToBeats(bars: number): number {
-  return bars * BEATS_PER_BAR;
+export function barsToBeats(bars: number, ts: TimeSignature): number {
+  return bars * beatsPerBar(ts);
 }
 
 /** Bars × beats-per-bar × (60 / bpm) = total seconds. */
-export function barsToSeconds(bars: number, bpm: number): number {
+export function barsToSeconds(bars: number, bpm: number, ts: TimeSignature): number {
   if (bpm <= 0) throw new Error(`barsToSeconds: bpm ${bpm} must be positive`);
-  return (bars * BEATS_PER_BAR * 60) / bpm;
+  return (bars * beatsPerBar(ts) * 60) / bpm;
 }

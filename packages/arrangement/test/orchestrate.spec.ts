@@ -191,7 +191,7 @@ describe('orchestrate (brightPop vertical slice)', () => {
 
   it('no BarBeat key in any override is >= beatsPerBar()', () => {
     const song = orchestrate(POP_PARAMS);
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     for (const payload of Object.values(song.arrangement)) {
       for (const override of Object.values(payload.overrides)) {
         for (const bar of override.bars ?? []) {

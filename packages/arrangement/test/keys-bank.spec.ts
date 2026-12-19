@@ -226,7 +226,7 @@ describe('generateKeysPattern invariants', () => {
   }
 
   it('every emitted BarBeat key is in [0, beatsPerBar()) — no overflow into the next bar', () => {
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     for (const seed of ['kb-1', 'kb-2', 'kb-3']) {
       const { patterns } = keysFor(seed);
       for (const segment of patterns.segments) {

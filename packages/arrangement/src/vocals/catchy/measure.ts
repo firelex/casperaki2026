@@ -103,7 +103,7 @@ export function measureStress(notes: readonly MelodyNote[], bars: number): Stres
   const written = Array.from({ length: bars }, (_, bar) => ({
     notes: Object.fromEntries(notes.filter((n) => Math.floor((n.start + EPS) / 4) === bar).map((n) => [String(n.start - bar * 4), [{ type: 'vocalNote', duration: n.duration }]])),
   }));
-  const lines = lyricLines(written).map((line) => {
+  const lines = lyricLines(written, '4/4').map((line) => {
     const at = Math.floor((line.at(-1)!.start + EPS) / LINE_BEATS) * LINE_BEATS;
     const marks = line.map((s) => ({ beat: s.start - at, mark: heardStress(s.beat, s.duration, s.prevInBar, s.nextInBar) }));
     return { number: at / LINE_BEATS, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * 4))) };

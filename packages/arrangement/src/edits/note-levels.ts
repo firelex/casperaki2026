@@ -6,12 +6,13 @@ import { lyricSlots, NOTE_LEVEL_MIN_DB, NOTE_LEVELS_PARAM, noteLevelsOfSong, par
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { TrackEditError } from './track-edits.js';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 const EPS = 1e-6;
 
 const leadStarts = (song: Song, section: string): number[] => {
   const bars = song.arrangement[section]?.overrides?.Vocal?.bars;
-  return bars ? lyricSlots(bars as VocalBarsLike).map((s) => s.start) : [];
+  return bars ? lyricSlots(bars as VocalBarsLike, timeSignatureOf(song)).map((s) => s.start) : [];
 };
 
 /** The song with its note levels replaced (no key when there are none). */

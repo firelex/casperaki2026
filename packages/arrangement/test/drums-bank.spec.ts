@@ -181,7 +181,7 @@ describe('generateDrumPattern × per-genre coverage', () => {
   });
 
   it('every emitted drum event uses a beat position in [0, beatsPerBar()) regardless of segment length', () => {
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     for (const seed of ['beat-range-1', 'beat-range-2', 'beat-range-3']) {
       const ctx = makeCtx(seed);
       const structure = generateChords(ctx, generateSongStructure(ctx));

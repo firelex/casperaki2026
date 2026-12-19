@@ -5,6 +5,7 @@ import { ArrangementSchema } from './arrangement.js';
 import { SongStructureSchema } from './structure.js';
 import { InstrumentDefinitionSchema } from './instrument-def.js';
 import { AIArtifactSchema } from './ai-artifact.js';
+import { beatsPerBar, pulsesPerBar, StoredTimeSignatureSchema, type StoredTimeSignature } from '../time-signature.js';
 
 export const GeneratorBlockSchema = z
   .object({
@@ -29,6 +30,9 @@ export const SongSchema = z
     title: z.string().optional(),
     key: z.string().min(1),
     bpm: BpmSchema,
+    /** The metre (time-signature.ts StoredTimeSignatureSchema), written only for a metre of three beats a bar; absent
+     *  is four beats a bar, and it is never written for that. Read it with timeSignatureOf(song). */
+    timeSignature: StoredTimeSignatureSchema.optional(),
     genre: z.string().optional(),
     producer: z.string().optional(),
 
@@ -62,5 +66,46 @@ export const SongSchema = z
   })
   // Canonical Song is strict. Adapters absorb unknown fields and report them
   // via diagnostics rather than letting them slip through.
-  .strict();
+  .strict()
+  .superRefine(checkMetre);
 export type Song = z.infer<typeof SongSchema>;
+
+type BarsLike = readonly { readonly chords?: readonly string[]; readonly notes?: Readonly<Record<string, unknown>> }[];
+
+/**
+ * A song with a stored metre has bars that fit it: every bar's chords one per pulse (pulsesPerBar) and every note
+ * inside its bar (a beat key below the bar's beats; a negative pickup key only in bar 0, at most a bar before it).
+ * Songs without one (four beats a bar) are not checked: their saved files have no count rule, and one could reject
+ * them.
+ */
+function checkMetre(song: { timeSignature?: StoredTimeSignature; songStructure: readonly { readonly bars: BarsLike }[]; arrangement: Readonly<Record<string, { readonly overrides: Readonly<Record<string, { readonly bars?: BarsLike }>> }>> }, ctx: z.RefinementCtx): void {
+  const ts = song.timeSignature;
+  if (ts === undefined) return;
+  const beats = beatsPerBar(ts);
+  const pulses = pulsesPerBar(ts);
+  const checkChords = (chords: readonly string[] | undefined, path: (string | number)[]) => {
+    if (chords !== undefined && chords.length !== pulses) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message: `a ${ts} bar needs ${pulses} chords (one per pulse), this one has ${chords.length}` });
+    }
+  };
+  song.songStructure.forEach((seg, si) => seg.bars.forEach((bar, bi) => checkChords(bar.chords, ['songStructure', si, 'bars', bi, 'chords'])));
+  for (const [segment, payload] of Object.entries(song.arrangement)) {
+    for (const [track, override] of Object.entries(payload.overrides)) {
+      (override.bars ?? []).forEach((bar, bi) => {
+        const path = ['arrangement', segment, 'overrides', track, 'bars', bi];
+        checkChords(bar.chords, [...path, 'chords']);
+        for (const key of Object.keys(bar.notes ?? {})) {
+          const beat = Number.parseFloat(key);
+          const inBar = beat >= 0 ? beat < beats : bi === 0 && beat >= -beats;
+          if (!inBar) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: [...path, 'notes', key],
+              message: `a ${ts} bar has ${beats} beats: a note at beat ${key} of bar ${bi + 1} is outside it (only bar 1 may hold a pickup, up to a bar before)`,
+            });
+          }
+        }
+      });
+    }
+  }
+}

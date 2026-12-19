@@ -939,7 +939,7 @@ function fitLine(text: string, slots: LyricLine, where: string, asWritten: boole
 const BEATS_PER_BAR = 4;
 /** The beat key of a note `start` beats from the section start in its bar (barAndBeat: a pickup is in bar 0 at a
  *  negative beat). */
-export const beatKey = (start: number) => formatBarBeat(barAndBeat(start).beat);
+export const beatKey = (start: number) => formatBarBeat(barAndBeat(start, '4/4').beat);
 
 /** The segment with the written lines sung on its notes (an error when a line does not fit its notes). A split note
  *  becomes two notes; the second half is a copy of it. `asWritten`: lyrics first, one syllable per note as the
@@ -948,7 +948,7 @@ export const beatKey = (start: number) => formatBarBeat(barAndBeat(start).beat);
  *  marked (lineStart), so the song's lines are the ones the words were put on. */
 export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false, lineStarts?: readonly number[], heldStarts?: readonly number[]): VocalSegment {
   const marked = heldStarts === undefined || heldStarts.length === 0 ? segment : { ...segment, bars: markedHeld(segment, heldStarts) };
-  const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(marked, lineStarts));
+  const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(marked, lineStarts), '4/4');
   if (text.length !== lines.length) {
     throw new Error(`written lyrics for ${segment.segmentName}: ${text.length} lines written for ${lines.length} lyric lines of its melody`);
   }
@@ -983,7 +983,7 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
         vocaloidPhonemes: [...f.syl.vocaloidPhonemes],
         ...(endOfPhrase !== undefined && lastOfSlot ? { endOfPhrase } : {}),
       };
-      const bar = bars[barAndBeat(f.start).bar];
+      const bar = bars[barAndBeat(f.start, '4/4').bar];
       if (!bar) throw new Error(`written lyrics for ${segment.segmentName}: a note falls outside the section`);
       const key = BarBeatSchema.parse(beatKey(f.start));
       (bar.notes[key] ??= []).push(next);

@@ -17,6 +17,7 @@ import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStarts
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
 import { carryNoteLevels } from './note-levels.js';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -353,7 +354,7 @@ function keepLyricLines(
       if (k < 0) throw new Error(`${name}: ${what} at beat ${t} is on no note of its melody`);
       return repeat * pattern + after[k]!.start;
     };
-    kept[name] = lyricLines(bars).slice(1).map((line) => moved(line[0]!.start, 'its lyric line starting'));
+    kept[name] = lyricLines(bars, timeSignatureOf(working)).slice(1).map((line) => moved(line[0]!.start, 'its lyric line starting'));
     // The notes drawn by hand move with their notes; a new one is held in every repeat of the pattern.
     const marks = (held[name] ?? []).map((t) => moved(t, 'a held note'));
     if (added !== undefined) for (let t = added; t < sectionBars.length * BEATS_PER_BAR - EPS; t += pattern) marks.push(t);

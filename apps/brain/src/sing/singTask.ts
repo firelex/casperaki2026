@@ -412,7 +412,7 @@ export function lineOfNote(segment: string, notes: readonly SungNote[]): number[
     if (i > 0 && n.start < notes[i - 1]!.start) throw new Error(`lineOfNote: the notes of ${segment} are not in time order (note ${i + 1} at beat ${n.start})`);
   });
   const out = new Array<number>(notes.length);
-  sungLines(notes).forEach((group, k) => group.forEach((i) => (out[i] = k)));
+  sungLines(notes, '4/4').forEach((group, k) => group.forEach((i) => (out[i] = k)));
   return out;
 }
 
@@ -423,7 +423,7 @@ export function lineOfNote(segment: string, notes: readonly SungNote[]): number[
 export function sungLinesOf(section: SingPlan['sections'][number], lyricStarts: readonly number[]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null; parts: TakeLinePart[] }[] {
   const { notes } = section;
   const after = section.restAfter === null ? null : section.sectionBars * 4 + section.restAfter;
-  return sungLines(notes).map((group, g, all) => {
+  return sungLines(notes, '4/4').map((group, g, all) => {
     const own = group.map((i) => notes[i]!);
     const next = all[g + 1];
     const last = own.at(-1)!;

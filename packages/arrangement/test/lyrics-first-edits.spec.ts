@@ -36,7 +36,7 @@ describe('lyrics first', () => {
     for (const s of sungSections(written)) {
       expect(s.words.length, s.name).toBeGreaterThan(0);
       const bars = written.arrangement[s.name]!.overrides.Vocal!.bars!;
-      const lines = lyricLines(bars);
+      const lines = lyricLines(bars, '4/4');
       const text = (LYRICS as Record<string, string[]>)[s.type]!;
       expect(notAsWritten(lines, Array.from({ length: lines.length }, (_, i) => text[i % text.length]!)), s.name).toEqual([]);
     }
@@ -139,7 +139,7 @@ describe('lyrics first: every verse its own words', () => {
   ];
   verses.forEach((v, i) => { own[v] = i === 0 ? LYRICS.verse : i === 1 ? VERSE_2 : MORE[(i - 2) % MORE.length]!; });
   const written = applyLyricsFirst(song, own);
-  const linesOf = (sng: Song, name: string) => lyricLines(sng.arrangement[name]!.overrides.Vocal!.bars!);
+  const linesOf = (sng: Song, name: string) => lyricLines(sng.arrangement[name]!.overrides.Vocal!.bars!, '4/4');
   const recuts = (sng: Song) => (generatorParams(sng).params as Record<string, Record<string, { pattern: string }>>)[LYRIC_RHYTHMS_PARAM]!;
 
   it('the song has two verses to test with', () => {
@@ -185,7 +185,7 @@ describe('lyrics first on a section longer than its pattern', () => {
     for (const seed of ['a', 'b', 'c']) {
       const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed, params: { structure: [{ name: 'verse1', bars: 8 }, { name: 'chorus1', bars: 12 }] } });
       const out = applyLyricsFirst(song, { verse: LYRICS.verse, chorus: lines });
-      const sung = lyricLines(out.arrangement.chorus1!.overrides.Vocal!.bars!);
+      const sung = lyricLines(out.arrangement.chorus1!.overrides.Vocal!.bars!, '4/4');
       expect(sung, seed).toHaveLength(6);
       // Bars 9-12 repeat bars 5-8 (the pattern's lines 3 and 4), so lines 5 and 6 are lines 3 and 4 again.
       const words = (generatorParams(out).params as { lyrics: Record<string, string[]> }).lyrics.chorus1!;

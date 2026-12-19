@@ -16,37 +16,37 @@ describe('stressGetsTheLength (owner 2026-12-06: "The speakers hum" sounded rush
       n(4.5, 0.5, 'kers', ['k', 'er0', 'z']),
       n(5, 1.5, 'Hum', ['hh', 'ah1', 'm']),
     ];
-    expect(lengths(stressGetsTheLength(line))).toBe('And@2.5:0.5 The@3:0.5 Spea-@3.5:1 kers@4.5:0.5 Hum@5:1.5');
+    expect(lengths(stressGetsTheLength(line, '4/4'))).toBe('And@2.5:0.5 The@3:0.5 Spea-@3.5:1 kers@4.5:0.5 Hum@5:1.5');
   });
 
   it('swaps a small word held longer than the stressed syllable straight after it ("is GON-na")', () => {
     const line = [n(0, 1, 'Is', ['ih1', 'z']), n(1, 0.5, 'Gon-', ['g', 'aa1']), n(1.5, 0.5, 'na', ['n', 'ah0'])];
-    expect(lengths(stressGetsTheLength(line))).toBe('Is@0:0.5 Gon-@0.5:1 na@1.5:0.5');
+    expect(lengths(stressGetsTheLength(line, '4/4'))).toBe('Is@0:0.5 Gon-@0.5:1 na@1.5:0.5');
   });
 
   it('leaves a small word before another small word ("like it was")', () => {
     const line = [n(0, 0.75, 'It', ['ih1', 't']), n(0.75, 0.5, 'Was', ['w', 'aa1', 'z'])];
-    expect(stressGetsTheLength(line)).toEqual(line);
+    expect(stressGetsTheLength(line, '4/4')).toEqual(line);
   });
 
   it('leaves a small word that is no longer than the stressed syllable', () => {
     const line = [n(0, 0.5, 'The', ['dh', 'ah0']), n(0.5, 0.5, 'Night', ['n', 'ay1', 't'])];
-    expect(stressGetsTheLength(line)).toEqual(line);
+    expect(stressGetsTheLength(line, '4/4')).toEqual(line);
   });
 
   it('leaves a small word with a rest after it (a pickup on its own)', () => {
     const line = [n(0, 1, 'So', ['s', 'ow1']), n(1.5, 0.5, 'Late', ['l', 'ey1', 't'])];
-    expect(stressGetsTheLength(line)).toEqual(line);
+    expect(stressGetsTheLength(line, '4/4')).toEqual(line);
   });
 
   it('leaves an unstressed syllable of a longer word after a small word ("the a-WAY")', () => {
     const line = [n(0, 1, 'The', ['dh', 'ah0']), n(1, 0.5, 'a-', ['ah0']), n(1.5, 0.5, 'way', ['w', 'ey1'])];
-    expect(stressGetsTheLength(line)).toEqual(line);
+    expect(stressGetsTheLength(line, '4/4')).toEqual(line);
   });
 
   it('never moves a note after the stressed syllable', () => {
     const line = [n(0, 1.5, 'And', ['ah0', 'n', 'd']), n(1.5, 0.5, 'Run', ['r', 'ah1', 'n']), n(2, 1, 'Home', ['hh', 'ow1', 'm'])];
-    expect(lengths(stressGetsTheLength(line))).toBe('And@0:0.5 Run@0.5:1.5 Home@2:1');
+    expect(lengths(stressGetsTheLength(line, '4/4'))).toBe('And@0:0.5 Run@0.5:1.5 Home@2:1');
   });
 
   it('never takes the length of a line\'s last note ("Stepping OUT | HOLD me now", Hold Me Now 2)', () => {
@@ -58,6 +58,6 @@ describe('stressGetsTheLength (owner 2026-12-06: "The speakers hum" sounded rush
       n(8, 0.5, 'Hold', ['hh', 'ow1', 'l', 'd']),
       n(8.5, 0.5, 'Me', ['m', 'iy1']),
     ];
-    expect(stressGetsTheLength(line)).toEqual(line);
+    expect(stressGetsTheLength(line, '4/4')).toEqual(line);
   });
 });

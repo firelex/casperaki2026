@@ -251,7 +251,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     const params = svc.jobs[0]!.params as { sections: { segment: string; section_bars: number; rest_after_beats: number | null; notes: { start: number; duration: number; midi: number; word: string }[]; line_of_note: number[] }[] };
     for (const s of params.sections) {
       const want: number[] = [];
-      sungLines(s.notes).forEach((g, k) => g.forEach((i) => (want[i] = k)));
+      sungLines(s.notes, '4/4').forEach((g, k) => g.forEach((i) => (want[i] = k)));
       expect({ segment: s.segment, lines: s.line_of_note }).toEqual({ segment: s.segment, lines: want });
     }
 
@@ -267,7 +267,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     for (const s of params.sections) {
       const lead = takes.find((t) => t.segment === s.segment && t.track === 'Vocal')!;
       expect(lead.gainDb).toBe(gainDb);
-      const groups = sungLines(s.notes);
+      const groups = sungLines(s.notes, '4/4');
       expect(lead.lines!.map((l) => l.index)).toEqual(groups.map((_, k) => k));
       for (const l of lead.lines!) {
         // a byte-for-byte copy of the service's WAV, named by its sha256

@@ -58,7 +58,7 @@ describe("children's forms", () => {
       for (const s of sung) {
         const bars = song.arrangement[s.name]!.overrides.Vocal?.bars;
         expect(bars, `${song.title} ${s.name}`).toBeDefined();
-        expect(lyricSlots(bars as VocalBarsLike).length, `${song.title} ${s.name}`).toBeGreaterThan(0);
+        expect(lyricSlots(bars as VocalBarsLike, '4/4').length, `${song.title} ${s.name}`).toBeGreaterThan(0);
       }
     }
     expect(verseOnly).toBeGreaterThan(0);

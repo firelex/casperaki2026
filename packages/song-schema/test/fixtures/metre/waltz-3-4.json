@@ -1,0 +1,1091 @@
+{
+  "aiArtifacts": [],
+  "arrangement": {
+    "chorus1": {
+      "fills": {},
+      "instruments": {
+        "Bass": true,
+        "Drums": true,
+        "Keys": true,
+        "Vocal": true
+      },
+      "mutes": {},
+      "overrides": {
+        "Bass": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 41,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 43,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Drums": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Keys": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Vocal": {
+          "bars": [
+            {
+              "notes": {
+                "-1.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "Oh",
+                    "note": 67,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "ow1"
+                    ]
+                  }
+                ],
+                "0.0": [
+                  {
+                    "duration": 2,
+                    "fullWord": "round",
+                    "note": 72,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "r",
+                      "aw1",
+                      "n",
+                      "d"
+                    ]
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "and",
+                    "note": 71,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "ah0",
+                      "n",
+                      "d"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2,
+                    "fullWord": "round",
+                    "note": 69,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "r",
+                      "aw1",
+                      "n",
+                      "d"
+                    ]
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "we",
+                    "note": 67,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "w",
+                      "iy1"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 3,
+                    "fullWord": "go",
+                    "note": 65,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "g",
+                      "ow1"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2,
+                    "endOfPhrase": true,
+                    "fullWord": "home",
+                    "note": 60,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "hh",
+                      "ow1",
+                      "m"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "signalProcessors": {},
+      "transitions": {}
+    },
+    "verse1": {
+      "fills": {},
+      "instruments": {
+        "Bass": true,
+        "Drums": true,
+        "Keys": true,
+        "Vocal": true
+      },
+      "mutes": {},
+      "overrides": {
+        "Bass": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 41,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 43,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2.75,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Drums": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "note": 36,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "note": 38,
+                    "type": "note"
+                  },
+                  {
+                    "note": 42,
+                    "type": "note"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Keys": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "G",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "G7",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "G7",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -12,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 7,
+                    "duration": 0.9,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Vocal": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "Dance",
+                    "note": 64,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "d",
+                      "ae1",
+                      "n",
+                      "s"
+                    ]
+                  }
+                ],
+                "1.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "with",
+                    "note": 64,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "w",
+                      "ih1",
+                      "dh"
+                    ]
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "me",
+                    "note": 67,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "m",
+                      "iy1"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "Un-",
+                    "note": 69,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "ah1",
+                      "n"
+                    ]
+                  }
+                ],
+                "1.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "der",
+                    "note": 67,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "d",
+                      "er0"
+                    ]
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "the",
+                    "note": 64,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "dh",
+                      "ah0"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2,
+                    "fullWord": "stars",
+                    "note": 67,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "s",
+                      "t",
+                      "aa1",
+                      "r",
+                      "z"
+                    ]
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "fullWord": "we",
+                    "note": 65,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "w",
+                      "iy1"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 2,
+                    "endOfPhrase": true,
+                    "fullWord": "turn",
+                    "note": 64,
+                    "type": "vocalNote",
+                    "vocaloidPhonemes": [
+                      "t",
+                      "er1",
+                      "n"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "signalProcessors": {},
+      "transitions": {}
+    }
+  },
+  "bpm": 96,
+  "genre": "ballad",
+  "instrumentDefinitions": [
+    {
+      "id": "d27fe147302536a7",
+      "instrumentGroup": "kickDrums",
+      "lowLevelType": "kickDrumsElectronic",
+      "name": "Drums",
+      "shortName": "logic - 808kickBoom",
+      "type": "kickDrumsElectronic"
+    },
+    {
+      "id": "2236c3df8667b29a",
+      "instrumentGroup": "basses",
+      "lowLevelType": "bassesSynthSoft",
+      "name": "Bass",
+      "shortName": "oberhausen - Solid Deep",
+      "type": "bassesSynthSoft"
+    },
+    {
+      "id": "2ff21c35e00f5cb3",
+      "instrumentGroup": "keys",
+      "lowLevelType": "keysAcousticPiano",
+      "name": "Keys",
+      "shortName": "addictiveKeys - Grand Roomy Pop",
+      "type": "keysAcousticPiano"
+    },
+    {
+      "id": "dev-vocal-pop-01",
+      "instrumentGroup": "Vocal",
+      "lowLevelType": "Vocal",
+      "name": "Vocal",
+      "shortName": "Slice Placeholder Vocalist",
+      "type": "VocaloidPlaceholder"
+    }
+  ],
+  "key": "C",
+  "schemaVersion": "1",
+  "songStructure": [
+    {
+      "bars": [
+        {
+          "chords": [
+            "C",
+            "C",
+            "C"
+          ]
+        },
+        {
+          "chords": [
+            "F",
+            "F",
+            "F"
+          ]
+        },
+        {
+          "chords": [
+            "G",
+            "G",
+            "G7"
+          ]
+        },
+        {
+          "chords": [
+            "C",
+            "C",
+            "C"
+          ]
+        }
+      ],
+      "name": "verse1"
+    },
+    {
+      "bars": [
+        {
+          "chords": [
+            "F",
+            "F",
+            "F"
+          ]
+        },
+        {
+          "chords": [
+            "C",
+            "C",
+            "C"
+          ]
+        },
+        {
+          "chords": [
+            "G",
+            "G",
+            "G"
+          ]
+        },
+        {
+          "chords": [
+            "C",
+            "C",
+            "C"
+          ]
+        }
+      ],
+      "name": "chorus1"
+    }
+  ],
+  "timeSignature": "3/4",
+  "title": "Waltz test song"
+}

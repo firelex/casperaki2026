@@ -47,8 +47,8 @@ function expectSingable(r: RecutRhythm, lines: readonly string[], bpm: number, e
     if (exact) expect.fail(what);
     misses++;
   };
-  const twice = lyricLines(barsOf(repeated(r, 2))).map((l) => l.length);
-  const once = lyricLines(barsOf(r)).map((l) => l.length);
+  const twice = lyricLines(barsOf(repeated(r, 2)), '4/4').map((l) => l.length);
+  const once = lyricLines(barsOf(r), '4/4').map((l) => l.length);
   expect(twice, 'played twice').toEqual([...once, ...once]);
   // Never faster than an eighth (owner, 2026-11-27: sixteenths sang too fast): every note starts on an eighth and
   // lasts at least one.
@@ -129,7 +129,7 @@ function expectSingable(r: RecutRhythm, lines: readonly string[], bpm: number, e
     // A cost in the search, traded against the stresses: counted (the tests that want none say so).
     leanMisses++;
   });
-  const sung = lyricLines(barsOf(r));
+  const sung = lyricLines(barsOf(r), '4/4');
   expect(sung.map((l) => l.length)).toEqual(lines.map((l) => wordsOf(l).flatMap((w) => pronounce(w)!.phones).length));
   lines.forEach((text, i) => {
     expect(lineLengthProblems(text, sung[i]!, bpm, true), `line ${i + 1} "${text}"`).toEqual([]);
@@ -309,7 +309,7 @@ describe('the recut', () => {
 
   it('words written first are sung as written: one syllable per note, never a word shortened onto a held note', () => {
     // "Bring the fire to the floor" on notes where the old planner would sing "fire" in one syllable and hold "the".
-    const slots = lyricLines([{ notes: {} }, { notes: {} }, { notes: Object.fromEntries([[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2.5, 0.5], [3, 0.5]].map(([b, d]) => [String(b), [{ type: 'vocalNote', duration: d }]])) }, { notes: { '0': [{ type: 'vocalNote', duration: 4 }] } }] as never)[0]!;
+    const slots = lyricLines([{ notes: {} }, { notes: {} }, { notes: Object.fromEntries([[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2.5, 0.5], [3, 0.5]].map(([b, d]) => [String(b), [{ type: 'vocalNote', duration: d }]])) }, { notes: { '0': [{ type: 'vocalNote', duration: 4 }] } }] as never, '4/4')[0]!;
     const sung = sungLineSyllables('Bring the fire to the floor', slots, true)!;
     expect(sung.map((x) => x.phones.join(' '))).toEqual(['B R IH1 NG', 'DH AH0', 'F AY1', 'ER0', 'T UW1', 'DH AH0', 'F L AO1 R'].map((x) => x));
   });
@@ -404,7 +404,7 @@ describe('words real songs keep together stay together (owner 2026-12-12, If I w
     }));
     const w = applyLyricsFirst(o, words);
     return sungSections(w).flatMap((s) => {
-      const ls = lyricLines(w.arrangement[s.name]!.overrides.Vocal!.bars!);
+      const ls = lyricLines(w.arrangement[s.name]!.overrides.Vocal!.bars!, '4/4');
       return s.words.flatMap((t, i) => lineWordSplits(t, ls[i]!)!);
     });
   };

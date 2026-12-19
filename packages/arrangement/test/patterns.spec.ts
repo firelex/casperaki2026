@@ -129,7 +129,7 @@ describe('generatePatterns (brightPop)', () => {
 
   it('no BarBeat key is >= beatsPerBar()', () => {
     const { result } = pipeline('beat-range-check');
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     forEachBar(result, (bar) => {
       for (const key of Object.keys(bar.notes)) {
         const b = parseBarBeat(key);

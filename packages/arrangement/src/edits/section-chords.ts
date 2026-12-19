@@ -10,6 +10,7 @@ import { CHORDS_PARAM } from '../chords/index.js';
 import { orchestrate } from '../orchestrate/index.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, recordParams } from './vocal-edits.js';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 /** Whether a track's notes depend on the chords: every pitched track. The drums and the percussion loops do not, so
  *  Apply chords keeps them as they are, hand edits included (review 2026-12-11, ruling R31). */
@@ -31,7 +32,7 @@ export function setSectionChords(working: Song, sections: readonly string[], bar
     if (!seg) throw new TrackEditError(400, 'unknown_section', `The song has no section ${name}.`);
     if (seg.bars.length !== bars.length) throw new TrackEditError(400, 'bar_count', `${name} has ${seg.bars.length} bars but ${bars.length} bars of chords were given.`);
   }
-  const beats = beatsPerBar();
+  const beats = beatsPerBar(timeSignatureOf(working));
   const perBeat = bars.map((chords, i) => {
     if (chords.length === 0 || beats % chords.length !== 0) {
       throw new TrackEditError(400, 'bad_bar', `Bar ${i + 1} has ${chords.length} chords: a bar takes 1, 2 or ${beats} chords.`);

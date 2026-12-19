@@ -98,7 +98,7 @@ export function generateChords(
   const songKey = parseKey(ctx.params.key);
   // The labelled progressions are read in the major key (a minor song's relative major).
   const key: ParsedKey = own && songKey.mode === 'minor' ? { ...songKey, tonic: (songKey.tonic + 3) % 12, mode: 'major' } : songKey;
-  const beats = beatsPerBar();
+  const beats = beatsPerBar('4/4');
 
   // Pick one bank entry per role. Order is fixed (verse → preChorus →
   // chorus) so the RNG stream is stable across structures with

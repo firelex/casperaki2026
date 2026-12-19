@@ -12,7 +12,7 @@ const table = JSON.parse(readFileSync(new URL('./fixtures/sung-lines.json', impo
 describe('sungLines: where a sung line starts and ends (the rule of soulx.phrase_groups)', () => {
   for (const row of table) {
     it(row.name, () => {
-      expect(sungLines(row.notes)).toEqual(row.groups);
+      expect(sungLines(row.notes, '4/4')).toEqual(row.groups);
     });
   }
 });

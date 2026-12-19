@@ -25,12 +25,14 @@ const DIRS = [
   'apps/models/services/vocals',
   'apps/models/services/_serving/adapters',
 ];
+// The metre modules themselves: they name the metres ('4/4' matches the pattern) and answer every metre question.
+const METRE_MODULES = new Set(['packages/song-schema/src/time-signature.ts', 'packages/music-theory/src/time.ts']);
 const EXT = /\.(ts|tsx|mts|js|mjs|cpp|h|hpp|py)$/;
 const TEST = /\.(spec|test)\.[a-z]+$|(^|\/)(test|tests|__tests__|node_modules|dist|__pycache__|build)\/|(^|\/)\.venv[^/]*\/|(^|\/)test_[^/]*\.py$|smoke_test\.py$|\.d\.ts$/;
 
 function files() {
   const out = execFileSync('git', ['ls-files', '-z', '--', ...DIRS], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9 });
-  return out.split('\0').filter((f) => f && EXT.test(f) && !TEST.test(f)).sort();
+  return out.split('\0').filter((f) => f && EXT.test(f) && !TEST.test(f) && !METRE_MODULES.has(f)).sort();
 }
 
 export function matches() {

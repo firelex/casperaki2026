@@ -74,7 +74,7 @@ describe.each(MELODY_STYLES)('songs in %s', (style) => {
       const name = sungSections(w).find((s) => s.type === 'chorus')!.name;
       const bars = w.arrangement[name]!.overrides['Vocal']!.bars!;
       const notes = bars.flatMap((b, j) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ at: j * 4 + Number(k), midi: (e as { note: number }).note }))));
-      const sung = lyricLines(bars).map((line) => line.map((x) => notes.find((n) => Math.abs(n.at - (x.barIndex * 4 + x.beat)) < 1e-6)?.midi));
+      const sung = lyricLines(bars, '4/4').map((line) => line.map((x) => notes.find((n) => Math.abs(n.at - (x.barIndex * 4 + x.beat)) < 1e-6)?.midi));
       return JSON.stringify(sung[0]) === JSON.stringify(sung[2]);
     }).filter(Boolean).length;
     expect(same).toBeGreaterThanOrEqual(11);

@@ -57,7 +57,7 @@ const byStart = (a: TuneNote, b: TuneNote) => a.start - b.start;
 
 /** How many notes each lyric line of the tune has, as the words are read onto it (lyric-lines.ts). */
 function lineCounts(notes: readonly TuneNote[], bars: number): number[] {
-  return lyricLines(recutBars({ bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) })).map((l) => l.length);
+  return lyricLines(recutBars({ bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) }), '4/4').map((l) => l.length);
 }
 
 /** The tune's notes, line by line (`bars`: the tune's length; one lyric line per 2 bars, pickups with the line they lead

@@ -159,7 +159,7 @@ describe('melodyCandidates', () => {
 
   it('tapeStop needs the word to be sung for half a beat plus the 0.05 s the onset search may start it late', () => {
     // 120 bpm: half a beat is 0.25 s, so the word needs 0.3 s = 0.6 beats (the lines built by hand, sung as written)
-    const line = (len: number): Line => ({ segment: 'verse1', index: 0, notes: [n(0, 1, 'Stop'), n(1, len, 'It')], sungEnds: [1, 1 + len], text: 'Stop It', sectionBeats: 8, sectionStart: 0 });
+    const line = (len: number): Line => ({ segment: 'verse1', index: 0, notes: [n(0, 1, 'Stop'), n(1, len, 'It')], sungEnds: [1, 1 + len], text: 'Stop It', sectionBeats: 8, sectionStart: 0, timeSignature: '4/4' });
     const c = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' });
     expect(fitsMelody(c, [line(0.55)], BPM)).toMatch(/half a beat plus 0.05 s/u);
     expect(fitsMelody(c, [line(0.6)], BPM)).toBeNull();
@@ -219,7 +219,7 @@ describe('fitsMelody', () => {
     // lines built by hand (sung as written): at 120 bpm 0.1 beats is 0.05 s
     const line = (len: number): Line => ({
       segment: 'verse1', index: 0, notes: [n(1, len / 3, 'A', 60), n(1 + len / 3, len / 3, 'B', 62), n(1 + (2 * len) / 3, len / 3, 'C', 64)],
-      sungEnds: [1 + len / 3, 1 + (2 * len) / 3, 1 + len], text: 'A B C', sectionBeats: 8, sectionStart: 0,
+      sungEnds: [1 + len / 3, 1 + (2 * len) / 3, 1 + len], text: 'A B C', sectionBeats: 8, sectionStart: 0, timeSignature: '4/4',
     });
     const c = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 2, effect: 'hardTune' });
     expect(fitsMelody(c, [line(0.1)], BPM)).toMatch(/sung for more than 0.05 s/u);
@@ -250,10 +250,10 @@ describe('hardTuneEnd (the hard tune span runs through the sung extension and th
   /** "A B C" rising (2 changes), written 1..3 in a section of `beats` beats, the last note sung to `sungLast`. */
   const line = (sungLast: number, beats = 16, segment = 'verse1', sectionStart = 0): Line => ({
     segment, index: 0, notes: [n(1, 0.5, 'A', 60), n(1.5, 0.5, 'B', 62), n(2, 1, 'C', 64)],
-    sungEnds: [1.5, 2, sungLast], text: 'A B C', sectionBeats: beats, sectionStart,
+    sungEnds: [1.5, 2, sungLast], text: 'A B C', sectionBeats: beats, sectionStart, timeSignature: '4/4',
   });
   const next = (at: number, segment = 'verse1', sectionStart = 0, beats = 16): Line => ({
-    segment, index: segment === 'verse1' ? 1 : 0, notes: [n(at, 1, 'D', 60)], sungEnds: [at + 1], text: 'D', sectionBeats: beats, sectionStart,
+    segment, index: segment === 'verse1' ? 1 : 0, notes: [n(at, 1, 'D', 60)], sungEnds: [at + 1], text: 'D', sectionBeats: beats, sectionStart, timeSignature: '4/4',
   });
   const tune = { segment: 'verse1', line: 0, firstNote: 0, lastNote: 2, effect: 'hardTune' as const };
 

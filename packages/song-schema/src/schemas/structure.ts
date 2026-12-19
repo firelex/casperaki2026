@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ChordSymbolSchema } from './common.js';
 
-// A bar in the structure carries the chord progression, one entry per beat.
+// A bar in the structure carries the chord progression, one entry per pulse (time-signature.ts pulsesPerBar: one a
+// beat, or a dotted quarter each in 6/8). SongSchema checks the count in songs with a stored metre.
 export const StructureBarSchema = z
   .object({
     chords: z.array(ChordSymbolSchema),

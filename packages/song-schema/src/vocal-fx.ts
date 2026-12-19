@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Sha256Schema } from './schemas/common.js';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
+import { beatsPerBar, timeSignatureOf } from './time-signature.js';
 
 // "Add vocal FX": word-painting effects on the lead vocal, stored as short audio patches that play over a sung take
 // (docs/superpowers/specs/2026-11-29-vocal-fx-design.md).
@@ -177,12 +178,13 @@ export function vocalFxTakeOf(song: Song, fx: AIArtifact): AIArtifact | undefine
   );
 }
 
-/** Start of a section in seconds (every bar is 4 beats), as the engine's Resolver.buildSegments computes it. */
+/** Start of a section in seconds (every bar is the song's beatsPerBar), as the engine's Resolver.buildSegments computes it. */
 export function sectionStartSec(song: Song, segment: string): number {
   let beats = 0;
+  const barBeats = beatsPerBar(timeSignatureOf(song));
   for (const s of song.songStructure) {
     if (s.name === segment) return beats * (60 / song.bpm);
-    beats += s.bars.length * 4;
+    beats += s.bars.length * barBeats;
   }
   throw new Error(`sectionStartSec: the song has no section "${segment}"`);
 }

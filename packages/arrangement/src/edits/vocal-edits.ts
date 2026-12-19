@@ -40,6 +40,7 @@ import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks }
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 import { followsMelodyTrack } from '../arrangement-polish/follow-melody.js';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 export const LEAD_VOCAL_TRACK = 'Vocal';
 /** Tries for a melody that differs from the current one before giving up. */
@@ -60,7 +61,7 @@ export function sungSections(song: Song): SungSection[] {
   const out: SungSection[] = [];
   for (const seg of song.songStructure) {
     const bars = song.arrangement[seg.name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? [];
-    const lines = lyricLines(bars);
+    const lines = lyricLines(bars, timeSignatureOf(song));
     if (lines.length === 0) continue;
     const syllable = (barIndex: number, beat: number): string => {
       for (const [key, evs] of Object.entries(bars[barIndex]?.notes ?? {})) {
@@ -1032,7 +1033,7 @@ const HELD = '-';
 export function editLyricSyllables(working: Song, section: string, syllables: readonly string[]): Song {
   const bars = working.arrangement[section]?.overrides?.['Vocal']?.bars;
   if (!bars) throw new TrackEditError(400, 'no_lead', `${section} has no lead vocal to edit the words of`);
-  const lines = lyricLines(bars as Parameters<typeof lyricLines>[0]);
+  const lines = lyricLines(bars as Parameters<typeof lyricLines>[0], timeSignatureOf(working));
   const count = lines.reduce((a, l) => a + l.length, 0);
   if (syllables.length !== count) throw new TrackEditError(400, 'wrong_count', `${section} has ${count} notes, but ${syllables.length} syllables were given`);
   const empty = syllables.findIndex((s) => !s.trim());
@@ -1154,6 +1155,7 @@ export function setLyricLines(working: Song, section: string, text: readonly str
   const judged = sameWords.find((n) => !(n in played));
   const judgedLines = lyricLines(
     (judged !== undefined ? words : writtenUnderPlayed(params)).arrangement[judged ?? section]!.overrides[LEAD_VOCAL_TRACK]!.bars as Parameters<typeof lyricLines>[0],
+    timeSignatureOf(working),
   );
   // A line fits its notes when it is sung one syllable a note; a changed line, also with no stress against its notes
   // (owner 2026-12-12: "snack" changed to "play" in "We'll move snack time up" stayed on a weak note: changed words
@@ -1207,7 +1209,7 @@ function keepUnchangedLines(working: Song, recut: Song, section: string, changed
   const linesIn = (song: Song) => {
     const bars = song.arrangement[section]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
     if (!bars) throw new Error(`keepUnchangedLines: ${section} has no lead vocal`);
-    return lyricLines(bars as Parameters<typeof lyricLines>[0]).filter((l) => l[0]!.start < pattern - EPS);
+    return lyricLines(bars as Parameters<typeof lyricLines>[0], timeSignatureOf(song)).filter((l) => l[0]!.start < pattern - EPS);
   };
   const oldLines = linesIn(working);
   const newLines = linesIn(recut);

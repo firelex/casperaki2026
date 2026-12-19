@@ -14,12 +14,11 @@ import { timingGroups } from './sung-ends.js';
 import { normalizeBarBeatKey } from './canonical/normalize.js';
 import { barAndBeat } from './pickup.js';
 import type { Song } from './schemas/index.js';
+import { beatsPerBar, timeSignatureOf, type TimeSignature } from './time-signature.js';
 
 // Where a sung line starts and ends, and the notes the singer gets: the one rule the brain (what to sing), the web (the
 // As sung view and the line takes) and the Python vocals service (pipeline/soulx.py phrase_groups) all follow. Pure
 // and browser-safe (no node: imports).
-
-const BEATS_PER_BAR = 4;
 
 /** A note's start and length in beats from the section start. */
 export interface TimedNote {
@@ -63,10 +62,10 @@ export function sameNoteRuns(notes: readonly LineNote[]): number[][] {
  * port of apps/models/services/vocals/pipeline/soulx.py phrase_groups; both run the table of
  * test/fixtures/sung-lines.json.
  */
-export function sungLines(notes: readonly LineNote[]): number[][] {
+export function sungLines(notes: readonly LineNote[], ts: TimeSignature): number[][] {
   const runs = sameNoteRuns(notes);
   const heads = runs.map((r) => ({ start: notes[r[0]!]!.start, end: Math.max(...r.map((i) => notes[i]!.start + notes[i]!.duration)) }));
-  return timingGroups(heads).map((g) => g.flatMap((k) => runs[k]!));
+  return timingGroups(heads, ts).map((g) => g.flatMap((k) => runs[k]!));
 }
 
 /** A note of the Vocal lane as the singer gets it: beats from the section start, the lane's pitch, its word and phonemes. */
@@ -88,10 +87,11 @@ type LaneEvent = { type?: string; note: number; duration: number; fullWord?: str
 function laneEvents(song: Song, segment: string, track: string): { start: number; key: string; barIndex: number; e: LaneEvent }[] {
   const bars = (song.arrangement[segment]?.overrides?.[track]?.bars ?? []) as unknown as readonly { notes?: Record<string, readonly unknown[] | undefined> }[];
   const out: { start: number; key: string; barIndex: number; e: LaneEvent }[] = [];
+  const per = beatsPerBar(timeSignatureOf(song));
   bars.forEach((bar, barIndex) => {
     for (const [key, evs] of Object.entries(bar.notes ?? {})) {
       for (const e of (evs ?? []) as LaneEvent[]) {
-        if (e.type === 'vocalNote') out.push({ start: barIndex * BEATS_PER_BAR + Number.parseFloat(key), key, barIndex, e });
+        if (e.type === 'vocalNote') out.push({ start: barIndex * per + Number.parseFloat(key), key, barIndex, e });
       }
     }
   });
@@ -125,7 +125,7 @@ export function leadSungNotes(song: Song, segment: string): { phrased: boolean; 
   const written = laneSungNotes(song, segment, LEAD_LANE);
   const params = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
   const phrased = params?.[STRESS_LENGTHS_PARAM] === true;
-  return { phrased, notes: phrased ? stressGetsTheLength(written) : written };
+  return { phrased, notes: phrased ? stressGetsTheLength(written, timeSignatureOf(song)) : written };
 }
 
 /** The song's mark for the rule. */
@@ -150,9 +150,9 @@ const stressed = (n: WordNote, before: WordNote | undefined) =>
   n.phonemes !== undefined && n.phonemes.some((p) => p.endsWith('1')) && !smallWord(n, before);
 
 /** The notes (in time order) with the rule applied; the others are returned as they are. */
-export function stressGetsTheLength<T extends WordNote>(notes: readonly T[]): T[] {
+export function stressGetsTheLength<T extends WordNote>(notes: readonly T[], ts: TimeSignature): T[] {
   const out = [...notes];
-  const lineEnds = lineEndsOf(notes);
+  const lineEnds = lineEndsOf(notes, ts);
   for (let j = 1; j < out.length; j++) {
     if (!stressed(out[j]!, out[j - 1])) continue;
     // The pickup: small words straight before it, without a rest, in its line (a line's last note is held there:
@@ -174,15 +174,15 @@ export function stressGetsTheLength<T extends WordNote>(notes: readonly T[]): T[
 }
 
 /** The indices of the lines' last notes, the lines as lyric-lines.ts reads them. */
-function lineEndsOf(notes: readonly WordNote[]): Set<number> {
+function lineEndsOf(notes: readonly WordNote[], ts: TimeSignature): Set<number> {
   if (notes.length === 0) return new Set();
-  const bars = Array.from({ length: barAndBeat(notes.at(-1)!.start).bar + 1 }, () => ({ notes: {} as Record<string, unknown[]> }));
+  const bars = Array.from({ length: barAndBeat(notes.at(-1)!.start, ts).bar + 1 }, () => ({ notes: {} as Record<string, unknown[]> }));
   for (const n of notes) {
-    const { bar, beat } = barAndBeat(n.start);
+    const { bar, beat } = barAndBeat(n.start, ts);
     (bars[bar]!.notes[normalizeBarBeatKey(String(beat))] ??= []).push({ type: 'vocalNote', duration: n.duration });
   }
   const index = new Map(notes.map((n, i) => [Math.round(n.start * 1e6), i]));
-  return new Set(lyricLines(bars).map((line) => index.get(Math.round(line.at(-1)!.start * 1e6))!));
+  return new Set(lyricLines(bars, ts).map((line) => index.get(Math.round(line.at(-1)!.start * 1e6))!));
 }
 
 

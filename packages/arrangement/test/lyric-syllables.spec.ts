@@ -124,7 +124,7 @@ describe('setLyricLines (the Lyrics window: a line typed, or a part the lyrics c
 
 describe('changed words re-fit the rhythm when a stress lands on a weak note (owner 2026-12-12: "play time")', () => {
   const words = (song: Song, section: string) => sungSections(song).find((s) => s.name === section)!.words;
-  const lines = (song: Song, section: string) => lyricLines(song.arrangement[section]!.overrides.Vocal!.bars!);
+  const lines = (song: Song, section: string) => lyricLines(song.arrangement[section]!.overrides.Vocal!.bars!, '4/4');
 
   it('a changed line sung against its stress is recut (the melody kept); its stresses then clash less', () => {
     const [v1] = verses as [string];
@@ -152,7 +152,7 @@ describe('a split word pair is named (owner 2026-12-12: "I\'ll run | it")', () =
   it('a line whose rhythm keeps its word pairs together has none named', () => {
     for (const n of names) {
       const s = sungSections(written).find((x) => x.name === n)!;
-      const ls = lyricLines(written.arrangement[n]!.overrides.Vocal!.bars!);
+      const ls = lyricLines(written.arrangement[n]!.overrides.Vocal!.bars!, '4/4');
       s.words.forEach((t, i) => expect(lineWordSplits(t, ls[i]!), `${n} ${t}`).toBeDefined());
     }
   });

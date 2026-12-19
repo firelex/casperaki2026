@@ -1,7 +1,7 @@
 // A sung section's melody cut into lyric lines: the units a lyricist writes one line of words for, one syllable per
 // note (docs/superpowers/specs/2026-11-24-written-lyrics-design.md).
 //
-// Every line is LINE_BARS bars of the melody (owner, 2026-11-25, as the legacy lyricist cut its lines on a bar grid):
+// Every line is lineBeats(ts) beats of the melody (time-signature.ts: 2 bars, or 4 bars of three beats) (owner, 2026-11-25, as the legacy lyricist cut its lines on a bar grid):
 // a note belongs to the line whose bars it starts in, except a pickup: a short run of notes in the last PICKUP_BEATS
 // of a line's bars that runs straight (no rest of PICKUP_GAP or more) into the next line's first note, which belongs
 // to the next line. (Before, a line ended at a rest of a beat or after a held note, so in Tangerine Sidewalk "We",
@@ -11,11 +11,9 @@
 // syllable, '-' one for an unstressed syllable, '0' either.
 
 import { gradeBar, type Stress } from './stress.js';
+import { beatsPerBar, lineBeats, type TimeSignature } from './time-signature.js';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
-/** Bars per lyric line. */
-const LINE_BARS = 2;
 /** A pickup starts within this many beats of the end of its line's bars… */
 const PICKUP_BEATS = 2;
 /** …and runs into the next line's first note with no rest this long (beats) or longer, on short notes (a held note
@@ -54,7 +52,8 @@ export type LyricLine = readonly LyricSlot[];
 export type VocalBarsLike = readonly { readonly notes?: Readonly<Record<string, readonly unknown[] | undefined>> }[];
 
 /** The section's vocal notes in order, one slot each. Two notes starting together is an error (one voice). */
-export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
+export function lyricSlots(bars: VocalBarsLike, ts: TimeSignature): LyricSlot[] {
+  const per = beatsPerBar(ts);
   const slots: LyricSlot[] = [];
   bars.forEach((bar, barIndex) => {
     const notes: { beat: number; duration: number; lineStart: boolean; held: boolean }[] = [];
@@ -73,7 +72,7 @@ export function lyricSlots(bars: VocalBarsLike): LyricSlot[] {
         barIndex,
         beat: n.beat,
         duration: n.duration,
-        start: barIndex * BEATS_PER_BAR + n.beat,
+        start: barIndex * per + n.beat,
         grade: grades[i]!,
         prevInBar: notes[i - 1]?.duration,
         nextInBar: notes[i + 1]?.duration,
@@ -96,8 +95,8 @@ function pauseAfter(slots: readonly LyricSlot[], i: number): number {
 }
 
 /** The section's lyric lines (empty when it has no vocal notes). */
-export function lyricLines(bars: VocalBarsLike): LyricLine[] {
-  const slots = lyricSlots(bars);
+export function lyricLines(bars: VocalBarsLike, ts: TimeSignature): LyricLine[] {
+  const slots = lyricSlots(bars, ts);
   if (slots.length === 0) return [];
   // 0. Line breaks marked on the notes (where the words were put) are the lines.
   if (slots.some((s) => s.lineStart)) {
@@ -108,8 +107,8 @@ export function lyricLines(bars: VocalBarsLike): LyricLine[] {
     });
     return marked;
   }
-  // 1. Cut every LINE_BARS bars, pickups going to the line they lead into.
-  const span = LINE_BARS * BEATS_PER_BAR;
+  // 1. Cut every line's beats, pickups going to the line they lead into.
+  const span = lineBeats(ts);
   // A pickup before the section (a negative start) is in the first line.
   const lineOf = slots.map((s) => Math.max(0, Math.floor((s.start + EPS) / span)));
   for (let i = slots.length - 1; i >= 0; i--) {

@@ -13,7 +13,7 @@ const LYRICS = {
 
 const leadBars = (song: Song, section: string) => song.arrangement[section]!.overrides['Vocal']!.bars!;
 const linesOf = (song: Song, section: string) =>
-  lyricLines(leadBars(song, section)).map((line) => line.map((s) => s.start));
+  lyricLines(leadBars(song, section), '4/4').map((line) => line.map((s) => s.start));
 const wordsOf = (song: Song, section: string) =>
   leadBars(song, section).flatMap((b, bi) =>
     Object.entries(b.notes ?? {}).flatMap(([beat, evs]) =>

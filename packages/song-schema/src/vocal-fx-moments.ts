@@ -28,6 +28,7 @@ import { sungEnds } from './sung-ends.js';
 import { sungLines } from './sung-lines.js';
 import { sungNotesOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
+import { beatsPerBar, timeSignatureOf, type TimeSignature } from './time-signature.js';
 import { z } from 'zod';
 
 import { FX_XFADE_SEC, isOldStutter, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
@@ -40,7 +41,7 @@ export const TAKE_DELAY_MS = 6;
  *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
  *  song before it (every bar is 4 beats). `sungEnds[i]` is the beat where the voice stops singing `notes[i]` (sung.ts:
  *  at or after its written end). */
-export type Line = { segment: string; index: number; notes: SungNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number };
+export type Line = { segment: string; index: number; notes: SungNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number; timeSignature: TimeSignature };
 
 export type Candidate = {
   segment: string;
@@ -68,7 +69,6 @@ export type FixedMoment = Candidate & { id: string };
 export type Word = { text: string; firstNote: number; lastNote: number };
 
 const EPS = 1e-6;
-const BEATS_PER_BAR = 4;
 /** Effects that cover a whole line; every other effect covers one word. Hard tune is heard most where the pitch
  *  changes (it jumps from note to note at once): it covers a line, and is suggested on lines whose melody moves. */
 export const LINE_EFFECTS: readonly VocalFxEffect[] = ['telephone', 'underwater', 'hardTune'];
@@ -231,6 +231,8 @@ export function lineWords(line: Pick<Line, 'notes'>): Word[] {
 export function linesOf(song: Song): Line[] {
   const melody = sungNotesOfSong(song);
   const structure = song.songStructure;
+  const ts = timeSignatureOf(song);
+  const barBeats = beatsPerBar(ts);
   const sortedOf = (name: string) => [...(melody[name] ?? [])].sort((a, b) => a.start - b.start);
   // Beats from a section's end to the next sung note of the song, null when none follows: what Sing sends the singer
   // (plan.ts restAfterOf). A section Sing sang once for several places takes the least rest over them; this one may
@@ -240,7 +242,7 @@ export function linesOf(song: Song): Line[] {
     for (const next of structure.slice(i + 1)) {
       const first = sortedOf(next.name)[0];
       if (first) return beats + first.start;
-      beats += next.bars.length * BEATS_PER_BAR;
+      beats += next.bars.length * barBeats;
     }
     return null;
   };
@@ -248,17 +250,17 @@ export function linesOf(song: Song): Line[] {
   let sectionStart = 0;
   structure.forEach((section, si) => {
     const start = sectionStart;
-    const sectionBeats = section.bars.length * BEATS_PER_BAR;
+    const sectionBeats = section.bars.length * barBeats;
     sectionStart += sectionBeats;
     if (!melody[section.name]) return;
     const sorted = sortedOf(section.name);
     for (const n of sorted) {
       if (n.word === undefined) throw new Error(`Add vocal FX: ${section.name}: the sung note at beat ${n.start} has no word (write the lyrics and sing the section first)`);
     }
-    const sung = sungEnds(sorted, sectionBeats, restAfterOf(si));
-    sungLines(sorted.map((n) => ({ ...n, word: n.word! }))).forEach((group, index) => {
+    const sung = sungEnds(sorted, sectionBeats, restAfterOf(si), ts);
+    sungLines(sorted.map((n) => ({ ...n, word: n.word! })), ts).forEach((group, index) => {
       const notes = group.map((i) => sorted[i]!);
-      out.push({ segment: section.name, index, notes, sungEnds: group.map((i) => sung[i]!), text: lineWords({ notes }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start });
+      out.push({ segment: section.name, index, notes, sungEnds: group.map((i) => sung[i]!), text: lineWords({ notes }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start, timeSignature: ts });
     });
   });
   return out;
@@ -557,7 +559,7 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     case 'reverseSwell':
       if (wi !== 0) return hard('a reverse swell rises into the first word of a line');
       // owner 2026-12-06: a pickup sung within the bar's first beat ("So" half a beat in) is fine too
-      if (first.start - Math.floor(first.start / 4 + EPS) * 4 >= 1 - EPS) return hard(`a reverse swell rises into a word sung within a bar's first beat, and this one starts at beat ${first.start}`);
+      if (first.start - Math.floor(first.start / beatsPerBar(line.timeSignature) + EPS) * beatsPerBar(line.timeSignature) >= 1 - EPS) return hard(`a reverse swell rises into a word sung within a bar's first beat, and this one starts at beat ${first.start}`);
       // it ends at the word's onset as found, which may be ONSET_SLACK_SEC early (extent)
       if (line.sectionStart + first.start - SWELL_BEATS - (ONSET_SLACK_SEC * bpm) / 60 < -EPS) return hard(`a reverse swell rises through the ${SWELL_BEATS} beats before the word, and the word at beat ${first.start} of the song's first section leaves no room before the song starts`);
       return out;

@@ -231,15 +231,15 @@ export interface Part {
 
 /** Beats of silence inside the lines, per line; half a beat is a breath between words. */
 const silences = (recut: RecutRhythm): number => {
-  const lines = lyricLines(recutBars(recut));
+  const lines = lyricLines(recutBars(recut), '4/4');
   const rest = (line: (typeof lines)[number]) => line.reduce((a, n, i) => a + (i === 0 ? 0 : Math.max(0, n.start - line[i - 1]!.start - line[i - 1]!.duration - 0.5)), 0);
   return lines.reduce((a, line) => a + rest(line), 0) / lines.length;
 };
 
 /** How much of a hook's rhythm the words changed: in its first line, and half as much in its last. */
 function hookLost(hook: Precedent, recut: RecutRhythm): number {
-  const own = lyricLines(recutBars({ ...recut, notes: tiled(hook, recut.bars) }));
-  const cut = lyricLines(recutBars(recut));
+  const own = lyricLines(recutBars({ ...recut, notes: tiled(hook, recut.bars) }), '4/4');
+  const cut = lyricLines(recutBars(recut), '4/4');
   const lost = (line: number) => {
     const a = new Set(own[line]?.map((n) => n.start));
     const b = new Set(cut[line]!.map((n) => n.start));
@@ -470,7 +470,7 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
       // A chorus hook keeps its own rhythm.
       if (whole && !r.keep?.laid && rhythm.id !== shape.id) continue;
       const laid = Object.entries(rhythm.parts).map(([part, l]) => {
-        const counts = l.recut && lyricLines(recutBars(l.recut)).map((line) => line.length);
+        const counts = l.recut && lyricLines(recutBars(l.recut), '4/4').map((line) => line.length);
         const words = r.parts.find((p) => p.part === part)?.lines?.map(bareLine);
         const sameWords = counts && words?.map((line, i) => (words.indexOf(line) < i ? words.indexOf(line) : undefined));
         const own = layShape(shape, l.notes, bars, r.keep?.shape ? 0 : tonic, counts);

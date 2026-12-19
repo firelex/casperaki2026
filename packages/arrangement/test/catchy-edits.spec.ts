@@ -43,7 +43,7 @@ describe('lyrics on a catchy song', () => {
     expect(chords(written)).toEqual(chords(song));
     for (const s of sungSections(written)) {
       const text = words(song)[s.name] ?? words(song)[s.type]!;
-      lyricLines(written.arrangement[s.name]!.overrides['Vocal']!.bars!).forEach((line, i) => expect(sungLineSyllables(text[i % text.length]!, line, true), `${s.name} line ${i + 1}`).toBeDefined());
+      lyricLines(written.arrangement[s.name]!.overrides['Vocal']!.bars!, '4/4').forEach((line, i) => expect(sungLineSyllables(text[i % text.length]!, line, true), `${s.name} line ${i + 1}`).toBeDefined());
     }
     expect(orchestrate(generatorParams(written)).arrangement['chorus1']!.overrides['Vocal']).toEqual(written.arrangement['chorus1']!.overrides['Vocal']);
   });
@@ -64,7 +64,7 @@ describe('lyrics on a catchy song', () => {
       const s = make('casperakiPopBubblegum', `twice${i}`); // one chord loop of 4 bars
       const w = applyLyricsFirst(s, words(s));
       const name = first(w, 'chorus');
-      const lines = lyricLines(w.arrangement[name]!.overrides['Vocal']!.bars!);
+      const lines = lyricLines(w.arrangement[name]!.overrides['Vocal']!.bars!, '4/4');
       const all = notes(w, name);
       const pitches = (l: number) => lines[l]!.map((x) => all.find((n) => Math.abs(n.start - (x.barIndex * 4 + x.beat)) < 1e-6)!.note);
       if (JSON.stringify(pitches(0)) === JSON.stringify(pitches(2))) same++;
@@ -82,7 +82,7 @@ describe('lyrics on a catchy song', () => {
       // The chorus keeps its hook's tune; its rhythm is the one its words' stresses fit best (owner 2026-12-11), not
       // necessarily the hook's own.
       const all = notes(w, first(w, 'chorus'));
-      const [a, b, c] = lyricLines(w.arrangement[first(w, 'chorus')]!.overrides['Vocal']!.bars!).slice(0, 3).map((line, k) =>
+      const [a, b, c] = lyricLines(w.arrangement[first(w, 'chorus')]!.overrides['Vocal']!.bars!, '4/4').slice(0, 3).map((line, k) =>
         line.map((x) => ({ at: x.start - k * 8, end: x.start - k * 8 + x.duration, midi: all.find((n) => Math.abs(n.start - x.start) < 1e-6)!.note })));
       of++;
       // A repeat may come in up to a beat early where the first line could not (a section's first line has no pickup;

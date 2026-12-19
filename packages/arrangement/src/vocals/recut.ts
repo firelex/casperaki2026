@@ -685,7 +685,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   });
   const out: RecutRhythm = { pattern: String(rhythm.id), source: rhythm, bars: opts.bars, notes: lineEndsSungOn(notes, lineEnds, opts.bars, lineLimits).map((n) => ({ start: n.s / Q, duration: n.d / Q })) };
   // The lines must read back as written (a bug otherwise).
-  const read = lyricLines(recutBars(out));
+  const read = lyricLines(recutBars(out), '4/4');
   const counts = lines.map((l) => syllablesOf(l).length);
   if (read.length !== lines.length || read.some((l, i) => l.length !== counts[i])) {
     throw new Error(`recut: the lines on "${rhythm.id}" read back as ${read.map((l) => l.length).join('/')} notes, not ${counts.join('/')}`);
@@ -698,7 +698,7 @@ export function recutBars(r: Pick<RecutRhythm, 'bars' | 'notes'>): { notes: Reco
   return Array.from({ length: r.bars }, (_, bar) => ({
     notes: Object.fromEntries(
       // a pickup (a note before the section) in bar 0 at its negative beat
-      r.notes.filter((n) => barAndBeat(n.start).bar === bar).map((n) => [String(barAndBeat(n.start).beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),
+      r.notes.filter((n) => barAndBeat(n.start, '4/4').bar === bar).map((n) => [String(barAndBeat(n.start, '4/4').beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),
     ),
   }));
 }

@@ -13,7 +13,7 @@ const LYRICS = {
 const song = applyLyricsFirst(orchestrate({ genre: 'schlager', key: 'C', bpm: 120, seed: 'boss', params: { catchyMelodies: true } }), LYRICS);
 const choruses = sungSections(song).filter((s) => s.type === 'chorus').map((s) => s.name);
 const [c1, c2] = choruses as [string, string];
-const notes = (s: Song, section: string) => lyricSlots(s.arrangement[section]!.overrides.Vocal!.bars! as VocalBarsLike);
+const notes = (s: Song, section: string) => lyricSlots(s.arrangement[section]!.overrides.Vocal!.bars! as VocalBarsLike, '4/4');
 
 describe('setNoteLevel', () => {
   const n = notes(song, c1)[3]!;

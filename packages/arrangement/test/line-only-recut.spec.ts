@@ -15,7 +15,7 @@ const LYRICS = {
 type Note = readonly [beat: number, duration: number, midi: number, word: string];
 /** The lead's lyric lines in a section: each note as [beat, duration, pitch, syllable]. */
 const leadLines = (song: Song, section: string): Note[][] =>
-  lyricLines(song.arrangement[section]!.overrides.Vocal!.bars!).map((line) => {
+  lyricLines(song.arrangement[section]!.overrides.Vocal!.bars!, '4/4').map((line) => {
     const bars = song.arrangement[section]!.overrides.Vocal!.bars!;
     return line.map((s) => {
       const bar = Math.floor(s.start / 4 + 1e-9);

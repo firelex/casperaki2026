@@ -23,7 +23,7 @@ function lyricsFirst(genre: string, seed: string, mark: boolean): Song {
   return applyLyricsFirst(base, Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, () => WORDS[k++ % WORDS.length]!)])));
 }
 
-const changed = (lines: WordNote[][]) => lines.filter((l) => stressGetsTheLength(l).some((n, i) => n !== l[i])).length;
+const changed = (lines: WordNote[][]) => lines.filter((l) => stressGetsTheLength(l, '4/4').some((n, i) => n !== l[i])).length;
 
 it('new songs carry the mark, and their piano roll keeps the melody as written (the singer phrases it, apps/brain sing/plan.ts)', () => {
   let written = 0;

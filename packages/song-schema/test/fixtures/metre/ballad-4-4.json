@@ -1,0 +1,1688 @@
+{
+  "aiArtifacts": [],
+  "arrangement": {
+    "intro": {
+      "fills": {},
+      "instruments": {
+        "Backing vocals 1": false,
+        "Backing vocals 2": false,
+        "Bass": true,
+        "Drums": true,
+        "Guitar": true,
+        "Keys": false,
+        "Keys 2": false,
+        "Loop": false,
+        "Pad": true,
+        "Vocal": false
+      },
+      "mutes": {},
+      "overrides": {
+        "Bass": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1.9,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "duration": 1,
+                    "note": 48,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1.9,
+                    "note": 38,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1.4,
+                    "note": 38,
+                    "type": "note"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "duration": 0.5,
+                    "note": 50,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1.9,
+                    "note": 41,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1,
+                    "note": 41,
+                    "type": "note"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "duration": 1,
+                    "note": 53,
+                    "type": "note"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "duration": 1.9,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "duration": 1.4,
+                    "note": 36,
+                    "type": "note"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "duration": 0.5,
+                    "note": 48,
+                    "type": "note"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Drums": {
+          "bars": [
+            {
+              "notes": {}
+            },
+            {
+              "notes": {}
+            },
+            {
+              "notes": {}
+            },
+            {
+              "notes": {}
+            }
+          ]
+        },
+        "Guitar": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx1",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumUp",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.25": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.5": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.75": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.25": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.5": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.75": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx1",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.25": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.5": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.75": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.25": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.75": [
+                  {
+                    "chord": "D",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "duration": 0.25,
+                    "event": "chordShortStrumUp",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "D",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.25": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.5": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.75": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.25": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.5": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.75": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx1",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.25": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.5": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.75": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.25": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.75": [
+                  {
+                    "chord": "F",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "duration": 0.25,
+                    "event": "chordShortStrumUp",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "F",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "0.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "1.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx1",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "2.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.25": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.5": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx6",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumDown",
+                    "type": "virtualGuitarist"
+                  }
+                ],
+                "3.75": [
+                  {
+                    "chord": "C",
+                    "event": "fx2",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "duration": 0.25,
+                    "event": "chordShortStrumUp",
+                    "type": "virtualGuitarist"
+                  },
+                  {
+                    "chord": "C",
+                    "event": "fx4",
+                    "type": "virtualGuitarist"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "Pad": {
+          "bars": [
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "D",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "F",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            },
+            {
+              "notes": {
+                "0.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "1.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ],
+                "2.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": -4,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 8,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  },
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 13,
+                    "duration": 2,
+                    "type": "noteRelative"
+                  }
+                ],
+                "3.0": [
+                  {
+                    "chord": "C",
+                    "distanceFromMiddleC": 4,
+                    "duration": 1,
+                    "type": "noteRelative"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "signalProcessors": {
+        "Bass": {
+          "type": "fadeIn"
+        },
+        "Drums": {
+          "type": "fadeIn"
+        },
+        "Guitar": {
+          "type": "fadeIn"
+        },
+        "Pad": {
+          "type": "fadeIn"
+        }
+      },
+      "transitions": {
+        "fxReverse": {
+          "placement": "beginningOfSegment",
+          "soundId": "1a484517cef0d585",
+          "type": "fxReverse"
+        }
+      }
+    }
+  },
+  "bpm": 75,
+  "genre": "ballad",
+  "instrumentDefinitions": [
+    {
+      "id": "d27fe147302536a7",
+      "instrumentGroup": "kickDrums",
+      "lowLevelType": "kickDrumsElectronic",
+      "name": "Drums",
+      "shortName": "logic - 808kickBoom",
+      "type": "kickDrumsElectronic"
+    },
+    {
+      "id": "2236c3df8667b29a",
+      "instrumentGroup": "basses",
+      "lowLevelType": "bassesSynthSoft",
+      "name": "Bass",
+      "shortName": "oberhausen - Solid Deep",
+      "type": "bassesSynthSoft"
+    },
+    {
+      "id": "a0838d8c0a3e271d",
+      "instrumentGroup": "synths",
+      "lowLevelType": "synthsBrightPad",
+      "name": "Pad",
+      "shortName": "serum - PD Centipad",
+      "type": "synthsBrightPad"
+    },
+    {
+      "id": "c100ac718e82f8da",
+      "instrumentGroup": "acousticGuitars",
+      "lowLevelType": "acousticGuitarsSteelStereo",
+      "name": "Guitar",
+      "shortName": "ampleGuitarM_realGuitarSteel - Default Notes",
+      "type": "acousticGuitarsSteelStereo"
+    },
+    {
+      "id": "2ff21c35e00f5cb3",
+      "instrumentGroup": "keys",
+      "lowLevelType": "keysAcousticPiano",
+      "name": "Keys",
+      "shortName": "addictiveKeys - Grand Roomy Pop",
+      "type": "keysAcousticPiano"
+    },
+    {
+      "id": "7f7952be598f9294",
+      "instrumentGroup": "keys",
+      "lowLevelType": "keysAcousticPiano",
+      "name": "Keys 2",
+      "shortName": "addictiveKeys - Grand Mr Bright",
+      "type": "keysAcousticPiano"
+    },
+    {
+      "id": "dev-vocal-pop-01",
+      "instrumentGroup": "Vocal",
+      "lowLevelType": "Vocal",
+      "name": "Vocal",
+      "shortName": "Slice Placeholder Vocalist",
+      "type": "VocaloidPlaceholder"
+    },
+    {
+      "id": "dev-vocal-backing-1",
+      "instrumentGroup": "Vocal",
+      "lowLevelType": "Vocal",
+      "name": "Backing vocals 1",
+      "shortName": "Slice Placeholder Backing 1",
+      "type": "VocaloidPlaceholder"
+    },
+    {
+      "id": "dev-vocal-backing-2",
+      "instrumentGroup": "Vocal",
+      "lowLevelType": "Vocal",
+      "name": "Backing vocals 2",
+      "shortName": "Slice Placeholder Backing 2",
+      "type": "VocaloidPlaceholder"
+    },
+    {
+      "details": {
+        "bpm": 75
+      },
+      "id": "272e91efe2830c0a",
+      "instrumentGroup": "percussion",
+      "isSample": true,
+      "isVst": false,
+      "lowLevelType": "percussionLoopsAcoustic_60-89bpm",
+      "name": "Loop",
+      "shortName": "Shaker Tamb1 75bpm",
+      "type": "percussionLoops"
+    }
+  ],
+  "key": "C",
+  "schemaVersion": "1",
+  "songStructure": [
+    {
+      "bars": [
+        {
+          "chords": [
+            "C",
+            "C",
+            "C",
+            "C"
+          ]
+        },
+        {
+          "chords": [
+            "D",
+            "D",
+            "D",
+            "D"
+          ]
+        },
+        {
+          "chords": [
+            "F",
+            "F",
+            "F",
+            "F"
+          ]
+        },
+        {
+          "chords": [
+            "C",
+            "C",
+            "C",
+            "C"
+          ]
+        }
+      ],
+      "chordStructure": "ABCA",
+      "name": "intro",
+      "precedent": "verse"
+    }
+  ]
+}

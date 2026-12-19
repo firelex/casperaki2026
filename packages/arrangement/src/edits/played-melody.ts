@@ -11,6 +11,7 @@ import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf, w
 import { syllablesForNotes, writtenLyricsOf } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, spliceVocalSections, sungSections } from './vocal-edits.js';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -38,7 +39,7 @@ export function setLeadMelody(working: Song, edit: { readonly sections: readonly
     const seg = working.songStructure.find((s) => s.name === name);
     if (!seg) throw new TrackEditError(400, 'unknown_section', `The song has no section ${name}.`);
     const bars = working.arrangement[name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
-    if (!bars || lyricSlots(bars).length === 0) throw new TrackEditError(400, 'no_lead', `${name} has no lead vocal to play a melody into.`);
+    if (!bars || lyricSlots(bars, timeSignatureOf(working)).length === 0) throw new TrackEditError(400, 'no_lead', `${name} has no lead vocal to play a melody into.`);
     return { name, type: segmentType(name), length: seg.bars.length, bars };
   });
   const first = leads[0]!;

@@ -62,7 +62,7 @@ describe('generateChords (bank-wired)', () => {
 
   it('emits exactly beatsPerBar() chord entries per bar', () => {
     const out = generate('beats-check');
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     for (const segment of out) {
       for (const bar of segment.bars) {
         expect(bar.chords.length).toBe(beats);

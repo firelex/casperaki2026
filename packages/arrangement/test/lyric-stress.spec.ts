@@ -82,7 +82,7 @@ describe('note grades (old LyricsClass.js switch)', () => {
     expect(gradeBar([{ beat: 0, duration: 1 }, { beat: 2, duration: 0.5 }, { beat: 2.5, duration: 0.5 }])).toEqual(['+', '+', '-']);
     // The slots of a section carry these grades; a bar's first note has no neighbour before it.
     const bars = [{ notes: { '0.0': [{ type: 'vocalNote', duration: 0.5 }], '0.5': [{ type: 'vocalNote', duration: 0.5 }] } }, { notes: { '0.0': [{ type: 'vocalNote', duration: 1 }] } }];
-    expect(lyricSlots(bars).map((s) => s.grade)).toEqual(['+', '-', '+']);
+    expect(lyricSlots(bars, '4/4').map((s) => s.grade)).toEqual(['+', '-', '+']);
   });
 });
 

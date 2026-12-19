@@ -26,7 +26,7 @@ describe('a section opened with a pickup', () => {
     expect(r.notes[0]!.start).toBeLessThan(0);
     expect(r.notes[0]!.start).toBeGreaterThanOrEqual(-2);
     // the lines read back as written, the pickup with the first
-    const read = lyricLines(recutBars(r));
+    const read = lyricLines(recutBars(r), '4/4');
     expect(read.map((l) => l.length)).toEqual([7, 7]);
     expect(recutBars(r)[0]!.notes[String(r.notes[0]!.start)]).toBeDefined();
   });

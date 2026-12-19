@@ -211,7 +211,7 @@ describe('generatePadPattern invariants', () => {
   });
 
   it('every BarBeat key is in [0, beatsPerBar())', () => {
-    const beats = beatsPerBar();
+    const beats = beatsPerBar('4/4');
     for (const seed of ['pb-1', 'pb-2', 'pb-3']) {
       const { patterns } = padFor(seed);
       for (const segment of patterns.segments) {

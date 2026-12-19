@@ -26,7 +26,7 @@ export function attachSungMelody(segment: VocalSegment, notes: readonly SungNote
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const bar = bars[barAndBeat(n.start).bar];
+    const bar = bars[barAndBeat(n.start, '4/4').bar];
     if (!bar) throw new Error(`sung melody for ${segment.segmentName}: a note at beat ${n.start} falls outside the section`);
     const sectionBeats = segment.bars.length * BEATS_PER_BAR;
     if (n.start + n.duration > sectionBeats + EPS) {
@@ -81,7 +81,7 @@ export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: rea
   const bars: VocalBar[] = laneBars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const bar = bars[barAndBeat(n.start).bar];
+    const bar = bars[barAndBeat(n.start, '4/4').bar];
     if (!bar) throw new Error(`${section}: a note at beat ${n.start} falls outside the section`);
     if (i > 0 && Math.abs(sorted[i - 1]!.start - n.start) < EPS) throw new Error(`${section}: two notes start at beat ${n.start}`);
     (bar.notes[BarBeatSchema.parse(beatKey(n.start))] ??= []).push({ type: 'vocalNote', note: MidiNoteSchema.parse(n.midi), duration: n.duration });

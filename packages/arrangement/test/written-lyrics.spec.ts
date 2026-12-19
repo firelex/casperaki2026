@@ -73,7 +73,7 @@ describe('lyric lines', () => {
     Array.from({ length: n }, (_, bi) => ({
       notes: Object.fromEntries(notes.filter(([b]) => b === bi).map(([, beat, duration]) => [beat.toFixed(1), [{ type: 'vocalNote', note: 60, duration }]])),
     }));
-  const starts = (bars: ReturnType<typeof barsOf>) => lyricLines(bars).map((l) => l.map((x) => x.start));
+  const starts = (bars: ReturnType<typeof barsOf>) => lyricLines(bars, '4/4').map((l) => l.map((x) => x.start));
 
   it('a line is two bars; a note sung in a line\'s bars before a rest belongs to that line (Tangerine "…behind we")', () => {
     // Tangerine Sidewalk verse 1: "Leaving chill behind" in bars 5-6, "We" at bar 6 beat 1.5 then a beat of rest,

@@ -515,7 +515,7 @@ describe('a telephone or underwater line silences the section\'s backing vocals 
 describe('a sung note made quieter (owner 2026-12-13: right-click a note, lower its volume)', () => {
   const X = 0.01;
   const seg = SONG.songStructure[1]!.name;
-  const note = lyricSlots(SONG.arrangement[seg]!.overrides.Vocal!.bars! as VocalBarsLike)[2]!;
+  const note = lyricSlots(SONG.arrangement[seg]!.overrides.Vocal!.bars! as VocalBarsLike, '4/4')[2]!;
   const beat = 60 / SONG.bpm;
   const a = note.start * beat;
   const b = (note.start + note.duration) * beat;
