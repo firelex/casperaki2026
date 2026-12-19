@@ -7,7 +7,7 @@
 // The result goes into the song when applied (applyAiMelody in @casperaki/arrangement): the song keeps its form, the
 // chosen kinds take the AI's chords and melody, fitted to their lengths, the words recut onto the AI's rhythm.
 
-import { applyLyricsFirst, generatorParams, segmentType, writtenLyricsOf, type AiMelodyResult, type LyricsByType } from '@casperaki/arrangement';
+import { applyLyricsFirst, generatorParams, segmentType, vocalMelodyShown, writeMelody, writtenLyricsOf, type AiMelodyResult, type LyricsByType } from '@casperaki/arrangement';
 import { aiSongOffered, genreLabel, type Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
@@ -52,7 +52,10 @@ export function kindsWithoutWords(song: Song, types: readonly string[]): string[
   return types.filter((t) => song.songStructure.some((s) => segmentType(s.name) === t && (written[s.name]?.length ?? 0) === 0));
 }
 
-export async function runAiMelody(deps: AiMelodyDeps, input: Song, options: AiMelodyOptions, setSteps: (steps: readonly TaskStep[]) => void, signal: AbortSignal, clock: () => string): Promise<AiMelodyTaskResult> {
+export async function runAiMelody(deps: AiMelodyDeps, given: Song, options: AiMelodyOptions, setSteps: (steps: readonly TaskStep[]) => void, signal: AbortSignal, clock: () => string): Promise<AiMelodyTaskResult> {
+  // A song whose Vocal track is still empty sings nothing yet: its melody is shown first, so its sung sections are known
+  // (the words go to them; applying the result shows it the same way, applyLyricsFirst).
+  const input = vocalMelodyShown(given) ? given : writeMelody(given);
   const genre = input.genre;
   if (genre === undefined) throw new Error('the song has no genre for the AI to write in');
   if (!aiSongOffered(genre)) throw new Error(`the AI cannot write the melody of a ${genreLabel(genre)} song`);

@@ -35,6 +35,7 @@ export type JobRequest =
   | { readonly kind: 'transcribeTrack'; readonly track: string }
   | { readonly kind: 'vocalFx'; readonly place?: readonly PlaceMoment[] }
   | { readonly kind: 'adlibs' }
+  | { readonly kind: 'aiMelody'; readonly types: readonly string[] }
   | { readonly kind: 'cleanTrack'; readonly track: string; readonly separate: boolean; readonly dereverb: boolean; readonly chain: boolean }
   | {
       readonly kind: 'aceLayer';
@@ -55,7 +56,7 @@ export interface SingLines {
   readonly indexes: readonly number[];
 }
 
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx' | 'aiSong';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'adlibs' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx' | 'aiSong' | 'aiMelody';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -120,6 +121,8 @@ export const tasksApi = {
   startRequest,
   /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind); `about`: what the
    *  song is about (the brain keeps it for later rewrites; none: the kept one, or a drawn situation). */
+  /** Write melody with the AI for these kinds of section (on the saved song). */
+  startAiMelody: (songId: string, song: Song, types: readonly string[]) => startRequest(songId, song, { kind: 'aiMelody', types }),
   start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[], about?: string) => startRequest(songId, song, { kind, ...(types ? { types } : {}), ...(about ? { about } : {}) }),
   /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes); `lines`: only these
    *  lines of those sections sung again (a lines re-sing), `sections` then naming exactly their sections. */
@@ -158,4 +161,4 @@ export const tasksApi = {
 };
 
 /** What a task does, in words ("Write lyrics"). */
-export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', adlibs: 'Sing ad-libs', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX', aiSong: 'New song with AI' };
+export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', adlibs: 'Sing ad-libs', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX', aiSong: 'New song with AI', aiMelody: 'Write melody with AI' };

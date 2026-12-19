@@ -79,6 +79,11 @@ export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['resul
     if (!r?.track || !r.notes) throw new Error('a transcribe track result without its track and notes');
     return { kind: 'setUserAudioNotes', track: r.track, notes: r.notes };
   }
+  if (kind === 'aiMelody') {
+    const r = result as { lyricsFirst?: Readonly<Record<string, readonly string[]>>; ai?: unknown } | null;
+    if (!r?.ai) throw new Error("a Write melody with the AI result without the AI's melody");
+    return { kind: 'applyAiMelody', ai: r.ai, ...(r.lyricsFirst ? { lyricsFirst: r.lyricsFirst } : {}) };
+  }
   if (kind === 'addSinger') throw new Error('Add a singer has no result to put into a song');
   if (kind === 'speakingVoice') throw new Error('A speaking voice has no result to put into a song');
   if (kind !== 'writeLyrics') throw new Error(`a ${kind} result cannot be put into a song being edited`);

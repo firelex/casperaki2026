@@ -37,6 +37,8 @@ export type TrackEdit =
   /** Written lyrics (section → lines) on the vocal tracks: a finished Write lyrics task merged into unsaved edits. */
   | { readonly kind: 'applyLyrics'; readonly lyrics: Readonly<Record<string, readonly string[]>> }
   | { readonly kind: 'applyLyricsFirst'; readonly lyrics: Readonly<Record<string, readonly string[]>> }
+  | { readonly kind: 'applyAiMelody'; readonly lyricsFirst?: Readonly<Record<string, readonly string[]>>; readonly ai: unknown }
+  | { readonly kind: 'applyHummedMelody'; readonly type: string; readonly bars: number; readonly notes: readonly { readonly start: number; readonly duration: number; readonly midi: number }[] }
   | { readonly kind: 'newRhythm'; readonly section: string }
   /** A finished ACE layer task's result (the apply response's `result`): its clips on their "ACE <Instrument>" track. */
   | { readonly kind: 'applyAceLayer'; readonly result: unknown }

@@ -3,6 +3,7 @@ import { asSung } from '../api/asSung';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { AdlibsSettings, Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
@@ -51,6 +52,11 @@ import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, melody
 import { hasNotes } from './audioOnlyTracks';
 import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
+import { SongProgressDialog } from './SongProgressDialog';
+import type { MelodyCreativity } from './creativity';
+
+/** The kinds of section a song usually sings: Write melody's AI and Hum offer them on a song without a melody yet. */
+const SUNG_KINDS: ReadonlySet<string> = new Set(['verse', 'preChorus', 'chorus', 'bridge']);
 import { AceLayerDialog } from './sequencer/AceLayerDialog';
 import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/RapDialog';
 import { AdlibsDialog, adlibLanes, adlibsDeleteOp, adlibsMenu, applyAdlibs } from './sequencer/AdlibsDialog';
@@ -800,6 +806,7 @@ export function TimelineView() {
   // The Vocal track's steps (docs/superpowers/specs/2026-11-25-vocal-tasks-design.md): Write melody is an edit; Write
   // lyrics a background task on the song (the Tasks menu shows it; its words go in when playback stops).
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { data: tasks } = useTasks();
   const [taskError, setTaskError] = useState<string | undefined>(undefined);
   // A task on this song that failed in the last ten minutes is said here (the Tasks menu lists only tasks under way).
@@ -810,22 +817,50 @@ export function TimelineView() {
   const failedNotice = failedTask ? `${TASK_LABELS[failedTask.kind]} failed: ${failedTask.message ?? 'no reason given'}` : undefined;
   const melodyShown = viewSong ? !vocalMelodyHidden(viewSong) : false;
   const lyricsTask = tasks?.find((t) => t.kind === 'writeLyrics' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
-  // Write melody on a song with a melody asks which kinds of section first (owner 2026-11-28: it had overwritten the
-  // whole melody); a song without one gets it everywhere.
+  // Write melody asks the way (Casperaki, AI or Hum: owner 2026-12-19) and which kinds of section (owner 2026-11-28: it
+  // had overwritten the whole melody); Casperaki on a song without a melody writes it everywhere.
   // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12); every chorus shares the melody.
-  const [choosingMelody, setChoosingMelody] = useState<{ types: string[]; ticked: string[] } | undefined>(undefined);
+  const [choosingMelody, setChoosingMelody] = useState<{ types: string[]; ticked: string[]; shown: boolean } | undefined>(undefined);
   const writeMelody = (clicked: number | undefined) => {
-    const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
-    const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
-    if (melodyShown && sung.length > 0) {
-      const types = melodyTypesOf(sung);
-      setChoosingMelody({ types, ticked: firstTicked(types, clicked === undefined ? undefined : melodyTypesOf([model!.sections[clicked]!.name])[0]) });
-    }
-    else edits.runShown({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
+    if (!model || !viewSong) return;
+    const lead = model.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
+    const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model.sections[c.section]!.name);
+    const shown = melodyShown && sung.length > 0;
+    // Without a melody shown, the kinds a song usually sings (the AI and Hum ask which).
+    const types = shown ? melodyTypesOf(sung) : melodyTypesOf(viewSong.songStructure.map((s) => s.name)).filter((t) => SUNG_KINDS.has(t));
+    const clickedType = clicked === undefined ? undefined : melodyTypesOf([model.sections[clicked]!.name])[0];
+    setChoosingMelody({ types, ticked: firstTicked(types, clickedType), shown });
   };
-  const writeMelodyOf = (types: string[]) => {
+  /** The Write melody with the AI task followed in the progress window (until hidden or done). */
+  const [aiMelodyTaskId, setAiMelodyTaskId] = useState<string | undefined>(undefined);
+  const aiMelodyTask = aiMelodyTaskId ? tasks?.find((t) => t.id === aiMelodyTaskId) : undefined;
+  const [aiMelodyError, setAiMelodyError] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    // The window goes once the melody is in the song.
+    if (aiMelodyTask?.state === 'done') setAiMelodyTaskId(undefined);
+  }, [aiMelodyTask?.state]);
+  const writeMelodyOf = (creativity: MelodyCreativity, types: string[], shown: boolean) => {
     setChoosingMelody(undefined);
-    edits.runShown({ kind: 'writeMelody', types }, 'Writing the melody', activeSong?.id);
+    if (creativity === 'casperaki') {
+      edits.runShown(shown ? { kind: 'writeMelody', types } : { kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
+      return;
+    }
+    if (creativity === 'hum') {
+      // The Hum a song page, for this song's kind (the song saved first): it comes back here with the melody in.
+      void onSaved(async (songId) => navigate(`/hum?song=${encodeURIComponent(songId)}&type=${encodeURIComponent(types[0]!)}`)).catch((err: unknown) =>
+        setTaskError(`Hum failed: ${err instanceof Error ? err.message : String(err)}`),
+      );
+      return;
+    }
+    setAiMelodyError(undefined);
+    setAiMelodyTaskId('starting');
+    void onSaved((songId, song) => tasksApi.startAiMelody(songId, song, types)).then(
+      async ({ task }) => {
+        setAiMelodyTaskId(task.id);
+        await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+      },
+      (err: unknown) => setAiMelodyError(err instanceof Error ? err.message : String(err)),
+    );
   };
   /** Re-sings started from the detail view: their lines show grey until the new take is in (owner 2026-12-12). */
   const [pendingResings, setPendingResings] = useState<readonly PendingResing[]>([]);
@@ -2081,7 +2116,28 @@ export function TimelineView() {
           onClose={() => setUserTrack(undefined)}
         />
       ) : null}
-      {choosingMelody ? <MelodyDialog types={choosingMelody.types} ticked={choosingMelody.ticked} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
+      {choosingMelody && viewSong ? (
+        <MelodyDialog
+          genre={viewSong.genre ?? ''}
+          types={choosingMelody.types}
+          ticked={choosingMelody.ticked}
+          melodyShown={choosingMelody.shown}
+          onClose={() => setChoosingMelody(undefined)}
+          onStart={(c, types) => writeMelodyOf(c, types, choosingMelody.shown)}
+        />
+      ) : null}
+      {aiMelodyTaskId ? (
+        <SongProgressDialog
+          journey="AI"
+          steps={
+            aiMelodyTask?.steps?.length
+              ? aiMelodyTask.steps.map((x) => ({ label: x.label, state: x.state, ...(x.startedAt ? { startedAt: x.startedAt } : {}), ...(x.text ? { text: x.text } : {}) }))
+              : [{ label: 'Starting', state: aiMelodyError ? 'failed' : 'running', startedAt: Date.now() }]
+          }
+          {...(aiMelodyError ? { error: aiMelodyError } : aiMelodyTask?.state === 'failed' && !aiMelodyTask.steps?.some((x) => x.state === 'failed') ? { error: aiMelodyTask.message ?? 'no reason given' } : {})}
+          onHide={() => setAiMelodyTaskId(undefined)}
+        />
+      ) : null}
       {choosingLyrics ? <LyricsDialog types={choosingLyrics.types} ticked={choosingLyrics.ticked} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {lyricsOpen && viewSong && activeSong ? (
         <LyricsWindow

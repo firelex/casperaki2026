@@ -30,6 +30,9 @@
 //       | { kind: 'applyLyrics', lyrics }  written lyrics (section → lines) on the vocal tracks (a finished Write
 //                                          lyrics task merged into unsaved edits, tasks before 2026-11-27)
 //       | { kind: 'applyLyricsFirst', lyrics }  lyrics written first (section type → lines): a rhythm bent to them
+//       | { kind: 'applyAiMelody', lyricsFirst?, ai }  Write melody with the AI's result (task aiMelody): words first,
+//                                                    then the AI's chords and melody in the chosen kinds
+//       | { kind: 'applyHummedMelody', type, bars, notes }  a hummed melody (beats) as the lead of every section of a kind
 //       | { kind: 'newRhythm', section }   another rhythm bent to the words of every section of that type
 //       | { kind: 'setLeadMelody', section, sections, notes }  the lead of `sections` played in from a MIDI keyboard
 //                                          (notes: beats from the section start; section: the one shown, among sections)
@@ -111,7 +114,7 @@ import {
   TrackEditRequestSchema,
   trackOptions,
 } from '@casperaki/arrangement';
-import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AiMelodyResultSchema, applyAiMelody, applyHummedMelody, AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
 import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
@@ -128,6 +131,8 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('writeMelody'), types: z.array(z.string().min(1)).optional() }).strict(),
   z.object({ kind: z.literal('applyLyrics'), lyrics: WrittenLyricsSchema }).strict(),
   z.object({ kind: z.literal('applyLyricsFirst'), lyrics: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)) }).strict(),
+  z.object({ kind: z.literal('applyAiMelody'), lyricsFirst: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).optional(), ai: AiMelodyResultSchema }).strict(),
+  z.object({ kind: z.literal('applyHummedMelody'), type: z.string().min(1), bars: z.number().int().positive(), notes: z.array(z.object({ start: z.number().min(0), duration: z.number().positive(), midi: z.number().int().min(0).max(127) }).strict()).min(1) }).strict(),
   z.object({ kind: z.literal('newRhythm'), section: z.string().min(1) }).strict(),
   z.object({ kind: z.literal('applySung'), result: SingResultSchema, sungOver: z.unknown(), partial: z.boolean().optional(), keepWritten: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('applyAceLayer'), result: AceLayerResultSchema }).strict(),
@@ -302,6 +307,8 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
     if (op.kind === 'newRhythm') return run(res, () => ({ song: newRhythm(song, segmentType(op.section)), track: 'Vocal' }));
     if (op.kind === 'applyLyricsFirst') return run(res, () => ({ song: applyLyricsFirst(song, op.lyrics), track: 'Vocal' }));
+    if (op.kind === 'applyAiMelody') return run(res, () => ({ song: applyAiMelody(op.lyricsFirst ? applyLyricsFirst(song, op.lyricsFirst) : song, op.ai), track: 'Vocal' }));
+    if (op.kind === 'applyHummedMelody') return run(res, () => ({ song: applyHummedMelody(song, op.type, { bars: op.bars, notes: op.notes }), track: 'Vocal' }));
     if (op.kind === 'writeMelody') return run(res, () => ({ song: writeMelody(song, op.types), track: 'Vocal' }));
     if (op.kind === 'applyAceLayer') return run(res, () => ({ song: applyAceLayer(song, op.result), track: op.result.track }));
     if (op.kind === 'applyLyrics') return run(res, () => ({ song: applyWrittenLyrics(song, op.lyrics), track: 'Vocal' }));

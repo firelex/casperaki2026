@@ -2,6 +2,7 @@ import { OWN_WORDS_TYPES } from '@casperaki/song-schema/section-types';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { AllNone } from './AllNone';
+import { MELODY_CREATIVITY, melodyCreativitiesFor, type MelodyCreativity } from '../creativity';
 
 const CONTENT = 'w-[min(420px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -118,18 +119,96 @@ export function SectionKindsDialog({
   );
 }
 
-/** Write melody's: a new melody for the kinds ticked; their words go. */
-export function MelodyDialog({ types, ticked, onStart, onClose }: { types: readonly string[]; ticked?: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+/** Write melody's choice (owner 2026-12-19, docs/superpowers/specs/2026-12-19-write-melody-three-ways-design.md):
+ *  Casperaki, AI or Hum (melodyCreativitiesFor the genre), then the kinds of section: Casperaki and AI any of them
+ *  (Casperaki on a song whose Vocal track is still empty: every sung section), Hum one. */
+export function MelodyDialog({
+  genre,
+  types,
+  ticked,
+  melodyShown,
+  onStart,
+  onClose,
+}: {
+  genre: string;
+  types: readonly string[];
+  ticked?: readonly string[];
+  /** The Vocal track shows a melody (else Casperaki writes it everywhere and no kinds are asked). */
+  melodyShown: boolean;
+  onStart(creativity: MelodyCreativity, types: string[]): void;
+  onClose(): void;
+}) {
+  const ways = melodyCreativitiesFor(genre);
+  const [creativity, setCreativity] = useState<MelodyCreativity>('casperaki');
+  const [chosen, setChosen] = useState<string[]>(() => [...(ticked ?? types)]);
+  const [hummed, setHummed] = useState<string>(() => (ticked ?? types)[0] ?? types[0]!);
+  const everywhere = creativity === 'casperaki' && !melodyShown;
+  const picked = creativity === 'hum' ? [hummed] : everywhere ? [] : chosen;
+  const ready = everywhere || picked.length > 0;
   return (
-    <SectionKindsDialog
-      title="Write melody"
-      description="A new melody for the sections you choose. Every section of a kind shares its melody, and their words go; the others keep theirs."
-      action="Write melody"
-      types={types}
-      {...(ticked ? { ticked } : {})}
-      onStart={onStart}
-      onClose={onClose}
-    />
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent className={CONTENT}>
+        <div className="border-b border-line/60 px-5 py-4 pr-12">
+          <DialogTitle className="text-[17px] font-semibold text-white">Write melody</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] text-white/55">{MELODY_CREATIVITY.find((c) => c.value === creativity)!.blurb}</DialogDescription>
+        </div>
+        <label className="flex flex-col gap-2 px-5 pt-5 text-[13px] text-white/60">
+          <span>Creativity</span>
+          <select
+            value={creativity}
+            onChange={(e) => setCreativity(e.target.value as MelodyCreativity)}
+            className="h-10 rounded-[8px] border border-line bg-bg px-3 text-[14px] text-white outline-none focus:border-white/50"
+          >
+            {ways.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {everywhere ? (
+          <p className="px-5 py-5 text-[14px] text-white/70">The melody goes into every sung section.</p>
+        ) : creativity === 'hum' ? (
+          <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 pb-5 pt-5 text-[14px]">
+            <legend className="mb-2 text-[13px] text-white/60">The kind of section you hum</legend>
+            {types.map((t) => (
+              <label key={t} className="flex items-center gap-2">
+                <input type="radio" name="hummed" checked={hummed === t} onChange={() => setHummed(t)} />
+                <span>{melodyTypeLabel(t)}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <>
+            <div className="flex items-center justify-between px-5 pt-5 text-[13px] text-white/60">
+              <span>Sections</span>
+              <AllNone onAll={() => setChosen([...types])} onNone={() => setChosen([])} />
+            </div>
+            <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 pb-5 pt-3 text-[14px]">
+              {types.map((t) => (
+                <label key={t} className="flex items-center gap-2">
+                  <input type="checkbox" checked={chosen.includes(t)} onChange={(e) => setChosen(types.filter((x) => (x === t ? e.target.checked : chosen.includes(x))))} />
+                  <span>{melodyTypeLabel(t)}</span>
+                </label>
+              ))}
+            </fieldset>
+          </>
+        )}
+        <div className="flex justify-end gap-2 border-t border-line/60 px-5 py-4">
+          <button type="button" onClick={onClose} className="h-10 rounded-full px-4 text-[14px] text-white/70 hover:text-white">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => onStart(creativity, picked)}
+            className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
+          >
+            {creativity === 'hum' ? 'Hum it' : 'Write melody'}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

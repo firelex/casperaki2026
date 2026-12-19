@@ -64,6 +64,14 @@ describe('runAiMelody', () => {
     expect(Object.keys(r.lyricsFirst!).every((p) => p.startsWith('verse'))).toBe(true);
   });
 
+  it('works on a song whose Vocal track is still empty: its words are written for the sung kinds', async () => {
+    const input = orchestrate(freshGenerateParams({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'ai-melody-task', params: { vocalMelody: false } }));
+    const r = await runAiMelody({ aceMusic: fakeAce([]), writeLyrics: async (s, types) => linesFor(s, types) }, input, { types: ['chorus'] }, () => undefined, new AbortController().signal, clock);
+    const out = applyAiMelody(applyLyricsFirst(input, r.lyricsFirst!), r.ai);
+    const chorus = out.songStructure.find((s) => s.name.startsWith('chorus'))!;
+    expect(playedMelodyOf(generatorParams(out).params)[chorus.name]!.length).toBeGreaterThan(0);
+  });
+
   it('fails on fitting when the AI wrote in another key, naming both', async () => {
     const input = applyLyricsFirst(song('D'), linesFor(song('D'), ['chorus']));
     let steps: readonly TaskStep[] = [];

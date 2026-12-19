@@ -29,3 +29,12 @@ describe('AI songwriting', () => {
     expect(taskPage(task({ state: 'done', madeSongId: 'abc' }))).toBe('/editor/abc/timeline');
   });
 });
+
+import { melodyCreativitiesFor } from '../src/editor/creativity';
+
+describe('Write melody: Casperaki, AI and Hum (owner 2026-12-19)', () => {
+  it('offers the three ways, and only Casperaki for a children\'s song', () => {
+    expect(melodyCreativitiesFor('brightPop').map((c) => c.value)).toEqual(['casperaki', 'ai', 'hum']);
+    expect(melodyCreativitiesFor('children').map((c) => c.value)).toEqual(['casperaki']);
+  });
+});
