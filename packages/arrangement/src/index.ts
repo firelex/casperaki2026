@@ -448,10 +448,12 @@ export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSection
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
 export { refitLyrics, setLeadMelody, type PlayedNote } from './edits/played-melody.js';
 export { copyLeadMelody, pitchAt } from './edits/lead-melody-copy.js';
+export { AI_MELODY_PARAM, aiLinesFor, aiMelodyOf, AiMelodySchema, AiSectionMelodySchema, wordsOnAiMelody, type AiMelody, type AiSectionMelody } from './vocals/ai-melody.js';
 export { newSectionFill, setDrumPattern } from './edits/drum-sections.js';
 export { DRUM_OVERRIDES_PARAM, DRUM_PATTERN_CHOICES, type DrumPatternChoice } from './arrangement-polish/overrides.js';
 export { addLeadNote, moveLeadNotes, setLeadPitch, setLeadTiming } from './edits/lead-pitch.js';
 export { setSectionChords } from './edits/section-chords.js';
+export { AiMelodyResultSchema, AiSectionSchema, applyAiMelody, applyHummedMelody, fitAiSection, tileNotes, type AiMelodyResult, type AiSection } from './edits/ai-melody-edit.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
 export { AUDIT_TERMS, setTermsOffForAudit, type AuditTerm } from './vocals/catchy/rule-audit.js';
 export { applyAdlibTakes, removeAdlibs, writeAdlibs, type AdlibRange } from './edits/adlibs.js';

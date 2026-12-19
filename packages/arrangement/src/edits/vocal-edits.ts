@@ -22,6 +22,8 @@ import { ECHO_TYPES, MAX_LINE_SYLLABLES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-variants.js';
+import { aiLinesFor, aiMelodyOf, wordsOnAiMelody } from '../vocals/ai-melody.js';
+import { refitLyrics, type PlayedNote } from './played-melody.js';
 import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody, type SungNote } from '../vocals/sung-melody.js';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
@@ -690,8 +692,26 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
   }
   const recuts: Record<string, RecutRhythm> = {};
   let written: WrittenLyrics = {};
+  const aiMelodies = aiMelodyOf(shown.params);
+  const aiSung: string[] = [];
   for (const type of chosenOrder(shown, [...byType.keys()])) {
     const parts = byType.get(type)!;
+    const partSections = parts.flatMap((part) => sectionsOfPart(generated, part).map((s) => ({ part, name: s.name })));
+    if (partSections.length > 0 && partSections.every((s) => aiMelodies[s.name] !== undefined)) {
+      // The AI wrote this kind's melody (ai-melody.ts): each section's words are recut onto its own AI rhythm, a line per
+      // two bars (the part's lines again in turn where the section is longer), at the AI's pitches.
+      const played: Record<string, PlayedNote[]> = { ...playedMelodyOf(base.params) };
+      for (const { part, name } of partSections) {
+        const ai = aiMelodies[name]!;
+        const lines = lyrics[part]!;
+        const filled = Array.from({ length: aiLinesFor(ai.bars) }, (_, i) => lines[i % lines.length]!);
+        played[name] = wordsOnAiMelody(ai, filled, { bpm: shown.bpm });
+        written = { ...written, [name]: filled };
+        aiSung.push(name);
+      }
+      base = { ...base, params: { ...(base.params ?? {}), [PLAYED_MELODY_PARAM]: played } };
+      continue;
+    }
     const bars = melodyBars(type);
     if (bars === undefined) throw new TrackEditError(400, 'not_sung', `The song has no sung ${type} section.`);
     if (parts.includes(type) && parts.length > 1) throw new TrackEditError(400, 'mixed_parts', `Words for the ${type} come for every ${type} or for each one, not both.`);
@@ -774,7 +794,8 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
     }
   }
   const types = new Set(byType.keys());
-  return applyVocalParams(working, paramsWithoutSung(withRhythms(paramsWithLyrics(base, written), types, recuts), types, false), types);
+  const applied = applyVocalParams(working, paramsWithoutSung(withRhythms(paramsWithLyrics(base, written), types, recuts), types, false), types);
+  return aiSung.length > 0 ? refitLyrics(applied, aiSung).song : applied;
 }
 
 /**
