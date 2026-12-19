@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@teamsuzie/ui';
 
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { TransitionPlacement, TransitionState } from '../../api/tracks';
 import { SoundBrowser, stopSoundPreview, toggleSoundById, usePreviewState } from '../sounds/SoundBrowser';
 
@@ -35,9 +37,12 @@ export function TransitionsWindow({
   onSelectSection,
   onClose,
   songStyle,
+  songTimeSignature,
 }: {
   /** The song's style: sound lists start with the sounds that suit it. */
   songStyle: string | undefined;
+  /** The song's metre: loops (percussion fills, build-ups) of another metre are greyed in the sound lists. */
+  songTimeSignature: TimeSignature;
   section: string;
   /** Every section in song order, with its kind (verse, chorus, …). */
   sections: readonly { name: string; kind: string }[];
@@ -226,6 +231,7 @@ export function TransitionsWindow({
           current={picking.current}
           where={scope === 'this' ? section : `all ${kindLabel}`}
           songStyle={songStyle}
+          songTimeSignature={songTimeSignature}
           onClose={() => setPicking(undefined)}
           onPick={(soundId) => {
             onSet({ segments, type: picking.type, placement: picking.placement, on: true, soundId });
@@ -267,10 +273,12 @@ function TransitionSoundDialog({
   current,
   where,
   songStyle,
+  songTimeSignature,
   onPick,
   onClose,
 }: {
   songStyle: string | undefined;
+  songTimeSignature: TimeSignature;
   label: string;
   type: string;
   current: string | null;
@@ -291,6 +299,7 @@ function TransitionSoundDialog({
         <SoundBrowser
           source={{ transition: type }}
           songStyle={songStyle}
+          songTimeSignature={songTimeSignature}
           title={`${label} sounds`}
           actionLabel=""
           highlight={current ?? undefined}

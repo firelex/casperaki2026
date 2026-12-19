@@ -8,7 +8,10 @@
 
 import { deriveId, buildVocabulary, recomputeContentHash, sortCatalogEntries } from './build-snapshot.js';
 import { preferredExpectedPath } from './audit-sample-library.js';
+import type { TimeSignature } from '@casperaki/song-schema';
+
 import {
+  isLoopFamily,
   InstrumentEntrySchema,
   InstrumentSheetFamilySchema,
   MainStyleSchema,
@@ -30,6 +33,8 @@ export interface ImportedSound {
   readonly key: string | null;
   readonly info: string | null;
   readonly normalisation: string | null;
+  /** The metre the loop was recorded in: required for a loop (LOOP_FAMILIES), null for every other sound. */
+  readonly timeSignature: TimeSignature | null;
   readonly catalogPath: string;
 }
 
@@ -86,6 +91,13 @@ export function addImportedSounds(
   for (const s of sounds) {
     const family = InstrumentSheetFamilySchema.parse(s.family);
     const mainStyle = MainStyleSchema.parse(s.mainStyle);
+    // (== null: a manifest written without the field has it undefined)
+    if (isLoopFamily(family) && s.timeSignature == null) {
+      throw new Error(`imported sound ${s.preset}: a ${family} row is a loop and needs its time signature (the metre it was recorded in)`);
+    }
+    if (!isLoopFamily(family) && s.timeSignature != null) {
+      throw new Error(`imported sound ${s.preset}: a ${family} row is no loop and takes no time signature (it has ${s.timeSignature})`);
+    }
     const id = deriveId(s.family, s.lowLevel, s.library, s.preset, s.key, s.bpm, s.mainStyle, []);
     if (ids.has(id)) {
       alreadyPresent++;
@@ -109,6 +121,7 @@ export function addImportedSounds(
       addPlugins: null,
       bpm: s.bpm,
       key: s.key,
+      ...(s.timeSignature != null ? { timeSignature: s.timeSignature } : {}),
       normalisation: s.normalisation,
       status: null,
       legacyReplacement: null,

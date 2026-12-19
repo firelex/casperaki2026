@@ -199,7 +199,9 @@ def plan_loops(plan, out_dir, tmp, rb, ffmpeg):
                     info = (f"{s['mode']}; {bars} bars; " + (f"recorded in {s['root']} ({s['keySource']}), shifted {shift:+d}; " if key else '')
                             + f"from {Path(s['src']).name}")
                 entries.append({'family': family, 'lowLevel': cat_low, 'mainStyle': style, 'library': lib, 'preset': preset,
-                                'bpm': to, 'key': key, 'info': info, 'normalisation': '-24LUFS', 'diskPath': f'{folder}/{name}'})
+                                'bpm': to, 'key': key, 'info': info, 'normalisation': '-24LUFS', 'diskPath': f'{folder}/{name}',
+                                # loops cut to whole bars of four beats (add-library-sounds refuses a loop without it)
+                                'timeSignature': '4/4'})
                 dest = out_dir / folder / name
                 if not dest.exists():
                     jobs.append((str(cut), bars, s['bpm'], to, shift, str(dest), rb, ffmpeg))

@@ -144,3 +144,9 @@ export function splitBeat(ts: TimeSignature, absoluteBeat: number): { bar: numbe
   const bar = Math.floor(absoluteBeat / per + EPS);
   return { bar, beat: Math.round((absoluteBeat - bar * per) * 1e6) / 1e6 };
 }
+
+/** Why a loop (a tempo-matched recording: a percussion or tonal loop, a percussion fill or build-up) cannot go into a
+ *  song of another metre: the words the user sees, in the brain's refusal and the sound picker alike. */
+export function loopMetreRefusal(loop: TimeSignature, song: TimeSignature): string {
+  return `This loop is in ${parseTimeSignature(loop)}; this song is in ${parseTimeSignature(song)}.`;
+}

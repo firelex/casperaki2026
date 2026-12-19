@@ -13,12 +13,12 @@ const base = InstrumentCatalogSnapshotSchema.parse(JSON.parse(readFileSync(resol
 
 const kick: ImportedSound = {
   family: 'kickDrums', lowLevel: 'kickDrumsElectronic', mainStyle: 'techno', library: 'riemann', preset: 'TEST_Kick_01',
-  bpm: null, key: null, info: 'kick; from RK_TEST_Kick_01.wav', normalisation: 'peak -1dBFS',
+  bpm: null, key: null, info: 'kick; from RK_TEST_Kick_01.wav', normalisation: 'peak -1dBFS', timeSignature: null,
   catalogPath: 'kickDrums/kickDrumsElectronic/kickDrums - kickDrumsElectronic - techno - riemann - TEST_Kick_01.mp3',
 };
 const tonalLoop: ImportedSound = {
   family: 'tonalLoops', lowLevel: 'tonalLoopsChord', mainStyle: 'techno', library: 'riemann', preset: 'TEST_Chord_Loop_02_130bpm_modified',
-  bpm: 130, key: 'C#', info: 'minor; 4 bars', normalisation: '-24LUFS',
+  bpm: 130, key: 'C#', info: 'minor; 4 bars', normalisation: '-24LUFS', timeSignature: '4/4',
   catalogPath: 'tonalLoops/tonalLoopsChord/tonalLoops - tonalLoopsChord - techno - riemann - TEST_Chord_Loop_02_130bpm_modified - C#.mp3',
 };
 

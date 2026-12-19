@@ -38,7 +38,7 @@
 //
 // The input structure is read-only; we project from it rather than mutate.
 
-import { BASE_GENRE_RECIPES, FOUR_FOUR, type AlwaysPlayingLane, type Genre, type SongStructure } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, FOUR_FOUR, parseTimeSignature, type AlwaysPlayingLane, type Genre, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import { brassSongRng, brassVariantOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { brassStyleFor } from '../arrangement-polish/brass-writer/styles.js';
@@ -938,7 +938,7 @@ export function selectInstruments(
     throw new Error(`selectInstruments: ${String(ctx.recipeGenre)} is built on its four-four drum and tonal loops and makes no ${ctx.timeSignature} songs`);
   }
   const recipeLoops = ctx.recipe?.loops ? selectRecipeLoops(rng.fork('recipe/loops'), catalog.entries, ctx) : undefined;
-  const loop = recipeLoops ? recipeLoops.loop : ctx.timeSignature === FOUR_FOUR ? selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm) : undefined;
+  const loop = recipeLoops ? recipeLoops.loop : ctx.timeSignature === FOUR_FOUR ? selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm, ctx.timeSignature) : undefined;
   const tonalLoop = recipeLoops?.tonalLoop;
 
   // --- Per-segment activation (Phase 2), computed once per segment TYPE ---
@@ -1252,15 +1252,16 @@ function recipeSectionParts(
  *  rule. Genre-tagged rows preferred; any-genre rows at the bpm as fallback
  *  (catalog/disk drift — docs/54r). Returns undefined when the genre isn't
  *  loop-driven or no row matches the bpm. */
-function selectLoop(
+export function selectLoop(
   rng: Rng,
   entries: readonly ValidatedCatalogEntry[],
   genre: string,
   bpm: number,
+  timeSignature: TimeSignature,
 ): SelectedLoop | undefined {
   if (!LOOP_GENRES.has(genre)) return undefined;
 
-  const inFamily = entries.filter(
+  const atBpm = entries.filter(
     (e) =>
       e.family === 'percussionLoops' &&
       isGeneralSound(e) &&
@@ -1268,7 +1269,13 @@ function selectLoop(
         e.lowLevel.startsWith('percussionLoopsElectronic')) &&
       e.bpm === bpm,
   );
-  if (inFamily.length === 0) return undefined;
+  if (atBpm.length === 0) return undefined;
+  // Only loops recorded in the song's metre (every loop row records one).
+  const inFamily = atBpm.filter((e) => metreOfLoop(e) === parseTimeSignature(timeSignature));
+  if (inFamily.length === 0) {
+    const have = [...new Set(atBpm.map(metreOfLoop))].join(', ');
+    throw new Error(`selectLoop: the library has no percussion loop in ${timeSignature} at ${bpm} bpm (its loops there are in ${have})`);
+  }
 
   const inGenre = inFamily.filter(
     (e) =>
@@ -1282,6 +1289,12 @@ function selectLoop(
     entry,
     pickSource: inGenre.length > 0 ? 'genre' : 'fallback',
   };
+}
+
+/** The metre a loop row was recorded in (every loop row of the catalogue records one: assertLoopTimeSignatures). */
+function metreOfLoop(e: ValidatedCatalogEntry): TimeSignature {
+  if (e.timeSignature === undefined) throw new Error(`selectInstruments: loop ${e.id} (${e.lowLevel} ${String(e.preset)}) has no time signature`);
+  return e.timeSignature;
 }
 
 /** The display name of a recipe's tonal loop (its track). */
@@ -1316,14 +1329,14 @@ function selectRecipeLoops(
   const bpm = ctx.params.bpm;
   const kindOf = (e: ValidatedCatalogEntry) => (e.info ?? '').split(';')[0]!.trim();
   const drums = entries.filter(
-    (e) => e.family === 'percussionLoops' && e.mainStyle === spec.style && e.bpm === bpm && spec.percussionKinds.includes(kindOf(e)),
+    (e) => e.family === 'percussionLoops' && e.mainStyle === spec.style && e.bpm === bpm && spec.percussionKinds.includes(kindOf(e)) && metreOfLoop(e) === ctx.timeSignature,
   );
-  if (drums.length === 0) throw new Error(`selectInstruments: the "${spec.style}" packs have no drum loop (${spec.percussionKinds.join(', ')}) at ${bpm} bpm`);
+  if (drums.length === 0) throw new Error(`selectInstruments: the "${spec.style}" packs have no drum loop (${spec.percussionKinds.join(', ')}) in ${ctx.timeSignature} at ${bpm} bpm`);
   const tonic = chordLoopTonic(ctx);
   const lows = spec.tonalKinds.map((k) => `tonalLoops${k}`);
   const tonal = entries.filter(
     (e) =>
-      e.family === 'tonalLoops' && e.mainStyle === spec.style && e.bpm === bpm && lows.includes(e.lowLevel) &&
+      e.family === 'tonalLoops' && e.mainStyle === spec.style && e.bpm === bpm && lows.includes(e.lowLevel) && metreOfLoop(e) === ctx.timeSignature &&
       e.key !== null && PITCH_CLASS[e.key] === tonic.pc && kindOf(e) === tonic.mode,
   );
   if (tonal.length === 0) {

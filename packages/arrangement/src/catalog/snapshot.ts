@@ -13,6 +13,7 @@ import { DataAssetError, type DataAssetMeta } from '../data/loader.js';
 
 import { recomputeContentHash } from './build-snapshot.js';
 import {
+  assertLoopTimeSignatures,
   InstrumentCatalogSnapshotSchema,
   type InstrumentCatalogSnapshot,
 } from './types.js';
@@ -87,9 +88,18 @@ let cachedEffective: InstrumentCatalogSnapshot | undefined;
 export function loadEffectiveCatalogSnapshot(): InstrumentCatalogSnapshot {
   if (cachedEffective) return cachedEffective;
   const unionPath = resolve(DATA_DIR, UNION_META.filename);
-  cachedEffective = existsSync(unionPath)
-    ? loadAndVerify(UNION_META)
-    : loadInstrumentCatalogSnapshot();
+  if (existsSync(unionPath)) {
+    const union = loadAndVerify(UNION_META);
+    // Every loop row records its metre (a song draws only loops in its own); the frozen base snapshot predates that.
+    try {
+      assertLoopTimeSignatures(union.entries);
+    } catch (err) {
+      throw new DataAssetError(UNION_META, (err as Error).message, err);
+    }
+    cachedEffective = union;
+  } else {
+    cachedEffective = loadInstrumentCatalogSnapshot();
+  }
   return cachedEffective;
 }
 

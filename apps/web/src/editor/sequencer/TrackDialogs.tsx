@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { SoundBrowser, stopSoundPreview } from '../sounds/SoundBrowser';
 import { rangeLabel, rangeWarning } from '../sounds/rangeWarning';
 
@@ -16,6 +18,7 @@ export function ChangeSoundDialog({
   track,
   options,
   songStyle,
+  songTimeSignature,
   notes,
   onPick,
   onPickKind,
@@ -25,6 +28,8 @@ export function ChangeSoundDialog({
   options: TrackOptions;
   /** The song's style: the list starts with the sounds that suit it. */
   songStyle: string | undefined;
+  /** The song's metre: loops of another metre are greyed in the list. */
+  songTimeSignature: TimeSignature;
   /** The track's notes (MIDI), to warn when a sound plays them in another octave than now. */
   notes: readonly number[];
   onPick(soundId: string): void;
@@ -77,6 +82,7 @@ export function ChangeSoundDialog({
           key={kind}
           source={{ useAs: kind }}
           songStyle={songStyle}
+          songTimeSignature={songTimeSignature}
           title={`${family.label} sounds`}
           actionLabel=""
           highlight={info.soundId ?? undefined}
@@ -129,12 +135,15 @@ export function ChangeSoundDialog({
 export function DrumSoundDialog({
   row,
   songStyle,
+  songTimeSignature,
   onPick,
   onClose,
 }: {
   row: DrumKitRow;
   /** The song's style: the list starts with the sounds that suit it. */
   songStyle: string | undefined;
+  /** The song's metre: loops of another metre are greyed in the list. */
+  songTimeSignature: TimeSignature;
   onPick(soundId: string, name: string): void;
   onClose(): void;
 }) {
@@ -152,6 +161,7 @@ export function DrumSoundDialog({
         <SoundBrowser
           source={{ family: row.family }}
           songStyle={songStyle}
+          songTimeSignature={songTimeSignature}
           title={`${row.label} sounds`}
           actionLabel=""
           highlight={row.soundId ?? undefined}

@@ -150,6 +150,7 @@ def main(pack_dir, out_dir, rubberband, ffmpeg, workers='8'):
                 'family': 'percussionLoops', 'lowLevel': CATALOG_LOW, 'mainStyle': 'techno', 'library': 'riemann',
                 'preset': preset, 'bpm': to, 'key': None, 'info': f'{kind}; {bars} bars; from {src.name}',
                 'normalisation': '-24LUFS', 'diskPath': f'percussionLoops/{DISK_LOW}/{name}',
+                'timeSignature': '4/4',  # cut to whole bars of four beats (add-library-sounds refuses a loop without it)
             })
             if not (out / name).exists():  # an interrupted run's files are kept
                 jobs.append((str(cut), bars, bpm, to, str(out / name), rubberband, ffmpeg, str(tmpdir)))

@@ -1,3 +1,4 @@
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
 import type { PlaybackPayload } from './playback';
 import { defaultBrainClient } from './client';
 
@@ -19,6 +20,8 @@ export interface SoundItem {
   readonly useAs: 'keys' | 'bass' | 'pad' | 'pluckedSynths' | 'synths' | 'guitar' | 'popStrings' | 'popBrass' | 'orchestral' | null;
   /** Drum hits: the kit's drums it can replace (engine roles, e.g. snareDrum1). */
   readonly drumRoles: readonly string[];
+  /** Loops (percussion loops, fills and build-ups, tonal loops): the metre they were recorded in; null for other sounds. */
+  readonly timeSignature: TimeSignature | null;
   /** Sounds listed for a track: the notes it can play (MIDI), when the recording is silent outside them. */
   readonly range?: { readonly low: number; readonly high: number };
 }

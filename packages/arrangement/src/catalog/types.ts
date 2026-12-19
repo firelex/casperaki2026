@@ -9,6 +9,7 @@
 // See docs/53n-step2-catalog-snapshot.md for the column→field provenance
 // table and 53k §D3 for the policy.
 
+import { TIME_SIGNATURES } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 /** The 23 sheets in the legacy workbook are the canonical family enum. */
@@ -41,6 +42,16 @@ export const InstrumentSheetFamilySchema = z.enum([
   'tonalLoops',
 ]);
 export type InstrumentSheetFamily = z.infer<typeof InstrumentSheetFamilySchema>;
+
+/** The families whose rows are loops: tempo-matched recordings (percussion loops, percussion fills and build-ups,
+ *  tonal loops). Each loop row records the metre it was recorded in (`timeSignature`); a song plays only loops in its
+ *  own metre (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md, Loops). */
+export const LOOP_FAMILIES: ReadonlySet<InstrumentSheetFamily> = new Set(['percussionLoops', 'percussionBreaks', 'tonalLoops']);
+
+/** Whether rows of this family are loops (and so carry a time signature). */
+export function isLoopFamily(family: string): boolean {
+  return (LOOP_FAMILIES as ReadonlySet<string>).has(family);
+}
 
 /** Genre/style vocabulary observed in the workbook (resolves 53k Open Q #4). */
 export const MainStyleSchema = z.enum([
@@ -87,6 +98,9 @@ export const InstrumentEntrySchema = z
     addPlugins: z.string().nullable(),
     bpm: z.number().int().nullable(),
     key: z.string().nullable(),
+    /** The metre a loop was recorded in: present on every loop row (LOOP_FAMILIES) of the effective catalogue, absent
+     *  on every other row (assertLoopTimeSignatures). Absent in the frozen xlsx-only base snapshot. */
+    timeSignature: z.enum(TIME_SIGNATURES).optional(),
     normalisation: z.string().nullable(),
     status: z.string().nullable(),
     legacyReplacement: z.string().nullable(),
@@ -104,6 +118,19 @@ export const InstrumentEntrySchema = z
   })
   .strict();
 export type InstrumentEntry = z.infer<typeof InstrumentEntrySchema>;
+
+/** Throws, naming the row, when a loop row has no time signature or a row that is no loop has one. */
+export function assertLoopTimeSignatures(entries: readonly Pick<InstrumentEntry, 'id' | 'family' | 'lowLevel' | 'preset' | 'timeSignature'>[]): void {
+  for (const e of entries) {
+    const loop = isLoopFamily(e.family);
+    if (loop && e.timeSignature === undefined) {
+      throw new Error(`catalog row ${e.id} (${e.lowLevel} ${String(e.preset)}) is a loop and has no time signature`);
+    }
+    if (!loop && e.timeSignature !== undefined) {
+      throw new Error(`catalog row ${e.id} (${e.lowLevel} ${String(e.preset)}) has a time signature (${e.timeSignature}) but is no loop`);
+    }
+  }
+}
 
 export const VocabularySchema = z
   .object({

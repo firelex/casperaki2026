@@ -167,6 +167,7 @@ def main(pack_dir, out_dir, rubberband, ffmpeg, workers='16'):
                         'family': 'tonalLoops', 'lowLevel': low, 'mainStyle': 'techno', 'library': 'riemann',
                         'preset': preset, 'bpm': to, 'key': key, 'info': info, 'normalisation': '-24LUFS',
                         'diskPath': f'tonalLoops/{low}/{name}',
+                        'timeSignature': '4/4',  # cut to whole bars of four beats (add-library-sounds refuses a loop without it)
                     })
             print(f'{src.name}: {kind}, {bars} bars at {bpm} bpm, key {root} {mode}', flush=True)
     (out_dir / 'tonal-loops.manifest.json').write_text(json.dumps(manifest, indent=1))

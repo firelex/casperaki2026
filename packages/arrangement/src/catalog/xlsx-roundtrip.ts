@@ -22,6 +22,8 @@
 // layer (see alias.ts). It round-trips through its own registry, not the
 // catalog hash.
 
+import { TIME_SIGNATURES, type TimeSignature } from '@casperaki/song-schema';
+
 import { familyClassWord, deriveSoundIdentity } from './alias.js';
 import {
   FAMILIES,
@@ -70,6 +72,7 @@ const HEADERS = [
   'add. plugins used',
   'bpm',
   'key',
+  'time signature', // loops only (LOOP_FAMILIES): the metre the loop was recorded in
   'normalisation',
   'Status',
   'Legacy Replacement Required?',
@@ -110,6 +113,7 @@ function entryToRow(
     entry.addPlugins, // add. plugins used
     entry.bpm, // bpm
     entry.key, // key
+    entry.timeSignature ?? null, // time signature (absent on rows that are no loop)
     entry.normalisation, // normalisation
     entry.status, // Status
     entry.legacyReplacement, // Legacy Replacement Required?
@@ -187,6 +191,16 @@ function cellToStr(v: Cell): string | null {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
   return s === '' ? null : s;
+}
+
+/** A loop's metre cell: empty (no field) or one of TIME_SIGNATURES; anything else is an error naming the cell. */
+function timeSignatureCell(v: Cell, sheet: string, r: number): { timeSignature?: TimeSignature } {
+  const s = cellToStr(v);
+  if (s === null) return {};
+  if (!(TIME_SIGNATURES as readonly string[]).includes(s)) {
+    throw new Error(`sheet "${sheet}" row ${r + 1}: time signature "${s}" is none of ${TIME_SIGNATURES.join(', ')}`);
+  }
+  return { timeSignature: s as TimeSignature };
 }
 
 function cellToBpm(v: Cell): number | null {
@@ -296,6 +310,7 @@ export function workbookToCatalog(wb: WorkbookModel): WorkbookToCatalogResult {
     const cPlugins = need('add. plugins used');
     const cBpm = need('bpm');
     const cKey = need('key');
+    const cTs = need('time signature');
     const cNorm = need('normalisation');
     const cStatus = need('Status');
     const cLegacy = need('Legacy Replacement Required?');
@@ -329,6 +344,7 @@ export function workbookToCatalog(wb: WorkbookModel): WorkbookToCatalogResult {
         addPlugins: cellToStr(row[cPlugins]),
         bpm: cellToBpm(row[cBpm]),
         key: cellToStr(row[cKey]),
+        ...timeSignatureCell(row[cTs], sheetName, r),
         normalisation: cellToStr(row[cNorm]),
         status: cellToStr(row[cStatus]),
         legacyReplacement: cellToStr(row[cLegacy]),

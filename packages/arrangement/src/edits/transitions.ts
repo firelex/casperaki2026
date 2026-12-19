@@ -8,7 +8,7 @@ import { baseGenre, parseSong, timeSignatureOf, type Song } from '@casperaki/son
 
 import { buildEdmSnareRollPattern } from '../arrangement-polish/edm-snare-roll.js';
 import { EDM_SNARE_DRUM_ROLL, EDM_SNARE_ROLL_MAX_BARS } from '../arrangement-polish/transitions.js';
-import { TrackEditError } from './track-edits.js';
+import { refuseLoopOfOtherMetre, TrackEditError } from './track-edits.js';
 import { loadValidatedCatalog } from '../catalog/validated-catalog.js';
 import {
   finalChordRootForSegment,
@@ -62,6 +62,7 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
   if (req.soundId !== undefined) {
     if (!req.on) throw new TrackEditError(400, 'bad_request', 'A sound can only be given when switching a transition on.');
     if (!isSwappableTransition(req.type)) throw new TrackEditError(400, 'not_swappable', `The ${def.label.toLowerCase()} has no sound to choose.`);
+    refuseLoopOfOtherMetre(working, req.soundId);
     if (!isTransitionSoundFor(loadValidatedCatalog(), req.type, req.soundId)) {
       throw new TrackEditError(400, 'sound_not_for_transition', `Sound ${req.soundId} is not a ${def.label.toLowerCase()} sound.`);
     }
@@ -84,6 +85,8 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
       }
       else if (isSwappableTransition(req.type)) {
         entry['soundId'] = soundFor(working, seg, req, existing);
+        // a percussion fill or build-up is a loop: the one kept or picked must be in the song's metre too
+        refuseLoopOfOtherMetre(working, entry['soundId'] as string);
       }
       if (req.type === EDM_SNARE_DRUM_ROLL && !existing) {
         const bars = Math.min(seg.bars.length, EDM_SNARE_ROLL_MAX_BARS);

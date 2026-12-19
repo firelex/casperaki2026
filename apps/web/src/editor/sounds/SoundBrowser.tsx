@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { soundsApi, soundsQueryKeys, type SoundItem } from '../../api/sounds';
+import { metreRefusalOf } from './metreRefusal';
 import { livePlayer, patternPlayer } from '../../audio/livePlayer';
 import { useLiveState } from '../../audio/useLivePlayer';
 import { GENRE_LABELS } from '../../types/genres';
@@ -35,6 +37,7 @@ export function SoundBrowser({
   status,
   autoFocus,
   songStyle,
+  songTimeSignature,
   usage,
 }: {
   source: SoundSource;
@@ -47,6 +50,8 @@ export function SoundBrowser({
   autoFocus?: boolean;
   /** In a song: its style (genre). "Suits this song" is then on to start with. */
   songStyle?: string | undefined;
+  /** In a song: its metre, and loops of another metre are greyed (they cannot go in); null outside a song. */
+  songTimeSignature: TimeSignature | null;
   /** Where the open song uses a sound ("Keys track", "Snare 1 in the kit"). */
   usage?: (s: SoundItem) => string[];
 }) {
@@ -151,7 +156,7 @@ export function SoundBrowser({
             </div>
           <div role="list">
             {items.map((s) => (
-              <SoundRow key={s.id} s={s} highlighted={s.id === highlight} prefer={style} action={action(s)} />
+              <SoundRow key={s.id} s={s} highlighted={s.id === highlight} prefer={style} refusal={metreRefusalOf(s, songTimeSignature)} action={action(s)} />
             ))}
             {list.hasNextPage ? (
               <div className="flex justify-center p-4">
@@ -283,7 +288,9 @@ function StyleChip({ label, active, onClick }: { label: string; active: boolean;
 }
 
 /** One sound: play, name, type, styles, tempo/key, and the caller's action. */
-function SoundRow({ s, highlighted, prefer, action }: { s: SoundItem; highlighted: boolean; prefer: string; action: ReactNode }) {
+/** `refusal`: why the sound cannot go into the song (a loop of another metre): the row is greyed and says so instead of
+ *  the caller's action; it can still be heard. */
+function SoundRow({ s, highlighted, prefer, refusal, action }: { s: SoundItem; highlighted: boolean; prefer: string; refusal: string | undefined; action: ReactNode }) {
   const selected = useLastSound()?.id === s.id;
   const state = usePreviewState(s.id);
   const playing = state === 'playing';
@@ -295,8 +302,10 @@ function SoundRow({ s, highlighted, prefer, action }: { s: SoundItem; highlighte
       }}
       className={`${ROW} cursor-default border-b border-black/40 px-4 py-2 ${
         highlighted ? 'bg-[#2f3a48]' : playing ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
-      } ${selected ? 'shadow-[inset_3px_0_0_#7dffb0]' : ''}`}
+      } ${selected ? 'shadow-[inset_3px_0_0_#7dffb0]' : ''} ${refusal ? 'opacity-45' : ''}`}
       aria-current={selected ? 'true' : undefined}
+      aria-disabled={refusal ? 'true' : undefined}
+      title={refusal}
     >
       <button
         type="button"
@@ -326,7 +335,9 @@ function SoundRow({ s, highlighted, prefer, action }: { s: SoundItem; highlighte
         {s.bpm ? `${s.bpm} BPM` : ''}
         {s.key ? ` ${s.key}` : ''}
       </div>
-      <div className="flex justify-end">{action}</div>
+      <div className="flex justify-end">
+        {refusal ? <span className="text-right text-[11px] leading-tight text-white/70">{refusal}</span> : action}
+      </div>
     </div>
   );
 }

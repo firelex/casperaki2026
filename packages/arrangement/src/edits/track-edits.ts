@@ -15,7 +15,7 @@
 // SPLICES only the edited track into the working song, section by section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, parseSong, type InstrumentDefinition, type SegmentPayload, type Song } from '@casperaki/song-schema';
+import { baseGenre, loopMetreRefusal, parseSong, timeSignatureOf, type InstrumentDefinition, type SegmentPayload, type Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -24,6 +24,7 @@ import { storedMetreOf, type GenerateParams } from '../context.js';
 import { orchestrate } from '../orchestrate/index.js';
 import { brassPartnerOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { loadValidatedCatalog } from '../catalog/validated-catalog.js';
+import { isLoopFamily } from '../catalog/types.js';
 import { brassPairOf, brassRoleOf, pairedBrass } from '../selection/brass-pair.js';
 import { familySoundPool, LANE_BASE_NAMES, laneFamilyOf, userSoundFor } from '../selection/index.js';
 import { InstrumentFamilySchema, type InstrumentFamily } from '../selection/types.js';
@@ -162,6 +163,7 @@ export function generatorParams(song: Song): GenerateParams {
  * working song. Returns the new working song and the edited track's name.
  */
 export function editTrack(working: Song, op: TrackEditRequest): { song: Song; track: string } {
+  if ((op.kind === 'changeSound' || op.kind === 'addTrack') && op.soundId !== undefined) refuseLoopOfOtherMetre(working, op.soundId);
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   if (op.kind === 'setDrumKit') return setDrumKit(working, op.kit);
   const params = generatorParams(working);
@@ -468,6 +470,16 @@ export function withEdits(params: GenerateParams, edits: readonly RecordedTrackE
   else delete inner[TRACK_EDITS_PARAM];
   const { params: _drop, ...rest } = params;
   return Object.keys(inner).length > 0 ? { ...rest, params: inner } : rest;
+}
+
+/** A loop (a tempo-matched recording) of another metre than the song's cannot go into it: 400 with the words the sound
+ *  picker shows. A sound that is no loop, or not in the library, is left to the other checks. */
+export function refuseLoopOfOtherMetre(song: Song, soundId: string): void {
+  const row = loadValidatedCatalog().byId.get(soundId);
+  if (!row || !isLoopFamily(row.family)) return;
+  if (row.timeSignature === undefined) throw new Error(`loop ${row.id} (${row.lowLevel} ${String(row.preset)}) has no time signature`);
+  const songMetre = timeSignatureOf(song);
+  if (row.timeSignature !== songMetre) throw new TrackEditError(400, 'loop_metre', loopMetreRefusal(row.timeSignature, songMetre));
 }
 
 function drumKitFixed(): TrackEditError {

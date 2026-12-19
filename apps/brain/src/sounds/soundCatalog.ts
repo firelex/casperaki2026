@@ -31,7 +31,7 @@ import {
   TRANSITION_TYPES,
   drumRolesForFamily,
 } from '@casperaki/arrangement';
-import { BASE_GENRE_RECIPES, GenreSchema } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, GenreSchema, type TimeSignature } from '@casperaki/song-schema';
 
 import { drumPreviewGenres, drumPreviewRoles, samplePlanFor, type SamplePlan } from './enginePreview.js';
 import { readFileSync } from 'node:fs';
@@ -55,6 +55,9 @@ export interface SoundItem {
   readonly useAs: InstrumentFamily | null;
   /** Drum hits: the kit's drums it can replace (engine roles, e.g. snareDrum1); [] otherwise. */
   readonly drumRoles: readonly string[];
+  /** Loops (percussion loops, fills and build-ups, tonal loops): the metre they were recorded in; a song of another
+   *  metre cannot take them. Null for every sound that is no loop. */
+  readonly timeSignature: TimeSignature | null;
 }
 
 export interface SoundFamily {
@@ -286,6 +289,8 @@ export function soundCatalog(): Built {
       preview,
       useAs: validated.byId.has(e.id) ? (userSoundFamily(e) ?? null) : null,
       drumRoles: validated.byId.has(e.id) ? drumRolesForFamily(e.family) : [],
+      // (the effective catalogue holds a metre on every loop row and on no other: assertLoopTimeSignatures)
+      timeSignature: e.timeSignature === undefined ? null : e.timeSignature,
     });
   }
   items.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));

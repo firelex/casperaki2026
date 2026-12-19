@@ -2,9 +2,9 @@
   "$schemaVersion": 1,
   "$description": "Catalog-vs-disk audit. Compares each entry in the frozen instrument catalog snapshot against an observed sample-library disk index, classifying matched / missing / ambiguous rows + duplicate-claim and unmatched-file diagnostics. `contentHash` is a SHA-256 over the canonical bytes of summary + matched + missing + ambiguous + duplicateCandidates + unmatchedDiskFiles; auditedAt and sampleRoot are outside the hashed region so the audit identity depends only on (catalog state, disk state).",
   "LEGACY_PROVENANCE": {
-    "catalogContentHash": "ec855e8a693d3c6a2a4fbedc655a62e265258e18533f639d42c1174b30a370f4",
+    "catalogContentHash": "f546eae928bd313e9efe4f23b3d3dc6e16985c33097bcf0e497967ece83dd72f",
     "sampleRoot": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments",
-    "auditedAt": "2026-12-18T11:59:00.701Z",
+    "auditedAt": "2026-12-19T17:01:03.957Z",
     "auditor": "packages/arrangement/scripts/audit-sample-library.mjs",
     "rules": "Each catalog row is resolved against an ordered list of candidate relative paths produced by named join rules. The first rule whose path exists on disk wins; if none match, the row is reported missing with every candidate listed. Rules in order: [simple] {family} - {lowLevel} - {mainStyle} - [{library} - ]{preset}[ - {key}].mp3 — nulls skipped; key appended only when present.  |  [fx-key-bpm] fx rows where the catalog preset ends with \" - {bpm}\": strip that suffix and format the file as \"{prefix} - {presetStem} - {key} {bpm}bpm.mp3\".  |  [simple-enharmonic] Simple rule with enharmonic-sharp key spelling (catalog flat → disk sharp: Eb→D#, Bb→A#, Db→C#, Gb→F#, Ab→G#). Only emits a candidate when the catalog key is flat-spelled.  |  [fx-key-bpm-enharmonic] fx-key-bpm rule with enharmonic-sharp key spelling. Only fires when the catalog key is flat-spelled.",
     "aliasesApplied": [

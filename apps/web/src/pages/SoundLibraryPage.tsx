@@ -23,7 +23,7 @@ export function SoundLibraryPage() {
       <AppHeader />
       <div className="flex min-h-0 flex-1 bg-[#1b1c1f]">
         <SoundFamiliesNav families={families} family={family} onFamily={setFamily} />
-        <SoundBrowser source={transitionType ? { transition: transitionType } : { family }} title={title ?? 'Sounds'} actionLabel="" action={() => null} />
+        <SoundBrowser source={transitionType ? { transition: transitionType } : { family }} title={title ?? 'Sounds'} actionLabel="" action={() => null} songTimeSignature={null} />
       </div>
     </div>
   );

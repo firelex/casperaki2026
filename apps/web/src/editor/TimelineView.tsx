@@ -6,6 +6,7 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import { useNavigate } from 'react-router-dom';
 import type { AdlibsSettings, Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { noteLevelsOfSong } from '@casperaki/song-schema/note-levels';
@@ -2221,6 +2222,7 @@ export function TimelineView() {
       ) : sectionDialog?.kind === 'transitions' ? (
         <TransitionsWindow
           songStyle={viewSong.genre}
+          songTimeSignature={timeSignatureOf(viewSong)}
           section={sectionDialog.name}
           sections={model.sections.map((x) => ({ name: x.name, kind: x.kind }))}
           state={transitionState.data ?? (transitionState.isError ? { error: transitionState.error.message } : undefined)}
@@ -2535,6 +2537,7 @@ export function TimelineView() {
         <DrumSoundDialog
           row={drumDialog}
           songStyle={viewSong.genre}
+          songTimeSignature={timeSignatureOf(viewSong)}
           onClose={() => setDrumDialog(undefined)}
           onPick={(soundId, name) => {
             const row = drumDialog;
@@ -2557,6 +2560,7 @@ export function TimelineView() {
         <ChangeSoundDialog
           track={dialog.track}
           songStyle={viewSong.genre}
+          songTimeSignature={timeSignatureOf(viewSong)}
           options={edits.options.data}
           notes={(model.tracks.find((t) => t.name === dialog.track)?.clips ?? []).flatMap((c) => c.notes.flatMap((n) => (n.kind === 'note' && n.pitch !== null ? [n.pitch] : [])))}
           onClose={() => setDialog(undefined)}

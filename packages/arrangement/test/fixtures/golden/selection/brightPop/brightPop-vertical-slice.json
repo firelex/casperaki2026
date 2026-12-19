@@ -257,7 +257,8 @@
       "preset": "FLP_DJEMBE_120BPM_12",
       "sourceRow": 3756,
       "sourceSheet": "percussionLoops",
-      "status": null
+      "status": null,
+      "timeSignature": "4/4"
     },
     "pickSource": "fallback"
   },

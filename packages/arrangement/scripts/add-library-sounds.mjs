@@ -8,7 +8,9 @@
 //   node scripts/add-library-sounds.mjs <manifest.json> [...]
 //   node scripts/audit-sample-library.mjs
 //
-// Each manifest entry: { family, lowLevel, mainStyle, library, preset, bpm, key, info, normalisation, diskPath }.
+// Each manifest entry: { family, lowLevel, mainStyle, library, preset, bpm, key, info, normalisation, diskPath }, and for a
+// loop (percussionLoops, percussionBreaks, tonalLoops) its timeSignature ('4/4', '3/4' or '6/8'): a loop without one is
+// refused, as is a time signature on any other sound.
 // diskPath is the file's place on disk; the catalog's path is the same except for the folder aliases the audit
 // knows (loop bpm bins: percussionLoopsElectronic_120-150bpm on the catalog side is _120-160bpm on disk).
 
@@ -47,6 +49,7 @@ const sounds = manifests.flatMap((m) =>
     return {
       family: e.family, lowLevel: e.lowLevel, mainStyle: e.mainStyle, library: e.library, preset: e.preset,
       bpm: e.bpm ?? null, key: e.key ?? null, info: e.info ?? null, normalisation: e.normalisation ?? null,
+      timeSignature: e.timeSignature,
       catalogPath: catalogPathOf(e.diskPath),
     };
   }),
