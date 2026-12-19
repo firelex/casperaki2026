@@ -17,7 +17,7 @@ import {
   type OrchestralRole,
 } from './orchestral-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
-import { generateMetreTonalPattern } from './tonal-metre.js';
+import { DIRECT_LANE, generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 function emitOrchestral(
@@ -61,7 +61,7 @@ export function generateStringsPattern(
 ): FamilyPattern | undefined {
   if (!activity.includes('popStrings')) return undefined;
   // Three-four and six-eight: the metre banks (tonal-metre.ts); the strings bank is four-beat bars.
-  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popStrings');
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popStrings', DIRECT_LANE);
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
@@ -77,7 +77,7 @@ export function generateOrchestralPattern(
   if (ctx.params.genre === 'children') {
     throw new Error("generateOrchestralPattern: a children's song's Orchestral track answers the singer (answering-lines.ts), it never plays the strings bank");
   }
-  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'orchestral');
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'orchestral', DIRECT_LANE);
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
@@ -87,6 +87,6 @@ export function generateBrassPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('popBrass')) return undefined;
-  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popBrass');
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popBrass', DIRECT_LANE);
   return emitOrchestral(ctx, segment, 'popBrass');
 }

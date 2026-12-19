@@ -14,7 +14,7 @@
 import { brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
 import { parseChord } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
-import type { Segment, SongStructure, TimeSignature } from '@casperaki/song-schema';
+import { FOUR_FOUR, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 import { type InstrumentFamily, type SelectionResult } from '../selection/types.js';
 import { authoredStylesForSong } from './authored-bank.js';
 import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed, isSlowAttack, patternMetre, shortNoteStyle } from './chord-tones.js';
@@ -27,6 +27,7 @@ import { generateAnsweringLine, sectionSungSpans } from './answering-lines.js';
 import type { VocalResult } from '../vocals/types.js';
 import { generateBrassPattern, generateOrchestralPattern, generateStringsPattern } from './orchestral.js';
 import { generatePadPattern } from './pad.js';
+import { generateMetreTonalPattern } from './tonal-metre.js';
 import { lanePreviewFromParams, type LanePreview } from './proposals.js';
 import { generatePluckedSynthsPattern, generateSynthsPattern } from './synths.js';
 import type { FamilyPattern, PatternResult, SegmentPatterns } from './types.js';
@@ -145,6 +146,9 @@ export function generatePatterns(
         ? authored
         : answering
           ? generateAnsweringLine(laneCtx, segment, answers.get(segment.name)!)
+        // Three-four and six-eight: the metre banks, with the lane's sound facts (slow attack, monophonic lead).
+        : laneCtx.timeSignature !== FOUR_FOUR && family !== 'drums'
+          ? generateMetreTonalPattern(laneCtx, segment, family, { slowAttack: slowAttackLanes.has(laneName), monoLead: family === 'synths' && lowLevelByLane.get(laneName) === 'leadSynthsAnalog' })
         : family === 'synths'
           ? generateSynthsPattern(laneCtx, segment, [family], lowLevelByLane.get(laneName))
           : GENERATOR_BY_FAMILY[family](laneCtx, segment, [family]);

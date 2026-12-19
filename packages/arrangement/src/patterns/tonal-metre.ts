@@ -30,6 +30,8 @@ import {
   emitAuthoredPatterns,
   energyCoverageProblem,
   GuitarPickPatternSchema,
+  guitarStyleStrummed,
+  shortNoteStyle,
   GuitarStrumPatternSchema,
   patternMetre,
   type AuthoredPatterns,
@@ -53,7 +55,7 @@ export const METRE_BANK_STYLES = {
   pad: { [THREE_FOUR]: ['held', 'pulse'], [SIX_EIGHT]: ['held', 'pulse'] },
   strings: { [THREE_FOUR]: ['held', 'oompah', 'broken'], [SIX_EIGHT]: ['held', 'root-fifth', 'rolling'] },
   brass: { [THREE_FOUR]: ['oompah', 'held'], [SIX_EIGHT]: ['root-fifth', 'held'] },
-  synths: { [THREE_FOUR]: ['oompah', 'broken', 'held'], [SIX_EIGHT]: ['root-fifth', 'rolling', 'held'] },
+  synths: { [THREE_FOUR]: ['oompah', 'broken', 'held', 'lead'], [SIX_EIGHT]: ['root-fifth', 'rolling', 'held', 'lead'] },
   'chord-tones': { [THREE_FOUR]: ['broken', 'oompah'], [SIX_EIGHT]: ['rolling', 'root-fifth'] },
   guitar: { [THREE_FOUR]: ['picks-oompah', 'picks-broken', 'strums'], [SIX_EIGHT]: ['picks-root-fifth', 'picks-rolling', 'strums'] },
   bass: { [THREE_FOUR]: ['oompah', 'walk', 'held'], [SIX_EIGHT]: ['root-fifth', 'rolling', 'held'] },
@@ -100,15 +102,17 @@ export const STRINGS_METRE_STYLES: MetreTable = {
   rock: { [THREE_FOUR]: ['strings/held'], [SIX_EIGHT]: ['strings/held'] },
   schlager: { [THREE_FOUR]: ['strings/oompah', 'strings/held'], [SIX_EIGHT]: ['strings/root-fifth', 'strings/held'] },
   urban: { [THREE_FOUR]: ['strings/held'], [SIX_EIGHT]: ['strings/held'] },
-  children: { [THREE_FOUR]: ['strings/oompah', 'strings/broken'], [SIX_EIGHT]: ['strings/root-fifth', 'strings/rolling'] },
+  children: { [THREE_FOUR]: ['strings/oompah', 'strings/broken', 'strings/held'], [SIX_EIGHT]: ['strings/root-fifth', 'strings/rolling', 'strings/held'] },
 };
 
 /** The Orchestral track of a song of any genre but the children's (a sound a user added; a children's song's answers
- *  the singer, answering-lines.ts): strings and harp-like chord tones. */
+ *  the singer, answering-lines.ts): strings and harp-like chord tones. The `children` row is never drawn (a children's
+ *  song's Orchestral track throws in generateOrchestralPattern before it); it is here because every table has every
+ *  base genre. */
 export const ORCHESTRAL_METRE_STYLES: MetreTable = {
   ballad: { [THREE_FOUR]: ['strings/held', 'chord-tones/broken'], [SIX_EIGHT]: ['strings/held', 'chord-tones/rolling'] },
-  brightPop: { [THREE_FOUR]: ['chord-tones/broken', 'strings/oompah'], [SIX_EIGHT]: ['chord-tones/rolling', 'strings/root-fifth'] },
-  edm: { [THREE_FOUR]: ['chord-tones/broken'], [SIX_EIGHT]: ['chord-tones/rolling'] },
+  brightPop: { [THREE_FOUR]: ['chord-tones/broken', 'strings/oompah', 'strings/held'], [SIX_EIGHT]: ['chord-tones/rolling', 'strings/root-fifth', 'strings/held'] },
+  edm: { [THREE_FOUR]: ['chord-tones/broken', 'strings/held'], [SIX_EIGHT]: ['chord-tones/rolling', 'strings/held'] },
   latin: { [THREE_FOUR]: ['chord-tones/oompah', 'strings/held'], [SIX_EIGHT]: ['chord-tones/root-fifth', 'strings/held'] },
   organicVibes: { [THREE_FOUR]: ['chord-tones/broken', 'strings/held'], [SIX_EIGHT]: ['chord-tones/rolling', 'strings/held'] },
   rock: { [THREE_FOUR]: ['strings/held'], [SIX_EIGHT]: ['strings/held'] },
@@ -304,14 +308,45 @@ export function selectMetreStyle(rng: Rng, family: MetreLaneFamily, genre: strin
   return metreBankFile(ts, styles.length === 1 ? styles[0]! : rng.pick(styles));
 }
 
-/**
- * A pitched lane's section in three-four or six-eight (not the bass: bass.ts): a style of its family's table drawn from
- * the lane's `patterns/<family>` stream, its pattern for the section type (by energy) looped over the section, every
- * note on the chord of its pulse. The common-time styles of the family generators are never drawn here.
- */
-export function generateMetreTonalPattern(ctx: GeneratorContext, segment: Segment, family: Exclude<MetreLaneFamily, 'bass'>): FamilyPattern {
-  const rng = ctx.rng.fork(`patterns/${family}`);
-  const style = selectMetreStyle(rng, family, ctx.params.genre, ctx.timeSignature);
-  if (style.kind === 'bassPatterns') throw new Error(`the ${family} lane drew the bass style "${style.style}"`);
-  return emitAuthoredPatterns(rng, segment, style, ctx.timeSignature);
+/** What a lane's sound asks of its styles (patterns/index.ts knows the lane's sound): a sound the catalogue marks as
+ *  fading in slowly takes no style of short notes; a monophonic lead (`leadSynthsAnalog`, forced to a single-note style
+ *  in common time too) plays the single-note lead style. */
+export interface MetreLane {
+  readonly slowAttack: boolean;
+  readonly monoLead: boolean;
 }
+
+/** The single-note style a monophonic lead synth plays in three-four and six-eight, whatever the genre (common time
+ *  forces such a lead to its monophonic rhythmic style the same way). */
+export const MONO_LEAD_METRE_STYLE: MetreStyle = 'synths/lead';
+
+/**
+ * A pitched lane's section in three-four or six-eight (not the bass: bass.ts): a style of its family's table (the mono
+ * lead's own for a monophonic lead) drawn from the lane's `patterns/<family>` stream, its pattern for the section type
+ * (by energy) looped over the section, every note on the chord of its pulse. The owner's sound rules of the common-time
+ * path apply: a slowly fading-in sound gets no short-note style, a recipe whose guitar only strums gets only strummed
+ * styles; when none of the genre's styles is left, it throws. The common-time styles are never drawn here.
+ */
+export function generateMetreTonalPattern(ctx: GeneratorContext, segment: Segment, family: Exclude<MetreLaneFamily, 'bass'>, lane: MetreLane): FamilyPattern {
+  const ts = ctx.timeSignature;
+  if (lane.monoLead && family !== 'synths') throw new Error(`a monophonic lead is a synths lane, not ${family}`);
+  if (family === 'orchestral' && ctx.params.genre === 'children') throw new Error("a children's song's Orchestral track answers the singer (answering-lines.ts), it never plays the metre banks");
+  const rng = ctx.rng.fork(`patterns/${family}`);
+  const files = (lane.monoLead ? [MONO_LEAD_METRE_STYLE] : metreStylesFor(family, ctx.params.genre, ts)).map((s) => metreBankFile(ts, s));
+  const choice = ctx.recipe?.guitarPatterns;
+  const strummedOnly = family === 'guitar' && choice !== undefined && 'strummed' in choice;
+  const fit = files.filter((f): f is Exclude<MetreBankFile, { kind: 'bassPatterns' }> => {
+    if (f.kind === 'bassPatterns') throw new Error(`the ${family} lane drew the bass style "${f.style}"`);
+    return (!strummedOnly || guitarStyleStrummed(f)) && (!lane.slowAttack || !shortNoteStyle(f));
+  });
+  if (fit.length === 0) {
+    const why = [strummedOnly ? "the recipe's guitar only strums" : '', lane.slowAttack ? 'the sound fades in slowly (no short notes)' : ''].filter((w) => w !== '').join(' and ');
+    throw new Error(`no ${ts} ${family} style of genre "${ctx.params.genre}" suits this lane: ${why} (its styles: ${files.map((f) => f.style).join(', ')})`);
+  }
+  const style = fit.length === 1 ? fit[0]! : rng.pick(fit);
+  return emitAuthoredPatterns(rng, segment, style, ts);
+}
+
+/** The lane facts of a family generator called on its own (outside generatePatterns, which passes each lane's sound):
+ *  no sound is known there, so no slow-attack rule, and not a monophonic lead unless its lowLevel says so. */
+export const DIRECT_LANE: MetreLane = { slowAttack: false, monoLead: false };

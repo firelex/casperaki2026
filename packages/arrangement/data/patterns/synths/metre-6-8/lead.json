@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Six-eight mono lead",
+  "rationale": "One note at a time for a monophonic lead synth, never a chord: a chord tone held on each dotted quarter in the quiet take, a long-short line on each in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, 7, 1.5], [1.5, 4, 1.5]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, 7, 1], [1, 12, 0.5], [1.5, 7, 1], [2.5, 4, 0.5]]}
+  ]
+}

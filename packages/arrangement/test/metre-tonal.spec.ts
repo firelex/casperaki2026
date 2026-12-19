@@ -104,6 +104,12 @@ describe('each family in 3/4 and 6/8 on the test songs', () => {
     for (const { beat } of eventsOf(a)) expect(beat).toBeLessThan(3);
   });
 
+  it('the 3/4 waltz bass plays beat 1 only: the root one bar, the fifth on the next downbeat', () => {
+    const f = metreBankFile('3/4', 'bass/oompah');
+    if (f.kind !== 'bassPatterns') throw new Error('bass expected');
+    expect(f.patterns[0]).toEqual([[0, 0.9, 0], [3, 0.9, 7]]);
+  });
+
   it('a 6/8 jig bass puts its notes on the dotted-quarter grid of eighths, and a held section holds the root a bar', () => {
     const jig = SONGS['6/8'];
     for (const seed of ['j1', 'j2', 'j3']) {
@@ -114,9 +120,68 @@ describe('each family in 3/4 and 6/8 on the test songs', () => {
     for (const bar of held.bars) expect(Object.keys(bar.notes)).toEqual(['0.0']);
   });
 
-  it('the 808 bass and four-beat drum styles given by hand are refused in a metre song', () => {
+  it('a section given the 808 bass by hand is refused in a 3/4 song', () => {
     const s = SONGS['3/4'].songStructure[0]!;
     expect(() => generateBassPattern(ctxOf('3/4', 'urban', 'x', { bass808Sections: [s.name] }), s, ['bass'], undefined, new Set([0]))).toThrow(/808 bass follows four-beat kicks/);
+  });
+});
+
+describe("the lane's sound rules in 3/4 and 6/8", () => {
+  const laneSelection = (structure: readonly Segment[], lane: string, family: string, lowLevel: string, info: string | null) =>
+    ({ instruments: [{ lane, family, lowLevel, entry: { info } }], segments: structure.map((s) => ({ segmentName: s.name, activeLanes: [lane] })) }) as unknown as SelectionResult;
+  const allNotes = (out: ReturnType<typeof generatePatterns>, lane: string) => out.segments.flatMap((s) => eventsOf(s.lanes[lane]!));
+
+  it('a slowly fading-in pad sound in a 6/8 brightPop song never gets pad/pulse (only held chords)', () => {
+    const jig = SONGS['6/8'].songStructure;
+    const pulse = metreBankFile('6/8', 'pad/pulse');
+    if (pulse.kind !== 'chordTones') throw new Error('chord tones expected');
+    let sawPulse = false;
+    for (const seed of ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8']) {
+      const slow = allNotes(generatePatterns(ctxOf('6/8', 'brightPop', seed), jig, laneSelection(jig, 'Pad', 'pad', 'pad', 'slow attack 1.25 s')), 'Pad');
+      for (const { e } of slow) expect((e as { duration: number }).duration, seed).toBeGreaterThanOrEqual(1.5);
+      const quick = allNotes(generatePatterns(ctxOf('6/8', 'brightPop', seed), jig, laneSelection(jig, 'Pad', 'pad', 'pad', null)), 'Pad');
+      if (quick.some(({ e }) => (e as { duration: number }).duration < 1.5)) sawPulse = true;
+    }
+    expect(sawPulse, 'the same seeds draw pad/pulse for a quick pad').toBe(true);
+  });
+
+  it('a slow sound with only short-note styles left throws (no fallback)', () => {
+    const jig = SONGS['6/8'].songStructure;
+    expect(() => generatePatterns(ctxOf('6/8', 'latin', 'x'), jig, laneSelection(jig, 'Brass', 'popBrass', 'popBrass', 'slow attack 2 s'))).toThrow(/no 6\/8 popBrass style of genre "latin" suits this lane: the sound fades in slowly/);
+  });
+
+  it("a recipe whose guitar only strums (Casperaki Pop) gets only strums in 3/4", () => {
+    const waltz = SONGS['3/4'].songStructure;
+    for (const seed of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']) {
+      const ctx = generatorContext({ genre: 'casperakiPop', key: 'C', bpm: 96, seed, timeSignature: '3/4' });
+      expect(ctx.recipe?.guitarPatterns && 'strummed' in ctx.recipe.guitarPatterns).toBe(true);
+      for (const segment of waltz) {
+        for (const { e } of eventsOf(generateGuitarPattern(ctx, segment, ['guitar'])!)) expect(e.type, seed).toBe('virtualGuitarist');
+      }
+    }
+  });
+
+  it('a monophonic lead synth plays one note at a time in 3/4 and 6/8, through generatePatterns and on its own', () => {
+    for (const ts of METRES) {
+      const structure = SONGS[ts].songStructure;
+      for (const seed of ['m1', 'm2', 'm3']) {
+        const ctx = ctxOf(ts, 'edm', seed);
+        const viaLanes = generatePatterns(ctx, structure, laneSelection(structure, 'Lead', 'synths', 'leadSynthsAnalog', null));
+        structure.forEach((segment, i) => {
+          for (const pattern of [viaLanes.segments[i]!.lanes['Lead']!, generateSynthsPattern(ctx, segment, ['synths'], 'leadSynthsAnalog')!]) {
+            pattern.bars.forEach((bar, b) => {
+              const notes = Object.entries(bar.notes as Record<string, { duration: number }[]>).flatMap(([k, evs]) => evs.map((e) => [Number.parseFloat(k), e.duration] as const)).sort((x, y) => x[0] - y[0]);
+              expect(new Set(notes.map((n) => n[0])).size, `${ts} ${seed} bar ${b}`).toBe(notes.length);
+              notes.forEach(([at, d], j) => { if (j + 1 < notes.length) expect(at + d, `${ts} ${seed} bar ${b}`).toBeLessThanOrEqual(notes[j + 1]![0] + 1e-9); });
+            });
+          }
+        });
+      }
+    }
+  });
+
+  it('every pad row (the only slow-attack sounds in the catalogue) has a held style in both metres', () => {
+    for (const genre of GenreSchema.options) for (const ts of METRES) expect(metreStylesFor('pad', genre, ts)).toContain('pad/held');
   });
 });
 

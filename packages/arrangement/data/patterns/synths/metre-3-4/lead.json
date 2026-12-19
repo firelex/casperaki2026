@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Three-four mono lead",
+  "rationale": "One note at a time for a monophonic lead synth, never a chord: a long chord tone on beat 1 stepping to another on beat 3 in the quiet take, a rhythmic line of quarters and eighths in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, 7, 2], [2, 4, 1]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, 7, 1], [1, 12, 0.5], [1.5, 7, 0.5], [2, 4, 1]]}
+  ]
+}

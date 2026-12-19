@@ -34,7 +34,7 @@ import {
   type AuthoredPatterns,
 } from './chord-tones.js';
 import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, metreDrumBank, type DrumMetreFeel } from './drums-metre.js';
-import { METRE_BANK_STYLES, METRE_BANKS, metreBankFile, METRE_STYLES_BY_FAMILY, type MetreBank, type MetreLaneFamily, type MetreStyle } from './tonal-metre.js';
+import { METRE_BANK_STYLES, METRE_BANKS, metreBankFile, METRE_STYLES_BY_FAMILY, MONO_LEAD_METRE_STYLE, type MetreBank, type MetreLaneFamily, type MetreStyle } from './tonal-metre.js';
 import { BassHitSchema, BassPatternSchema } from './bass-bank.js';
 import { drumLaneNames, type DrumPreview } from './drums-bank.js';
 import { AUTHORED_DRUM_ALGOS } from './drums-authored.js';
@@ -241,7 +241,9 @@ export function metreLabPatterns(): PatternProposal[] {
         const style = `${bank}/${name}` as MetreStyle;
         const file = metreBankFile(ts, style);
         const family = LAB_FAMILY[bank];
-        const genres = GenreSchema.options.filter((g) => METRE_STYLES_BY_FAMILY[family][g][ts].includes(style) && (family === 'bass' || familySoundPool(family, g).length > 0));
+        // The mono lead's style is drawn by a monophonic lead synth of any genre (not by the genre tables).
+        const drawn = (g: (typeof GenreSchema.options)[number]) => style === MONO_LEAD_METRE_STYLE || METRE_STYLES_BY_FAMILY[family][g][ts].includes(style);
+        const genres = GenreSchema.options.filter((g) => drawn(g) && (family === 'bass' || familySoundPool(family, g).length > 0));
         if (genres.length === 0) throw new Error(`the ${ts} style "${style}" is drawn by no genre's ${family} lane that has sounds`);
         out.push(PatternProposalSchema.parse({ id: `${metreId(ts)}-${bank}-${name}`, family, name: `${file.name} (${ts})`, genres, rationale: file.rationale, timeSignature: ts, kind: file.kind, patterns: file.patterns }));
       }

@@ -38,7 +38,7 @@ import {
   type PianoLibrary,
 } from './piano-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
-import { generateMetreTonalPattern } from './tonal-metre.js';
+import { DIRECT_LANE, generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 export function generateKeysPattern(
@@ -48,7 +48,7 @@ export function generateKeysPattern(
 ): FamilyPattern | undefined {
   if (!activity.includes('keys')) return undefined;
   // Three-four and six-eight: the metre banks (tonal-metre.ts); the styles below are four-beat.
-  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'keys');
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'keys', DIRECT_LANE);
   const rng = ctx.rng.fork('patterns/keys');
 
   const style = resolveKeysStyle(rng, ctx.params.genre);
