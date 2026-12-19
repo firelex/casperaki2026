@@ -21,12 +21,12 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 
 import { lyricLines, lyricSlots, rhymeScheme, type LyricLine, type LyricSlot } from './lyric-lines.js';
-import { gradeNote, stressFits, UNSTRESSED_SMALL_WORDS, wordRhythm, type Stress } from './stress.js';
+import { stressFits, UNSTRESSED_SMALL_WORDS, wordRhythm, type Stress } from './stress.js';
 import { contractSplit, splitWord, type WordSplit } from './word-split.js';
 import { sentenceCase, wordBondRarity, wordLinks } from './word-links.js';
 import { consonantsBetween, joinRushCost, MAX_CONSONANTS } from './consonant-joins.js';
 import { formatBarBeat } from '@casperaki/music-theory';
-import { BarBeatSchema } from '@casperaki/song-schema';
+import { BarBeatSchema, beatsPerBar, FOUR_FOUR, gradeNoteIn, type TimeSignature } from '@casperaki/song-schema';
 
 import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 
@@ -670,7 +670,8 @@ function sungNotes(slots: LyricLine, plan: LinePlan): SungNote[] {
 }
 
 /**
- * The old grade of each sung syllable's note: the old rules (stress.ts gradeNote) applied to the line's notes as they
+ * The old grade of each sung syllable's note: the old rules (stress.ts gradeNote; in three-four and six-eight
+ * gradeNoteIn, in the slots' metre) applied to the line's notes as they
  * are sung and stored, each note's place in its bar and the lengths of the notes next to it in the same bar (at the
  * line's ends, the bar's notes outside the line, as written). Sung as written (as many syllables as notes), these are
  * the notes' own grades. A split note is two notes of half its length, so both halves and their neighbours are graded
@@ -695,7 +696,7 @@ function sungGrades(slots: LyricLine, plan: LinePlan): Stress[] {
     const after = notes[k + 1];
     const prev = k === 0 ? first.prevInBar : before!.bar === n.bar ? before!.duration : undefined;
     const next = k === notes.length - 1 ? last.nextInBar : after!.bar === n.bar ? after!.duration : undefined;
-    grades.push(gradeNote(n.beat, n.duration, prev, next));
+    grades.push(gradeNoteIn(first.timeSignature, n.beat, n.duration, prev, next));
   });
   return grades;
 }
@@ -936,10 +937,11 @@ function fitLine(text: string, slots: LyricLine, where: string, asWritten: boole
   return out.sort((a, b) => a.start - b.start);
 }
 
-const BEATS_PER_BAR = 4;
-/** The beat key of a note `start` beats from the section start in its bar (barAndBeat: a pickup is in bar 0 at a
- *  negative beat). */
-export const beatKey = (start: number) => formatBarBeat(barAndBeat(start, '4/4').beat);
+/** The beat key of a note `start` beats from the section start in its common-time bar (barAndBeat: a pickup is in bar 0
+ *  at a negative beat). */
+export const beatKey = (start: number) => beatKeyIn(FOUR_FOUR, start);
+/** beatKey in bars of the metre `ts`. */
+export const beatKeyIn = (ts: TimeSignature, start: number) => formatBarBeat(barAndBeat(start, ts).beat);
 
 /** The segment with the written lines sung on its notes (an error when a line does not fit its notes). A split note
  *  becomes two notes; the second half is a copy of it. `asWritten`: lyrics first, one syllable per note as the
@@ -947,14 +949,20 @@ export const beatKey = (start: number) => formatBarBeat(barAndBeat(start, '4/4')
  *  (an error otherwise); without them the lines are cut on the bar grid (lyricLines). Every line's first note comes out
  *  marked (lineStart), so the song's lines are the ones the words were put on. */
 export function attachWrittenLyrics(segment: VocalSegment, text: readonly string[], asWritten = false, lineStarts?: readonly number[], heldStarts?: readonly number[]): VocalSegment {
-  const marked = heldStarts === undefined || heldStarts.length === 0 ? segment : { ...segment, bars: markedHeld(segment, heldStarts) };
-  const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(marked, lineStarts), '4/4');
+  return attachWrittenLyricsIn(FOUR_FOUR, segment, text, asWritten, lineStarts, heldStarts);
+}
+
+/** attachWrittenLyrics for a section in bars of the metre `ts` (its lines lineBeats(ts) long). */
+export function attachWrittenLyricsIn(ts: TimeSignature, segment: VocalSegment, text: readonly string[], asWritten: boolean, lineStarts: readonly number[] | undefined, heldStarts: readonly number[] | undefined): VocalSegment {
+  const per = beatsPerBar(ts);
+  const marked = heldStarts === undefined || heldStarts.length === 0 ? segment : { ...segment, bars: markedHeld(per, segment, heldStarts) };
+  const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(per, marked, lineStarts), ts);
   if (text.length !== lines.length) {
     throw new Error(`written lyrics for ${segment.segmentName}: ${text.length} lines written for ${lines.length} lyric lines of its melody`);
   }
   // Every vocal note by its start (beats from the section start).
   const original = new Map<number, VocalNoteEvent>();
-  const startOf = (barIndex: number, beat: string) => Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
+  const startOf = (barIndex: number, beat: string) => Math.round((barIndex * per + Number.parseFloat(beat)) * 1e6);
   const bars: VocalBar[] = marked.bars.map((bar, barIndex) => {
     const notes: VocalBar['notes'] = {};
     for (const [beat, evs] of Object.entries(bar.notes)) {
@@ -983,9 +991,9 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
         vocaloidPhonemes: [...f.syl.vocaloidPhonemes],
         ...(endOfPhrase !== undefined && lastOfSlot ? { endOfPhrase } : {}),
       };
-      const bar = bars[barAndBeat(f.start, '4/4').bar];
+      const bar = bars[barAndBeat(f.start, ts).bar];
       if (!bar) throw new Error(`written lyrics for ${segment.segmentName}: a note falls outside the section`);
-      const key = BarBeatSchema.parse(beatKey(f.start));
+      const key = BarBeatSchema.parse(beatKeyIn(ts, f.start));
       (bar.notes[key] ??= []).push(next);
     });
   });
@@ -994,12 +1002,12 @@ export function attachWrittenLyrics(segment: VocalSegment, text: readonly string
 
 /** The segment's bars with the vocal notes starting at `starts` marked held (HELD_NOTES_PARAM); a start on no note is an
  *  error. */
-function markedHeld(segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
+function markedHeld(per: number, segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
   const left = new Set(starts.map((t) => Math.round(t * 1e6)));
   const bars = segment.bars.map((bar, barIndex) => {
     const notes: VocalBar['notes'] = {};
     for (const [beat, evs] of Object.entries(bar.notes)) {
-      const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
+      const at = Math.round((barIndex * per + Number.parseFloat(beat)) * 1e6);
       notes[beat as keyof typeof notes] = (evs ?? []).map((ev) => (ev.type === 'vocalNote' && left.delete(at) ? { ...ev, held: true as const } : ev));
     }
     return { ...bar, notes };
@@ -1009,12 +1017,12 @@ function markedHeld(segment: VocalSegment, starts: readonly number[]): VocalSegm
 }
 
 /** The segment's bars with the vocal notes starting at `starts` marked as opening a lyric line (any other mark gone). */
-function markedLineStarts(segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
+function markedLineStarts(per: number, segment: VocalSegment, starts: readonly number[]): VocalSegment['bars'] {
   const left = new Set(starts.map((t) => Math.round(t * 1e6)));
   const bars = segment.bars.map((bar, barIndex) => {
     const notes: VocalBar['notes'] = {};
     for (const [beat, evs] of Object.entries(bar.notes)) {
-      const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);
+      const at = Math.round((barIndex * per + Number.parseFloat(beat)) * 1e6);
       notes[beat as keyof typeof notes] = (evs ?? []).map((ev) => {
         if (ev.type !== 'vocalNote') return ev;
         const { lineStart: _old, ...rest } = ev;

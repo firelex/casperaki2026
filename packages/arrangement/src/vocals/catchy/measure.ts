@@ -20,8 +20,9 @@ export const PITCH_MEASURES = ['pitchRepeat', 'step', 'sameNote', 'range', 'favo
 export const RHYTHM_MEASURES = ['notesPerBar', 'offbeat', 'startOn', 'startAfter', 'startBefore', 'rhythmRepeat', 'lineRest'] as const;
 export type Measure = (typeof PITCH_MEASURES)[number] | (typeof RHYTHM_MEASURES)[number];
 
-export const LINE_BEATS = 8;
 const EPS = 1e-6;
+/** Sixteenths in a beat: the grid places in a line are counted in. */
+const SIXTEENTHS_A_BEAT = 4;
 /** How far before its section a section's pickup may start (song-schema's pickup.ts). */
 const PICKUP_MAX_BEATS = 4;
 /** A pickup starts in the beat before its line and runs on with less than half a beat of rest (as lyric-lines.ts). */
@@ -34,19 +35,25 @@ const share = (count: number, of: number) => (of === 0 ? 0 : count / of);
  *  beats a bar, beats a lyric line, beats a chord (a bar keeps one chord a pulse), and its strong beats (a beat counted
  *  from the section's start). */
 export interface MelodyGrid {
+  readonly timeSignature: TimeSignature;
   readonly barBeats: number;
   readonly lineBeats: number;
   readonly chordBeats: number;
   readonly strong: (beat: number) => boolean;
+  /** A beat counted from the section's start as a beat in its bar (common time: the beat modulo four, as every common-time caller
+   *  always took it, a pickup's beat staying negative). */
+  readonly inBar: (beat: number) => number;
 }
 
 /** Common time's grid: bars of four beats, two-bar lines, a chord a beat, strong on beats 1 and 3. The grid of every
  *  measure here before three-four and six-eight, and of the functions without a grid argument (each named for common time on purpose). */
 export const COMMON_TIME_GRID: MelodyGrid = {
+  timeSignature: FOUR_FOUR,
   barBeats: beatsPerBar(FOUR_FOUR),
   lineBeats: lineBeats(FOUR_FOUR),
   chordBeats: beatsPerPulse(FOUR_FOUR),
   strong: (beat) => Math.abs(beat % 2) < EPS,
+  inBar: (beat) => beat % beatsPerBar(FOUR_FOUR),
 };
 
 /** The grid of a three-four or six-eight melody with lines of `lineBars` bars (its profile's measured line): strong on the strong
@@ -55,10 +62,12 @@ export function metreGrid(ts: TimeSignature, lineBars: number): MelodyGrid {
   if (ts === FOUR_FOUR) throw new Error(`metreGrid: ${ts} has the common-time grid (COMMON_TIME_GRID), not a metre grid`);
   if (!Number.isInteger(lineBars) || lineBars < 1) throw new Error(`metreGrid: a line of ${lineBars} bars is not a whole number of bars`);
   return {
+    timeSignature: ts,
     barBeats: beatsPerBar(ts),
     lineBeats: lineBars * beatsPerBar(ts),
     chordBeats: beatsPerPulse(ts),
     strong: (beat) => beatStrength(ts, splitBeat(ts, beat).beat) !== 'weak',
+    inBar: (beat) => splitBeat(ts, beat).beat,
   };
 }
 
@@ -87,9 +96,15 @@ export function notesByCount<T extends { readonly start: number }>(notes: readon
 }
 
 export function measureMelody(notes: readonly MelodyNote[], bars: number): Record<Measure, number> {
+  return measureMelodyOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** The measures of a melody on the grid's bars and lines. */
+export function measureMelodyOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): Record<Measure, number> {
   if (notes.length === 0) throw new Error('catchy: a melody without notes cannot be measured');
-  const lines = notesByLine(notes, bars);
-  const sung = lines.flatMap((l, i) => (l.length > 0 ? [{ notes: l, at: i * LINE_BEATS, before: lines[i - 1]?.at(-1) }] : []));
+  const span = grid.lineBeats;
+  const lines = notesByLineOn(grid, notes, bars);
+  const sung = lines.flatMap((l, i) => (l.length > 0 ? [{ notes: l, at: i * span, before: lines[i - 1]?.at(-1) }] : []));
 
   let startOn = 0;
   let startBefore = 0;
@@ -100,13 +115,14 @@ export function measureMelody(notes: readonly MelodyNote[], bars: number): Recor
     if (before && before.start >= at - PICKUP_BEATS - EPS && first.start - (before.start + before.duration) < PICKUP_REST) startBefore++;
     else if (first.start - at < EPS) startOn++;
     const last = l.at(-1)!;
-    rest += Math.max(0, at + LINE_BEATS - (last.start + last.duration));
+    rest += Math.max(0, at + span - (last.start + last.duration));
     for (let i = 1; i < l.length; i++) steps.push(Math.abs(l[i]!.midi - l[i - 1]!.midi));
   }
 
   const one = lines[0]!;
   const three = lines[2] ?? [];
-  const onsets = (l: readonly MelodyNote[]) => new Set(l.map((n) => Math.round((n.start % LINE_BEATS) * 4)));
+  // places in sixteenths (4 a beat) inside the line
+  const onsets = (l: readonly MelodyNote[]) => new Set(l.map((n) => Math.round((n.start % span) * SIXTEENTHS_A_BEAT)));
   const a = onsets(one);
   const b = onsets(three);
   const shared = [...a].filter((x) => b.has(x)).length;
@@ -139,13 +155,16 @@ export interface StressMeasures {
 }
 
 export function measureStress(notes: readonly MelodyNote[], bars: number): StressMeasures {
+  const span = COMMON_TIME_GRID.lineBeats;
+  const per = COMMON_TIME_GRID.barBeats;
   const written = Array.from({ length: bars }, (_, bar) => ({
-    notes: Object.fromEntries(notes.filter((n) => Math.floor((n.start + EPS) / 4) === bar).map((n) => [String(n.start - bar * 4), [{ type: 'vocalNote', duration: n.duration }]])),
+    notes: Object.fromEntries(notes.filter((n) => Math.floor((n.start + EPS) / per) === bar).map((n) => [String(n.start - bar * per), [{ type: 'vocalNote', duration: n.duration }]])),
   }));
-  const lines = lyricLines(written, '4/4').map((line) => {
-    const at = Math.floor((line.at(-1)!.start + EPS) / LINE_BEATS) * LINE_BEATS;
+  // common time only: the habits' stress measures are taken on the common-time banks (habits.ts)
+  const lines = lyricLines(written, FOUR_FOUR).map((line) => {
+    const at = Math.floor((line.at(-1)!.start + EPS) / span) * span;
     const marks = line.map((s) => ({ beat: s.start - at, mark: heardStress(s.beat, s.duration, s.prevInBar, s.nextInBar) }));
-    return { number: at / LINE_BEATS, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * 4))) };
+    return { number: at / span, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * SIXTEENTHS_A_BEAT))) };
   });
   if (lines.length === 0) throw new Error('catchy: a melody without notes cannot be measured');
   const pairs = lines.flatMap((a) => {
@@ -166,7 +185,13 @@ export type LineForm = (typeof LINE_FORMS)[number];
 const SAME_LINE = 0.6;
 
 export function lineForm(notes: readonly MelodyNote[]): LineForm {
-  const lines = notesByLine(notes.filter((n) => n.start < 4 * LINE_BEATS - EPS), 8).map((line) => new Map(line.map((n) => [Math.round((n.start % LINE_BEATS) * 4), n.midi])));
+  return lineFormOn(COMMON_TIME_GRID, notes);
+}
+
+/** lineForm on the grid's lines (the first four of them). */
+export function lineFormOn(grid: MelodyGrid, notes: readonly MelodyNote[]): LineForm {
+  const span = grid.lineBeats;
+  const lines = notesByLineOn(grid, notes.filter((n) => n.start < 4 * span - EPS), (4 * span) / grid.barBeats).map((line) => new Map(line.map((n) => [Math.round((n.start % span) * SIXTEENTHS_A_BEAT), n.midi])));
   const same = (i: number, j: number) => {
     const [a, b] = [lines[i]!, lines[j]!];
     const places = new Set([...a.keys(), ...b.keys()]);
@@ -259,9 +284,14 @@ export const RHYTHM_HABITS = ['notesPerBar', 'eighths', 'eighthRuns', 'dotted', 
 export type RhythmHabit = (typeof RHYTHM_HABITS)[number];
 
 export function measureRhythm(notes: readonly MelodyNote[], bars: number): Record<RhythmHabit, number> {
+  return measureRhythmOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** measureRhythm on the grid's lines. */
+export function measureRhythmOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): Record<RhythmHabit, number> {
   const ns = [...notes].sort((a, b) => a.start - b.start);
   const share = (f: (n: MelodyNote) => boolean) => (ns.length === 0 ? 0 : ns.filter(f).length / ns.length);
-  const lines = notesByLine(ns, bars).filter((l) => l.length >= 2);
+  const lines = notesByLineOn(grid, ns, bars).filter((l) => l.length >= 2);
   const runs = lines.filter((l) => {
     let run = 1;
     for (let k = 1; k < l.length; k++) {

@@ -826,6 +826,14 @@ function extraGuitarSpec(rng: Rng, genre: string, params: Readonly<Record<string
   return rng.pick(specs);
 }
 
+/** A recipe built on its loops (recorded in four-four: Casperaki Techno) makes no three-four or six-eight song: an error
+ *  for one. Checked before anything is written for the song (orchestrate) and again at the loop pick. */
+export function refuseLoopRecipeOutOfMetre(ctx: GeneratorContext): void {
+  if (ctx.recipe?.loops && ctx.timeSignature !== FOUR_FOUR) {
+    throw new Error(`selectInstruments: ${String(ctx.recipeGenre)} is built on its four-four drum and tonal loops and makes no ${ctx.timeSignature} songs`);
+  }
+}
+
 export function selectInstruments(
   ctx: GeneratorContext,
   structure: SongStructure,
@@ -934,9 +942,7 @@ export function selectInstruments(
   // percussion loop.
   // The loops are recorded in four-four: a three-four or six-eight song has no percussion-loop lane, and a recipe built on its loops makes
   // no such song.
-  if (ctx.recipe?.loops && ctx.timeSignature !== FOUR_FOUR) {
-    throw new Error(`selectInstruments: ${String(ctx.recipeGenre)} is built on its four-four drum and tonal loops and makes no ${ctx.timeSignature} songs`);
-  }
+  refuseLoopRecipeOutOfMetre(ctx);
   const recipeLoops = ctx.recipe?.loops ? selectRecipeLoops(rng.fork('recipe/loops'), catalog.entries, ctx) : undefined;
   const loop = recipeLoops ? recipeLoops.loop : ctx.timeSignature === FOUR_FOUR ? selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm, ctx.timeSignature) : undefined;
   const tonalLoop = recipeLoops?.tonalLoop;

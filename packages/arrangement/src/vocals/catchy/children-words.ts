@@ -4,12 +4,12 @@
 // TUNE_FIT_MAX_CHANGES such changes per line, so the rhythm and contour stay recognisably the same. A line that needs
 // more is an error naming it (TuneFitError); the Write lyrics task has the line rewritten once, then fails.
 
-import type { Song } from '@casperaki/song-schema';
+import { FOUR_FOUR, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { segmentType } from '../../arrangement-polish/segment-type.js';
 import { generatorParams, TrackEditError } from '../../edits/track-edits.js';
 import { lyricLines } from '../lyric-lines.js';
-import { recutBars } from '../recut.js';
+import { recutBarsIn } from '../recut.js';
 import { pronounceLine, wordsOf } from '../written-lyrics.js';
 import type { ChosenMelody } from './choose.js';
 import { CHILDREN_TUNES_PARAM, storedChildrenTunes } from './children-tunes.js';
@@ -56,21 +56,28 @@ export function lineSyllableCount(text: string): number {
 const byStart = (a: TuneNote, b: TuneNote) => a.start - b.start;
 
 /** How many notes each lyric line of the tune has, as the words are read onto it (lyric-lines.ts). */
-function lineCounts(notes: readonly TuneNote[], bars: number): number[] {
-  return lyricLines(recutBars({ bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) }), '4/4').map((l) => l.length);
+function lineCounts(ts: TimeSignature, notes: readonly TuneNote[], bars: number): number[] {
+  return lyricLines(recutBarsIn(ts, { bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) }), ts).map((l) => l.length);
 }
 
-/** The tune's notes, line by line (`bars`: the tune's length; one lyric line per 2 bars, pickups with the line they lead
- *  into). */
+/** The tune's notes, line by line, in common time (tuneLinesIn). */
 export function tuneLines(notes: readonly TuneNote[], bars: number): TuneNote[][] {
+  return tuneLinesIn(FOUR_FOUR, notes, bars);
+}
+
+/** The tune's notes, line by line (`bars`: the tune's length; one lyric line per lineBeats(ts), pickups with the line
+ *  they lead into). */
+export function tuneLinesIn(ts: TimeSignature, notes: readonly TuneNote[], bars: number): TuneNote[][] {
   const sorted = [...notes].sort(byStart);
-  const counts = lineCounts(sorted, bars);
+  const counts = lineCounts(ts, sorted, bars);
   let at = 0;
   return counts.map((n) => sorted.slice((at += n) - n, at));
 }
 
 /** The tune's syllables per line: its notes per line. */
-export const tuneLineSyllables = (notes: readonly TuneNote[], bars: number): number[] => tuneLines(notes, bars).map((l) => l.length);
+export const tuneLineSyllables = (notes: readonly TuneNote[], bars: number): number[] => tuneLineSyllablesIn(FOUR_FOUR, notes, bars);
+/** The tune's syllables per line in the metre `ts`. */
+export const tuneLineSyllablesIn = (ts: TimeSignature, notes: readonly TuneNote[], bars: number): number[] => tuneLinesIn(ts, notes, bars).map((l) => l.length);
 
 /** The line with note `i` split in two: the first half rounded down to an eighth, the second the rest, both on its pitch. */
 function split(line: readonly TuneNote[], i: number): TuneNote[] {
@@ -120,7 +127,12 @@ function stepShare(notes: readonly TuneNote[]): number {
  * order: earlier notes first). More changes, or no way that reads back: TuneFitError naming the part and line.
  */
 export function fitWordsToTune(tune: { readonly notes: readonly TuneNote[]; readonly bars: number }, lines: readonly string[], part: string): TuneNote[] {
-  const own = tuneLines(tune.notes, tune.bars);
+  return fitWordsToTuneIn(FOUR_FOUR, tune, lines, part);
+}
+
+/** fitWordsToTune in the metre `ts` (its lines lineBeats(ts)). */
+export function fitWordsToTuneIn(ts: TimeSignature, tune: { readonly notes: readonly TuneNote[]; readonly bars: number }, lines: readonly string[], part: string): TuneNote[] {
+  const own = tuneLinesIn(ts, tune.notes, tune.bars);
   if (own.length !== lines.length) throw new Error(`children's words: the ${part} has ${lines.length} lines, but its tune has ${own.length}`);
   const fitted: TuneNote[][] = own.map((l) => [...l]);
   lines.forEach((text, i) => {
@@ -130,7 +142,7 @@ export function fitWordsToTune(tune: { readonly notes: readonly TuneNote[]; read
     if (Math.abs(syllables - notes) > TUNE_FIT_MAX_CHANGES) {
       throw new TuneFitError(part, i, syllables, notes, `${where} has ${syllables} syllables, but the tune has ${notes} notes there: at most ${TUNE_FIT_MAX_CHANGES} notes may split or merge, so the line needs ${notes - TUNE_FIT_MAX_CHANGES} to ${notes + TUNE_FIT_MAX_CHANGES} syllables.`);
     }
-    const counts = (l: readonly TuneNote[]) => lineCounts([...fitted.slice(0, i), l, ...fitted.slice(i + 1)].flat(), tune.bars);
+    const counts = (l: readonly TuneNote[]) => lineCounts(ts, [...fitted.slice(0, i), l, ...fitted.slice(i + 1)].flat(), tune.bars);
     const target = fitted.map((l) => l.length);
     target[i] = syllables;
     const ok = variants(own[i]!, syllables).filter((v) => counts(v).join('/') === target.join('/'));
@@ -210,7 +222,8 @@ export function childrenTunes(song: Song): Record<string, ChosenMelody> {
 
 /** The syllables per line of each sung type's tune (the lyric writer aims at them). */
 export function childrenTuneSyllables(song: Song): Record<string, number[]> {
-  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineSyllables(melody.notes, melody.bars)]));
+  const ts = timeSignatureOf(song);
+  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineSyllablesIn(ts, melody.notes, melody.bars)]));
 }
 
 /** Per line of a tune, the syllable counts it can be sung with: from `min` to `max`, as far either way from its notes
@@ -223,14 +236,19 @@ export interface TuneLineBounds {
 }
 
 export function tuneLineBounds(notes: readonly TuneNote[], bars: number): TuneLineBounds[] {
-  const own = tuneLines(notes, bars);
+  return tuneLineBoundsIn(FOUR_FOUR, notes, bars);
+}
+
+/** tuneLineBounds in the metre `ts`. */
+export function tuneLineBoundsIn(ts: TimeSignature, notes: readonly TuneNote[], bars: number): TuneLineBounds[] {
+  const own = tuneLinesIn(ts, notes, bars);
   return own.map((line, i) => {
     const target = line.length;
     const takes = (n: number) => {
       if (n < 1) return false;
       const counts = own.map((l) => l.length);
       counts[i] = n;
-      return variants(line, n).some((v) => lineCounts([...own.slice(0, i), v, ...own.slice(i + 1)].flat(), bars).join('/') === counts.join('/'));
+      return variants(line, n).some((v) => lineCounts(ts, [...own.slice(0, i), v, ...own.slice(i + 1)].flat(), bars).join('/') === counts.join('/'));
     };
     let max = target;
     while (max < target + TUNE_FIT_MAX_CHANGES && takes(max + 1)) max++;
@@ -242,5 +260,6 @@ export function tuneLineBounds(notes: readonly TuneNote[], bars: number): TuneLi
 
 /** tuneLineBounds of each sung type's tune (childrenTunes). */
 export function childrenTuneBounds(song: Song): Record<string, TuneLineBounds[]> {
-  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineBounds(melody.notes, melody.bars)]));
+  const ts = timeSignatureOf(song);
+  return Object.fromEntries(Object.entries(childrenTunes(song)).map(([type, melody]) => [type, tuneLineBoundsIn(ts, melody.notes, melody.bars)]));
 }

@@ -6,14 +6,14 @@
 
 import { z } from 'zod';
 
+import { beatsPerBar, lineBeats, type TimeSignature } from '@casperaki/song-schema';
+
 import { pitchAt } from '../edits/lead-melody-copy.js';
 import type { PlayedNote } from '../edits/played-melody.js';
-import { notesAsPrecedent, recutRhythm } from './recut.js';
+import { notesAsPrecedent, recutRhythmIn } from './recut.js';
 
 export const AI_MELODY_PARAM = 'aiMelody';
 
-const LINE_BARS = 2;
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 export const AiNoteSchema = z.object({ start: z.number().min(0), duration: z.number().positive(), midi: z.number().int().min(0).max(127) }).strict();
@@ -28,23 +28,28 @@ export function aiMelodyOf(params: Readonly<Record<string, unknown>> | undefined
   return raw === undefined ? {} : AiMelodySchema.parse(raw);
 }
 
-/** How many lyric lines a section of `bars` bars takes: a line per two bars (an odd last bar takes none). */
-export const aiLinesFor = (bars: number): number => Math.floor(bars / LINE_BARS);
+/** The bars of a lyric line in the metre `ts` (two, or four of three-four). */
+const lineBarsIn = (ts: TimeSignature): number => lineBeats(ts) / beatsPerBar(ts);
+
+/** How many lyric lines a section of `bars` bars takes in the metre `ts`: a line per lineBeats(ts) (two bars, four in
+ *  three-four; bars left over take none). */
+export const aiLinesFor = (ts: TimeSignature, bars: number): number => Math.floor(bars / lineBarsIn(ts));
 
 /**
  * The AI's melody with `lines` sung on it: its rhythm recut to the words over the section's even bars (an odd last bar
  * is left unsung), each note at the pitch the AI sings at its start (the AI note sounding then, else the nearest one).
- * `lines` must be one per two bars.
+ * `lines` must be one per lyric line of the metre `ts` (aiLinesFor).
  */
-export function wordsOnAiMelody(ai: AiSectionMelody, lines: readonly string[], opts: { readonly bpm: number }): PlayedNote[] {
-  const bars = aiLinesFor(ai.bars) * LINE_BARS;
+export function wordsOnAiMelody(ts: TimeSignature, ai: AiSectionMelody, lines: readonly string[], opts: { readonly bpm: number }): PlayedNote[] {
+  const lineBars = lineBarsIn(ts);
+  const bars = aiLinesFor(ts, ai.bars) * lineBars;
   if (bars === 0) throw new Error(`the AI's section of ${ai.bars} bar is too short for a line of words`);
-  if (lines.length * LINE_BARS !== bars) throw new Error(`${lines.length} lines for ${bars} bars (one line per ${LINE_BARS} bars) on the AI's melody`);
-  const end = bars * BEATS_PER_BAR;
+  if (lines.length * lineBars !== bars) throw new Error(`${lines.length} lines for ${bars} bars (one line per ${lineBars} bars) on the AI's melody`);
+  const end = bars * beatsPerBar(ts);
   const inside = ai.notes
     .filter((n) => n.start < end - EPS)
     .map((n) => ({ start: n.start, duration: Math.min(n.duration, end - n.start), midi: n.midi }));
   if (inside.length === 0) throw new Error(`the AI sings nothing in the first ${bars} bars of the section`);
-  const recut = recutRhythm(notesAsPrecedent('ai', bars, inside), lines, { bpm: opts.bpm, bars });
+  const recut = recutRhythmIn(ts, notesAsPrecedent('ai', bars, inside), lines, { bpm: opts.bpm, bars });
   return recut.notes.map((n) => ({ start: n.start, duration: n.duration, midi: pitchAt(inside, n.start) }));
 }

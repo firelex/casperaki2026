@@ -219,7 +219,9 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
   for (const type of chosenOrder(params, [...types])) {
     if (type === 'chorus' && userChorusOf(params.params)) continue;
     if (isChosenType(params, type)) {
-      const not = chosenOfType(params, type);
+      // the melodies the song sings now, as generated (a song not made here, a fixture or an import in three-four or
+      // six-eight, records none yet)
+      const not = chosenOfType(generatorParams(current), type);
       const v = (melodyVariantsOf(next.params)[type] ?? 0) + 1;
       const again = withChosenAgain(next, current, type, { bars: Object.values(not)[0]!.bars, parts: [{ part: type }], not, stream: `vocals/catchy/${type}#v${v}` }).params;
       next = withInner(again, { ...(again.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...melodyVariantsOf(next.params), [type]: v } });
@@ -705,8 +707,8 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
       for (const { part, name } of partSections) {
         const ai = aiMelodies[name]!;
         const lines = lyrics[part]!;
-        const filled = Array.from({ length: aiLinesFor(ai.bars) }, (_, i) => lines[i % lines.length]!);
-        played[name] = wordsOnAiMelody(ai, filled, { bpm: shown.bpm });
+        const filled = Array.from({ length: aiLinesFor(timeSignatureOf(shown), ai.bars) }, (_, i) => lines[i % lines.length]!);
+        played[name] = wordsOnAiMelody(timeSignatureOf(shown), ai, filled, { bpm: shown.bpm });
         written = { ...written, [name]: filled };
         aiSung.push(name);
       }

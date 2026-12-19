@@ -1,18 +1,9 @@
 // Drum pattern… and New fill on a 6/8 song of a 4/4-only genre (the jig fixture, brightPop), task 4 of
 // docs/superpowers/plans/2026-12-19-three-four-six-eight.
-//
-// Whole-song generation in 3/4 and 6/8 still throws in the vocals until they follow the metre (task 9), so this file
-// stands them in (no vocals). Everything else the edits run (structure, chords, selection, every part's patterns, the
-// drum overrides, fills, transitions, the mix and the song's validation in 6/8) is the real generator. Take the
-// stand-in out when task 9 lands.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('../src/vocals/index.js', async (orig) => {
-  const real = await orig<typeof import('../src/vocals/index.js')>();
-  return { ...real, writeVocals: (_ctx: unknown, structure: unknown) => ({ vocals: { segments: [] }, structure, melodies: {} }) };
-});
 import { parseSong, type Song } from '@casperaki/song-schema';
 
 import { editTrack, newSectionFill, orchestrate, setDrumPattern } from '../src/index.js';

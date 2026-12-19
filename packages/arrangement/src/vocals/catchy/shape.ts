@@ -2,7 +2,7 @@
 // fitted to as many notes as the words need without losing the line's outline.
 
 import type { Precedent } from '../precedents.js';
-import { notesByCount, notesByLine, precedentNotes, type MelodyNote } from './measure.js';
+import { COMMON_TIME_GRID, notesByCount, notesByLineOn, precedentNotesOn, type MelodyGrid, type MelodyNote } from './measure.js';
 
 export interface ShapeNote {
   readonly midi: number;
@@ -16,8 +16,13 @@ export interface Shape {
 }
 
 export function shapeOf(p: Precedent): Shape {
-  const { notes, bars } = precedentNotes(p);
-  return { id: String(p.id), bars, lines: notesByLine(notes, bars).map((l) => l.map(({ midi, duration }) => ({ midi, duration }))) };
+  return shapeOfOn(COMMON_TIME_GRID, p);
+}
+
+/** shapeOf with the grid's bars and lines (a three-four or six-eight bank entry). */
+export function shapeOfOn(grid: MelodyGrid, p: Precedent): Shape {
+  const { notes, bars } = precedentNotesOn(grid, p);
+  return { id: String(p.id), bars, lines: notesByLineOn(grid, notes, bars).map((l) => l.map(({ midi, duration }) => ({ midi, duration }))) };
 }
 
 /** The line's pitches for `count` notes. Too many: the inner note goes whose removal leaves the smallest largest step
@@ -47,10 +52,15 @@ export function fitToCount(line: readonly ShapeNote[], count: number): number[] 
 /** The shape on a rhythm, moved up by `keyOffset`: every rhythm note gets a pitch. A longer section repeats the shape's
  *  lines; a line the shape rests through takes the shape's line before it. `counts`: the notes of each line of words. */
 export function layShape(shape: Shape, rhythm: readonly { readonly start: number; readonly duration: number }[], bars: number, keyOffset: number, counts?: readonly number[]): MelodyNote[] {
+  return layShapeOn(COMMON_TIME_GRID, shape, rhythm, bars, keyOffset, counts);
+}
+
+/** layShape on the grid's lines. */
+export function layShapeOn(grid: MelodyGrid, shape: Shape, rhythm: readonly { readonly start: number; readonly duration: number }[], bars: number, keyOffset: number, counts?: readonly number[]): MelodyNote[] {
   const sung = shape.lines.filter((l) => l.length > 0);
   if (sung.length === 0) throw new Error(`catchy: the shape "${shape.id}" has no notes`);
   const notes = rhythm.map((r) => ({ ...r, midi: 0 }));
-  return (counts ? notesByCount(notes, counts) : notesByLine(notes, bars)).flatMap((line, i) => {
+  return (counts ? notesByCount(notes, counts) : notesByLineOn(grid, notes, bars)).flatMap((line, i) => {
     if (line.length === 0) return [];
     let at = i % shape.lines.length;
     while (at > 0 && shape.lines[at]!.length === 0) at--;

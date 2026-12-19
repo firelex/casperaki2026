@@ -4,6 +4,8 @@
 
 import { baseGenre } from '@casperaki/song-schema';
 
+import { COMMON_TIME_GRID, type MelodyGrid } from './measure.js';
+
 /** The widest range a children's melody may span: a ninth. */
 export const CHILDREN_MAX_RANGE = 14;
 /** Moves of at most this many semitones are steps. */
@@ -14,7 +16,6 @@ export const CHILDREN_MIN_STEPS = 0.7;
 export const ACTION_GAP_BEATS = 2;
 /** Draws of a children's melody before the rules give up and throw. */
 export const CHILDREN_DRAWS = 50;
-const LINE_BEATS = 8;
 const EPS = 1e-6;
 
 export interface RuleCheck {
@@ -40,14 +41,19 @@ export function childrenMelodyOk(notes: readonly { readonly midi: number }[]): R
 
 /** Where the gap after the line holding beat `start` begins: 2 beats before the line's end (or the section's, when the
  *  section ends inside the line). */
-const gapFrom = (start: number, bars: number): number => Math.min((Math.floor((start + EPS) / LINE_BEATS) + 1) * LINE_BEATS, bars * 4) - ACTION_GAP_BEATS;
+const gapFrom = (grid: MelodyGrid, start: number, bars: number): number => Math.min((Math.floor((start + EPS) / grid.lineBeats) + 1) * grid.lineBeats, bars * grid.barBeats) - ACTION_GAP_BEATS;
 
 /** An action song's tune: no note sounds in the last 2 beats of any 2-bar line (a pickup into the next line included), nor
  *  before the section (no pickup into the gap of the line before it). */
 export function actionGapsOk(notes: readonly { readonly start: number; readonly duration: number }[], bars: number): RuleCheck {
+  return actionGapsOkOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** actionGapsOk on the grid's lines. */
+export function actionGapsOkOn(grid: MelodyGrid, notes: readonly { readonly start: number; readonly duration: number }[], bars: number): RuleCheck {
   for (const n of notes) {
     if (n.start < -EPS) return { ok: false, why: `a pickup at beat ${n.start} sings into the gap before the section` };
-    if (n.start + n.duration > gapFrom(n.start, bars) + EPS) return { ok: false, why: `the note at beat ${n.start} (${n.duration} beats) sounds in the ${ACTION_GAP_BEATS}-beat gap at the end of line ${Math.floor((n.start + EPS) / LINE_BEATS) + 1}` };
+    if (n.start + n.duration > gapFrom(grid, n.start, bars) + EPS) return { ok: false, why: `the note at beat ${n.start} (${n.duration} beats) sounds in the ${ACTION_GAP_BEATS}-beat gap at the end of line ${Math.floor((n.start + EPS) / grid.lineBeats) + 1}` };
   }
   return { ok: true };
 }
@@ -55,8 +61,13 @@ export function actionGapsOk(notes: readonly { readonly start: number; readonly 
 /** A rhythm of `bars` bars with the action gap: in each 2-bar line, notes starting in its last 2 beats are left out and
  *  the others end before them. Notes before the start (a lead-in) are left out too. */
 export function withActionGaps<T extends { readonly start: number; readonly duration: number }>(notes: readonly T[], bars: number): T[] {
+  return withActionGapsOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** withActionGaps on the grid's lines. */
+export function withActionGapsOn<T extends { readonly start: number; readonly duration: number }>(grid: MelodyGrid, notes: readonly T[], bars: number): T[] {
   return notes.flatMap((n) => {
-    const from = gapFrom(n.start, bars);
+    const from = gapFrom(grid, n.start, bars);
     if (n.start < -EPS || n.start >= from - EPS) return [];
     return [{ ...n, duration: Math.min(n.duration, from - n.start) }];
   });

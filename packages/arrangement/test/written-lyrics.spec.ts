@@ -54,7 +54,7 @@ function lineOf(notes: readonly (readonly [number, number, number])[]): LyricLin
     const j = inBar.findIndex(([, b]) => b === beat);
     const prevInBar = inBar[j - 1]?.[2];
     const nextInBar = inBar[j + 1]?.[2];
-    return { barIndex, beat, duration, start: barIndex * 4 + beat, grade: gradeNote(beat, duration, prevInBar, nextInBar), prevInBar, nextInBar };
+    return { barIndex, beat, duration, start: barIndex * 4 + beat, timeSignature: '4/4' as const, grade: gradeNote(beat, duration, prevInBar, nextInBar), prevInBar, nextInBar };
   });
 }
 

@@ -6,7 +6,7 @@
 import { parseChord } from '@casperaki/music-theory';
 
 import type { Habit, SungType } from './habits.js';
-import { LINE_BEATS, lineEndings, measureMelody, measureRhythm, NOTE_KINDS, noteKind, type ChordShape, type Measure, type MelodyNote, type NoteKind } from './measure.js';
+import { COMMON_TIME_GRID, lineEndingsOn, measureMelodyOn, measureRhythm, NOTE_KINDS, noteKind, type ChordShape, type Measure, type MelodyGrid, type MelodyNote, type NoteKind } from './measure.js';
 import type { KindShares, PitchHabits, RhythmHabits } from './phrasing-habits.js';
 import type { RepairPhrasing } from './repair.js';
 import { STRATEGY_SHIFT, type Strategy } from './strategy.js';
@@ -77,10 +77,15 @@ export function drawPhrasing(habits: PitchHabits, type: SungType, lines: number,
 /** The share of the melody's line endings (measure.ts lineEndings) of another kind than drawn, times ENDING_WEIGHT, the
  *  section's last line weighing LAST_LINE times another (`leaning` and `colour` count as one: both sit off the chord). */
 export function endingCost(notes: readonly MelodyNote[], bars: number, chordAt: (beat: number) => string, drawn: RepairPhrasing): number {
+  return endingCostOn(COMMON_TIME_GRID, notes, bars, chordAt, drawn);
+}
+
+/** endingCost on the grid's lines. */
+export function endingCostOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number, chordAt: (beat: number) => string, drawn: RepairPhrasing): number {
   const wanted = drawn.endings;
   if (!wanted) return 0;
   const sorted = [...notes].sort((a, b) => a.start - b.start);
-  const ends = lineEndings(sorted, bars);
+  const ends = lineEndingsOn(grid, sorted, bars);
   if (ends.length === 0) return 0;
   const same = (a: NoteKind, b: NoteKind) => a === b || (a !== 'early' && b !== 'early' && ['colour', 'leaning'].includes(a) && ['colour', 'leaning'].includes(b));
   let sum = 0;
@@ -107,13 +112,18 @@ export function rhythmCost(notes: readonly MelodyNote[], bars: number, habits: R
 }
 
 export function melodyCost(c: CostInput): number {
-  const measures = measureMelody(c.notes, c.bars);
+  return melodyCostOn(COMMON_TIME_GRID, c);
+}
+
+/** melodyCost on the grid's bars and lines. */
+export function melodyCostOn(grid: MelodyGrid, c: CostInput): number {
+  const measures = measureMelodyOn(grid, c.notes, c.bars);
   let cost = 0;
   for (const [m, habit] of Object.entries(c.habits) as [Measure, Habit][]) {
     const target = habit.mean + (STRATEGY_SHIFT[c.strategy][m] ?? 0) * habit.sd;
     cost += Math.min(MOST_PER_MEASURE, Math.max(0, Math.abs(measures[m] - target) / habit.sd - TYPICAL) ** 2);
   }
-  cost += (c.wordFit ?? 0) / Math.ceil((c.bars * 4) / LINE_BEATS) + REPAIRED * c.repairedShare;
+  cost += (c.wordFit ?? 0) / Math.ceil((c.bars * grid.barBeats) / grid.lineBeats) + REPAIRED * c.repairedShare;
   if (c.chorus) {
     const own = register(c.notes);
     if (c.type !== 'chorus') {

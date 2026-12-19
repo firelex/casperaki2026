@@ -60,7 +60,7 @@ import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNER
 import { applyArrangementOverrides, chosenDrumOverridesOf, decideDrumOverrides, withChosenDrumOverrides } from '../arrangement-polish/overrides.js';
 import { generateChords } from '../chords/index.js';
 import { generatePatterns } from '../patterns/index.js';
-import { selectInstruments } from '../selection/index.js';
+import { refuseLoopRecipeOutOfMetre, selectInstruments } from '../selection/index.js';
 import { generateSongStructure } from '../structure/index.js';
 import { applyChorusStops } from '../arrangement-polish/chorus-stop.js';
 import { sectionMelodies, writeVocals } from '../vocals/index.js';
@@ -187,6 +187,7 @@ export function vocalSelections(params: GenerateParams): Map<string, MergedPrece
 export function orchestrate(params: GenerateParams): Song {
   // A derived genre (genre recipe) is generated as its base genre; the song keeps its own genre (lowerToSong: params).
   const ctx = generatorContext(params);
+  refuseLoopRecipeOutOfMetre(ctx);
   const structure = generateSongStructure(ctx);
   // The vocals come first: sung sections take the chords of the melody they
   // borrow (in the song's key), and every other part is written over those.

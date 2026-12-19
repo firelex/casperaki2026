@@ -1,16 +1,9 @@
 // Arrangement polish and transitions in 3/4 and 6/8 (task 6 of docs/superpowers/plans/2026-12-19-three-four-six-eight):
 // brass answers inside their bars, the sidechain pump on the metre's pulses, no tempo-matched fill, build-up or
 // percussion-loop audio (it is 4/4) and no percussion-loop lane.
-//
-// Whole-song generation in 3/4 and 6/8 still throws in the vocals until they follow the metre (task 9), so the
-// whole-song tests here stand the vocals in (no vocals), as metre-drum-edits.spec.ts does. Take the stand-in out when
-// task 9 lands. The unit tests below give the brass a sung lead in the metre.
-import { describe, expect, it, vi } from 'vitest';
+// The unit tests below give the brass a sung lead in the metre.
+import { describe, expect, it } from 'vitest';
 
-vi.mock('../src/vocals/index.js', async (orig) => {
-  const real = await orig<typeof import('../src/vocals/index.js')>();
-  return { ...real, writeVocals: (_ctx: unknown, structure: unknown) => ({ vocals: { segments: [] }, structure, melodies: {} }) };
-});
 import { createRng } from '@casperaki/music-theory';
 import type { Song, TimeSignature } from '@casperaki/song-schema';
 

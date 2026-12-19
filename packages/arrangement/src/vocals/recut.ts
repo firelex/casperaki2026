@@ -15,10 +15,10 @@
 
 import { z } from 'zod';
 
-import { heardStress, type Stress } from './stress.js';
+import { type Stress } from './stress.js';
 import { bareLine } from './free-lyrics.js';
 import { lyricLines } from './lyric-lines.js';
-import { barAndBeat, SMALL_WORDS } from '@casperaki/song-schema';
+import { barAndBeat, beatsPerBar, beatStrength, FOUR_FOUR, heardStressIn, lineBeats, SMALL_WORDS, splitBeat, type TimeSignature } from '@casperaki/song-schema';
 export { SMALL_WORDS };
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
@@ -40,11 +40,42 @@ export const RecutSchema = z
   .strict();
 export type RecutRhythm = z.infer<typeof RecutSchema>;
 
-const LINE_BARS = 2;
-const BEATS_PER_BAR = 4;
 /** Grid steps per beat (sixteenths). */
 const Q = 4;
-const LINE_STEPS = LINE_BARS * BEATS_PER_BAR * Q;
+
+/** The bars and lines a recut is laid on (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md): a line is
+ *  lineBeats(ts) (two bars of common time, four of three-four, two of six-eight), a note heard by where it falls in its bar (song-schema
+ *  heardStressIn), the strong beats those of the metre (beatStrength). Common time keeps every expression it had. */
+interface RecutMetre {
+  readonly ts: TimeSignature;
+  readonly barBeats: number;
+  readonly barSteps: number;
+  readonly lineBars: number;
+  readonly lineSteps: number;
+  /** A step on a strong (or medium) beat: common time's beats 1 and 3. */
+  readonly strongStep: (step: number) => boolean;
+  /** A step in its bar (common time: `step % 16`, a pickup's staying negative). */
+  readonly inBarStep: (step: number) => number;
+  /** Lines between the vocal space's rests (restBeats): every 4 bars. */
+  readonly restEvery: number;
+}
+
+function recutMetre(ts: TimeSignature): RecutMetre {
+  const barBeats = beatsPerBar(ts);
+  const barSteps = barBeats * Q;
+  const lineBars = lineBeats(ts) / barBeats;
+  const common = ts === FOUR_FOUR;
+  return {
+    ts,
+    barBeats,
+    barSteps,
+    lineBars,
+    lineSteps: lineBeats(ts) * Q,
+    strongStep: common ? (step) => step % (2 * Q) === 0 : (step) => beatStrength(ts, splitBeat(ts, step / Q).beat) !== 'weak',
+    inBarStep: common ? (step) => step % barSteps : (step) => Math.round(splitBeat(ts, step / Q).beat * Q),
+    restEvery: Math.max(1, Math.round(4 / lineBars)),
+  };
+}
 /** Pickups may start up to a beat before their line. */
 const PICKUP_STEPS = Q;
 /** lyric-lines.ts: a pickup note is at most a beat long, runs on into the next note with less than half a beat of
@@ -213,9 +244,9 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
 }
 
 /** The pattern's notes over the section, in grid steps: its own length tiled, cut at the section's end. */
-function laidOut(rhythm: Precedent, bars: number, pickups = false): Note[] {
-  const from = rhythm.properties.start * BEATS_PER_BAR;
-  const length = (rhythm.properties.end - rhythm.properties.start) * BEATS_PER_BAR;
+function laidOut(m: RecutMetre, rhythm: Precedent, bars: number, pickups = false): Note[] {
+  const from = rhythm.properties.start * m.barBeats;
+  const length = (rhythm.properties.end - rhythm.properties.start) * m.barBeats;
   if (!(length > 0)) throw new Error(`recut: the rhythm "${rhythm.id}" has no length`);
   const all = Object.entries(rhythm.melody)
     .map(([k, v]) => ({ beat: Number.parseFloat(k) - from, duration: v[0]!.duration }))
@@ -224,10 +255,10 @@ function laidOut(rhythm: Precedent, bars: number, pickups = false): Note[] {
   const out: Note[] = [];
   // With pickups, the rhythm's own pickup (up to SECTION_PICKUP_BEATS before it), once, before its first bar.
   if (pickups) for (const n of all) if (n.beat < 0 && n.beat >= -SECTION_PICKUP_BEATS) out.push({ s: Math.round(n.beat * Q), d: Math.max(1, Math.min(Math.round(n.duration * Q), -Math.round(n.beat * Q))) });
-  for (let at = 0; at < bars * BEATS_PER_BAR; at += length) {
+  for (let at = 0; at < bars * m.barBeats; at += length) {
     for (const n of own) {
       const beat = at + n.beat;
-      if (beat >= bars * BEATS_PER_BAR) break;
+      if (beat >= bars * m.barBeats) break;
       out.push({ s: Math.round(beat * Q), d: Math.max(1, Math.round(n.duration * Q)) });
     }
   }
@@ -240,10 +271,9 @@ function fitsSung(kind: SyllableLength, steps: number, bpm: number, _profile: bo
   return lengthFits(kind, steps / Q, bpm);
 }
 
-const barOf = (step: number) => Math.floor(step / (BEATS_PER_BAR * Q));
-const onBeatOneOrThree = (step: number) => step % (2 * Q) === 0;
-const grade = (n: Note, pd: number | undefined, nd: number | undefined): Stress =>
-  heardStress((n.s % (BEATS_PER_BAR * Q)) / Q, n.d / Q, pd === undefined ? undefined : pd / Q, nd === undefined ? undefined : nd / Q);
+const barOf = (m: RecutMetre, step: number) => Math.floor(step / m.barSteps);
+const grade = (m: RecutMetre, n: Note, pd: number | undefined, nd: number | undefined): Stress =>
+  heardStressIn(m.ts, m.inBarStep(n.s) / Q, n.d / Q, pd === undefined ? undefined : pd / Q, nd === undefined ? undefined : nd / Q);
 
 /** The recut makes its own notes, so it asks for the stresses as they are heard (owner, 2026-11-27: "a" on an
  *  off-beat quarter and "flashlight" as flash-LIGHT both passed the old check, which lets a '0' note take anything):
@@ -255,8 +285,8 @@ const grade = (n: Note, pd: number | undefined, nd: number | undefined): Stress 
  *  "-rous" on a beat), and those take the layout that misses least. A syllable on a note heard the opposite way costs
  *  STRESS.opposite, on a note heard as either STRESS.either; a one-syllable word on a note against its lean, STRESS.lean. */
 const STRESS = { opposite: 12, either: 6, lean: 6 } as const;
-function stressCost(n: Note, pd: number | undefined, nd: number | undefined, nextStart: number | undefined, y: Syllable, pushes = false): number {
-  const g = grade(n, pd, nd);
+function stressCost(m: RecutMetre, n: Note, pd: number | undefined, nd: number | undefined, nextStart: number | undefined, y: Syllable, pushes = false): number {
+  const g = grade(m, n, pd, nd);
   // A push straight after a note (the next one off the beat and longer) takes its accent: a stressed syllable or a
   // content word there is swallowed (owner 2026-12-11, If I was boss: "lock the MAIN door", "main" an eighth before
   // "door" pushed).
@@ -269,7 +299,7 @@ function stressCost(n: Note, pd: number | undefined, nd: number | undefined, nex
   // (owner 2026-12-11, If I was boss: "EMP-ty", "HEA-vy", "PU-shing" each sung with the weak half held after the beat).
   const pushed = n.s % Q !== 0 && pd !== undefined && n.d > pd;
   if (pushes && pushed && (y.stress === '-' || (y.stress === '0' && y.lean === '-'))) return STRESS.opposite;
-  if (y.stress === '-') return g === '-' || weakBeat(n, pd, nextStart) ? 0 : g === '+' ? STRESS.opposite : STRESS.either;
+  if (y.stress === '-') return g === '-' || weakBeat(m, n, pd, nextStart) ? 0 : g === '+' ? STRESS.opposite : STRESS.either;
   // A one-syllable word either way leans (owner, 2026-11-27: "YOU laughed", "I'M done"): a small word on a stressed
   // note, or a content word on an unstressed one, costs a little.
   // A small word held a beat or more on a stressed note ("I—— see my own face") is heard as the stress: as wrong as the
@@ -282,9 +312,14 @@ function stressCost(n: Note, pd: number | undefined, nd: number | undefined, nex
  *  both: "EV-e-ry TIME" on 1, &, 2, 3. On an eighth grid two unstressed syllables in a row, sung straight through, put
  *  one of them on a beat, and this is the beat they take, even where the old grade calls the note stressed (the old
  *  writer had sixteenths for "CIN-na-mon BOU-le-vard"; the eighth grid has only this). */
-function weakBeat(n: Note, pd: number | undefined, nextStart: number | undefined): boolean {
-  const inBar = n.s % (BEATS_PER_BAR * Q);
-  return n.d === EIGHTH && (inBar === Q || inBar === 3 * Q) && (pd === undefined || n.d <= pd) && nextStart !== undefined && nextStart % (2 * Q) === 0;
+function weakBeat(m: RecutMetre, n: Note, pd: number | undefined, nextStart: number | undefined): boolean {
+  if (m.ts === FOUR_FOUR) {
+    const inBar = n.s % m.barSteps;
+    return n.d === EIGHTH && (inBar === Q || inBar === 3 * Q) && (pd === undefined || n.d <= pd) && nextStart !== undefined && nextStart % (2 * Q) === 0;
+  }
+  // three-four and six-eight: an eighth on a weak place of the bar that falls on the eighth grid, before a strong one
+  const inBar = m.inBarStep(n.s);
+  return n.d === EIGHTH && inBar % EIGHTH === 0 && !m.strongStep(n.s) && (pd === undefined || n.d <= pd) && nextStart !== undefined && m.strongStep(nextStart);
 }
 
 /** Min-heap on cost, ties by insertion (deterministic). */
@@ -354,11 +389,11 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false, sectionPickup = 0, noPickup = false): Note[] {
+function recutLine(m: RecutMetre, source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false, sectionPickup = 0, noPickup = false): Note[] {
   const sixteenths = phrasing?.sixteenths === true;
   const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
-  const lineEnd = lineStart + LINE_STEPS - restSteps;
+  const lineEnd = lineStart + m.lineSteps - restSteps;
   // Longest first: on equal cost the longer note wins (an added note fills its time rather than clipping to a
   // sixteenth).
   const durs = [...new Set([...DURATIONS, ...(sixteenths ? [SIXTEENTH, DOTTED_EIGHTH] : []), ...source.map((n) => n.d).filter((d) => sixteenths || d % EIGHTH === 0)])].sort((a, b) => b - a);
@@ -374,18 +409,18 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
   // How much a stress miss weighs: as much as a change to the rhythm, with stressPushes.
   const sw = pushes ? strict : 1;
   const heldSmallWord = pushes ? 2 * COST.heldSmallWord : COST.heldSmallWord;
-  const cell = (s: number, d: number) => schlager !== undefined && termOn('songCells') && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);
+  const cell = (s: number, d: number) => schlager !== undefined && termOn('songCells') && schlager.cellNotes.has(`${m.inBarStep(s)}:${d}`);
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
   const newDotted = (d: number) => (phrasing && d === DOTTED_EIGHTH ? DOTTED_COST : 0);
   const placements = (s: number, d: number, k: number): { cost: number; k: number }[] => {
     const out: { cost: number; k: number }[] = [];
-    for (let m = k + 1; m < source.length && source[m]!.s <= s + MAX_MOVE; m++) {
-      const o = source[m]!;
+    for (let x = k + 1; x < source.length && source[x]!.s <= s + MAX_MOVE; x++) {
+      const o = source[x]!;
       if (o.s < s - MAX_MOVE) continue;
       const steps = Math.abs(o.s - s);
-      const move = steps * (onBeatOneOrThree(o.s) || onBeatOneOrThree(s) ? COST.moveBeatPerStep : COST.movePerStep);
-      out.push({ cost: (s < lineStart ? 1 : strict) * ((m - k - 1) * COST.drop + move + (o.d === d || (strict === 1 && cell(s, d)) ? 0 : COST.length + newDotted(d))), k: m });
+      const move = steps * (m.strongStep(o.s) || m.strongStep(s) ? COST.moveBeatPerStep : COST.movePerStep);
+      out.push({ cost: (s < lineStart ? 1 : strict) * ((x - k - 1) * COST.drop + move + (o.d === d || (strict === 1 && cell(s, d)) ? 0 : COST.length + newDotted(d))), k: x });
     }
     const inside = source.some((o) => o.s < s && s < o.s + o.d);
     out.push({ cost: (s < lineStart ? 1 : strict) * ((strict === 1 && cell(s, d) ? COST.length : inside ? COST.split : COST.add) + newDotted(d)), k });
@@ -426,8 +461,8 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       // (owner 2026-12-11, If I was boss: "lock the MAIN door" sung "main" an eighth, "door" held after the beat).
       const sung = pushes && last.d < Q ? { s: last.s, d: Q } : last;
       const before = st.parent?.last;
-      const robbedAtEnd = pushes && before !== undefined && before.s + before.d === last.s && barOf(before.s) === barOf(last.s) && last.s % Q !== 0 && sung.d > before.d && (syl[st.j - 2]!.stress === '+' || syl[st.j - 2]!.lean === '+') ? STRESS.opposite : 0;
-      const extra = sw * (stressCost(sung, st.pd, undefined, undefined, syl[st.j - 1]!, pushes) + robbedAtEnd) + strict * (source.length - 1 - st.k) * COST.drop + shortEnd;
+      const robbedAtEnd = pushes && before !== undefined && before.s + before.d === last.s && barOf(m, before.s) === barOf(m, last.s) && last.s % Q !== 0 && sung.d > before.d && (syl[st.j - 2]!.stress === '+' || syl[st.j - 2]!.lean === '+') ? STRESS.opposite : 0;
+      const extra = sw * (stressCost(m, sung, st.pd, undefined, undefined, syl[st.j - 1]!, pushes) + robbedAtEnd) + strict * (source.length - 1 - st.k) * COST.drop + shortEnd;
       if (extra > 0) {
         heap.push(cost + extra, { ...st, j: syl.length + 1, k: source.length - 1, parent: st, g: cost + extra });
         continue;
@@ -474,9 +509,9 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         let pd: number | undefined;
         let stress = 0;
         if (first) {
-          if (prev && barOf(prev.s) === barOf(s)) {
+          if (prev && barOf(m, prev.s) === barOf(m, s)) {
             // A pickup in the previous line's last bar: that note's grade changes, and it must not join the pickup.
-            stress += stressCost(prev, prev.pd, d, s, prev.syllable, pushes);
+            stress += stressCost(m, prev, prev.pd, d, s, prev.syllable, pushes);
             if (!(prev.d > PICKUP_MAX || prev.s < lineStart - PICKUP_ZONE || s - (prev.s + prev.d) >= LEGATO_GAP)) continue;
             pd = prev.d;
           }
@@ -488,8 +523,8 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
           // short and "light" held is heard flash-LIGHT).
           const before = syl[st.j - 1]!;
           if (!before.endsWord && ((y.stress !== '+' && before.stress === '+' && d > last.d) || (y.stress === '+' && before.stress !== '+' && last.d > d))) stress += pushes ? sw * STRESS.opposite : STRESS.either;
-          const same = barOf(last.s) === barOf(s);
-          stress += sw * stressCost(last, st.pd, same ? d : undefined, s, syl[st.j - 1]!, pushes);
+          const same = barOf(m, last.s) === barOf(m, s);
+          stress += sw * stressCost(m, last, st.pd, same ? d : undefined, s, syl[st.j - 1]!, pushes);
           // Sung on before a rest (singOn), a weak syllable off the beat becomes a push: graded at that length.
           const lastSyl = syl[st.j - 1]!;
           if (pushes && s > last.s + last.d && !lastSyl.small && last.s >= lineStart && last.d < Q && last.s % Q !== 0 && st.pd !== undefined && lastSyl.stress === '-') {
@@ -517,7 +552,7 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         // A new word set apart from the one before as real songs rarely set that kind of pair ("I'll run | it" with
         // "run" held and "it" on the bar; word-links.ts). Not across a break or sub-phrase mark (the songs' counts stop
         // at a sentence mark too), and not on a line sung to an earlier line's rhythm, which keeps that rhythm.
-        const bond = phrasing && !echoLine && was?.linkAfter && !was.phraseEnd ? WORD_BOND * wordBondCost(was.linkAfter, (s - st.last!.s) / Q, (((s % (BEATS_PER_BAR * Q)) + BEATS_PER_BAR * Q) % (BEATS_PER_BAR * Q)) / Q) : 0;
+        const bond = phrasing && !echoLine && was?.linkAfter && !was.phraseEnd ? WORD_BOND * wordBondCost(was.linkAfter, (s - st.last!.s) / Q, (((s % m.barSteps) + m.barSteps) % m.barSteps) / Q) : 0;
         for (const p of placements(s, d, st.k)) {
           const next: State = { j: st.j + 1, last: note, pd, k: p.k, parent: st, g: cost + p.cost + held + stress + rest + runCost + bond, run };
           const nk = key(next);
@@ -601,14 +636,14 @@ function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: numb
 /** A line's last note shorter than a beat is sung on to a beat (owner 2026-11-28, Pick Me Up: "act and back, being the
  *  last note should get a quarter note"), whatever its vowel, where the next note leaves room: half a beat of rest
  *  before it stays, so the note still reads as its own line's end (lyric-lines.ts), and the section's end. */
-function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bars: number, lineLimits: readonly number[]): Note[] {
+function lineEndsSungOn(m: RecutMetre, notes: readonly Note[], lineEnds: readonly number[], bars: number, lineLimits: readonly number[]): Note[] {
   const out = [...notes];
   lineEnds.forEach((i, line) => {
     const n = out[i]!;
     if (n.d >= Q) return;
     const next = out[i + 1];
     // (The section's end too: the section repeats, or the next one starts; and a line's vocal space stays empty.)
-    const room = Math.min((next ? next.s : bars * BEATS_PER_BAR * Q) - LEGATO_GAP, lineLimits[line]!) - n.s;
+    const room = Math.min((next ? next.s : bars * m.barSteps) - LEGATO_GAP, lineLimits[line]!) - n.s;
     const d = Math.min(Q, room);
     if (d > n.d) out[i] = { s: n.s, d };
   });
@@ -619,12 +654,30 @@ function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bar
  *  ends that many beats before its bars do: the voice rests at the end of each 4 bars, room for vocal effects (a genre
  *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). With `repeatLines`, a line
  *  with the words of an earlier one is sung to its rhythm (a chorus's title line, owner 2026-12-04). */
-export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number; readonly everyLineRests?: boolean; readonly repeatLines?: boolean; readonly phrasing?: RecutPhrasing }): RecutRhythm {
-  if (lines.length * LINE_BARS !== opts.bars) {
-    throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
+export interface RecutOptions {
+  readonly bpm: number;
+  readonly bars: number;
+  readonly echo?: boolean;
+  readonly restBeats?: number;
+  readonly everyLineRests?: boolean;
+  readonly repeatLines?: boolean;
+  readonly phrasing?: RecutPhrasing;
+}
+
+/** recutRhythmIn in common time. */
+export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: RecutOptions): RecutRhythm {
+  return recutRhythmIn(FOUR_FOUR, rhythm, lines, opts);
+}
+
+/** The rhythm recut to the section's lines in the metre `ts` (one line per lineBeats(ts)). */
+export function recutRhythmIn(ts: TimeSignature, rhythm: Precedent, lines: readonly string[], opts: RecutOptions): RecutRhythm {
+  const m = recutMetre(ts);
+  const LINE_STEPS = m.lineSteps;
+  if (lines.length * m.lineBars !== opts.bars) {
+    throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${m.lineBars} bars)`);
   }
   const pickups = opts.phrasing?.sectionPickups === true;
-  const source = laidOut(rhythm, opts.bars, pickups);
+  const source = laidOut(m, rhythm, opts.bars, pickups);
   // How far the first line may start before the section: as far as the rhythm's own pickup goes.
   const sectionPickup = pickups ? Math.max(0, ...source.filter((n) => n.s < 0).map((n) => -n.s)) : 0;
   const notes: Note[] = [];
@@ -635,7 +688,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   // A repeated line keeps the rhythm it has the first time, its own rests too.
   const repeated = (i: number) => opts.repeatLines === true && firstSame.some((f, k) => k !== i && f === firstSame[i]);
   // everyLineRests (a children's action song, children-rules.ts): every line rests, and no line takes a pickup into it.
-  const restSteps = (i: number) => (opts.everyLineRests === true || (i % 2 === 1 && !repeated(i)) ? (opts.restBeats ?? 0) * Q : 0);
+  const restSteps = (i: number) => (opts.everyLineRests === true || ((i + 1) % m.restEvery === 0 && !repeated(i)) ? (opts.restBeats ?? 0) * Q : 0);
   const lineLimits = lines.map((_, i) => (i + 1) * LINE_STEPS - restSteps(i));
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
@@ -670,7 +723,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     // back as it was: the pickup a repeat may take put "un-TIL" on other notes than "STAY un-til" had), unless they
     // would run into the line before.
     const asBefore = opts.phrasing?.stressPushes === true && same < i && (prev === undefined || copied[0]!.s >= prev.s + prev.d);
-    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing, i === 0 ? sectionPickup : 0, opts.everyLineRests === true);
+    const raw = asBefore ? copied : recutLine(m, own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing, i === 0 ? sectionPickup : 0, opts.everyLineRests === true);
     const schlager = opts.phrasing?.schlager !== undefined;
     const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
     asLaid.push(roomy);
@@ -681,11 +734,11 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     lineEnds.push(notes.length - 1);
     const last = laid.at(-1)!;
     const before = laid.at(-2);
-    prev = { ...last, syllable: syl.at(-1)!, pd: before && barOf(before.s) === barOf(last.s) ? before.d : undefined };
+    prev = { ...last, syllable: syl.at(-1)!, pd: before && barOf(m, before.s) === barOf(m, last.s) ? before.d : undefined };
   });
-  const out: RecutRhythm = { pattern: String(rhythm.id), source: rhythm, bars: opts.bars, notes: lineEndsSungOn(notes, lineEnds, opts.bars, lineLimits).map((n) => ({ start: n.s / Q, duration: n.d / Q })) };
+  const out: RecutRhythm = { pattern: String(rhythm.id), source: rhythm, bars: opts.bars, notes: lineEndsSungOn(m, notes, lineEnds, opts.bars, lineLimits).map((n) => ({ start: n.s / Q, duration: n.d / Q })) };
   // The lines must read back as written (a bug otherwise).
-  const read = lyricLines(recutBars(out), '4/4');
+  const read = lyricLines(recutBarsIn(ts, out), ts);
   const counts = lines.map((l) => syllablesOf(l).length);
   if (read.length !== lines.length || read.some((l, i) => l.length !== counts[i])) {
     throw new Error(`recut: the lines on "${rhythm.id}" read back as ${read.map((l) => l.length).join('/')} notes, not ${counts.join('/')}`);
@@ -693,12 +746,17 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   return out;
 }
 
-/** The recut's notes as vocal bars (lyric-lines.ts reads them so). */
+/** The recut's notes as common-time vocal bars (lyric-lines.ts reads them so). */
 export function recutBars(r: Pick<RecutRhythm, 'bars' | 'notes'>): { notes: Record<string, { type: 'vocalNote'; duration: number }[]> }[] {
+  return recutBarsIn(FOUR_FOUR, r);
+}
+
+/** The recut's notes as vocal bars of the metre `ts`. */
+export function recutBarsIn(ts: TimeSignature, r: Pick<RecutRhythm, 'bars' | 'notes'>): { notes: Record<string, { type: 'vocalNote'; duration: number }[]> }[] {
   return Array.from({ length: r.bars }, (_, bar) => ({
     notes: Object.fromEntries(
       // a pickup (a note before the section) in bar 0 at its negative beat
-      r.notes.filter((n) => barAndBeat(n.start, '4/4').bar === bar).map((n) => [String(barAndBeat(n.start, '4/4').beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),
+      r.notes.filter((n) => barAndBeat(n.start, ts).bar === bar).map((n) => [String(barAndBeat(n.start, ts).beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),
     ),
   }));
 }
@@ -733,6 +791,12 @@ export function notesAsPrecedent(id: string, bars: number, notes: readonly { rea
  * late in its two bars (+1 a beat after the first two) or leaves its first bar empty (+3).
  */
 export function recutFit(r: RecutRhythm, lines: readonly string[]): number {
+  return recutFitIn(FOUR_FOUR, r, lines);
+}
+
+/** recutFit in the metre `ts`: its lines lineBeats(ts), its notes heard as the metre hears them. */
+export function recutFitIn(ts: TimeSignature, r: RecutRhythm, lines: readonly string[]): number {
+  const m = recutMetre(ts);
   const syl = lines.map((l) => syllablesOf(l));
   if (syl.reduce((a, l) => a + l.length, 0) !== r.notes.length) throw new Error(`recutFit: ${r.notes.length} notes for ${syl.reduce((a, l) => a + l.length, 0)} syllables`);
   let cost = 0;
@@ -740,15 +804,15 @@ export function recutFit(r: RecutRhythm, lines: readonly string[]): number {
   syl.forEach((line, i) => {
     const notes = r.notes.slice(k, k + line.length);
     k += line.length;
-    const lineStart = i * LINE_BARS * BEATS_PER_BAR;
+    const lineStart = (i * m.lineSteps) / Q;
     // the first note on or after the line's start (a pickup before it belongs to the line)
     const firstIn = notes.find((n) => n.start >= lineStart - 1e-9) ?? notes[0]!;
     cost += Math.max(0, firstIn.start - lineStart - 2);
-    if (line.length >= 4 && notes.every((n) => n.start >= lineStart + BEATS_PER_BAR - 1e-9 || n.start < lineStart)) cost += 3;
+    if (line.length >= 4 && notes.every((n) => n.start >= lineStart + m.barBeats - 1e-9 || n.start < lineStart)) cost += 3;
     notes.forEach((n, j) => {
       const s = line[j]!;
-      const beat = n.start % BEATS_PER_BAR;
-      const heard = heardStress(beat, n.duration, notes[j - 1]?.duration, notes[j + 1]?.duration);
+      const beat = m.ts === FOUR_FOUR ? n.start % m.barBeats : splitBeat(m.ts, n.start).beat;
+      const heard = heardStressIn(m.ts, beat, n.duration, notes[j - 1]?.duration, notes[j + 1]?.duration);
       if (s.stress === '+' && s.lean !== '-' && heard === '-') cost += 3;
       if ((s.stress === '-' || s.lean === '-') && s.lean !== '+' && heard === '+' && n.duration >= 1) cost += 2;
       if (s.stress !== '+' && !s.endsWord) {

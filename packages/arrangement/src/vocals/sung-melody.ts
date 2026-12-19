@@ -4,12 +4,12 @@
 // the borrowed melody's, the chords staying the precedent's. Notes are in the lane's register, as the melody bank
 // writes them.
 
-import { MidiNoteSchema, BarBeatSchema } from '@casperaki/song-schema';
+import { MidiNoteSchema, BarBeatSchema, beatsPerBar, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema';
 
 import type { VocalBarsLike } from './lyric-lines.js';
 import { buildVocalScaffolding } from './scaffolding.js';
 import { applyLyricsToSegments, type PhrasePlanLine, type SyllableToken } from './syllabify.js';
-import { beatKey } from './written-lyrics.js';
+import { beatKeyIn } from './written-lyrics.js';
 import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 
 // The schema of the sung melody lives in @casperaki/song-schema/sung-melody (browser-safe: the web's Add vocal effect
@@ -18,17 +18,22 @@ export { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchem
 import type { SungNote } from '@casperaki/song-schema/sung-melody';
 import { barAndBeat } from '@casperaki/song-schema/pickup';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
-/** The segment with its vocal notes replaced by the sung notes (an error when a note falls outside the section). */
+/** The segment with its vocal notes replaced by the sung notes, in common-time bars (attachSungMelodyIn). */
 export function attachSungMelody(segment: VocalSegment, notes: readonly SungNote[]): VocalSegment {
+  return attachSungMelodyIn(FOUR_FOUR, segment, notes);
+}
+
+/** The segment with its vocal notes replaced by the sung notes, in bars of the metre `ts` (an error when a note falls
+ *  outside the section). */
+export function attachSungMelodyIn(ts: TimeSignature, segment: VocalSegment, notes: readonly SungNote[]): VocalSegment {
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const bar = bars[barAndBeat(n.start, '4/4').bar];
+    const bar = bars[barAndBeat(n.start, ts).bar];
     if (!bar) throw new Error(`sung melody for ${segment.segmentName}: a note at beat ${n.start} falls outside the section`);
-    const sectionBeats = segment.bars.length * BEATS_PER_BAR;
+    const sectionBeats = segment.bars.length * beatsPerBar(ts);
     if (n.start + n.duration > sectionBeats + EPS) {
       throw new Error(
         `sung melody for ${segment.segmentName}: a note at beat ${n.start} lasting ${n.duration} beats runs past the section end (beat ${sectionBeats})`,
@@ -43,7 +48,7 @@ export function attachSungMelody(segment: VocalSegment, notes: readonly SungNote
       ...(n.word !== undefined && { fullWord: n.word, vocaloidPhonemes: [...n.phonemes!] }),
       ...(endOfPhrase ? { endOfPhrase: true } : {}),
     };
-    (bar.notes[BarBeatSchema.parse(beatKey(n.start))] ??= []).push(ev);
+    (bar.notes[BarBeatSchema.parse(beatKeyIn(ts, n.start))] ??= []).push(ev);
   });
   return { ...segment, bars };
 }
@@ -60,6 +65,13 @@ const BARS_PER_LINE = 4;
  * with a word but no phonemes (or the reverse), notes in a 4-bar line where a lane with words has none.
  */
 export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: readonly { start: number; duration: number; midi: number }[]): SungNote[] {
+  return laneWordsOnIn(FOUR_FOUR, section, laneBars, notes);
+}
+
+/** laneWordsOn for a section in bars of the metre `ts` (its words cut into lines of BARS_PER_LINE bars as in common
+ *  time: buildVocalScaffolding's lines are counted in bars). */
+export function laneWordsOnIn(ts: TimeSignature, section: string, laneBars: VocalBarsLike, notes: readonly { start: number; duration: number; midi: number }[]): SungNote[] {
+  const per = beatsPerBar(ts);
   // The lane's syllables, per 4-bar line, in order.
   const laneLines: SyllableToken[][] = [];
   laneBars.forEach((bar, barIndex) => {
@@ -81,10 +93,10 @@ export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: rea
   const bars: VocalBar[] = laneBars.map(() => ({ notes: {} }));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
-    const bar = bars[barAndBeat(n.start, '4/4').bar];
+    const bar = bars[barAndBeat(n.start, ts).bar];
     if (!bar) throw new Error(`${section}: a note at beat ${n.start} falls outside the section`);
     if (i > 0 && Math.abs(sorted[i - 1]!.start - n.start) < EPS) throw new Error(`${section}: two notes start at beat ${n.start}`);
-    (bar.notes[BarBeatSchema.parse(beatKey(n.start))] ??= []).push({ type: 'vocalNote', note: MidiNoteSchema.parse(n.midi), duration: n.duration });
+    (bar.notes[BarBeatSchema.parse(beatKeyIn(ts, n.start))] ??= []).push({ type: 'vocalNote', note: MidiNoteSchema.parse(n.midi), duration: n.duration });
   });
   const segment: VocalSegment = { segmentName: section, bars };
   const scaffolding = buildVocalScaffolding({ segments: [segment] });
@@ -107,7 +119,7 @@ export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: rea
         if (ev.type !== 'vocalNote') continue;
         if (!ev.fullWord || !ev.vocaloidPhonemes) throw new Error(`${section}: a note at bar ${barIndex + 1} beat ${key} got no word`);
         if (ev.duration === undefined) throw new Error(`${section}: a note at bar ${barIndex + 1} beat ${key} lost its duration`);
-        out.push({ start: barIndex * BEATS_PER_BAR + Number.parseFloat(key), duration: ev.duration, midi: MidiNoteSchema.parse(ev.note), word: ev.fullWord, phonemes: [...ev.vocaloidPhonemes] });
+        out.push({ start: barIndex * per + Number.parseFloat(key), duration: ev.duration, midi: MidiNoteSchema.parse(ev.note), word: ev.fullWord, phonemes: [...ev.vocaloidPhonemes] });
       }
     }
   });

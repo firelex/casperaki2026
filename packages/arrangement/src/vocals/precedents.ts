@@ -75,6 +75,7 @@ import { z } from 'zod';
 
 import type { Rng } from '@casperaki/music-theory';
 import { parseChord } from '@casperaki/music-theory';
+import { beatsPerBar, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema';
 
 import { DataAssetError, type DataAssetMeta } from '../data/loader.js';
 import { buildContour } from './contour.js';
@@ -1420,6 +1421,16 @@ export function expandMergedToSegment(
   merged: { readonly properties: Pick<MergedPrecedent['properties'], 'start' | 'end'>; readonly melody: MergedPrecedent['melody'] },
   desiredPatternLength: number,
 ): MergedSegmentBeat[] {
+  return expandMergedToSegmentIn(FOUR_FOUR, merged, desiredPatternLength);
+}
+
+/** expandMergedToSegment for a melody whose beats are counted in bars of the metre `ts`. */
+export function expandMergedToSegmentIn(
+  ts: TimeSignature,
+  merged: { readonly properties: Pick<MergedPrecedent['properties'], 'start' | 'end'>; readonly melody: MergedPrecedent['melody'] },
+  desiredPatternLength: number,
+): MergedSegmentBeat[] {
+  const per = beatsPerBar(ts);
   const out: MergedSegmentBeat[] = [];
   const patternLength = merged.properties.end - merged.properties.start;
   if (patternLength <= 0) return out;
@@ -1428,8 +1439,8 @@ export function expandMergedToSegment(
   for (let i = 0; i < iterations; i++) {
     for (const beatString of beatStrings) {
       const mergedBeat = parseFloat(beatString);
-      const barIndex = Math.floor(mergedBeat / 4) + i * patternLength;
-      const beat = mergedBeat % 4;
+      const barIndex = Math.floor(mergedBeat / per) + i * patternLength;
+      const beat = mergedBeat % per;
       const entry = merged.melody[beatString]![0]!;
       out.push({ barIndex, beat, midi: entry.midi, duration: entry.duration });
     }

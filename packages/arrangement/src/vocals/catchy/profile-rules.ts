@@ -13,7 +13,7 @@ import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
 
 import { loadPrecedentBank, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { COMMON_TIME_GRID, notesByLine, notesByLineOn, type MelodyGrid, type MelodyNote, type NoteKind } from './measure.js';
-import { CHORD_FUNCTIONS, ENDING_ROLES, type ChordFunction, type EndingRole, type MelodyProfile, typeProfile } from './melody-profile.js';
+import { CHORD_FUNCTIONS, ENDING_ROLES, isMetreProfile, type AnyMelodyProfile, type ChordFunction, type EndingRole, type MelodyProfile, typeProfile } from './melody-profile.js';
 import { chordTones } from './repair.js';
 import { termOn } from './rule-audit.js';
 import type { SungType } from './habits.js';
@@ -21,8 +21,9 @@ import type { SungType } from './habits.js';
 const EPS = 1e-6;
 /** From this rest a note ends its phrase (beats). */
 const BREATH = 0.5;
-const LINE_BEATS = 8;
 const MOST = 4;
+/** Sixteenths in a beat: the places in a line are counted in them. */
+const SIXTEENTHS_A_BEAT = 4;
 const TYPICAL = 0.5;
 
 const merged = new Map<string, readonly Precedent[]>();
@@ -90,10 +91,19 @@ export interface SongRegister {
   readonly chorusMean: number;
 }
 
-const liftGroups = (p: MelodyProfile) => (Object.keys(LIFT_GROUPS) as (keyof typeof LIFT_GROUPS)[]).map((k) => ({ weight: p.lifts[k], ...LIFT_GROUPS[k] }));
+const liftGroups = (p: AnyMelodyProfile) => (Object.keys(LIFT_GROUPS) as (keyof typeof LIFT_GROUPS)[]).map((k) => ({ weight: p.lifts[k], ...LIFT_GROUPS[k] }));
+
+/** The highest average a chorus may sing with a verse still under it at one of the profile's lifts: the verse's highest
+ *  average (VERSE_MEAN.max, and its top note at `top` at most: verseCeiling) plus the widest lift drawn at a rate above
+ *  none. */
+export function chorusMeanCeiling(profile: AnyMelodyProfile, top: number): number {
+  const lifts = liftGroups(profile).filter((g) => g.weight > 0);
+  if (lifts.length === 0) throw new Error(`melody register: the profile ${profile.genre} draws no lift`);
+  return Math.min(VERSE_MEAN.max, top - ABOVE_MEAN) + Math.max(...lifts.map((g) => g.max));
+}
 
 /** A song's register: a lift drawn at the real songs' rates, then the chorus's average pitch where both fit our range. */
-export function drawRegister(profile: MelodyProfile, rng: Rng): SongRegister {
+export function drawRegister(profile: AnyMelodyProfile, rng: Rng): SongRegister {
   const groups = liftGroups(profile);
   const group = rng.pickWeighted(groups, groups.map((g) => g.weight));
   const lift = rng.int(group.min, group.max);
@@ -103,7 +113,7 @@ export function drawRegister(profile: MelodyProfile, rng: Rng): SongRegister {
   return { lift, chorusMean: rng.int(low, high) };
 }
 
-export const songRegister = (profile: MelodyProfile, seed: string | number): SongRegister => drawRegister(profile, createRng(`${String(seed)}:schlager-register`));
+export const songRegister = (profile: AnyMelodyProfile, seed: string | number): SongRegister => drawRegister(profile, createRng(`${String(seed)}:schlager-register`));
 
 /** Whether a verse `lift` under a chorus at `chorusMean` keeps its average in VERSE_MEAN and its highest note (verseCeiling)
  *  at `top` at most. */
@@ -112,7 +122,7 @@ const verseFits = (chorusMean: number, lift: number, top: number) =>
 
 /** A lift for a verse under a chorus already sung: drawn among the lifts that keep the verse in VERSE_MEAN and its
  *  highest note at the chorus's ceiling `top` at most (verseCeiling). */
-export function drawLiftUnder(profile: MelodyProfile, chorusMean: number, top: number, rng: Rng): number {
+export function drawLiftUnder(profile: AnyMelodyProfile, chorusMean: number, top: number, rng: Rng): number {
   const fits = liftGroups(profile)
     .map((l) => {
       const ok = Array.from({ length: l.max - l.min + 1 }, (_, k) => l.min + k).filter((x) => verseFits(chorusMean, x, top));
@@ -126,7 +136,7 @@ export function drawLiftUnder(profile: MelodyProfile, chorusMean: number, top: n
 
 /** The verse's lift under its chorus as sung: the song's drawn lift where it keeps the verse in range (its highest note
  *  at `top` at most), else one drawn among those that do, on the song's own stream. */
-export function songLiftUnder(profile: MelodyProfile, seed: string | number, drawn: number, chorusMean: number, top: number): number {
+export function songLiftUnder(profile: AnyMelodyProfile, seed: string | number, drawn: number, chorusMean: number, top: number): number {
   if (verseFits(chorusMean, drawn, top)) return drawn;
   return drawLiftUnder(profile, chorusMean, top, createRng(`${String(seed)}:schlager-lift`));
 }
@@ -227,12 +237,17 @@ export function pitchMeasuresOn(grid: MelodyGrid, notes: readonly MelodyNote[], 
  *  note off its chord moves at most a whole tone to the nearest chord note, the smallest moves first, until the share of
  *  strong beats on chord notes reaches `target` (the real songs'), so the tune keeps its own colour. */
 export function strongBeatsOnChords(notes: readonly MelodyNote[], chordAt: (beat: number) => string | undefined, target: number): MelodyNote[] {
+  return strongBeatsOnChordsOn(COMMON_TIME_GRID, notes, chordAt, target);
+}
+
+/** strongBeatsOnChords on the grid's strong beats. */
+export function strongBeatsOnChordsOn(grid: MelodyGrid, notes: readonly MelodyNote[], chordAt: (beat: number) => string | undefined, target: number): MelodyNote[] {
   const out = [...notes].sort((a, b) => a.start - b.start);
   const on = (n: MelodyNote) => {
     const chord = chordAt(n.start);
     return chord ? chordTones(chord).has(((n.midi % 12) + 12) % 12) : undefined;
   };
-  const judged = out.flatMap((n, i) => (n.start >= 0 && Math.abs(n.start % 2) < EPS && on(n) !== undefined ? [i] : []));
+  const judged = out.flatMap((n, i) => (n.start >= 0 && grid.strong(n.start) && on(n) !== undefined ? [i] : []));
   if (judged.length === 0) return out;
   let hits = judged.filter((i) => on(out[i]!)).length;
   const moves = judged
@@ -376,10 +391,16 @@ export function mendJoinedLeaps(notes: readonly MelodyNote[]): MelodyNote[] {
 }
 
 export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], bars: number, type: SungType, largestLeap?: number): number {
+  return jumpCostOn(COMMON_TIME_GRID, profile, notes, bars, type, largestLeap);
+}
+
+/** jumpCost on the grid's lines. A metre profile's type whose sections sing no jump (`jumps: null`) has no jump measures
+ *  to compare with: only the drawn widest leap is weighed. */
+export function jumpCostOn(grid: MelodyGrid, profile: AnyMelodyProfile, notes: readonly MelodyNote[], bars: number, type: SungType, largestLeap?: number): number {
   const h = typeProfile(profile, type).jumps;
-  const m = jumpMeasures(notes, bars);
   let cost = 0;
-  if (termOn('jumpCost')) {
+  if (h !== null && termOn('jumpCost')) {
+    const m = jumpMeasuresOn(grid, notes, bars);
     cost += Math.min(MOST, Math.max(0, ((m.jumps * 8) / bars - h.jumps.mean) / h.jumps.sd - TYPICAL) ** 2);
     if (m.moves > 0) cost += HUGE_WEIGHT * Math.max(0, m.huge / m.moves - h.huge);
     if (m.across > 0) cost += ACROSS_WEIGHT * Math.max(0, m.acrossBig / m.across - h.acrossBig);
@@ -389,18 +410,23 @@ export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], b
       cost += JUMP_MIX_WEIGHT * JUMP_AFTERS.reduce((a, k) => a + Math.abs(share(m.afters[k]) - h.afters[k]), 0);
     }
   }
-  if (largestLeap !== undefined && termOn('leapTarget')) cost += Math.min(MOST, Math.max(0, Math.abs(shapeMeasures(notes, bars).largestLeap - largestLeap) / LEAP_SD - TYPICAL) ** 2);
+  if (largestLeap !== undefined && termOn('leapTarget')) cost += Math.min(MOST, Math.max(0, Math.abs(shapeMeasuresOn(grid, notes, bars).largestLeap - largestLeap) / LEAP_SD - TYPICAL) ** 2);
   return cost;
 }
 
 /** A section's targets: one of the real songs' sections of its type (its widest leap, motif reuse and contour mix). */
-export const drawShapeTargets = (profile: MelodyProfile, type: SungType, rng: Rng): ShapeMeasures => rng.pick(typeProfile(profile, type).targets);
+export const drawShapeTargets = (profile: AnyMelodyProfile, type: SungType, rng: Rng): ShapeMeasures => rng.pick(typeProfile(profile, type).targets);
 
 const MOTIF_SD = 0.15;
 const CONTOUR_WEIGHT = 3;
 /** Motif reuse and the contour mix toward a section's drawn targets (the audit's terms motifTarget and contourMix). */
 export function shapeTargetCost(notes: readonly MelodyNote[], bars: number, target: ShapeMeasures): number {
-  const m = shapeMeasures(notes, bars);
+  return shapeTargetCostOn(COMMON_TIME_GRID, notes, bars, target);
+}
+
+/** shapeTargetCost on the grid's lines. */
+export function shapeTargetCostOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number, target: ShapeMeasures): number {
+  const m = shapeMeasuresOn(grid, notes, bars);
   const mix = CONTOURS.reduce((a, c) => a + Math.abs(m.contours[c] - target.contours[c]), 0);
   return (termOn('motifTarget') ? Math.min(MOST, Math.max(0, Math.abs(m.motif - target.motif) / MOTIF_SD - TYPICAL) ** 2) : 0) + (termOn('contourMix') ? CONTOUR_WEIGHT * mix : 0);
 }
@@ -435,7 +461,7 @@ const ENDINGS_ENOUGH = 5;
 
 /** The real songs' shares of each ending note on a chord function: the section type's own counts where it has enough,
  *  else every type's, else every position's too. */
-export function endingShares(profile: MelodyProfile, type: SungType, last: boolean, fn: ChordFunction): Readonly<Record<EndingRole, number>> {
+export function endingShares(profile: AnyMelodyProfile, type: SungType, last: boolean, fn: ChordFunction): Readonly<Record<EndingRole, number>> {
   const pos = last ? 'last' : 'other';
   const count = (rows: readonly (Partial<Record<EndingRole, number>> | undefined)[]) => {
     const out = Object.fromEntries(ENDING_ROLES.map((r) => [r, 0])) as Record<EndingRole, number>;
@@ -443,7 +469,7 @@ export function endingShares(profile: MelodyProfile, type: SungType, last: boole
     return out;
   };
   const total = (c: Record<EndingRole, number>) => ENDING_ROLES.reduce((a, r) => a + c[r], 0);
-  const types = Object.values(profile.types).filter((t) => t !== undefined);
+  const types = (Object.values(profile.types) as (ReturnType<typeof typeProfile> | undefined)[]).filter((t) => t !== undefined);
   for (const rows of [[typeProfile(profile, type).endings[pos][fn]], types.map((t) => t.endings[pos][fn]), types.flatMap((t) => [t.endings.last[fn], t.endings.other[fn]])]) {
     const c = count(rows);
     const n = total(c);
@@ -463,8 +489,14 @@ export function roleKind(role: EndingRole, symbol: string): NoteKind {
 /** Each line's ending, drawn from the real songs' endings on the chord its ending will sit on (the chord at the start
  *  of the line's second bar, where lines end): the kind the repair and the ending cost aim at. */
 export function drawEndings(profile: MelodyProfile, type: SungType, lines: number, chordAt: (beat: number) => string, tonic: number, rng: Rng): { readonly last: NoteKind; readonly lines: readonly NoteKind[] } {
+  return drawEndingsOn(COMMON_TIME_GRID, profile, type, lines, chordAt, tonic, rng);
+}
+
+/** drawEndings on the grid's lines: the chord at the start of the line's last bar. */
+export function drawEndingsOn(grid: MelodyGrid, profile: AnyMelodyProfile, type: SungType, lines: number, chordAt: (beat: number) => string, tonic: number, rng: Rng): { readonly last: NoteKind; readonly lines: readonly NoteKind[] } {
+  const lastBar = grid.lineBeats - grid.barBeats;
   const at = (i: number, last: boolean) => {
-    const symbol = chordAt(i * LINE_BEATS + 4);
+    const symbol = chordAt(i * grid.lineBeats + lastBar);
     const shares = endingShares(profile, type, last, chordFunction(symbol, tonic));
     return roleKind(rng.pickWeighted(ENDING_ROLES, ENDING_ROLES.map((r) => shares[r])), symbol);
   };
@@ -533,31 +565,36 @@ export function formOfOn(grid: MelodyGrid, notes: readonly MelodyNote[], first: 
  *  style the user picked, which keeps the style's own tunes, takes the forms that repeat one line only, so the genre's
  *  forms do not make the style's choruses repeat like the genre's (2026-12-10: Bright pop with the Dr. Luke bank's
  *  choruses made Short and sweet's repeat like Dr. Luke's). */
-function formPool(profile: MelodyProfile, type: SungType, light: boolean): (LineRepeat | undefined)[][] {
+function formPool(profile: AnyMelodyProfile, type: SungType, light: boolean): (LineRepeat | undefined)[][] {
   const all = typeProfile(profile, type).forms.map((f) => f.map((x) => x ?? undefined));
-  const pool = type === 'chorus' && CHORUS_MUST_REPEAT ? all.filter((f) => f.some((x) => x !== undefined)) : all;
+  // The owner's ruling is on common-time choruses of two-bar lines; a metre profile's choruses (two or three real songs,
+  // their lines two or four bars) take their forms at their own rates, a chorus that repeats no line among them.
+  const pool = type === 'chorus' && CHORUS_MUST_REPEAT && !isMetreProfile(profile) ? all.filter((f) => f.some((x) => x !== undefined)) : all;
   const one = pool.filter((f) => f.filter((x) => x !== undefined).length === 1);
   return light && one.length > 0 ? one : pool;
 }
 
 /** A section's line form: per group of four lines, one of the real songs' forms of its type (formPool). */
-export function drawLineForm(profile: MelodyProfile, type: SungType, lines: number, rng: Rng, light = false): LineForm {
+export function drawLineForm(profile: AnyMelodyProfile, type: SungType, lines: number, rng: Rng, light = false): LineForm {
   const pool = formPool(profile, type, light);
   if (pool.length === 0) throw new Error(`melody profile ${profile.genre}: no ${type} form repeats a line`);
   const out: (LineRepeat | undefined)[] = [];
-  for (let g = 0; g < lines; g += 4) {
+  // a group of lines is a form's length: four in common time, as many as the metre profile's forms hold
+  for (let g = 0; g < lines; ) {
     const form = rng.pick(pool);
-    for (let k = 0; k < 4 && g + k < lines; k++) {
+    for (let k = 0; k < form.length && g + k < lines; k++) {
       const r = form[k];
       out.push(r ? { from: g + r.from, whole: r.whole } : undefined);
     }
+    g += form.length;
   }
   return out;
 }
 
-/** The share of two lines' note onsets they share (two-bar lines from the bar line). */
-function rhythmShare(notes: readonly MelodyNote[], a: number, b: number): number {
-  const at = (line: number) => new Set(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => Math.round((n.start - line * LINE_BEATS) * 4)));
+/** The share of two lines' note onsets they share (the grid's lines from the bar line). */
+function rhythmShare(grid: MelodyGrid, notes: readonly MelodyNote[], a: number, b: number): number {
+  const span = grid.lineBeats;
+  const at = (line: number) => new Set(notes.filter((n) => n.start >= line * span - EPS && n.start < (line + 1) * span - EPS).map((n) => Math.round((n.start - line * span) * SIXTEENTHS_A_BEAT)));
   const ra = at(a);
   const rb = at(b);
   if (ra.size === 0 || rb.size === 0) return 0;
@@ -570,15 +607,23 @@ function rhythmShare(notes: readonly MelodyNote[], a: number, b: number): number
  *  fall on lines of one rhythm. When none fits (a chorus whose rhythm repeats no line), the drawn form stays and its
  *  repeats are sung beat for beat on their own rhythm (repair.ts, tuneOnBeats). */
 export function formOnRhythm(profile: MelodyProfile, type: SungType, form: LineForm, notes: readonly MelodyNote[], lines: number, rng: Rng, light = false): LineForm {
-  const fits = (from: number, to: number) => rhythmShare(notes, from, to) >= SAME_RHYTHM;
+  return formOnRhythmOn(COMMON_TIME_GRID, profile, type, form, notes, lines, rng, light);
+}
+
+/** formOnRhythm on the grid's lines; a group is a form's length (all of a type's forms have one length). */
+export function formOnRhythmOn(grid: MelodyGrid, profile: AnyMelodyProfile, type: SungType, form: LineForm, notes: readonly MelodyNote[], lines: number, rng: Rng, light = false): LineForm {
+  const fits = (from: number, to: number) => rhythmShare(grid, notes, from, to) >= SAME_RHYTHM;
   if (form.every((r, j) => !r || fits(r.from, j))) return form;
   const pool = formPool(profile, type, light);
+  const size = pool[0]?.length;
+  if (size === undefined) return form;
+  if (pool.some((f) => f.length !== size)) throw new Error(`melody profile ${profile.genre}: the ${type} forms are not all ${size} lines`);
   const out: (LineRepeat | undefined)[] = [];
-  for (let g = 0; g < lines; g += 4) {
+  for (let g = 0; g < lines; g += size) {
     const fitting = pool.filter((f) => f.every((r, k) => !r || g + k >= lines || fits(g + r.from, g + k)));
     if (fitting.length === 0) return form;
     const f = rng.pick(fitting);
-    for (let k = 0; k < 4 && g + k < lines; k++) {
+    for (let k = 0; k < size && g + k < lines; k++) {
       const r = f[k];
       out.push(r ? { from: g + r.from, whole: r.whole } : undefined);
     }
@@ -600,7 +645,7 @@ export interface ProfileRecut {
   readonly pickupWeight?: number;
 }
 
-export function drawProfileRecut(profile: MelodyProfile, lines: number, rng: Rng, cellNotes: ReadonlySet<string>): ProfileRecut {
+export function drawProfileRecut(profile: AnyMelodyProfile, lines: number, rng: Rng, cellNotes: ReadonlySet<string>): ProfileRecut {
   return {
     pickups: Array.from({ length: lines }, () => rng.next() < profile.rhythm.pickups),
     midHolds: Array.from({ length: lines }, () => rng.next() < profile.rhythm.midHolds),
@@ -609,7 +654,7 @@ export function drawProfileRecut(profile: MelodyProfile, lines: number, rng: Rng
 }
 
 /** A song's own two or three bar rhythms, drawn from the real songs' by how often they sing them: their notes. */
-export function songCells(profile: MelodyProfile, seed: string | number): ReadonlySet<string> {
+export function songCells(profile: AnyMelodyProfile, seed: string | number): ReadonlySet<string> {
   const pool = [...profile.rhythm.songCellPool].sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const rng = createRng(`${String(seed)}:schlager-cells`);
   const k = rng.int(2, 3);
@@ -620,7 +665,7 @@ export function songCells(profile: MelodyProfile, seed: string | number): Readon
     const [cell] = left.splice(at, 1)[0]!;
     for (const note of cell.split(' ')) {
       const [s, d] = note.split(':').map(Number) as [number, number];
-      out.add(`${Math.round(s * 4)}:${Math.round(d * 4)}`);
+      out.add(`${Math.round(s * SIXTEENTHS_A_BEAT)}:${Math.round(d * SIXTEENTHS_A_BEAT)}`);
     }
   }
   return out;
@@ -628,7 +673,7 @@ export function songCells(profile: MelodyProfile, seed: string | number): Readon
 
 /** About how many syllables a song's lines of each part have (the lyric writer's target): one of the real songs'
  *  sections of the part's type, its notes per line. Parts of one type share the draw. */
-export function lineSyllables(profile: MelodyProfile, seed: string | number, types: readonly string[]): Readonly<Record<string, number>> {
+export function lineSyllables(profile: AnyMelodyProfile, seed: string | number, types: readonly string[]): Readonly<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const type of types) {
     // a break (a Dance song's sung break) is sung like a bridge, as the melody writer sings it (choose.ts)
@@ -647,8 +692,13 @@ const PITCH_WEIGHT = 40;
 /** Chord notes on beats 1 and 3 short of the real songs', steps short of theirs and thirds over (the audit of 2026-12-08:
  *  both moved the songs toward the bank), times the rule's weight. */
 export function pitchRuleCost(profile: MelodyProfile, notes: readonly MelodyNote[], chordAt: (beat: number) => string, weight: number): number {
+  return pitchRuleCostOn(COMMON_TIME_GRID, profile, notes, chordAt, weight);
+}
+
+/** pitchRuleCost on the grid's strong beats. */
+export function pitchRuleCostOn(grid: MelodyGrid, profile: AnyMelodyProfile, notes: readonly MelodyNote[], chordAt: (beat: number) => string, weight: number): number {
   const h = profile.pitch;
-  const m = pitchMeasures(notes, chordAt);
+  const m = pitchMeasuresOn(grid, notes, chordAt);
   let cost = 0;
   if (m.strongChordTone !== undefined && termOn('strongBeats')) cost += PITCH_WEIGHT * Math.max(0, h.strongChordTone.mean - m.strongChordTone);
   if (m.step !== undefined && termOn('stepThird')) cost += PITCH_WEIGHT * Math.max(0, h.step.mean - m.step);
@@ -678,8 +728,8 @@ export function cellWindowsOn(grid: MelodyGrid, notes: readonly MelodyNote[], ba
   return out;
 }
 
-const libraries = new Map<MelodyProfile, ReadonlySet<string>>();
-const libraryOf = (profile: MelodyProfile): ReadonlySet<string> => {
+const libraries = new Map<AnyMelodyProfile, ReadonlySet<string>>();
+const libraryOf = (profile: AnyMelodyProfile): ReadonlySet<string> => {
   let s = libraries.get(profile);
   if (!s) libraries.set(profile, (s = new Set(profile.cells.library.map((c) => `${c.intervals.join(',')}|${c.durations.join(',')}`))));
   return s;
@@ -690,7 +740,13 @@ const CELL_WEIGHT = 80;
 
 /** How far short of the real songs a melody falls in singing the patterns several of them share. */
 export function cellCost(profile: MelodyProfile, notes: readonly MelodyNote[], bars: number): number {
-  const windows = cellWindows(notes, bars);
+  return cellCostOn(COMMON_TIME_GRID, profile, notes, bars);
+}
+
+/** cellCost on the grid's lines. A metre profile's library may be empty (children-3-4: its few songs share no cell): then
+ *  the real songs sing none of it, and missing it costs nothing more than their libraryShare. */
+export function cellCostOn(grid: MelodyGrid, profile: AnyMelodyProfile, notes: readonly MelodyNote[], bars: number): number {
+  const windows = cellWindowsOn(grid, notes, bars);
   if (windows.length === 0) return 0;
   const lib = libraryOf(profile);
   const share = windows.filter((w) => lib.has(w)).length / windows.length;
@@ -718,7 +774,12 @@ function profileLine(line: readonly MelodyNote[]): number[] {
 
 /** How far apart two melodies' first lines are in shape (semitones, on average over the line). */
 export function firstLineDistance(a: readonly MelodyNote[], b: readonly MelodyNote[], bars: number): number {
-  const first = (ns: readonly MelodyNote[]) => notesByLine([...ns].sort((x, y) => x.start - y.start), bars).find((l) => l.length > 0);
+  return firstLineDistanceOn(COMMON_TIME_GRID, a, b, bars);
+}
+
+/** firstLineDistance on the grid's lines. */
+export function firstLineDistanceOn(grid: MelodyGrid, a: readonly MelodyNote[], b: readonly MelodyNote[], bars: number): number {
+  const first = (ns: readonly MelodyNote[]) => notesByLineOn(grid, [...ns].sort((x, y) => x.start - y.start), bars).find((l) => l.length > 0);
   const la = first(a);
   const lb = first(b);
   if (!la || !lb) throw new Error('melody profile: a melody without notes has no first line');
@@ -728,8 +789,13 @@ export function firstLineDistance(a: readonly MelodyNote[], b: readonly MelodyNo
 }
 
 export function newEnough(next: readonly MelodyNote[], old: readonly MelodyNote[], bars: number): boolean {
+  return newEnoughOn(COMMON_TIME_GRID, next, old, bars);
+}
+
+/** newEnough on the grid's lines. */
+export function newEnoughOn(grid: MelodyGrid, next: readonly MelodyNote[], old: readonly MelodyNote[], bars: number): boolean {
   const mean = (ns: readonly MelodyNote[]) => ns.reduce((a, n) => a + n.midi, 0) / ns.length;
-  return firstLineDistance(next, old, bars) >= NEW_CONTOUR_DISTANCE || Math.abs(mean(next) - mean(old)) >= MOVED_REGISTER;
+  return firstLineDistanceOn(grid, next, old, bars) >= NEW_CONTOUR_DISTANCE || Math.abs(mean(next) - mean(old)) >= MOVED_REGISTER;
 }
 
 export { CHORD_FUNCTIONS };

@@ -9,7 +9,7 @@
 
 import { z } from 'zod';
 
-import { ChordSymbolSchema } from '@casperaki/song-schema';
+import { ChordSymbolSchema, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema';
 
 import { keyOffsetFromC, transposeChordSymbol } from '../vocals/fit.js';
 import type { MergedPrecedent, Precedent } from '../vocals/precedents.js';
@@ -49,8 +49,11 @@ export function userChorusOf(params: Readonly<Record<string, unknown>> | undefin
 
 const beatKey = (beat: number): string => (Number.isInteger(beat) ? `${beat}.0` : String(beat));
 
-/** The user's chorus in the shape of a merged precedent (in C, legacy note indices), for the vocal generator. */
-export function userChorusPrecedent(chorus: UserChorus, songKey: string): MergedPrecedent {
+/** The user's chorus in the shape of a merged precedent (in C, legacy note indices), for the vocal generator of a song in
+ *  the metre `ts`. The hummed chorus is a common-time melody (8 bars of four beats, a chord each half bar: the hum
+ *  harmonizer's grid), so a three-four or six-eight song is an error: it cannot sing it. */
+export function userChorusPrecedent(ts: TimeSignature, chorus: UserChorus, songKey: string): MergedPrecedent {
+  if (ts !== FOUR_FOUR) throw new Error(`userChorus: the hummed chorus is a common-time melody (8 bars of four beats); a ${ts} song cannot sing it`);
   const keyOffset = keyOffsetFromC(songKey);
   const sorted = [...chorus.melody].sort((a, b) => a.beat - b.beat || b.midi - a.midi);
   const melody: Record<string, { midi: number; duration: number }[]> = {};

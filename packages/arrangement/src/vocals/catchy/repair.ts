@@ -5,8 +5,8 @@
 
 import { parseChord } from '@casperaki/music-theory';
 
-import { heardStress } from '../stress.js';
-import { notesByCount, notesByLine, type ChordShape, type MelodyNote, type NoteKind } from './measure.js';
+import { heardStressIn } from '@casperaki/song-schema';
+import { COMMON_TIME_GRID, notesByCount, notesByLineOn, type ChordShape, type MelodyGrid, type MelodyNote, type NoteKind } from './measure.js';
 import { fitToCount } from './shape.js';
 import { ACROSS_BIG } from './profile-rules.js';
 import { termOn } from './rule-audit.js';
@@ -22,19 +22,24 @@ const CHANGE = 1;
 const PER_SEMITONE = 0.1;
 /** The notes at a repeated line's end that stay its own. */
 const OWN_ENDING = 2;
-const BAR_BEATS = 4;
 
 /** The earlier line's tune on this line's notes, beat for beat (owner 2026-12-08: a repeat copied note by note sat "off
  *  by a beat" once the words gave the line another rhythm): each note takes the earlier line's note nearest its place in
  *  the line (the earlier one when two are as near). The lines are whole bars apart. */
 export function tuneOnBeats(source: readonly MelodyNote[], line: readonly MelodyNote[]): number[] {
+  return tuneOnBeatsOn(COMMON_TIME_GRID, source, line);
+}
+
+/** tuneOnBeats with the grid's bars. */
+export function tuneOnBeatsOn(grid: MelodyGrid, source: readonly MelodyNote[], line: readonly MelodyNote[]): number[] {
+  const bar = grid.barBeats;
   if (source.length === 0 || line.length === 0) throw new Error('repair: a repeated line and its source need notes');
   const nearest = (n: MelodyNote, shift: number) => source.reduce((best, s) => (Math.abs(s.start + shift - n.start) < Math.abs(best.start + shift - n.start) - 1e-6 ? s : best));
   const off = (shift: number) => line.reduce((sum, n) => sum + Math.abs(nearest(n, shift).start + shift - n.start), 0);
   // Whole bars apart: the bar shift near the lines' first notes that lays the notes closest (a line with a pickup
   // starts in the bar before its own).
-  const near = Math.round((line[0]!.start - source[0]!.start) / BAR_BEATS);
-  const shift = [near - 1, near, near + 1].map((k) => k * BAR_BEATS).reduce((best, s) => (off(s) < off(best) - 1e-6 ? s : best), near * BAR_BEATS);
+  const near = Math.round((line[0]!.start - source[0]!.start) / bar);
+  const shift = [near - 1, near, near + 1].map((k) => k * bar).reduce((best, s) => (off(s) < off(best) - 1e-6 ? s : best), near * bar);
   return line.map((n) => nearest(n, shift).midi);
 }
 /** With phrasing: the widest step the precedents sing (an octave and a semitone); what a leap over a fourth costs, and
@@ -139,7 +144,7 @@ interface Path {
 }
 
 /** The cheapest pitches for one line; undefined when no choice keeps the rules. */
-function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined, phrased?: { readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] }): number[] | undefined {
+function repairLine(grid: MelodyGrid, line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined, phrased?: { readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] }): number[] | undefined {
   const choices = line.map((n, i) => {
     const chord = chordTones(r.chordAt(n.start));
     const out: number[] = [];
@@ -159,7 +164,7 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
     }
     return out;
   });
-  const strong = line.map((n, i) => heardStress(n.start % 4, n.duration, line[i - 1]?.duration ?? prevDuration, line[i + 1]?.duration ?? nextDuration) !== '-');
+  const strong = line.map((n, i) => heardStressIn(grid.timeSignature, grid.inBar(n.start), n.duration, line[i - 1]?.duration ?? prevDuration, line[i + 1]?.duration ?? nextDuration) !== '-');
   const ending = (i: number, m: number) => (phrased?.ending && i === line.length - 1 && endingKind(m, line[i]!, r.chordAt) !== (phrased.ending === 'leaning' ? 'colour' : phrased.ending) ? ENDING_CHANGE : 0);
   // A melody profile: a line's top and bottom notes moved inward cost RANGE_KEPT more.
   const top = Math.max(...wanted);
@@ -214,7 +219,12 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
 
 /** The melody repaired, and the share of its notes that changed; undefined when a line cannot be. */
 export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; readonly repairedShare: number } | undefined {
-  const lines = r.counts ? notesByCount(r.notes, r.counts) : notesByLine(r.notes, r.bars);
+  return repairMelodyOn(COMMON_TIME_GRID, r);
+}
+
+/** repairMelody on the grid's bars, lines and strong beats. */
+export function repairMelodyOn(grid: MelodyGrid, r: RepairInput): { readonly notes: MelodyNote[]; readonly repairedShare: number } | undefined {
+  const lines = r.counts ? notesByCount(r.notes, r.counts) : notesByLineOn(grid, r.notes, r.bars);
   const done: MelodyNote[][] = [];
   const lastLine = lines.map((l) => l.length > 0).lastIndexOf(true);
   let held = 0;
@@ -232,7 +242,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
     const wanted = line.map((n) => n.midi);
     if (source && source.length > 0) {
       // The same words are sung to the same notes, syllable by syllable; another line's words to its tune, beat by beat.
-      (same !== undefined ? fitToCount(source, line.length) : tuneOnBeats(source, line)).slice(0, same === undefined && r.wholeRepeats?.[i] !== true ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
+      (same !== undefined ? fitToCount(source, line.length) : tuneOnBeatsOn(grid, source, line)).slice(0, same === undefined && r.wholeRepeats?.[i] !== true ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
     const ph = r.phrasing;
@@ -243,7 +253,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
       heldOff: line.map((n, k) => n.duration >= HELD_BEATS && k < line.length - 1 && ph.heldOff[held++ % ph.heldOff.length] === true),
     });
     draws[i] = phrased;
-    const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration, phrased);
+    const pitches = repairLine(grid, line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration, phrased);
     if (!pitches) return undefined;
     changed += pitches.filter((m, k) => m !== wanted[k]).length;
     done.push(line.map((n, k) => ({ ...n, midi: pitches[k]! })));

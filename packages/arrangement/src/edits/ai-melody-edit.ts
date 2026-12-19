@@ -96,8 +96,8 @@ export function applyAiMelody(working: Song, raw: AiMelodyResult): Song {
       const lines = written[seg.name];
       if (!lines || lines.length === 0) throw new TrackEditError(400, 'no_words', `${seg.name} has no words for the AI's melody: write its lyrics first.`);
       const melody = { bars: seg.bars.length, notes: fitAiSection(source, seg.bars.length).vocal };
-      const filled = Array.from({ length: aiLinesFor(melody.bars) }, (_, i) => lines[i % lines.length]!);
-      const notes: PlayedNote[] = wordsOnAiMelody(melody, filled, { bpm: working.bpm });
+      const filled = Array.from({ length: aiLinesFor(timeSignatureOf(working), melody.bars) }, (_, i) => lines[i % lines.length]!);
+      const notes: PlayedNote[] = wordsOnAiMelody(timeSignatureOf(working), melody, filled, { bpm: working.bpm });
       song = setLeadMelody(song, { sections: [seg.name], notes });
       stored[seg.name] = melody;
       sung.push(seg.name);

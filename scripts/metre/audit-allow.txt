@@ -423,8 +423,8 @@ packages/arrangement/src/edits/vocal-piano.ts:const beat = Math.round((n.start -
 packages/arrangement/src/edits/vocal-piano.ts:* dynamics' velocities (p 50, f 100, none 75). The song model counts 4-beat bars, so a 3/4 exercise keeps its notes at	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/edits/vocal-piano.ts:throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars (${MAX_EXERCISE_BEATS} beats).`);	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/edits/vocal-piano.ts:const bars = Math.ceil(end / 4 - 1e-9);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	TODO(task 9): assumes 4 beats a bar
+packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
+packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
 packages/arrangement/src/patterns/bass-bank.ts:// triples covering two 4/4 bars (positions 0 .. 7.999), where:	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/bass-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/bass-bank.ts:return Math.max(1, Math.ceil(lastBeatEnd / BEATS_PER_BAR_LEGACY));	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
@@ -506,90 +506,26 @@ packages/arrangement/src/structure/real-forms.ts:*     section next to it when t
 packages/arrangement/src/structure/real-forms.ts:*     each half of it rounded again (20 → 12 + 12, 24 → 12 + 12, 32 → 16 + 16). Intro and outro round the same way and	not a bar length: section lengths in bars (forms are the same in every metre)
 packages/arrangement/src/structure/real-forms.ts:// 4. lengths	not a bar length: section lengths in bars (forms are the same in every metre)
 packages/arrangement/src/structure/real-forms.ts:if (!Number.isInteger(edge) || edge < 0 || edge > 16 || edge % 4 !== 0) throw new Error(`${where}: intro/outro of ${edge} bars (0 to 16, in fours)`);	not a bar length: section lengths in bars (forms are the same in every metre)
-packages/arrangement/src/vocals/ai-melody.ts:const BEATS_PER_BAR = 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/ai-melody.ts:const end = bars * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/children-rules.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/children-rules.ts:const gapFrom = (start: number, bars: number): number => Math.min((Math.floor((start + EPS) / LINE_BEATS) + 1) * LINE_BEATS, bars * 4) - ACTION_GAP_BEATS;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/children-rules.ts:if (n.start + n.duration > gapFrom(n.start, bars) + EPS) return { ok: false, why: `the note at beat ${n.start} (${n.duration} beats) sounds in the ${ACTION_GAP_BEATS}-beat gap at the end of line ${Math.floor((n.start + EPS) / LINE_BEATS) + 1}` };	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/children-words.ts:return lyricLines(recutBars({ bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) }), '4/4').map((l) => l.length);	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/choose.ts:for (let at = 0; at < bars; at += own.bars) for (const n of own.notes) if (at * 4 + n.start < bars * 4) out.push({ start: at * 4 + n.start, duration: n.duration });	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/choose.ts:return out.map((n, i) => ({ ...n, duration: Math.min(n.duration, (out[i + 1]?.start ?? bars * 4) - n.start) })).filter((n) => n.duration > 0);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/choose.ts:for (let at = 0; at < bars * 4; at += length) for (const n of own) if (at + n.start < bars * 4) laid.push({ ...n, start: at + n.start });	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/choose.ts:const clipped = laid.map((n, i) => ({ ...n, duration: Math.min(n.duration, (laid[i + 1]?.start ?? bars * 4) - n.start) }));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/choose.ts:const lines = lyricLines(recutBars(recut), '4/4');	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/choose.ts:const own = lyricLines(recutBars({ ...recut, notes: tiled(hook, recut.bars) }), '4/4');	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/choose.ts:const cut = lyricLines(recutBars(recut), '4/4');	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/choose.ts:const counts = l.recut && lyricLines(recutBars(l.recut), '4/4').map((line) => line.length);	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/cost.ts:import { LINE_BEATS, lineEndings, measureMelody, measureRhythm, NOTE_KINDS, noteKind, type ChordShape, type Measure, type MelodyNote, type NoteKind } from './measure.js';	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/cost.ts:cost += (c.wordFit ?? 0) / Math.ceil((c.bars * 4) / LINE_BEATS) + REPAIRED * c.repairedShare;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:export const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const sung = lines.flatMap((l, i) => (l.length > 0 ? [{ notes: l, at: i * LINE_BEATS, before: lines[i - 1]?.at(-1) }] : []));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:rest += Math.max(0, at + LINE_BEATS - (last.start + last.duration));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const onsets = (l: readonly MelodyNote[]) => new Set(l.map((n) => Math.round((n.start % LINE_BEATS) * 4)));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:notes: Object.fromEntries(notes.filter((n) => Math.floor((n.start + EPS) / 4) === bar).map((n) => [String(n.start - bar * 4), [{ type: 'vocalNote', duration: n.duration }]])),	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const at = Math.floor((line.at(-1)!.start + EPS) / LINE_BEATS) * LINE_BEATS;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:return { number: at / LINE_BEATS, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * 4))) };	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const lines = notesByLine(notes.filter((n) => n.start < 4 * LINE_BEATS - EPS), 8).map((line) => new Map(line.map((n) => [Math.round((n.start % LINE_BEATS) * 4), n.midi])));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const lines = lyricLines(written, '4/4').map((line) => {	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/profile-rules.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-rules.ts:const symbol = chordAt(i * LINE_BEATS + 4);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-rules.ts:const at = (line: number) => new Set(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => Math.round((n.start - line * LINE_BEATS) * 4)));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/repair.ts:const BAR_BEATS = 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/repair.ts:const near = Math.round((line[0]!.start - source[0]!.start) / BAR_BEATS);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/repair.ts:const shift = [near - 1, near, near + 1].map((k) => k * BAR_BEATS).reduce((best, s) => (off(s) < off(best) - 1e-6 ? s : best), near * BAR_BEATS);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/repair.ts:const strong = line.map((n, i) => heardStress(n.start % 4, n.duration, line[i - 1]?.duration ?? prevDuration, line[i + 1]?.duration ?? nextDuration) !== '-');	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/free-lyrics.ts:if (i % 4 < 2) return;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/hook-text.ts:if (pos % 4 !== 0) err(`a barline at beat ${pos}, which is not the end of a bar`);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/hook-text.ts:const strong = notes.filter((n) => n.beat >= startBeat && (n.beat % 4 === 0 || n.beat % 4 === 2));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/hook-text.ts:const notes = parseMelody(b['melody'], bars * 4, err);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/index.ts:const sameChord = (i: number) => chordAt(i) === chosenOver((laid[i]!.barIndex * 4 + laid[i]!.beat) % (melody.bars * 4));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts://     - Beats are 1/4 of a bar (the legacy convention — 4 beats per bar).	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:/** Notes per bar of an entry, counted from its melody (beats from start*4 to end*4). */	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts://    one by floor(desired/4)*4 bars from the start.	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:picked.properties.start = picked.properties.end - Math.floor(desired / 4) * 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:// 4. If still less than half the desired length, give up (legacy throws).	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:const barIndex = Math.floor(mergedBeat / 4) + i * patternLength;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:const beat = mergedBeat % 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:i += copyCount - 2; // advance loop by 2/4/(or stay) to mirror legacy step	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:for (const b of beats) lines.set(Math.floor(b / LINE_BEATS), [...(lines.get(Math.floor(b / LINE_BEATS)) ?? []), b]);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/precedents.ts:const inLine = mel.filter((n) => Math.floor(n.beat / LINE_BEATS) === line);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const BEATS_PER_BAR = 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const LINE_STEPS = LINE_BARS * BEATS_PER_BAR * Q;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const from = rhythm.properties.start * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const length = (rhythm.properties.end - rhythm.properties.start) * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:for (let at = 0; at < bars * BEATS_PER_BAR; at += length) {	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:if (beat >= bars * BEATS_PER_BAR) break;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const barOf = (step: number) => Math.floor(step / (BEATS_PER_BAR * Q));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:heardStress((n.s % (BEATS_PER_BAR * Q)) / Q, n.d / Q, pd === undefined ? undefined : pd / Q, nd === undefined ? undefined : nd / Q);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const inBar = n.s % (BEATS_PER_BAR * Q);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const cell = (s: number, d: number) => schlager !== undefined && termOn('songCells') && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const bond = phrasing && !echoLine && was?.linkAfter && !was.phraseEnd ? WORD_BOND * wordBondCost(was.linkAfter, (s - st.last!.s) / Q, (((s % (BEATS_PER_BAR * Q)) + BEATS_PER_BAR * Q) % (BEATS_PER_BAR * Q)) / Q) : 0;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const room = Math.min((next ? next.s : bars * BEATS_PER_BAR * Q) - LEGATO_GAP, lineLimits[line]!) - n.s;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:: opts.echo && i % 4 >= 2	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const echoing = same < i || formFrom !== undefined || (opts.echo === true && i % 4 >= 2);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const drawn = same < i ? same : formFrom !== undefined ? formFrom : opts.echo && i % 4 >= 2 ? i - 2 : i;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const lineStart = i * LINE_BARS * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:if (line.length >= 4 && notes.every((n) => n.start >= lineStart + BEATS_PER_BAR - 1e-9 || n.start < lineStart)) cost += 3;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const beat = n.start % BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/recut.ts:const read = lyricLines(recutBars(out), '4/4');	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/recut.ts:r.notes.filter((n) => barAndBeat(n.start, '4/4').bar === bar).map((n) => [String(barAndBeat(n.start, '4/4').beat), [{ type: 'vocalNote' as const, duration: n.duration }]]),	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/scaffolding.ts:// start a fresh one. `(barIndex + 1) % 4 === 0` mirrors legacy's	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/scaffolding.ts:// `barIndex > 0 && barIndex % 4 === 0` (legacy starts barIndex at 1).	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/scaffolding.ts:if ((barIndex + 1) % 4 === 0) {	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/sung-melody.ts:const BEATS_PER_BAR = 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/sung-melody.ts:const sectionBeats = segment.bars.length * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/sung-melody.ts:out.push({ start: barIndex * BEATS_PER_BAR + Number.parseFloat(key), duration: ev.duration, midi: MidiNoteSchema.parse(ev.note), word: ev.fullWord, phonemes: [...ev.vocaloidPhonemes] });	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/sung-melody.ts:const bar = bars[barAndBeat(n.start, '4/4').bar];	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/sung-melody.ts:const bar = bars[barAndBeat(n.start, '4/4').bar];	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/written-lyrics.ts:const maxHeld = (slots: LyricLine) => Math.min(holdable(slots).length, Math.floor(slots.length / 4), MAX_HELD);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/written-lyrics.ts:const BEATS_PER_BAR = 4;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/written-lyrics.ts:const startOf = (barIndex: number, beat: string) => Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/written-lyrics.ts:const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/written-lyrics.ts:const at = Math.round((barIndex * BEATS_PER_BAR + Number.parseFloat(beat)) * 1e6);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/written-lyrics.ts:export const beatKey = (start: number) => formatBarBeat(barAndBeat(start, '4/4').beat);	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/written-lyrics.ts:const lines = lyricLines(lineStarts === undefined ? marked.bars : markedLineStarts(marked, lineStarts), '4/4');	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/written-lyrics.ts:const bar = bars[barAndBeat(f.start, '4/4').bar];	TODO(task 9): passes 4/4 for the song's metre
+packages/arrangement/src/vocals/free-lyrics.ts:if (i % 4 < 2) return;	not a bar length: lyric line numbers (lines 3 and 4 of every 4 are sung to the rhythm of lines 1 and 2)
+packages/arrangement/src/vocals/hook-text.ts:if (pos % 4 !== 0) err(`a barline at beat ${pos}, which is not the end of a bar`);	common time only: the hook library is written in four-beat bars; three-four and six-eight sing the metre banks (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/hook-text.ts:const strong = notes.filter((n) => n.beat >= startBeat && (n.beat % 4 === 0 || n.beat % 4 === 2));	common time only: the hook library is written in four-beat bars; three-four and six-eight sing the metre banks (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/hook-text.ts:const notes = parseMelody(b['melody'], bars * 4, err);	common time only: the hook library is written in four-beat bars; three-four and six-eight sing the metre banks (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts://     - Beats are 1/4 of a bar (the legacy convention — 4 beats per bar).	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:/** Notes per bar of an entry, counted from its melody (beats from start*4 to end*4). */	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts://    one by floor(desired/4)*4 bars from the start.	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:picked.properties.start = picked.properties.end - Math.floor(desired / 4) * 4;	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:// 4. If still less than half the desired length, give up (legacy throws).	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:i += copyCount - 2; // advance loop by 2/4/(or stay) to mirror legacy step	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:const LINE_BEATS = 8;	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:for (const b of beats) lines.set(Math.floor(b / LINE_BEATS), [...(lines.get(Math.floor(b / LINE_BEATS)) ?? []), b]);	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/precedents.ts:const inLine = mel.filter((n) => Math.floor(n.beat / LINE_BEATS) === line);	common time only: the precedent banks are four-beat bars; a three-four or six-eight song never draws them (catchy/metre-melody.ts)
+packages/arrangement/src/vocals/recut.ts:: opts.echo && i % 4 >= 2	not a bar length: lyric line numbers (lines 3 and 4 of every 4 echo lines 1 and 2)
+packages/arrangement/src/vocals/recut.ts:const echoing = same < i || formFrom !== undefined || (opts.echo === true && i % 4 >= 2);	not a bar length: lyric line numbers (lines 3 and 4 of every 4 echo lines 1 and 2)
+packages/arrangement/src/vocals/recut.ts:const drawn = same < i ? same : formFrom !== undefined ? formFrom : opts.echo && i % 4 >= 2 ? i - 2 : i;	not a bar length: lyric line numbers (lines 3 and 4 of every 4 echo lines 1 and 2)
+packages/arrangement/src/vocals/scaffolding.ts:// start a fresh one. `(barIndex + 1) % 4 === 0` mirrors legacy's	not a bar length: legacy rhyme lines of four bars, counted in bars in every metre
+packages/arrangement/src/vocals/scaffolding.ts:// `barIndex > 0 && barIndex % 4 === 0` (legacy starts barIndex at 1).	not a bar length: legacy rhyme lines of four bars, counted in bars in every metre
+packages/arrangement/src/vocals/scaffolding.ts:if ((barIndex + 1) % 4 === 0) {	not a bar length: legacy rhyme lines of four bars, counted in bars in every metre
+packages/arrangement/src/vocals/written-lyrics.ts:const maxHeld = (slots: LyricLine) => Math.min(holdable(slots).length, Math.floor(slots.length / 4), MAX_HELD);	not a bar length: at most a quarter of a line's notes held
 packages/engine-adapter/src/index.ts:/** Absent: 32 steps a bar (32nd notes). DRUM_FINE_STEPS_PER_BAR: 48 a beat, for triplets and 64ths. */	TODO(task 11): assumes 4 beats a bar
 packages/engine-adapter/src/index.ts:const timing = attack && lead < segBars ? { ...placed, sequenceStartPosition: placed.sequenceStartPosition + lead * 32 } : placed;	TODO(task 11): assumes 4 beats a bar
 packages/engine-adapter/src/index.ts:/** The engines' drum grid: 32 steps a bar (32nd notes), the legacy format. */	TODO(task 11): assumes 4 beats a bar

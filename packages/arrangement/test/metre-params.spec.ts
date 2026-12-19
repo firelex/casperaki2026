@@ -37,8 +37,11 @@ describe('metre in generation params', () => {
     expect(generatorContext(allowed).timeSignature).toBe('6/8');
   });
 
-  // Re-enable in Task 9, when 3/4 generation no longer throws.
-  it.todo('orchestrating ballad with timeSignature 3/4 and allowAnyMetre yields a song with timeSignature 3/4, kept in its generator params');
+  it('orchestrating ballad with timeSignature 3/4 and allowAnyMetre yields a song with timeSignature 3/4, kept in its generator params', () => {
+    const song = orchestrate(freshParamsOfGenre({ ...base, genre: 'ballad', timeSignature: '3/4', allowAnyMetre: true }));
+    expect(song.timeSignature).toBe('3/4');
+    expect((song.generator!.params as { timeSignature?: string }).timeSignature).toBe('3/4');
+  });
 });
 
 describe('metre: drawing, injected recipes and stored params', () => {

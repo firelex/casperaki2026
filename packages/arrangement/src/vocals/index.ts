@@ -7,7 +7,7 @@
 // Determinism: ONE rng fork (`ctx.rng.fork('vocals')`), used by the precedent dispatcher only.
 
 import { CHORDS_PARAM } from '../chords/index.js';
-import { chordAtBeat, ChordSymbolSchema, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, ChordSymbolSchema, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 import { parseChord } from '@casperaki/music-theory';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
@@ -20,7 +20,8 @@ import { userChorusOf, userChorusPrecedent } from '../hum/user-chorus.js';
 import { chordsOf, songMelodies, usesCatchy, type ChosenMelodies, type ChosenMelody } from './catchy/choose.js';
 import { register } from './catchy/cost.js';
 import { isCatchy } from './catchy/params.js';
-import { drapeOnRhythm, expandMergedToSegment, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
+import { isMetreSong } from './catchy/metre-melody.js';
+import { drapeOnRhythm, expandMergedToSegmentIn, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
 import { JOINED_LEAPS_PARAM, mendJoinedLeaps } from './catchy/profile-rules.js';
 import { lyricRhythmsOf } from './lyric-rhythms.js';
 import { recutAsPrecedent } from './recut.js';
@@ -30,8 +31,8 @@ import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
 import { clashes, LONG_BEATS } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
-import { attachSungMelody, playedMelodyOf, sungMelodyOf } from './sung-melody.js';
-import { attachWrittenLyrics, heldNotesOf, lyricLineStartsOf, writtenLyricsOf } from './written-lyrics.js';
+import { attachSungMelodyIn, playedMelodyOf, sungMelodyOf } from './sung-melody.js';
+import { attachWrittenLyricsIn, heldNotesOf, lyricLineStartsOf, writtenLyricsOf } from './written-lyrics.js';
 import { melodyVariantsOf } from './melody-variants.js';
 import type { VocalBar, VocalResult, VocalSegment } from './types.js';
 import { formatBarBeat } from '@casperaki/music-theory';
@@ -122,7 +123,10 @@ export function writeVocals(
   // (the melody is fitted to them instead).
   const recipeLoop = ctx.recipe?.chordLoop !== undefined || ctx.recipe?.chordLoopChoices !== undefined;
   // A catchy song's sections keep their progressions too, but a hummed chorus keeps the chords found for it.
-  const keepsChords = (type: string) => recipeLoop || (isCatchy(ctx) && !(type === 'chorus' && userChorusOf(ctx.params.params)));
+  // A three-four or six-eight song's melodies are all chosen on its metre's profile (metre-melody.ts), so it keeps its
+  // chords as a catchy song does.
+  const chosen = isCatchy(ctx) || isMetreSong(ctx);
+  const keepsChords = (type: string) => recipeLoop || (chosen && !(type === 'chorus' && userChorusOf(ctx.params.params)));
   // Chords given for a section (the CHORDS_PARAM, a song's chords kept while its arrangement is made again) stay.
   const given = ctx.params.params?.[CHORDS_PARAM] as Record<string, unknown> | undefined;
   const sungStructure: SongStructure = structure.map((segment) => {
@@ -135,7 +139,7 @@ export function writeVocals(
     };
   });
   const hummed = [...sung].find(([, s]) => s.type === 'chorus');
-  const hummedSegment = hummed && isCatchy(ctx) ? buildSegmentSkeleton(ctx.timeSignature, sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
+  const hummedSegment = hummed && chosen ? buildSegmentSkeleton(ctx.timeSignature, sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
   const melodies = chosenFor(ctx, sungStructure, hummedSegment);
   for (const segment of sungStructure) {
     const type = baseType(segment.name);
@@ -176,11 +180,11 @@ export function writeVocals(
   const leadResult: VocalResult = {
     segments: bankResult.segments.map((s) =>
       playedMelody[s.segmentName]
-        ? attachSungMelody(s, playedMelody[s.segmentName]!)
+        ? attachSungMelodyIn(ctx.timeSignature, s, playedMelody[s.segmentName]!)
         : sungMelody[s.segmentName]
-        ? attachSungMelody(s, sungMelody[s.segmentName]!)
+        ? attachSungMelodyIn(ctx.timeSignature, s, sungMelody[s.segmentName]!)
         : written[s.segmentName]
-          ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms, lineStarts[s.segmentName], heldNotes[s.segmentName])
+          ? attachWrittenLyricsIn(ctx.timeSignature, s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms, lineStarts[s.segmentName], heldNotes[s.segmentName])
           : s,
     ),
   };
@@ -206,7 +210,7 @@ export function writeVocals(
 
 /** The song's chosen melodies (catchy/choose.ts); none for a song made before them. */
 function chosenFor(ctx: GeneratorContext, structure: SongStructure, hummed: VocalSegment | undefined): ChosenMelodies {
-  if (!isCatchy(ctx)) return {};
+  if (!isCatchy(ctx) && !isMetreSong(ctx)) return {};
   const notes = hummed?.bars.flatMap((b) => Object.values(b.notes).flatMap((evs) => evs!.map((e) => ({ midi: e.note as number }))));
   return songMelodies(ctx, structure.filter((s) => isSungSegment(ctx, s.name)).map((s) => ({ name: s.name, type: baseType(s.name), bars: s.bars })), notes ? register(notes) : undefined);
 }
@@ -222,17 +226,19 @@ function chosenSegment(ts: TimeSignature, segment: Segment, melody: ChosenMelody
   const pickup = melody.notes.filter((n) => n.start < 0);
   // A section shorter than its tune (a verse added at 8 bars to a song of 16-bar verses) sings the tune's first bars.
   const tuneBars = Math.min(melody.bars, segment.bars.length);
-  const end = tuneBars * 4;
-  const body = expandMergedToSegment(
+  const per = beatsPerBar(ts);
+  const end = tuneBars * per;
+  const body = expandMergedToSegmentIn(
+    ts,
     { properties: { start: 0, end: tuneBars }, melody: Object.fromEntries(melody.notes.filter((n) => n.start >= 0 && n.start < end).map((n) => [key(n.start), [{ midi: n.midi, duration: Math.min(n.duration, end - n.start) }]])) },
     segment.bars.length,
   );
   const repeats = Array.from({ length: Math.floor(segment.bars.length / tuneBars) }, (_, i) => i * tuneBars);
-  const pickups = repeats.flatMap((at) => pickup.map((n) => (at === 0 ? { barIndex: 0, beat: n.start } : { barIndex: at - 1, beat: 4 + n.start })).map((b, k) => ({ ...b, midi: pickup[k]!.midi, duration: pickup[k]!.duration })));
-  const sorted = [...body, ...pickups].sort((a, b) => a.barIndex * 4 + a.beat - (b.barIndex * 4 + b.beat));
+  const pickups = repeats.flatMap((at) => pickup.map((n) => (at === 0 ? { barIndex: 0, beat: n.start } : { barIndex: at - 1, beat: per + n.start })).map((b, k) => ({ ...b, midi: pickup[k]!.midi, duration: pickup[k]!.duration })));
+  const sorted = [...body, ...pickups].sort((a, b) => a.barIndex * per + a.beat - (b.barIndex * per + b.beat));
   const laid = sorted.map((n, i) => {
     const next = sorted[i + 1];
-    const room = next ? next.barIndex * 4 + next.beat - (n.barIndex * 4 + n.beat) : Infinity;
+    const room = next ? next.barIndex * per + next.beat - (n.barIndex * per + n.beat) : Infinity;
     return n.duration > room ? { ...n, duration: room } : n;
   });
   const chordAt = (i: number) => {
@@ -244,7 +250,7 @@ function chosenSegment(ts: TimeSignature, segment: Segment, melody: ChosenMelody
   };
   // Chosen over the first such section's chords (`chosenOver`): a note on the same chord stays as it was, so a tune comes
   // back; on another, a long note or one that clashes moves.
-  const sameChord = (i: number) => chordAt(i) === chosenOver((laid[i]!.barIndex * 4 + laid[i]!.beat) % (melody.bars * 4));
+  const sameChord = (i: number) => chordAt(i) === chosenOver((laid[i]!.barIndex * per + laid[i]!.beat) % (melody.bars * per));
   const fitted = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
   const midis = fitted.map((m, i) => (sameChord(i) || !clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE, LONG_BEATS) ? laid[i]!.midi : m));
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
@@ -283,7 +289,7 @@ function buildSegmentSkeleton(ts: TimeSignature, segment: Segment, merged: Merge
   }
 
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
-  const laid = expandMergedToSegment(merged, segment.bars.length).sort(
+  const laid = expandMergedToSegmentIn(ts, merged, segment.bars.length).sort(
     (a, b) => a.barIndex - b.barIndex || a.beat - b.beat,
   );
   // Into the key, at the octave where the kind's peak fits the range; other
@@ -345,7 +351,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
   const melodyVariants = melodyVariantsOf(ctx.params.params);
   const simpleHooks = recipeLessons(ctx)?.simpleHooks;
   const melodyBanks = recipeLessons(ctx)?.melodyBanks;
-  if (userChorus) cachedBySegmentType.set('chorus', userChorusPrecedent(userChorus, ctx.params.key));
+  if (userChorus) cachedBySegmentType.set('chorus', userChorusPrecedent(ctx.timeSignature, userChorus, ctx.params.key));
   for (const segment of structure) {
     if (!isSungSegment(ctx, segment.name)) continue;
     const segmentType = baseType(segment.name);

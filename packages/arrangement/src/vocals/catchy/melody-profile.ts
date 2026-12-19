@@ -111,11 +111,31 @@ export const MetreMelodyProfileSchema = MelodyProfileSchema.extend({
 }).strict();
 export type MetreMelodyProfile = z.infer<typeof MetreMelodyProfileSchema>;
 
+export type MetreTypeProfileData = z.infer<typeof MetreTypeProfile>;
+/** A common-time genre profile or a three-four / six-eight metre profile: what the melody rules read. */
+export type AnyMelodyProfile = MelodyProfile | MetreMelodyProfile;
+export type AnyTypeProfileData = TypeProfileData | MetreTypeProfileData;
+
+export const isMetreProfile = (profile: AnyMelodyProfile): profile is MetreMelodyProfile => 'timeSignature' in profile;
+
+/** The section type whose measures a three-four or six-eight section takes: none of the metre banks transcribes a
+ *  pre-chorus (2026-12-19: nursery tunes, carols, waltzes and six-eight ballads sing verses, choruses and the odd
+ *  bridge), so a pre-chorus there is measured on the verses, always (not only when a profile lacks one). The other
+ *  types are their own. */
+export const METRE_TYPE_MEASURES = { verse: 'verse', preChorus: 'verse', chorus: 'chorus', bridge: 'bridge' } as const;
+
+/** The section type a profile measures for `type` (METRE_TYPE_MEASURES for a metre profile, the type itself in common time). */
+export const measuredType = (profile: AnyMelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): 'verse' | 'preChorus' | 'chorus' | 'bridge' =>
+  isMetreProfile(profile) ? METRE_TYPE_MEASURES[type] : type;
+
 /** The profile's measures of a section type; an error when its real songs sing none of the type (a children's song has
  *  no pre-chorus or bridge). */
-export function typeProfile(profile: MelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): TypeProfileData {
-  const own = profile.types[type];
-  if (!own) throw new Error(`melody profile: the ${profile.genre} songs it is measured from (${profile.banks.join(', ')}) sing no ${type}, so a ${profile.genre} song has no ${type} melody`);
+export function typeProfile(profile: MelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): TypeProfileData;
+export function typeProfile(profile: AnyMelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): AnyTypeProfileData;
+export function typeProfile(profile: AnyMelodyProfile, type: 'verse' | 'preChorus' | 'chorus' | 'bridge'): AnyTypeProfileData {
+  const measured = measuredType(profile, type);
+  const own = profile.types[measured];
+  if (!own) throw new Error(`melody profile: the ${profile.genre} songs it is measured from (${profile.banks.join(', ')}) sing no ${measured}, so a ${profile.genre} song has no ${type} melody`);
   return own;
 }
 
@@ -148,7 +168,7 @@ export function profileOf(ctx: Pick<GeneratorContext, 'params' | 'recipeGenre'>)
 }
 
 /** Whether the song sings in its genre's own melody style (the profile's; a style the user picked keeps its own tunes). */
-export const inOwnStyle = (profile: MelodyProfile, style: string | undefined): boolean => (style ?? null) === profile.style;
+export const inOwnStyle = (profile: AnyMelodyProfile, style: string | undefined): boolean => (style ?? null) === profile.style;
 
 // ---- rule weights, drawn per melody ----
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FOUR_FOUR } from '@casperaki/song-schema';
 import { wordsOnAiMelody } from '../src/vocals/ai-melody.js';
 
 // 8 bars of eighth notes, a scale up and down: an AI melody busier than its words.
@@ -8,19 +9,19 @@ const lines = ['sing it out tonight', 'under city lights', 'sing it out tonight'
 
 describe('wordsOnAiMelody', () => {
   it('puts one note under each syllable, at the pitch the AI sings there', () => {
-    const notes = wordsOnAiMelody(busy, lines, { bpm: 120 });
+    const notes = wordsOnAiMelody(FOUR_FOUR, busy, lines, { bpm: 120 });
     expect(notes.length).toBe(5 + 5 + 5 + 5);
     for (const n of notes) expect(n.midi).toBe(60 + (Math.floor(n.start * 2) % 8));
   });
 
   it('leaves an odd last bar unsung', () => {
     const nine = { bars: 9, notes: [...busy.notes, { start: 32, duration: 4, midi: 67 }] };
-    const notes = wordsOnAiMelody(nine, lines, { bpm: 120 });
+    const notes = wordsOnAiMelody(FOUR_FOUR, nine, lines, { bpm: 120 });
     expect(notes.every((n) => n.start + n.duration <= 32 + 1e-6)).toBe(true);
   });
 
   it('needs a line per two bars', () => {
-    expect(() => wordsOnAiMelody(busy, lines.slice(0, 3), { bpm: 120 })).toThrow(/3 lines for 8 bars/u);
+    expect(() => wordsOnAiMelody(FOUR_FOUR, busy, lines.slice(0, 3), { bpm: 120 })).toThrow(/3 lines for 8 bars/u);
   });
 });
 
@@ -39,7 +40,7 @@ describe('Write lyrics on an AI melody', () => {
     const out = applyLyricsFirst(withAi, { chorus: chorusLines });
     const played = playedMelodyOf(generatorParams(out).params);
     for (const s of choruses) {
-      const want = wordsOnAiMelody(ai[s.name]!, Array.from({ length: s.bars.length / 2 }, (_, i) => chorusLines[i % chorusLines.length]!), { bpm: 120 });
+      const want = wordsOnAiMelody(FOUR_FOUR, ai[s.name]!, Array.from({ length: s.bars.length / 2 }, (_, i) => chorusLines[i % chorusLines.length]!), { bpm: 120 });
       expect(played[s.name]!.map((n) => ({ start: n.start, duration: n.duration, midi: n.midi }))).toEqual(want);
       expect(played[s.name]!.every((n) => typeof n.word === 'string')).toBe(true);
       const lead = out.arrangement[s.name]!.overrides['Vocal']!.bars.flatMap((b) => Object.values((b as { notes?: Record<string, unknown[]> }).notes ?? {}).flat());

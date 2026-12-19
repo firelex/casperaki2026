@@ -8,7 +8,7 @@ const sylls = (w: string) => pronounce(w)!.phones;
 
 /** A line of slots, one per note: [start, duration] in beats from the section start, graded free. */
 const slots = (notes: readonly (readonly [number, number])[]): LyricLine =>
-  notes.map(([start, duration]) => ({ barIndex: Math.floor(start / 4), beat: start % 4, duration, start, grade: '0', prevInBar: undefined, nextInBar: undefined }));
+  notes.map(([start, duration]) => ({ barIndex: Math.floor(start / 4), beat: start % 4, duration, start, timeSignature: '4/4' as const, grade: '0', prevInBar: undefined, nextInBar: undefined }));
 
 describe('the length rule', () => {
   it('"You gotta feel it": you any, go short, tta medium, feel any, it medium', () => {
