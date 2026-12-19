@@ -7,6 +7,11 @@ import { describe, expect, it } from 'vitest';
 import {
   ADLIBS_TRACK,
   beatsPerBar,
+  currentLines,
+  laneSungNotes,
+  lineFingerprint,
+  sectionFingerprintForLines,
+  type AIArtifact,
   FOUR_FOUR,
   leadSungNotes,
   loopMetreRefusal,
@@ -35,6 +40,7 @@ import {
   pianoExerciseSong,
   pitchAt,
   playedMelodyOf,
+  TrackEditError,
   refitLyrics,
   setLeadMelody,
   setLeadPitch,
@@ -46,6 +52,7 @@ import {
   writeMelody,
 } from '../src/index.js';
 import { freshParamsOfGenre } from '../src/context.js';
+import { recordParams } from '../src/edits/vocal-edits.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 
 const EPS = 1e-6;
@@ -123,6 +130,39 @@ describe.each(CASES)('Studio edits on a $ts song like the $name', ({ file, genre
     expectInsideBars(newMelody(song, 'verse').song, LEAD, ts);
   });
 
+  if (ts === '6/8') {
+    // The 6/8 melody banks are thin (more come with Task 20): no other chorus melody fits, and New melody says so as a
+    // refusal (409), not a failure.
+    it('New melody on the chorus, with no other melody to offer, is refused (409 no_other_melody)', () => {
+      // a 6/8 brightPop song in the jig's key and tempo (seed refuse-0) whose chorus has the only melody the bank offers
+      const only = worded(orchestrate(freshParamsOfGenre({ genre, key: 'G', bpm: 120, seed: 'refuse-0', timeSignature: ts, allowAnyMetre: true })));
+      let err: unknown;
+      try {
+        newMelody(only, 'chorus');
+      } catch (e) {
+        err = e;
+      }
+      expect(err).toBeInstanceOf(TrackEditError);
+      expect((err as TrackEditError).status).toBe(409);
+      expect((err as TrackEditError).code).toBe('no_other_melody');
+      expect((err as TrackEditError).message).toBe('No other chorus melody fits this song.');
+    });
+
+    it('Write melody on a 6/8 song whose chorus has no other melody is refused (409 no_other_melody)', () => {
+      // a fresh 6/8 brightPop song (seed refuse-3): its chorus has the only melody the bank offers
+      const fresh = orchestrate(freshParamsOfGenre({ genre, key: 'G', bpm: 120, seed: 'refuse-3', timeSignature: ts, allowAnyMetre: true }));
+      let err: unknown;
+      try {
+        writeMelody(fresh);
+      } catch (e) {
+        err = e;
+      }
+      expect(err).toBeInstanceOf(TrackEditError);
+      expect((err as TrackEditError).status).toBe(409);
+      expect((err as TrackEditError).message).toBe('No other chorus melody changes this song.');
+    });
+  }
+
   it('New rhythm keeps every lead note inside its bar', () => {
     expectInsideBars(newRhythm(song, 'chorus'), LEAD, ts);
   });
@@ -162,6 +202,35 @@ describe.each(CASES)('Studio edits on a $ts song like the $name', ({ file, genre
   it('the stand-in piano plays the lead inside the bars of the metre', () => {
     expectInsideBars(wordlessMelodyAsPiano(song), STAND_IN_PIANO_TRACK, ts);
     expectInsideBars(wordlessMelodyAsPiano(fixture(file)), STAND_IN_PIANO_TRACK, ts);
+  });
+
+  it('a take with one out-of-date line: the stand-in piano plays only that line, at its beats of the metre', () => {
+    const seg = song.songStructure.map((x) => x.name).find((n) => (song.arrangement[n]?.overrides?.[LEAD]?.bars ?? []).length > 0 && currentLines(song, n).length >= 2)!;
+    const lines = currentLines(song, seg);
+    const take = {
+      id: 'lines', kind: 'soulx-vocal', modelId: 'soulx', modelVersion: 'v1',
+      conditioning: { hashes: [sectionFingerprintForLines(song, seg, LEAD)] },
+      output: { uri: 'vocal-take:x.ogg', sha256: 'a'.repeat(64) },
+      attachedTo: { scope: 'segment', segment: seg, instrument: LEAD },
+      lines: lines.map((l, index) => ({ index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo, uri: 'vocal-take:y.wav', sha256: 'b'.repeat(64), startSample: 0, sampleRate: 24000 })),
+      gainDb: 0,
+      singerId: 's1',
+    } as unknown as AIArtifact;
+    const taken = structuredClone({ ...song, aiArtifacts: [take] });
+    // raise every note of line 1 a tone, so that line alone is out of date
+    const from = lines[0]!.notes.length;
+    const line1 = laneSungNotes(song, seg, LEAD).slice(from, from + lines[1]!.notes.length);
+    const starts = new Set(line1.map((n) => n.start));
+    const bars = taken.arrangement[seg]!.overrides[LEAD]!.bars as unknown as { notes?: Record<string, { type: string; note: number }[]> }[];
+    bars.forEach((b, bi) => {
+      for (const [k, evs] of Object.entries(b.notes ?? {})) for (const e of evs) if (e.type === 'vocalNote' && starts.has(bi * per + Number.parseFloat(k))) e.note += 2;
+    });
+    const out = wordlessMelodyAsPiano(taken);
+    const played = (out.arrangement[seg]!.overrides[STAND_IN_PIANO_TRACK]!.bars as unknown as { notes?: Record<string, { note: number }[]> }[])
+      .flatMap((b, bi) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => evs.map((e) => [bi * per + Number.parseFloat(k), e.note])));
+    expect(played.length).toBeGreaterThan(0);
+    expect(played).toEqual(line1.map((n) => [n.start, n.midi + 2]));
+    expectInsideBars(out, STAND_IN_PIANO_TRACK, ts);
   });
 
   it('a preview piano part (Learn) puts its notes in the bars of the metre', () => {
@@ -208,6 +277,36 @@ describe.each(CASES)('Copy melody on a $ts song like the $name', ({ file, genre,
   });
 });
 
+describe.each(CASES)('Copy melody from a pattern shorter than its section, on a $ts song like the $name', ({ file, genre, ts }) => {
+  // the melody written, no words yet: the stored melody can be cut without the words having to fit it
+  const song = writeMelody(generatedLike(file, genre, ts));
+
+  it('the source pattern repeats at the bar lines of the metre', () => {
+    const per = beatsPerBar(ts);
+    const params = generatorParams(song);
+    const chosen = chosenMelodiesOf(params.params);
+    const part = 'verse1' in chosen ? 'verse1' : 'verse';
+    const melody = chosen[part]!;
+    expect(melody.bars).toBe(song.songStructure.find((x) => x.name === 'verse1')!.bars.length);
+    // verse1's stored melody cut to its first half, so it repeats once over the section
+    const half = melody.bars / 2;
+    const short = { ...melody, bars: half, notes: melody.notes.filter((n) => n.start >= 0 && n.start + n.duration <= half * per + EPS) };
+    expect(short.notes.length).toBeGreaterThan(0);
+    const cut = recordParams(song, { ...params, params: { ...(params.params ?? {}), chosenMelodies: { ...chosen, [part]: short } } });
+    // verse2 played in on one note a beat, every note on one pitch, so the copy has pitches to change
+    const beats = song.songStructure.find((x) => x.name === 'verse2')!.bars.length * per;
+    const notes = Array.from({ length: beats }, (_, k) => ({ start: k, duration: 1, midi: 50 }));
+    const out = copyLeadMelody(setLeadMelody(cut, { sections: ['verse2'], notes }), { section: 'verse1' });
+    const copied = playedMelodyOf(generatorParams(out).params)['verse2']!;
+    const repeated = [...short.notes, ...short.notes.map((n) => ({ ...n, start: n.start + half * per }))];
+    expect(copied).toHaveLength(beats);
+    for (const n of copied) expect(n.midi, `verse2 note at beat ${n.start}`).toBe(pitchAt(repeated, n.start));
+    // the second half takes the repeat: at least one of its notes differs from what a 4-beat repeat would give
+    const wrong = [...short.notes, ...short.notes.map((n) => ({ ...n, start: n.start + half * 4 }))];
+    expect(copied.some((n) => pitchAt(wrong, n.start) !== n.midi)).toBe(true);
+  });
+});
+
 describe('empty songs in every metre', () => {
   it('an edm song in 6/8: two chords a bar, its metre stored, and it grows by 6/8 bars', () => {
     const song = emptySong({ genre: 'edm', key: 'A', bpm: 120, seed: 'empty-68', timeSignature: '6/8' });
@@ -237,6 +336,12 @@ describe('school songs', () => {
     expect(song.songStructure[0]!.bars).toHaveLength(3);
     for (const bar of song.songStructure[0]!.bars) expect(bar.chords).toHaveLength(3);
     expect(notesOf(song, 'Keys').map((n) => [n.bar, n.beat])).toEqual([[0, 0], [1, 0], [2, 1]]);
+  });
+
+  it('the exercise cap is 256 beats in both meters, in bars only in four-four', () => {
+    expect(() => pianoExerciseSong({ bpm: 90, meter: 4, notes: [{ pitch: 60, start: 255, length: 2 }] })).toThrow('notes[0] ends at beat 257: an exercise is at most 64 bars (256 beats).');
+    expect(() => pianoExerciseSong({ bpm: 90, meter: 3, notes: [{ pitch: 60, start: 255, length: 2 }] })).toThrow('notes[0] ends at beat 257: an exercise is at most 256 beats.');
+    expect(() => pianoExerciseSong({ bpm: 90, meter: 3, notes: [{ pitch: 60, start: 254, length: 2 }] })).not.toThrow();
   });
 
   it('a 4/4 piano exercise stores no metre', () => {

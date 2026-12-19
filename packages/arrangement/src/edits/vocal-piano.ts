@@ -215,7 +215,8 @@ const HIGHEST_PIANO_KEY = 108;
 const MAX_EXERCISE_BARS = 64;
 export const MAX_EXERCISE_BEATS = MAX_EXERCISE_BARS * beatsPerBar(FOUR_FOUR);
 /** The school's meter (beats a bar) as the song's time signature. */
-const [, THREE_FOUR] = TIME_SIGNATURES;
+const THREE_FOUR = TIME_SIGNATURES.find((ts) => beatsPerBar(ts) === 3 && pulsesPerBar(ts) === 3);
+if (THREE_FOUR === undefined) throw new Error('vocal-piano: the time signatures have no metre of three quarter-note pulses a bar');
 const METRE_OF_METER: Readonly<Record<3 | 4, TimeSignature>> = { 3: THREE_FOUR, 4: FOUR_FOUR };
 
 export interface PianoExerciseNote {
@@ -238,6 +239,9 @@ export function pianoExerciseSong(o: { bpm: number; meter: 3 | 4; notes: readonl
   if (!Number.isFinite(o.bpm) || o.bpm <= 0) throw new TrackEditError(400, 'invalid_bpm', `bpm must be a positive number, got ${o.bpm}.`);
   if (o.meter !== 3 && o.meter !== 4) throw new TrackEditError(400, 'invalid_meter', `meter must be 3 or 4 beats per bar, got ${o.meter}.`);
   if (o.notes.length === 0) throw new TrackEditError(400, 'no_notes', 'notes is empty: there is nothing to play.');
+  const ts = METRE_OF_METER[o.meter];
+  // the cap in bars only where the bars are common time's (256 beats are no whole number of three-beat bars)
+  const cap = ts === FOUR_FOUR ? `${MAX_EXERCISE_BARS} bars (${MAX_EXERCISE_BEATS} beats)` : `${MAX_EXERCISE_BEATS} beats`;
   let end = 0;
   o.notes.forEach((n, i) => {
     if (!Number.isInteger(n.pitch) || n.pitch < LOWEST_PIANO_KEY || n.pitch > HIGHEST_PIANO_KEY)
@@ -247,9 +251,8 @@ export function pianoExerciseSong(o: { bpm: number; meter: 3 | 4; notes: readonl
     if (n.dynamic !== undefined && n.dynamic !== 'p' && n.dynamic !== 'f') throw new TrackEditError(400, 'invalid_dynamic', `notes[${i}].dynamic must be "p" or "f", got ${String(n.dynamic)}.`);
     end = Math.max(end, n.start + n.length);
     if (n.start + n.length > MAX_EXERCISE_BEATS)
-      throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${MAX_EXERCISE_BARS} bars (${MAX_EXERCISE_BEATS} beats).`);
+      throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${cap}.`);
   });
-  const ts = METRE_OF_METER[o.meter];
   const bars = Math.ceil(end / beatsPerBar(ts) - 1e-9);
   // A dynamic holds from its start time onward and covers every note that starts then, whichever hand lists it.
   const dynamicAt = new Map<number, 'p' | 'f'>();

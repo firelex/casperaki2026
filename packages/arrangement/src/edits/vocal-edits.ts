@@ -30,7 +30,7 @@ import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.j
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain, withChosenMelodies } from './catchy-edits.js';
 import { actionGapsOk, childrenMelodyOk, isChildren } from '../vocals/catchy/children-rules.js';
-import { chordsOf, cutChildrenWords } from '../vocals/catchy/choose.js';
+import { chordsOf, cutChildrenWords, NoMelodyError } from '../vocals/catchy/choose.js';
 import { profileOf } from '../vocals/catchy/melody-profile.js';
 import { pitchMeasures, strongBeatsOnChords } from '../vocals/catchy/profile-rules.js';
 import { termOn } from '../vocals/catchy/rule-audit.js';
@@ -223,7 +223,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
       // metre section is chosen, but a song not made here, a fixture or an import, records none yet)
       const not = chosenOfType(timeSignatureOf(working) === FOUR_FOUR ? params : generatorParams(current), type);
       const v = (melodyVariantsOf(next.params)[type] ?? 0) + 1;
-      const again = withChosenAgain(next, current, type, { bars: Object.values(not)[0]!.bars, parts: [{ part: type }], not, stream: `vocals/catchy/${type}#v${v}` }).params;
+      const again = refusedWithoutMelody(rewriteRefusal(type), () => withChosenAgain(next, current, type, { bars: Object.values(not)[0]!.bars, parts: [{ part: type }], not, stream: `vocals/catchy/${type}#v${v}` })).params;
       next = withInner(again, { ...(again.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...melodyVariantsOf(next.params), [type]: v } });
       // a children's song's new melody is its new tune (children-tunes.ts)
       if (isChildren(params.genre)) {
@@ -243,7 +243,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
       found = true;
       break;
     }
-    if (!found) throw new TrackEditError(409, 'no_other_melody', `No other ${type} melody changes this song.`);
+    if (!found) throw rewriteRefusal(type);
   }
   return applyVocalParams(working, next, types);
 }
@@ -331,13 +331,13 @@ export function newMelody(working: Song, type: string): NewMelody {
     const words = wordsOfParts(params, current, Object.keys(now).filter((part) => cut[part]));
     const first = Object.values(now)[0]!;
     const v = (variants[type] ?? 0) + 1;
-    const again = withChosenAgain(paramsWithoutSung(params, new Set([type]), true), current, type, {
+    const again = refusedWithoutMelody(otherMelodyRefusal(type), () => withChosenAgain(paramsWithoutSung(params, new Set([type]), true), current, type, {
       bars: first.bars,
       parts: Object.keys(now).map((part) => ({ part, ...(words[part] ? { lines: words[part]! } : {}) })),
       keep: { laid: Object.fromEntries(Object.entries(now).map(([part, m]) => [part, { notes: m.notes, ...(cut[part] ? { recut: cut[part]! } : {}) }])), rhythmId: first.rhythm },
       not: now,
       stream: `vocals/catchy/${type}#v${v}`,
-    }).params;
+    })).params;
     const next = withInner(again, { ...(again.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...variants, [type]: v } });
     const song = applyVocalParams(working, next, new Set([type]));
     return { song, generated: orchestrate(next), sections: sungSections(current).filter((s) => s.type === type).map((s) => s.name) };
@@ -363,7 +363,25 @@ export function newMelody(working: Song, type: string): NewMelody {
     if (vocalSignature(generated, type) === before) continue;
     return { song: recordParams(spliceSectionsOfType(working, generated, type), next), generated, sections: sungSections(generated).filter((s) => s.type === type).map((s) => s.name) };
   }
-  throw new TrackEditError(409, 'no_other_melody', `No other ${type} melody fits this song.`);
+  throw otherMelodyRefusal(type);
+}
+
+/** Write melody's refusal: no other melody of the type changes the song. */
+const rewriteRefusal = (type: string) => new TrackEditError(409, 'no_other_melody', `No other ${type} melody changes this song.`);
+/** New melody's refusal: no other melody of the type fits the song. */
+const otherMelodyRefusal = (type: string) => new TrackEditError(409, 'no_other_melody', `No other ${type} melody fits this song.`);
+/** New rhythm's refusal: no other rhythm of the type changes the song. */
+const otherRhythmRefusal = (type: string) => new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
+
+/** `choose()`, with no melody of the type to choose (NoMelodyError) answered as `refusal`: an edit asking for another
+ *  melody or rhythm where the song has none to offer. Any other error stands. */
+function refusedWithoutMelody<T>(refusal: TrackEditError, choose: () => T): T {
+  try {
+    return choose();
+  } catch (err) {
+    if (err instanceof NoMelodyError) throw refusal;
+    throw err;
+  }
 }
 
 /** Every track of the working song, and the chords, in the sections of `type`, taken from `generated`. */
@@ -828,12 +846,12 @@ export function newRhythm(working: Song, type: string): Song {
     // Another rhythm bent to the same words can land on the same notes (a sixteenth takes only a syllable ending on
     // its vowel, so fewer layouts fit): the next draw is tried, as below.
     for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
-      const again = withChosenAgain(params, current, type, { bars, parts: parts.map((part) => ({ part, lines: lines[part]! })), keep: { shape: Object.values(now)[0]!.shape }, not: now, stream: `vocals/catchy/${type}#r${v}` });
+      const again = refusedWithoutMelody(otherRhythmRefusal(type), () => withChosenAgain(params, current, type, { bars, parts: parts.map((part) => ({ part, lines: lines[part]! })), keep: { shape: Object.values(now)[0]!.shape }, not: now, stream: `vocals/catchy/${type}#r${v}` }));
       const next = paramsWithoutSung(withRhythms(again.params, new Set([type]), again.recuts, { [type]: v }), new Set([type]), true);
       if (rhythmSignature(orchestrate(next), type) === before) continue;
       return applyVocalParams(working, next, new Set([type]));
     }
-    throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
+    throw otherRhythmRefusal(type);
   }
   for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
     const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm, rng: createRng(`${params.seed}/vocals/rhythm/${type}#v${v}`) });
@@ -842,7 +860,7 @@ export function newRhythm(working: Song, type: string): Song {
     if (rhythmSignature(orchestrate(next), type) === before) continue;
     return applyVocalParams(working, next, new Set([type]));
   }
-  throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
+  throw otherRhythmRefusal(type);
 }
 
 /** New melody on a children's song (the same tune, new words: children-words.ts): new pitches drawn once on the stored

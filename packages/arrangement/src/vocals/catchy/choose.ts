@@ -37,6 +37,15 @@ import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCostOn, chorusMeanCe
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
+/** Thrown when no melody of a type can be chosen for the song (every shape on every rhythm was dropped); the edits that
+ *  ask for another melody (New melody, New rhythm) answer it as a refusal. */
+export class NoMelodyError extends Error {
+  constructor(readonly type: string, message: string) {
+    super(message);
+    this.name = 'NoMelodyError';
+  }
+}
+
 // a section's pickup starts before it (recut.ts SECTION_PICKUP_BEATS)
 const NoteSchema = z.object({ start: z.number().min(-SECTION_PICKUP_BEATS), duration: z.number().positive(), midi: z.number().int() }).strict();
 const ShapeSchema = z
@@ -624,7 +633,7 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
     }
   }
   if (made.length === 0) {
-    throw new Error(`catchy: no ${type} melody for this ${songGenre(ctx)} song in ${ctx.params.key}: of ${shapes.length} shapes on ${rhythms.length} rhythms, ${dropped.range} could not be sung over the chords between ${low} and ${high}, ${dropped.copies} copied a known song, ${dropped.same} were the melody it has; ${dropped.recut} rhythms did not take the words`);
+    throw new NoMelodyError(type, `catchy: no ${type} melody for this ${songGenre(ctx)} song in ${ctx.params.key}: of ${shapes.length} shapes on ${rhythms.length} rhythms, ${dropped.range} could not be sung over the chords between ${low} and ${high}, ${dropped.copies} copied a known song, ${dropped.same} were the melody it has; ${dropped.recut} rhythms did not take the words`);
   }
   // A shape counts once among the best few, so one good shape on many rhythms does not crowd out the rest.
   const ranked = made.sort((a, b) => a.cost - b.cost);
