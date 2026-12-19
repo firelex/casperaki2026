@@ -69,7 +69,8 @@ inline std::string asStr(const json& v) {
 // SequencerUtils.h:330-341. Chords live on the *structure* bars, one per pulse of the metre (Metre.h); time rolls
 // past bar boundaries at the metre's bar. Out of range -> invalid chord (segment over). Common time reads the chord of
 // the beat as the legacy did; three-four and six-eight need exactly one chord a pulse (six-eight: a chord every dotted
-// quarter, 1.5 beats).
+// quarter, 1.5 beats). A pickup (negative time) reads the bar's first chord in every metre; in three-four and
+// six-eight a time that rounds onto the bar's end (a pulse past its chords) throws.
 inline Chord getChordAtTime(const Metre& metre, const json& segmentBars, int barIndex, double time) {
     while (time >= metre.beatsPerBar) { time -= metre.beatsPerBar; barIndex++; }
     if (barIndex >= (int)segmentBars.size())
@@ -79,7 +80,13 @@ inline Chord getChordAtTime(const Metre& metre, const json& segmentBars, int bar
     if ((int)chords.size() != metre.pulsesPerBar)
         throw std::runtime_error("a " + metre.name() + " bar needs " + std::to_string(metre.pulsesPerBar) +
                                  " chords, bar " + std::to_string(barIndex + 1) + " has " + std::to_string(chords.size()));
-    return Chord(chords[(int)std::floor(time / metre.beatsPerPulse + 1e-9)].get<std::string>());
+    // A pickup (time before the bar's first beat) reads the bar's first chord, as common time's trunc does for it.
+    const int pulse = time < 0 ? 0 : (int)std::floor(time / metre.beatsPerPulse + 1e-9);
+    if (pulse >= metre.pulsesPerBar)
+        throw std::runtime_error("no chord for pulse " + std::to_string(pulse + 1) + " of a " + metre.name() + " bar of " +
+                                 std::to_string(metre.pulsesPerBar) + " (bar " + std::to_string(barIndex + 1) +
+                                 ", beat " + std::to_string(time) + ")");
+    return Chord(chords.at(pulse).get<std::string>());
 }
 
 // The next place a chord may change after `t` (beats from the section's first bar line), for the chord-breaking walk:

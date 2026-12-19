@@ -67,6 +67,12 @@ int main() {
         check(rootOf(getChordAtTime(jig, jigBars, 0, 2.9)) == "G", "jig 2.9 is chord 2");
         check(rootOf(getChordAtTime(jig, jigBars, 0, 3.0)) == "F", "jig 3.0 is bar 2 chord 1");
         check(rootOf(getChordAtTime(jig, jigBars, 0, 4.5)) == "D", "jig 4.5 is bar 2 chord 2");
+        // A pickup (a note before beat 0 of the bar) reads the bar's first chord, as common time's trunc does.
+        check(rootOf(getChordAtTime(waltz, waltzBars, 0, -0.5)) == "C", "a 3/4 pickup at -0.5 reads chord 1");
+        check(rootOf(getChordAtTime(jig, jigBars, 0, -0.25)) == "C", "a 6/8 pickup at -0.25 reads chord 1");
+        // A time that rounds onto the bar end names a pulse past the bar's chords: an error, not a read out of range.
+        check(throwsWith([&] { getChordAtTime(waltz, waltzBars, 0, 3.0 - 1e-10); }, "no chord for pulse 4"),
+              "a pulse past the 3/4 bar's chords is refused");
         const json fourChords = json::parse(R"([{"chords":["C","C","G","G"]}])");
         check(throwsWith([&] { getChordAtTime(waltz, fourChords, 0, 0.0); }, "a 3/4 bar needs 3 chords"), "a waltz bar of 4 chords is refused");
         check(rootOf(getChordAtTime(common, fourChords, 0, 2.0)) == "G", "4/4 unchanged");

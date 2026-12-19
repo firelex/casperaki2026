@@ -368,10 +368,12 @@ inline Chord getChordAtTime (const Metre& metre, j::Array<j::var> *segmentBars, 
     if (n != metre.pulsesPerBar)
         throw MetreError ("a " + metre.name () + " bar needs " + std::to_string (metre.pulsesPerBar)
                           + " chords, bar " + std::to_string (barIndex + 1) + " has " + std::to_string (n));
-    const int pulse = (int) std::floor (time / metre.beatsPerPulse + 1e-9);
-    if (pulse < 0 || pulse >= n)
-        throw MetreError ("no chord at beat " + std::to_string (time) + " of " + metre.name () + " bar "
-                          + std::to_string (barIndex + 1) + " (pulse " + std::to_string (pulse) + " of " + std::to_string (n) + ")");
+    // A pickup (time before the bar's first beat) reads the bar's first chord, as common time's trunc does for it;
+    // a time that rounds onto the bar's end (a pulse past its chords) is an error.
+    const int pulse = time < 0 ? 0 : (int) std::floor (time / metre.beatsPerPulse + 1e-9);
+    if (pulse >= n)
+        throw MetreError ("no chord for pulse " + std::to_string (pulse + 1) + " of a " + metre.name () + " bar of "
+                          + std::to_string (n) + " (bar " + std::to_string (barIndex + 1) + ", beat " + std::to_string (time) + ")");
     j::String chordStr = (*chords)[pulse];
     return Chord{chordStr};
 }

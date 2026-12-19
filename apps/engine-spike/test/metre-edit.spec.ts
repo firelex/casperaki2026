@@ -308,3 +308,34 @@ describe('a metre error inside a section', () => {
     expect(run.stderr).toContain('a 3/4 drum pattern has 32 steps a bar; it takes 24 or 144');
   }, 120_000);
 });
+
+describe('a pickup in a 3/4 song', () => {
+  it('exports (rc 0): a guitar strum half a beat before the first bar line reads the first chord', () => {
+    const { out, env } = lower(
+      'waltz-3-4',
+      'waltz-pickup',
+      (song) => {
+        for (const segment of song.structure) {
+          for (const bar of segment.bars) bar.chords = bar.chords.map((c: string) => (STRUM_CHORDS.has(c) ? c : 'G'));
+        }
+        const strum = (event: string, duration: number) => ({ type: 'virtualGuitarist', event, chord: 'C', duration });
+        const verse = song.arrangement.verse1;
+        verse.instruments.Guitar = true;
+        verse.overrides.Guitar = {
+          type: 'brainRoundtrip',
+          bars: [{ notes: { '-0.5': [strum('chordShortStrumUp', 0.5)], '0.0': [strum('chordShortStrumDown', 0.5)] } }],
+        };
+      },
+      { 'inst-90.json': join(VARIANT, 'guitar-inst.json') },
+    );
+    const run = runHarness(out, env);
+    expect(run.stderr).not.toContain('FATAL');
+    expect(run.status).toBe(0);
+    expect(run.stdout).not.toMatch(/Error processing segment/);
+    const edit = readFileSync(EDIT, 'utf8');
+    const trackAt = edit.indexOf('name="Guitar(strums)">');
+    const clip = attrs(edit.slice(edit.indexOf('<MIDICLIP name="verse1"', trackAt)).match(/<MIDICLIP [^>]*>/s)![0]);
+    // half a beat at 96 bpm (0.3125 s) plus the strum's own lead-in: the clip reaches back before 0
+    expect(Number(clip.start)).toBeLessThan(-0.3);
+  }, 120_000);
+});
