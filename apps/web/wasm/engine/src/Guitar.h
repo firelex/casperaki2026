@@ -226,7 +226,7 @@ struct GuitarSegmentNotes {
 // TonalInstrument.h:103-126) and routes strum/fretNoise note types through
 // guitarGetRealNotes. Negative-time stretch is applied by the caller (it spans
 // timeNotes AND timeStrums and shifts the segment clip start).
-inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& segmentBars,
+inline GuitarSegmentNotes buildGuitarSegment(const Metre& metre, const json& noteBars, const json& segmentBars,
                                              music::Chord& songKey, int octaveAdjustment,
                                              bool isScalePentatonic, double bpm, bool isAcoustic) {
     GuitarSegmentNotes out;
@@ -249,12 +249,12 @@ inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& s
 
                 if (ntype == "EDMArpeggiator") {
                     // TonalInstrument.h:97-101 — absolute starts, no chord breaking.
-                    auto realNotes = getEDMArpeggiatorNotes(noteData, barIndex, segmentBars, octaveAdjustment);
+                    auto realNotes = getEDMArpeggiatorNotes(metre, noteData, barIndex, segmentBars, octaveAdjustment);
                     out.timeNotes.insert(out.timeNotes.end(), realNotes.begin(), realNotes.end());
                     continue;
                 }
                 if (ntype == "virtualGuitarist") {
-                    music::Chord currentChord = getChordAtTime(segmentBars, barIndex, noteTime);
+                    music::Chord currentChord = getChordAtTime(metre, segmentBars, barIndex, noteTime);
                     auto strums = getGuitarStrums(noteData, currentChord);
                     for (auto s : strums) {
                         double timeOffsetSec = (s.type == TimeStrums::longStrumUp ||
@@ -262,8 +262,8 @@ inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& s
                             ? (isAcoustic ? -0.17 : -0.15) - (bpm - 110) / 10.0 * 0.01
                             : (isAcoustic ? -0.03 : -0.01);
                         double durOffsetSec = 0.1 - std::min(0.0, (bpm - 110) / 5.0 * 0.01);
-                        s.gridBeat = (barIndex * 4) + noteTime + s.start;
-                        s.start += (barIndex * 4) + noteTime + (timeOffsetSec / 60.0 * bpm);
+                        s.gridBeat = (barIndex * metre.beatsPerBar) + noteTime + s.start;
+                        s.start += (barIndex * metre.beatsPerBar) + noteTime + (timeOffsetSec / 60.0 * bpm);
                         // As the legacy (TonalInstrument.h:103-126): the length gains durOffsetSec only. The strum
                         // sampler is open-ended (Mixer.h), so a strum rings to its recording's end regardless.
                         s.duration += durOffsetSec / 60.0 * bpm;
@@ -273,21 +273,21 @@ inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& s
                 }
 
                 if (!noteData.contains("duration") || ntype == "noteAbsolute") {
-                    music::Chord currentChord = getChordAtTime(segmentBars, barIndex, std::fmax(noteTime, 0.0));
+                    music::Chord currentChord = getChordAtTime(metre, segmentBars, barIndex, std::fmax(noteTime, 0.0));
                     auto realNotes = guitarGetRealNotes(noteData, currentChord, songKey, octaveAdjustment, false, false);
-                    for (auto rn : realNotes) { rn.start += (barIndex * 4) + noteTime; out.timeNotes.push_back(rn); }
+                    for (auto rn : realNotes) { rn.start += (barIndex * metre.beatsPerBar) + noteTime; out.timeNotes.push_back(rn); }
                 } else {
                     double noteStart = noteTime;
                     double origDuration = asDouble(noteData.at("duration"));
                     double noteDuration = origDuration;
                     while (noteDuration > 0) {
                         double thisChordBreaksAt = noteStart < 0 ? 0 : noteStart;
-                        music::Chord thisChord = getChordAtTime(segmentBars, barIndex, thisChordBreaksAt);
+                        music::Chord thisChord = getChordAtTime(metre, segmentBars, barIndex, thisChordBreaksAt);
                         if (thisChord.getType() == music::Chord::invalidChord) break;
-                        thisChordBreaksAt = std::trunc(thisChordBreaksAt);
-                        do { thisChordBreaksAt += 1; }
+                        thisChordBreaksAt = pulseFloor(metre, thisChordBreaksAt);
+                        do { thisChordBreaksAt += metre.beatsPerPulse; }
                         while ((thisChordBreaksAt - noteStart) < noteDuration &&
-                               thisChord == getChordAtTime(segmentBars, barIndex, thisChordBreaksAt));
+                               thisChord == getChordAtTime(metre, segmentBars, barIndex, thisChordBreaksAt));
                         double duration = std::fmin(thisChordBreaksAt - noteStart, origDuration);
                         json thisNoteData = noteData;
                         thisNoteData["duration"] = duration;
@@ -297,7 +297,7 @@ inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& s
                             notesArray.size() > 1 && noteIndex == 0;
                         auto realNotes = guitarGetRealNotes(thisNoteData, thisChord, songKey,
                                                             octaveAdjustment, canUseScaleNotes, isScalePentatonic);
-                        for (auto rn : realNotes) { rn.start += (barIndex * 4) + noteStart; out.timeNotes.push_back(rn); }
+                        for (auto rn : realNotes) { rn.start += (barIndex * metre.beatsPerBar) + noteStart; out.timeNotes.push_back(rn); }
                         noteStart = thisChordBreaksAt;
                         noteDuration -= duration;
                     }

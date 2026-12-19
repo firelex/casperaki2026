@@ -2,7 +2,7 @@
 // (instruments/Drums.h) drum-grid expansion. Port order = PORTING-MAP.md step 2.
 //
 // A drum instrument resolves to four step tracks ("<name>-kicks/-snares/-toms/
-// -rest"). Each sub-instrument's pattern string ("x0--0x..", 32 steps/bar after
+// -rest"). Each sub-instrument's pattern string ("x0--0x..", 8 steps a beat after
 // retainCharacters("0x-")) is tiled across the segment's bars and routed to one
 // of the four step clips by its instrumentGroup (Drums.h:225-240). Velocity is
 // by the hit's place in the bar, as the legacy app played it (legacyDrumVelocity below) — no RNG — so step hits
@@ -22,6 +22,7 @@
 #pragma once
 
 #include "ResolvedEvents.h"
+#include "Metre.h"
 #include "Tonal.h"            // asStr
 #include "../vendor/json.hpp"
 
@@ -115,56 +116,66 @@ inline std::string retainPatternStepChars(const std::string& s) {
     return out;
 }
 
-// The steps a bar of a drum pattern object: 32 (32nd notes, the legacy format) unless it says "stepsPerBar". The fine
-// grid, 192 (48 a beat: 32nds, 64ths, 16th and 32nd triplets), is what the engine adapter writes for patterns with
-// triplets or 64ths (owner 2026-12-02, Casperaki Pop's measured drums). Anything else is refused.
-constexpr int kDrumStepsPerBar = 32;
-constexpr int kDrumFineStepsPerBar = 192;
-inline int drumPatternStepsPerBar(const json& patternObj) {
-    if (!patternObj.contains("stepsPerBar")) return kDrumStepsPerBar;
+// The steps a bar of a drum pattern object in the song's metre: the legacy grid, 8 a beat (32nd notes), unless it says
+// "stepsPerBar". The fine grid, 48 a beat (32nds, 64ths, 16th and 32nd triplets), is what the engine adapter writes for
+// patterns with triplets or 64ths (owner 2026-12-02, Casperaki Pop's measured drums). A bar has the metre's beats: 4 in
+// common time, 3 in three-four and six-eight. Anything else is refused.
+inline int drumPatternStepsPerBar(const Metre& metre, const json& patternObj) {
+    if (!patternObj.contains("stepsPerBar")) return metre.legacyDrumStepsPerBar();
     const int spb = patternObj.at("stepsPerBar").get<int>();
-    if (spb != kDrumStepsPerBar && spb != kDrumFineStepsPerBar)
-        throw std::runtime_error("drum pattern stepsPerBar must be 32 or 192, got " + std::to_string(spb));
+    if (spb != metre.legacyDrumStepsPerBar() && spb != metre.fineDrumStepsPerBar())
+        throw std::runtime_error("drum pattern stepsPerBar in " + metre.name() + " must be " +
+                                 std::to_string(metre.legacyDrumStepsPerBar()) + " or " +
+                                 std::to_string(metre.fineDrumStepsPerBar()) + ", got " + std::to_string(spb));
     return spb;
 }
 
 // Drums.h:363-372 — bars in a pattern = ceil(firstChannelString.len / stepsPerBar).
 // `patternObj` is the {pattern:{<sub>:<grid>}, stepsPerBar?} wrapper.
-inline int drumPatternBarsCount(const json& patternObj) {
+inline int drumPatternBarsCount(const Metre& metre, const json& patternObj) {
     if (!patternObj.contains("pattern") || !patternObj.at("pattern").is_object()) return 0;
     const json& pp = patternObj.at("pattern");
     if (pp.empty()) return 0;
     const std::string first = retainStepChars(asStr(pp.begin().value()));
-    return (int)std::ceil(first.size() / (double)drumPatternStepsPerBar(patternObj));
+    return (int)std::ceil(first.size() / (double)drumPatternStepsPerBar(metre, patternObj));
 }
 
 // A drum hit's velocity by its place in the bar, as the legacy app played it (casperaki2-engine-js
 // api/v1.0/services/tracks/drumTrack.js:183-210; owner 2026-11-28 "change the engine to match legacy behavior"):
 // the bar's first step 100, the middle of the bar 87 (hip-hop 90), the other beats 75 (80), every step between
-// beats 50 (70). Scaled so the bar's first step keeps the engine's full 127. `stepInSegment` counts 32 steps a bar.
-inline int legacyDrumVelocity(int stepInSegment, bool hipHop) {
-    const int s = ((stepInSegment % 32) + 32) % 32;
+// beats 50 (70). Scaled so the bar's first step keeps the engine's full 127. `stepInSegment` counts legacy steps,
+// 8 a beat. The metre's strong beats: in common time the middle of the bar is step 16 (beat 2) and the beats are every
+// 8th step; three-four has no middle accent and its beats are every 8th step; six-eight's middle accent is step 12
+// (beat 1.5, the fourth eighth) and its other eighths (every 4th step) play as the beats.
+inline int legacyDrumVelocity(const Metre& metre, int stepInSegment, bool hipHop) {
+    const int bar = metre.legacyDrumStepsPerBar();
+    const int s = ((stepInSegment % bar) + bar) % bar;
+    const int middle = metre.kind == Metre::fourFour ? 16 : metre.kind == Metre::sixEight ? 12 : -1;
+    const int beatSteps = metre.kind == Metre::sixEight ? 4 : 8;
     int legacy;
     if (s == 0) legacy = 100;
-    else if (s == 16) legacy = hipHop ? 90 : 87;
-    else if (s % 8 == 0) legacy = hipHop ? 80 : 75;
+    else if (s == middle) legacy = hipHop ? 90 : 87;
+    else if (s % beatSteps == 0) legacy = hipHop ? 80 : 75;
     else legacy = hipHop ? 70 : 50;
     return (int)std::lround(127.0 * legacy / 100.0);
 }
 
-// The same rule on a grid of `stepsPerBar` steps: a step that falls on a 32nd keeps that 32nd's velocity; a step
-// between 32nds (a triplet or a 64th) is between the beats.
-inline int drumVelocity(int stepInSegment, int stepsPerBar, bool hipHop) {
-    const int per32nd = stepsPerBar / kDrumStepsPerBar;
-    if (stepInSegment % per32nd == 0) return legacyDrumVelocity(stepInSegment / per32nd, hipHop);
-    return legacyDrumVelocity(1, hipHop);
+// The same rule on a grid of `stepsPerBar` steps: a step that falls on a legacy step (a 32nd) keeps that step's
+// velocity; a step between them (a triplet or a 64th) is between the beats.
+inline int drumVelocity(const Metre& metre, int stepInSegment, int stepsPerBar, bool hipHop) {
+    if (stepsPerBar % metre.legacyDrumStepsPerBar() != 0)
+        throw std::runtime_error("drum grid of " + std::to_string(stepsPerBar) + " steps a bar is no whole number of " +
+                                 metre.name() + " legacy grids");
+    const int perLegacyStep = stepsPerBar / metre.legacyDrumStepsPerBar();
+    if (stepInSegment % perLegacyStep == 0) return legacyDrumVelocity(metre, stepInSegment / perLegacyStep, hipHop);
+    return legacyDrumVelocity(metre, 1, hipHop);
 }
 
 // A drum grid hit's velocity: 'x' by its place in the bar (drumVelocity), 'a' an accent at full velocity, 'g' a ghost
 // note, soft wherever it falls (legacy scale 25; owner 2026-12-05, EDM fills "more varied/professional").
 constexpr int kGhostLegacyVelocity = 25;
-inline int drumHitVelocity(char c, int stepInSegment, int stepsPerBar, bool hipHop) {
-    if (c == 'x') return drumVelocity(stepInSegment, stepsPerBar, hipHop);
+inline int drumHitVelocity(const Metre& metre, char c, int stepInSegment, int stepsPerBar, bool hipHop) {
+    if (c == 'x') return drumVelocity(metre, stepInSegment, stepsPerBar, hipHop);
     if (c == 'a') return 127;
     if (c == 'g') return (int)std::lround(127.0 * kGhostLegacyVelocity / 100.0);
     throw std::runtime_error(std::string("drum grid: '") + c + "' is not a hit");

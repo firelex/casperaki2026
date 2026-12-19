@@ -16,7 +16,7 @@ int main() {
         "2.5": [{"type": "virtualGuitarist", "chord": "C", "event": "chordLongStrumUp", "duration": 1}]}}])");
     const json segmentBars = json::parse(R"([{"chords": ["C","C","C","C"]}, {"chords": ["G","G","G","G"]}])");
     music::Chord key{"C"};
-    const auto out = buildGuitarSegment(noteBars, segmentBars, key, 0, false, 110.0, false);
+    const auto out = buildGuitarSegment(Metre::parse("4/4"), noteBars, segmentBars, key, 0, false, 110.0, false);
     expect(out.timeStrums.size() == 4, "two strums a bar over two bars");
     const double want[4] = {0.0, 2.5, 4.0, 6.5};
     for (size_t i = 0; i < out.timeStrums.size() && i < 4; ++i) {

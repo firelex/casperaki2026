@@ -36,13 +36,13 @@ struct StepChannel {
 };
 struct StepHit {
     int ch = 0;            // index into Clip::channels
-    int step = 0;          // step in the clip: 32 a bar (32nds), or 192 a bar on the fine drum grid
+    int step = 0;          // step in the clip: 8 a beat (32nds), or 48 a beat on the fine drum grid
     int vel = 0;
     float semis = 0.0f;    // played this many semitones up (an EDM roll's rise)
 };
 struct StepPattern {
     std::string name;      // te pattern name — "" in the fixtures
-    int numSteps = 0;      // steps a bar (32, or 192 on the fine drum grid) * barsCount
+    int numSteps = 0;      // steps a bar (8 a beat, or 48 on the fine drum grid) * barsCount
     std::vector<StepHit> hits;
 };
 
@@ -116,6 +116,9 @@ struct ResolvedEvents {
     // sample positions without re-parsing song.json. Clip startSec/endSec are
     // already absolute seconds.
     double secPerBeat = 0.5;
+    // Beats a bar of the song's metre (4, or 3 in three-four and six-eight), set by the Resolver; 0 until then. Not serialized
+    // either: the mixer's whole-bar loop trimming reads it.
+    double beatsPerBar = 0;
     std::vector<Track> tracks;
     std::vector<AutoLane> automation;   // Scope D — signalProcessors per instrument
     std::vector<NoiseRise> noiseRises;  // docs/62 A7 — fxNoiseRise transition risers

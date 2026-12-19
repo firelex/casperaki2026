@@ -318,61 +318,34 @@ apps/web/src/schools/piano/school.tsx:cardNote: (e) => `${e.meter}/4 · ${e.bars
 apps/web/src/schools/production/lessonAudio.ts:return { start, end: start + (s.bars.length * 4 * 60) / song.bpm };	TODO(task 18): assumes 4 beats a bar
 apps/web/src/schools/school.ts:/** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/schools/school.ts:*  whole 4/4 bars, so a 3/4 exercise may have silence after its end, which the loop leaves out. */	TODO(task 18): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:// -rest"). Each sub-instrument's pattern string ("x0--0x..", 32 steps/bar after	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:// The steps a bar of a drum pattern object: 32 (32nd notes, the legacy format) unless it says "stepsPerBar". The fine	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:// grid, 192 (48 a beat: 32nds, 64ths, 16th and 32nd triplets), is what the engine adapter writes for patterns with	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:constexpr int kDrumStepsPerBar = 32;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:constexpr int kDrumFineStepsPerBar = 192;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:throw std::runtime_error("drum pattern stepsPerBar must be 32 or 192, got " + std::to_string(spb));	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:// beats 50 (70). Scaled so the bar's first step keeps the engine's full 127. `stepInSegment` counts 32 steps a bar.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Drums.h:const int s = ((stepInSegment % 32) + 32) % 32;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Random.h:return (int)((((unsigned int)nextInt()) * (uint64_t)maxValue) >> 32);	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/ResolvedEvents.h:int step = 0;          // step in the clip: 32 a bar (32nds), or 192 a bar on the fine drum grid	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/ResolvedEvents.h:int numSteps = 0;      // steps a bar (32, or 192 on the fine drum grid) * barsCount	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:// 4/4 throughout, a single tempo inserted at beat 0; segments are laid	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:// end to end. Each bar is BEATS_PER_BAR beats; beats convert to seconds	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:out.lengthSec = totalBars * BEATS_PER_BAR * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:static constexpr double BEATS_PER_BAR = 4.0;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:accBeats += s.numBars * BEATS_PER_BAR;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:double endSec = startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:double endSec = (seg.startBeat + seg.numBars * BEATS_PER_BAR) * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:int beats = (int)((double)seg.numBars * BEATS_PER_BAR + stretchStart);	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:const double endSec = startSec + barsCount * BEATS_PER_BAR * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:// patterns and fills (always 32 steps a bar) are spread onto it.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:c.endSec = c.startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h://   only '0'/'x') / 32 (integer division; 0 -> no clip),	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h://   32*barsCount steps of 1/8 beat; 'x' at index i of pattern channel c (c =	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:int stepsPerBar = 32;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:|| (details.at("stepsPerBar").get<int>() != 32 && details.at("stepsPerBar").get<int>() != 192))	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:throw std::runtime_error(at + ": `stepsPerBar` must be 32 or 192");	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/Resolver.h:c.endSec = c.startSec + barsCount * BEATS_PER_BAR * secPerBeat_;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/AudioDecode.h:const int sideInfoBytes = version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17);	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Matchering.h:const int shift = n / 4;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:27.9813004f, -0.0227905996f, 41.7793999f, 0.0531468987f, 32.5387001f, 0.000193237007f, 26.3768005f, 0.00260392996f,	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:29.1567993f, -0.000861653010f, 26.1443005f, 0.0797924027f, 31.2716999f, -0.0276404992f, 32.1907997f, 0.00818738993f,	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:36.9353981f, 0.0275499001f, 32.1907997f, -0.00818738993f, 31.2716999f, 0.0276404992f, 26.1443005f, -0.0797924027f,	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:22.9843998f, 0.0824171975f, 26.3768005f, -0.00260392996f, 32.5387001f, -0.000193237007f, 41.7793999f, -0.0531468987f,	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringNC17.h:// denormal guard ("noisesource") and 32-bit dither (rand()-driven noise shaping) differ.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringNC17.h://begin 32 bit stereo floating point dither	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/MatcheringNC17.h://end 32 bit stereo floating point dither	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// SHOULD_APPLY_ADSR=0). SamplerSound + SampledNote + the 32-voice note-on/off	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// audio-thread allocation. So the 32 voices are PREALLOCATED in a pool reused via	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h://     capped at 32 simultaneous voices.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// overshoot can never read past the end (native pads audioData by +32; we use a	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// Preallocate the 32-voice pool + the free-list once; never reallocated on	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// (layering), capped at 32 simultaneous voices — CasperakiSamplerPlugin.cpp:	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:// at most the ~100-sample stop fade. Same layering + 32-voice cap as noteOn.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:static constexpr int kMaxVoices = 32;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/Sampler.h:std::vector<SampledNote> pool_;        // 32 preallocated voices	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/WavFile.h:// 32-bit float taken as is. Anything else throws.	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/WavFile.h:if (!((format == 1 && (bits == 16 || bits == 24)) || (isFloat && bits == 32)))	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/WavFile.h:std::to_string(bits) + "-bit (want 16/24-bit PCM or 32-bit float): " + path);	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/WavFile.h:if (u & 0x800000u) u |= 0xff000000u;  // sign-extend 24 -> 32 bits	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/airwindows/AwPlugins.h:std::unique_ptr<Plugin> makeADClip7();          // 4 (limiter)	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/airwindows/AwStateDecode.h:const int n = (int)(buf.size() - headerBytes) / 4;	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/airwindows/BespokeFx.cpp://     format ((454-160)/4 is non-integer), so even the params are opaque; this is	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/airwindows/FreqShiftEcho.cpp:// 4.9999998/23 is step 5 = 1/8 note, which the plugin plays); value = delay in quarter-	TODO(task 12): assumes 4 beats a bar
-apps/web/wasm/engine/src/audio/airwindows/aw_shim.h:static const int kVstMaxEffectNameLen = 32;	TODO(task 12): assumes 4 beats a bar
+apps/web/wasm/engine/src/Random.h:return (int)((((unsigned int)nextInt()) * (uint64_t)maxValue) >> 32);	not a bar length: the random generator's 32-bit shift
+apps/web/wasm/engine/src/audio/AudioDecode.h:const int sideInfoBytes = version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17);	not a bar length: MP3 frame side-info bytes
+apps/web/wasm/engine/src/audio/Matchering.h:const int shift = n / 4;	not a bar length: a quarter of the analysis window
+apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:27.9813004f, -0.0227905996f, 41.7793999f, 0.0531468987f, 32.5387001f, 0.000193237007f, 26.3768005f, 0.00260392996f,	not a bar length: mastering reference data
+apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:29.1567993f, -0.000861653010f, 26.1443005f, 0.0797924027f, 31.2716999f, -0.0276404992f, 32.1907997f, 0.00818738993f,	not a bar length: mastering reference data
+apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:36.9353981f, 0.0275499001f, 32.1907997f, -0.00818738993f, 31.2716999f, 0.0276404992f, 26.1443005f, -0.0797924027f,	not a bar length: mastering reference data
+apps/web/wasm/engine/src/audio/MatcheringAtemlos.h:22.9843998f, 0.0824171975f, 26.3768005f, -0.00260392996f, 32.5387001f, -0.000193237007f, 41.7793999f, -0.0531468987f,	not a bar length: mastering reference data
+apps/web/wasm/engine/src/audio/MatcheringNC17.h:// denormal guard ("noisesource") and 32-bit dither (rand()-driven noise shaping) differ.	not a bar length: 32-bit dither
+apps/web/wasm/engine/src/audio/MatcheringNC17.h://begin 32 bit stereo floating point dither	not a bar length: 32-bit dither
+apps/web/wasm/engine/src/audio/MatcheringNC17.h://end 32 bit stereo floating point dither	not a bar length: 32-bit dither
+apps/web/wasm/engine/src/audio/Sampler.h:// SHOULD_APPLY_ADSR=0). SamplerSound + SampledNote + the 32-voice note-on/off	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:// audio-thread allocation. So the 32 voices are PREALLOCATED in a pool reused via	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h://     capped at 32 simultaneous voices.	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:// overshoot can never read past the end (native pads audioData by +32; we use a	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:// Preallocate the 32-voice pool + the free-list once; never reallocated on	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:// (layering), capped at 32 simultaneous voices — CasperakiSamplerPlugin.cpp:	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:// at most the ~100-sample stop fade. Same layering + 32-voice cap as noteOn.	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:static constexpr int kMaxVoices = 32;	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/Sampler.h:std::vector<SampledNote> pool_;        // 32 preallocated voices	not a bar length: the sampler's 32 voices and read padding
+apps/web/wasm/engine/src/audio/WavFile.h:// 32-bit float taken as is. Anything else throws.	not a bar length: WAV sample bit depths
+apps/web/wasm/engine/src/audio/WavFile.h:if (!((format == 1 && (bits == 16 || bits == 24)) || (isFloat && bits == 32)))	not a bar length: WAV sample bit depths
+apps/web/wasm/engine/src/audio/WavFile.h:std::to_string(bits) + "-bit (want 16/24-bit PCM or 32-bit float): " + path);	not a bar length: WAV sample bit depths
+apps/web/wasm/engine/src/audio/WavFile.h:if (u & 0x800000u) u |= 0xff000000u;  // sign-extend 24 -> 32 bits	not a bar length: WAV sample bit depths
+apps/web/wasm/engine/src/audio/airwindows/AwPlugins.h:std::unique_ptr<Plugin> makeADClip7();          // 4 (limiter)	not a bar length: an effect's parameter count
+apps/web/wasm/engine/src/audio/airwindows/AwStateDecode.h:const int n = (int)(buf.size() - headerBytes) / 4;	not a bar length: 4-byte floats in an effect's saved state
+apps/web/wasm/engine/src/audio/airwindows/BespokeFx.cpp://     format ((454-160)/4 is non-integer), so even the params are opaque; this is	not a bar length: an effect's saved-state size
+apps/web/wasm/engine/src/audio/airwindows/FreqShiftEcho.cpp:// 4.9999998/23 is step 5 = 1/8 note, which the plugin plays); value = delay in quarter-	not a bar length: an echo time in note values
+apps/web/wasm/engine/src/audio/airwindows/aw_shim.h:static const int kVstMaxEffectNameLen = 32;	not a bar length: the effect name length
 packages/arrangement/src/arrangement-polish/edm-builds.ts:ladder: [[0.25, 1], [0.25, 1 / 2], [0.25, 1 / 4], [0.25, 1 / 8]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:late16: [[0.5, 1], [0.5, 1 / 4]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:eighthsUp: [[0.5, 1 / 2], [0.25, 1 / 4], [0.25, 1 / 8]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math

@@ -20,18 +20,19 @@ int main() {
         "2.0":[{"type":"noteAbsolute","note":"g4","duration":1}]}}])");
     json segBars = json::parse(R"([{"chords":["C","C","C","C"]}])");
     Chord key{"C"};
-    std::vector<TimeNote> notes = buildTonalNotes(noteBars, segBars, key, 0, false);
+    const Metre common = Metre::parse("4/4");
+    std::vector<TimeNote> notes = buildTonalNotes(common, noteBars, segBars, key, 0, false);
     expect(notes.size() == 3, "three notes", (double)notes.size());
 
     Random rng; rng.setSeed(11);
     Clip clip;
-    for (const auto& tn : notes) addNoteToClip(clip, tn, vmBeat, &rng);
+    for (const auto& tn : notes) addNoteToClip(common, clip, tn, vmBeat, &rng);
     expect(clip.notes.size() == 3, "three notes in the clip", (double)clip.notes.size());
     expect(clip.notes[0].vel == 50, "p plays at 50 on the bar's first beat", clip.notes[0].vel);
     expect(clip.notes[1].vel == 100, "f plays at 100", clip.notes[1].vel);
     // The note without a velocity is played by position, with the random draw it would have had.
     Random same; same.setSeed(11);
-    expect(clip.notes[2].vel == legacyTonalVelocity(2.0, same), "no velocity: by position", clip.notes[2].vel);
+    expect(clip.notes[2].vel == legacyTonalVelocity(common, 2.0, same), "no velocity: by position", clip.notes[2].vel);
 
     if (failures == 0) std::printf("fixed_velocity_test: all passed\n");
     return failures == 0 ? 0 : 1;

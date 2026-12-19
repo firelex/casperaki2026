@@ -8,7 +8,7 @@
 //
 // Ported so far:
 //   - Structure/timeline math: segment -> bars -> beats -> seconds, edit length.
-//     (Sequencer.cpp:386,408-499 — 4 beats/bar, single tempo from song.tempo.)
+//     (Sequencer.cpp:386,408-499 — the song's metre (Metre.h), single tempo from song.tempo.)
 //   - Tonal lanes (Tonal.h): Synths-class + Bass — note/noteAbsolute/chord/
 //     noteRelative, chord-breaking, beat-velocity, sustain tail, overlap
 //     shortener. (TonalInstrument.h / SequencerUtils.h / Synths.h / Bass.h)
@@ -92,9 +92,12 @@ public:
         }
 
         // --- Structure/timeline math (Sequencer.cpp:386,436-442) -------------
-        // 4/4 throughout, a single tempo inserted at beat 0; segments are laid
-        // end to end. Each bar is BEATS_PER_BAR beats; beats convert to seconds
-        // at 60/tempo. The edit length is the sum of all segment bar counts.
+        // One metre throughout (song.json's timeSignature, absent for common time: the one place a missing metre
+        // means common time), a single tempo inserted at beat 0 (quarter notes a minute in every metre); segments
+        // are laid end to end. Each bar is the metre's beats (4 in common time, 3 in three-four and six-eight);
+        // beats convert to seconds at 60/tempo. The edit length is the sum of all segment bar counts.
+        metre_ = Metre::parse(song_.value("timeSignature", Metre::kSongFileDefault));
+        out.beatsPerBar = metre_.beatsPerBar;
         const double tempo = song_.value("tempo", 120.0);
         secPerBeat_ = 60.0 / tempo;
         out.secPerBeat = secPerBeat_;
@@ -102,7 +105,7 @@ public:
         buildSegments();
         int totalBars = 0;
         for (const auto& s : segments_) totalBars += s.numBars;
-        out.lengthSec = totalBars * BEATS_PER_BAR * secPerBeat_;
+        out.lengthSec = totalBars * metre_.beatsPerBar * secPerBeat_;
 
         // --- Per-lane resolution ---------------------------------------------
         std::vector<Inst> insts = parseInstruments(instJsons);
@@ -133,9 +136,11 @@ public:
         return out;
     }
 
-    static constexpr double BEATS_PER_BAR = 4.0;
+    // The metre of the song last resolved (tests read it).
+    const Metre& metre() const { return metre_; }
 
 private:
+    Metre metre_;
     struct Inst {
         int id = 0;
         std::string name, type, lowLevelType;
@@ -185,7 +190,7 @@ private:
                 s.numBars = (int)seg.at("bars").size();
             }
             s.startBeat = accBeats;
-            accBeats += s.numBars * BEATS_PER_BAR;
+            accBeats += s.numBars * metre_.beatsPerBar;
             segments_.push_back(s);
         }
     }
@@ -380,11 +385,11 @@ private:
                                      asStr(effective.at("scale")) == "pentatonic";
 
             std::vector<TimeNote> notes = buildTonalNotes(
-                effective.at("bars"), *seg.bars, songKey, inst.octaveAdjustment, isScalePentatonic);
+                metre_, effective.at("bars"), *seg.bars, songKey, inst.octaveAdjustment, isScalePentatonic);
             foldIntoPlayableRange(notes, inst.data);
 
             double startSec = seg.startBeat * secPerBeat_;
-            double endSec = startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;
+            double endSec = startSec + seg.numBars * metre_.beatsPerBar * secPerBeat_;
 
             if (isBass) emitBassClips(bassLong, bassShort, seg.name, startSec, endSec, notes);
             else        emitSynthsClip(synthsTrack, seg.name, startSec, endSec, notes);
@@ -455,7 +460,7 @@ private:
                                      asStr(effective.at("scale")) == "pentatonic";
 
             GuitarSegmentNotes sn = buildGuitarSegment(
-                effective.at("bars"), *seg.bars, songKey, inst.octaveAdjustment,
+                metre_, effective.at("bars"), *seg.bars, songKey, inst.octaveAdjustment,
                 isScalePentatonic, bpm, isAcoustic);
 
             // Negative-time stretch (TonalInstrument.h:195-239): if any note/strum
@@ -470,7 +475,7 @@ private:
             }
 
             double startSec = (seg.startBeat - stretchStart) * secPerBeat_;
-            double endSec = (seg.startBeat + seg.numBars * BEATS_PER_BAR) * secPerBeat_;
+            double endSec = (seg.startBeat + seg.numBars * metre_.beatsPerBar) * secPerBeat_;
 
             // --- short / long / fret (only when there are tonal/fret notes) ----
             if (!sn.timeNotes.empty()) {
@@ -482,8 +487,8 @@ private:
                         // fretNoisesSequence->addNote — raw, no shortener / no RNG.
                         fC.notes.push_back(Note{tn.note.midiNote, tn.note.toString(),
                                                 tn.start, tn.duration, tn.velocity});
-                    else if (tn.duration > 0.5) addNoteToClip(lC, tn, vmRandomised, &rng_);
-                    else                        addNoteToClip(sC, tn, vmRandomised, &rng_);
+                    else if (tn.duration > 0.5) addNoteToClip(metre_, lC, tn, vmRandomised, &rng_);
+                    else                        addNoteToClip(metre_, sC, tn, vmRandomised, &rng_);
                 }
                 sortClipNotes(sC); sortClipNotes(lC); sortClipNotes(fC);
                 shortTrack.clips.push_back(std::move(sC));
@@ -524,14 +529,14 @@ private:
                     // strum lands as a midi note (the step/fx setNote branch is dead).
                     // A chord strum's velocity by its place in the bar, as the legacy app played tonal notes (owner
                     // 2026-11-28: dynamics for the Virtual Guitarist); fret noises keep theirs.
-                    const int velocity = strum.type == TimeStrums::fx ? strum.velocity : legacyTonalVelocity(strum.gridBeat, velocityRng_);
+                    const int velocity = strum.type == TimeStrums::fx ? strum.velocity : legacyTonalVelocity(metre_, strum.gridBeat, velocityRng_);
                     if (strum.duration != -1)
                         midi.notes.push_back(Note{keyNote, music::Note{keyNote}.toString(),
                                                   strum.start, strum.duration, velocity});
                 }
 
                 // numSteps = 8 * (int)(stretched length in beats) (Guitar.h:110-111).
-                int beats = (int)((double)seg.numBars * BEATS_PER_BAR + stretchStart);
+                int beats = (int)((double)seg.numBars * metre_.beatsPerBar + stretchStart);
                 StepPattern sp; sp.name = ""; sp.numSteps = 8 * beats;
                 step.patterns.push_back(std::move(sp));
 
@@ -593,15 +598,15 @@ private:
             reseed(inst.name, seg.name);
             const int barsCount = seg.numBars;
             const double startSec = seg.startBeat * secPerBeat_;
-            const double endSec = startSec + barsCount * BEATS_PER_BAR * secPerBeat_;
+            const double endSec = startSec + barsCount * metre_.beatsPerBar * secPerBeat_;
 
-            // The section's step grid: the fine grid when its own (reset) pattern asks for it, else 32nds. Base
-            // patterns and fills (always 32 steps a bar) are spread onto it.
+            // The section's step grid: the fine grid when its own (reset) pattern asks for it, else the legacy grid
+            // (8 steps a beat). Base patterns and fills (always on the legacy grid) are spread onto it.
             const json* override = arrangementData(seg.name, "overrides", inst.name);
             const bool resetTrue = override && override->is_object() &&
                 override->contains("reset") && override->at("reset").is_boolean() &&
                 override->at("reset").get<bool>();
-            const int segSpb = resetTrue ? drumPatternStepsPerBar(*override) : kDrumStepsPerBar;
+            const int segSpb = resetTrue ? drumPatternStepsPerBar(metre_, *override) : metre_.legacyDrumStepsPerBar();
             const int numSteps = segSpb * barsCount;
 
             // Final note state per group, keyed (localChannel, absStep) -> velocity.
@@ -616,9 +621,9 @@ private:
                                         DrumOverrideType ot) {
                 if (!patternObj.contains("pattern") || !patternObj.at("pattern").is_object()) return;
                 const json& pp = patternObj.at("pattern");
-                int pbc = drumPatternBarsCount(patternObj);
+                int pbc = drumPatternBarsCount(metre_, patternObj);
                 if (pbc <= 0) return;
-                const int patSpb = drumPatternStepsPerBar(patternObj);
+                const int patSpb = drumPatternStepsPerBar(metre_, patternObj);
                 if (segSpb % patSpb != 0)
                     throw std::runtime_error("drum pattern of " + std::to_string(patSpb) +
                         " steps a bar cannot go on a section grid of " + std::to_string(segSpb));
@@ -637,7 +642,7 @@ private:
                         for (int i = 0; i < (int)s.size(); ++i) {
                             const int step = currentBar * segSpb + i * scale;
                             if (step < 0 || step >= numSteps) continue;
-                            if (s[i] == 'x' || s[i] == 'a' || s[i] == 'g') hitMaps[g][{ch, step}] = drumHitVelocity(s[i], step, segSpb, hipHopDrums);
+                            if (s[i] == 'x' || s[i] == 'a' || s[i] == 'g') hitMaps[g][{ch, step}] = drumHitVelocity(metre_, s[i], step, segSpb, hipHopDrums);
                             else if (s[i] == '0') hitMaps[g].erase({ch, step});
                         }
                     }
@@ -646,7 +651,7 @@ private:
 
             // Drums.h::applyFill — place a fill pattern at a bar offset.
             auto applyDrumFill = [&](const json& fillObj, DrumFillType ft) {
-                int pbc = drumPatternBarsCount(fillObj);
+                int pbc = drumPatternBarsCount(metre_, fillObj);
                 if (pbc == 0) return;
                 int startBar = 0;
                 if      (ft == dfFourthBar)   { if (barsCount < 16) return; startBar = 3; }
@@ -708,7 +713,7 @@ private:
             reseed(inst.name, seg.name);
             Clip c; c.name = seg.name; c.type = "wave";
             c.startSec = seg.startBeat * secPerBeat_;
-            c.endSec = c.startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;
+            c.endSec = c.startSec + seg.numBars * metre_.beatsPerBar * secPerBeat_;
             c.source = sampleSource(inst.id);
             c.loop = true;
             track.clips.push_back(std::move(c));
@@ -804,9 +809,10 @@ private:
     // instrument's id, one step clip:
     //   start = toTime(segStartBeat + sequenceStartPosition/8 beats)
     //           + sequenceStartPositionOffsetInSeconds,
-    //   length = barsCount*4 beats, barsCount = len(first channel string, keeping
-    //   only '0'/'x') / 32 (integer division; 0 -> no clip),
-    //   32*barsCount steps of 1/8 beat; 'x' at index i of pattern channel c (c =
+    //   length = barsCount bars of the metre, barsCount = len(first channel string, keeping
+    //   only '0'/'x') / stepsPerBar (integer division; 0 -> no clip; stepsPerBar the legacy
+    //   grid, 8 a beat, unless the details give the fine one, 48 a beat),
+    //   stepsPerBar*barsCount steps; 'x' at index i of pattern channel c (c =
     //   position in the JSON object's key order) -> a hit on step-clip channel c,
     //   step i, velocity 127 (te::StepClip::Pattern::setNote drops i >= numNotes).
     // Step-clip channels are the sampler's sounds (prepareClip): channel c plays
@@ -886,11 +892,14 @@ private:
                 grids.push_back(retainPatternStepChars(it.value().get<std::string>()));
             }
             const nlohmann::ordered_json& details = otd.at("config").at("details");
-            int stepsPerBar = 32;
+            int stepsPerBar = metre_.legacyDrumStepsPerBar();
             if (details.contains("stepsPerBar")) {
                 if (!details.at("stepsPerBar").is_number_integer()
-                    || (details.at("stepsPerBar").get<int>() != 32 && details.at("stepsPerBar").get<int>() != 192))
-                    throw std::runtime_error(at + ": `stepsPerBar` must be 32 or 192");
+                    || (details.at("stepsPerBar").get<int>() != metre_.legacyDrumStepsPerBar()
+                        && details.at("stepsPerBar").get<int>() != metre_.fineDrumStepsPerBar()))
+                    throw std::runtime_error(at + ": `stepsPerBar` in " + metre_.name() + " must be " +
+                                             std::to_string(metre_.legacyDrumStepsPerBar()) + " or " +
+                                             std::to_string(metre_.fineDrumStepsPerBar()));
                 stepsPerBar = details.at("stepsPerBar").get<int>();
             }
             const int barsCount = (int)grids.front().size() / stepsPerBar;
@@ -902,7 +911,7 @@ private:
             const double off = td->at("sequenceStartPositionOffsetInSeconds").get<double>();
             Clip c; c.name = seg.name; c.type = "step";
             c.startSec = (seg.startBeat + ssp / 8.0) * secPerBeat_ + off;
-            c.endSec = c.startSec + barsCount * BEATS_PER_BAR * secPerBeat_;
+            c.endSec = c.startSec + barsCount * metre_.beatsPerBar * secPerBeat_;
             c.channels = channels;
             StepPattern p; p.numSteps = numSteps;
             for (int ci = 0; ci < (int)grids.size(); ++ci)
@@ -946,12 +955,12 @@ private:
         for (const auto& tn : notes) {
             TimeNote h = tn;
             if (!tn.fixedVelocity) {
-                h.velocity = legacyTonalVelocity(tn.start, velocityRng_);
+                h.velocity = legacyTonalVelocity(metre_, tn.start, velocityRng_);
                 h.fixedVelocity = true;
             }
             const double shiftSec = (timingRng_.nextInt(20001) - 10000) / 1000000.0;  // uniform -0.01 .. +0.01 s
             h.start = std::max(0.0, tn.start + shiftSec / secPerBeat_);
-            addNoteToClip(clip, h, vmBeat, &velocityRng_);
+            addNoteToClip(metre_, clip, h, vmBeat, &velocityRng_);
         }
         sortClipNotes(clip);
         track.clips.push_back(std::move(clip));
@@ -970,9 +979,9 @@ private:
 
         for (const auto& tn : notes) {
             if (tn.duration > 0.5) {
-                addNoteToClip(longClip, tn, vmBeat, &velocityRng_);
+                addNoteToClip(metre_, longClip, tn, vmBeat, &velocityRng_);
             } else {
-                addNoteToClip(shortClip, tn, vmBeat, &velocityRng_);
+                addNoteToClip(metre_, shortClip, tn, vmBeat, &velocityRng_);
             }
         }
         sortClipNotes(longClip);

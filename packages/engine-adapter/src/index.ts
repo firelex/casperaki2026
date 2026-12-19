@@ -1257,7 +1257,7 @@ export function toEngineFixture(
       const stepsPerBar = sectionDrumStepsPerBar(ts, drumsBars);
       const pattern: Record<string, string> = {};
       for (const [lane, midi] of Object.entries(DRUM_MIDI)) {
-        const grid = gridFromBrainBars(ts, drumsBars, midi, stepsPerBar);
+        const grid = gridFromBrainBars(ts, seg.name, drumsBars, midi, stepsPerBar);
         if (grid.includes('x')) pattern[lane] = grid;
       }
       // reset: the segment's pattern REPLACES the kit's base pattern. Without
@@ -2358,9 +2358,10 @@ export function sectionDrumStepsPerBar(ts: TimeSignature, drumBars: BrainBar[]):
 
 /**
  * The step grid of `midi` over every bar of the section: `stepsPerBar` characters a bar, 'x' for a hit. The engine
- * plays the string once across the section (its length is the section's bars).
+ * plays the string once across the section (its length is the section's bars). A common-time hit outside its bar is
+ * left out, as it always was; in three-four and six-eight one is an error naming the section, bar and beat.
  */
-function gridFromBrainBars(ts: TimeSignature, drumBars: BrainBar[], midi: number, stepsPerBar: number): string {
+function gridFromBrainBars(ts: TimeSignature, section: string, drumBars: BrainBar[], midi: number, stepsPerBar: number): string {
   const per = beatsPerBar(ts);
   const grid = new Array(drumBars.length * stepsPerBar).fill('0');
   drumBars.forEach((bar, barIdx) => {
@@ -2371,6 +2372,10 @@ function gridFromBrainBars(ts: TimeSignature, drumBars: BrainBar[], midi: number
         if (ev?.type === 'note' && ev.note === midi) {
           const idx = Math.round((beat * stepsPerBar) / per);
           if (idx >= 0 && idx < stepsPerBar) grid[barIdx * stepsPerBar + idx] = 'x';
+          else if (ts !== FOUR_FOUR)
+            throw new Error(
+              `drum hit outside its bar: section ${section}, bar ${barIdx + 1}, beat ${beat} is not inside a ${ts} bar of ${per} beats`,
+            );
         }
       }
     }

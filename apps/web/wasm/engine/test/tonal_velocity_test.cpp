@@ -16,6 +16,7 @@ int main() {
     using namespace casperaki;
     Random rng; rng.setSeed(Random::seedFromString("tonal velocity test"));
     const double scale = 0.9 / 0.8;
+    const Metre common = Metre::parse("4/4");
     struct Case { double beat; double legacy; const char* what; } cases[] = {
         {0.0, 0.8, "bar start"}, {4.0, 0.8, "next bar start"}, {2.0, 0.7, "middle of the bar"},
         {1.0, 0.6, "beat 2"}, {3.0, 0.6, "beat 4"}, {0.5, 0.5, "an 8th off the beat"}, {2.75, 0.5, "a 16th off the beat"},
@@ -24,7 +25,7 @@ int main() {
         const double centre = c.legacy * scale * 127.0, spread = 0.1 * scale * 127.0;
         double sum = 0, lo = 1e9, hi = -1e9; const int n = 4000;
         for (int i = 0; i < n; ++i) {
-            const int v = legacyTonalVelocity(c.beat, rng);
+            const int v = legacyTonalVelocity(common, c.beat, rng);
             sum += v; lo = std::min(lo, (double)v); hi = std::max(hi, (double)v);
         }
         expect(std::fabs(sum / n - centre) < 1.0, c.what, sum / n);
@@ -33,7 +34,7 @@ int main() {
     }
     // Deterministic: the same seed gives the same velocities.
     Random a, b; a.setSeed(7); b.setSeed(7);
-    for (int i = 0; i < 50; ++i) expect(legacyTonalVelocity(i * 0.25, a) == legacyTonalVelocity(i * 0.25, b), "same seed", i);
+    for (int i = 0; i < 50; ++i) expect(legacyTonalVelocity(common, i * 0.25, a) == legacyTonalVelocity(common, i * 0.25, b), "same seed", i);
     if (failures == 0) std::printf("tonal_velocity_test: all passed\n");
     return failures == 0 ? 0 : 1;
 }

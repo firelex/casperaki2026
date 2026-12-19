@@ -176,6 +176,56 @@ describe('a 3-beat bar in every length the adapter works out', () => {
     expect((env.arrangement.verse1!.transitions['cymbalsCrashHit__verse1'] as { sequenceStartPosition: number }).sequenceStartPosition).toBe(48);
   });
 
+  it('the noise rise through toEngineFixture in 3/4: a 4-bar section starts on a whole bar (a multiple of 24 units)', () => {
+    const s = metreSong('waltz-3-4');
+    for (const seg of s.songStructure) {
+      (s.arrangement[seg.name] as { transitions: Record<string, unknown> }).transitions = {
+        fxNoiseRise: { type: 'fxNoiseRise', placement: 'endOfSegment' },
+      };
+    }
+    const env = envOf(s);
+    for (const seg of s.songStructure) {
+      expect(seg.bars).toHaveLength(4);
+      const b = env.arrangement[seg.name]!.transitions['fxNoiseRise'] as { sequenceStartPosition: number; attackDuration: number; decayDuration: number };
+      expect(b.sequenceStartPosition % 24, seg.name).toBe(0);
+      expect(b.sequenceStartPosition).toBeLessThanOrEqual(3 * 24);
+      expect(b.attackDuration).toBeCloseTo(((4 - b.sequenceStartPosition / 24) * 3 * 60) / 96, 12);
+      expect(b.decayDuration).toBeCloseTo((3 * 3 * 60) / 96, 12);
+    }
+  });
+
+  it('6/8 transition timing through toEngineFixture: a crash at bar 3 is 48 units in, a 1-bar roll ending the 6 s jig verse starts at 72', () => {
+    const s = metreSong('jig-6-8');
+    expect(s.bpm).toBe(120);
+    (s.arrangement.verse1 as { transitions: Record<string, unknown> }).transitions = {
+      cymbalsCrashHit: { type: 'cymbalsCrashHit', placement: 'beginningOfSegment', atBar: 3 },
+      edmSnareDrumRoll: { type: 'edmSnareDrumRoll', placement: 'endOfSegment', lengthInBars: 1, pattern: { snareDrum1: 'x'.repeat(24) } },
+    };
+    const env = envOf(s, { transitionCatalog: loadValidatedCatalog(), getTransitionSampleDetails: () => ({ durationSeconds: 2.5, climaxSeconds: null }) });
+    const t = env.arrangement.verse1!.transitions;
+    expect((t['cymbalsCrashHit__verse1'] as { sequenceStartPosition: number }).sequenceStartPosition).toBe(48);
+    const roll = t['edmSnareDrumRoll__verse1'] as { sequenceStartPosition: number; config: { details: { stepsPerBar?: number; pattern: Record<string, string> } } };
+    expect(roll.sequenceStartPosition).toBe(72);
+    expect(roll.config.details.stepsPerBar).toBeUndefined();
+    expect(roll.config.details.pattern.snareDrum1!.replace(/ /g, '')).toHaveLength(24);
+  });
+
+  it('a drum hit outside its 3-beat bar is an error naming the section, bar and beat; in 4/4 it is left out as before', () => {
+    const s = metreSong('waltz-3-4');
+    const drums = (s.arrangement.verse1 as { overrides: Record<string, { bars: Array<{ notes: Record<string, unknown[]> }> }> }).overrides.Drums!;
+    drums.bars[1]!.notes['3.0'] = [{ type: 'note', note: 36 }];
+    expect(() => envOf(s)).toThrow('drum hit outside its bar: section verse1, bar 2, beat 3 is not inside a 3/4 bar of 3 beats');
+    // the waltz's drums as a 4/4 song (no timeSignature, four chords a bar): a hit at beat 4 is outside the bar and dropped
+    const four = metreSong('waltz-3-4');
+    delete (four as { timeSignature?: string }).timeSignature;
+    for (const sec of four.songStructure) for (const bar of sec.bars) bar.chords = [...bar.chords, bar.chords.at(-1)!];
+    const before = envOf(four).arrangement.verse1!.overrides.Drums!.pattern;
+    expect(Object.keys(before ?? {}).length).toBeGreaterThan(0);
+    const fourDrums = (four.arrangement.verse1 as { overrides: Record<string, { bars: Array<{ notes: Record<string, unknown[]> }> }> }).overrides.Drums!;
+    fourDrums.bars[1]!.notes['4.0'] = [{ type: 'note', note: 36 }];
+    expect(envOf(four).arrangement.verse1!.overrides.Drums!.pattern).toEqual(before);
+  });
+
   it('tempo-matched percussion fills and build-ups are 4/4 audio: placing one in a 3/4 or 6/8 song throws', () => {
     for (const tag of ['percussionBreaksFills', 'percussionBreaksBuildups']) {
       for (const timeSignature of ['3/4', '6/8'] as TimeSignature[]) {

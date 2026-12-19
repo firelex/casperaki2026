@@ -125,6 +125,7 @@ public:
         genre_ = ev.genre;
         totalFrames_ = (long)std::ceil((ev.lengthSec + tailSec_) * sampleRate_);
         secPerBeat_ = ev.secPerBeat;
+        beatsPerBar_ = ev.beatsPerBar;
         lanes_.clear();
         graph_.reset();
         pos_ = 0;
@@ -1101,10 +1102,14 @@ private:
     // file's length in WHOLE bars at the song tempo (te::BarsAndBeats.bars, rounded
     // down) x 4 beats. The rest of the file (MP3 padding, ~30-40 ms) is never played,
     // so every repeat lands on the bar grid. The tone stub (no real sample) keeps
-    // its own length: it is a placeholder, not a bar loop.
+    // its own length: it is a placeholder, not a bar loop. Loops are common-time recordings
+    // and only common-time songs draw them, so a loop in a song of any other bar is an error.
     long loopPeriodFrames(const SampleData& d, bool isStub, const std::string& source) const {
         if (isStub) return d.frames;
-        const double barSec = 4.0 * secPerBeat_;
+        if (beatsPerBar_ != 4.0)
+            throw std::runtime_error("Mixer: loop '" + source + "' in a song of " + std::to_string((int)beatsPerBar_)
+                                     + " beats a bar: loops are common-time recordings, only a common-time song plays them");
+        const double barSec = beatsPerBar_ * secPerBeat_;
         const double fileSec = (double)d.frames / (double)d.sampleRate;
         const long bars = loopWholeBars(d.frames, d.sampleRate, barSec);
         if (bars < 1)
@@ -1730,6 +1735,7 @@ private:
     std::string genre_;             // from ResolvedEvents.genre, for the mix-table lookup
 
     double secPerBeat_ = 0.5;
+    double beatsPerBar_ = 0;  // the song's bar (ResolvedEvents::beatsPerBar)
     long totalFrames_ = 0;
     long pos_ = 0;
     std::vector<Lane> lanes_;

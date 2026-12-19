@@ -13,6 +13,7 @@
 #pragma once
 
 #include "ResolvedEvents.h"
+#include "Metre.h"
 #include "Random.h"
 #include "music/Chord.h"
 #include "../vendor/json.hpp"
@@ -65,14 +66,26 @@ inline std::string asStr(const json& v) {
     return v.is_string() ? v.get<std::string>() : std::string();
 }
 
-// SequencerUtils.h:330-341. Chords live on the *structure* bars (4 per bar);
-// time rolls past bar boundaries. Out of range -> invalid chord (segment over).
-inline Chord getChordAtTime(const json& segmentBars, int barIndex, double time) {
-    while (time >= 4.0) { time -= 4.0; barIndex++; }
+// SequencerUtils.h:330-341. Chords live on the *structure* bars, one per pulse of the metre (Metre.h); time rolls
+// past bar boundaries at the metre's bar. Out of range -> invalid chord (segment over). Common time reads the chord of
+// the beat as the legacy did; three-four and six-eight need exactly one chord a pulse (six-eight: a chord every dotted
+// quarter, 1.5 beats).
+inline Chord getChordAtTime(const Metre& metre, const json& segmentBars, int barIndex, double time) {
+    while (time >= metre.beatsPerBar) { time -= metre.beatsPerBar; barIndex++; }
     if (barIndex >= (int)segmentBars.size())
         return Chord(MNote(0), Chord::invalidChord);
     const json& chords = segmentBars.at(barIndex).at("chords");
-    return Chord(chords[(int)std::trunc(time)].get<std::string>());
+    if (metre.kind == Metre::fourFour) return Chord(chords[(int)std::trunc(time)].get<std::string>());
+    if ((int)chords.size() != metre.pulsesPerBar)
+        throw std::runtime_error("a " + metre.name() + " bar needs " + std::to_string(metre.pulsesPerBar) +
+                                 " chords, bar " + std::to_string(barIndex + 1) + " has " + std::to_string(chords.size()));
+    return Chord(chords[(int)std::floor(time / metre.beatsPerPulse + 1e-9)].get<std::string>());
+}
+
+// The next place a chord may change after `t` (beats from the section's first bar line), for the chord-breaking walk:
+// the next pulse (a beat, or a dotted quarter in 6/8). `t` from a whole pulse moves one pulse on.
+inline double pulseFloor(const Metre& metre, double t) {
+    return std::trunc(t / metre.beatsPerPulse) * metre.beatsPerPulse;
 }
 
 // Required-field lookup for the arpeggio builders: a missing key is a malformed
@@ -85,19 +98,22 @@ inline const json& requireNoteField(const json& noteData, const char* key, const
 }
 
 // SequencerUtils.h:343-599 — the EDM arpeggiator. One seed event expands into a
-// full 8-beat (2-bar) run on a fixed rhythm grid, re-deriving the chord at every
+// full 8-beat run (2 bars of common time) on a fixed rhythm grid, re-deriving the chord at every
 // step via getChordAtTime (so the run follows the segment's chord track and
 // spills into the next bar). Each step walks to the next chord tone
 // (findNextNote, `increment` chord tones at a time) from the last note in the
 // current direction; the walk resets to the range edge (or middle) at beat 0
 // and/or at the rhythm's cycle mid-points. Unlike every other note type the
-// returned starts are ABSOLUTE in the segment (barIndex*4 + step time) — the
+// returned starts are ABSOLUTE in the segment (barIndex * the bar's beats + step time) — the
 // caller must not add the bar/beat offset again — and the event's own time key
 // is ignored (TonalInstrument.h:97-101). No RNG. `noteDuration` is required: the
 // original reads a missing one as 0 (zero-length notes); we throw instead.
-inline std::vector<TimeNote> getEDMArpeggiatorNotes(const json& noteData, int barIndex,
+inline std::vector<TimeNote> getEDMArpeggiatorNotes(const Metre& metre, const json& noteData, int barIndex,
                                                     const json& segmentBars, int octaveAdjustment) {
     static const char* kType = "EDMArpeggiator";
+    // Its rhythms are two bars of common time; the three-four and six-eight banks never write one.
+    if (metre.kind != Metre::fourFour)
+        throw std::invalid_argument("EDMArpeggiator: its rhythms are common-time bars, this song is in " + metre.name());
     const std::string rhythm = asStr(requireNoteField(noteData, "arpeggioRhythm", kType));
     const std::string arpeggioType = asStr(requireNoteField(noteData, "arpeggioType", kType));
     const int numberOfOctaves = asInt(requireNoteField(noteData, "numberOfOctaves", kType));
@@ -181,7 +197,7 @@ inline std::vector<TimeNote> getEDMArpeggiatorNotes(const json& noteData, int ba
 
     for (int i = 0; i < (int)timePattern.size(); i++) {
         double time = timePattern[i];
-        Chord currentChord = getChordAtTime(segmentBars, barIndex, time);
+        Chord currentChord = getChordAtTime(metre, segmentBars, barIndex, time);
         MNote nextNote;
 
         // An invalid chord means the segment is over.
@@ -243,7 +259,7 @@ inline std::vector<TimeNote> getEDMArpeggiatorNotes(const json& noteData, int ba
         } else {
             throw std::invalid_argument("EDMArpeggiator: invalid arpeggioType \"" + arpeggioType + "\"");
         }
-        ret.push_back(TimeNote{nextNote, (barIndex * 4) + time, noteDuration});
+        ret.push_back(TimeNote{nextNote, (barIndex * metre.beatsPerBar) + time, noteDuration});
     }
     return ret;
 }
@@ -374,7 +390,7 @@ inline std::vector<std::string> timeKeysSorted(const json& notesObj) {
 // TonalInstrument.h:78-193 — build the per-segment note list from the (pattern
 // or override) bars, breaking notes at chord changes. `noteBars` carries the
 // notes; `segmentBars` carries the chords + the bar count.
-inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& segmentBars,
+inline std::vector<TimeNote> buildTonalNotes(const Metre& metre, const json& noteBars, const json& segmentBars,
                                              Chord& songKey, int octaveAdjustment,
                                              bool isScalePentatonic) {
     std::vector<TimeNote> timeNotes;
@@ -399,7 +415,7 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
                 // TonalInstrument.h:97-101 — EDMArpeggiator expands into a
                 // self-timed run (absolute starts; no chord breaking).
                 if (ntype == "EDMArpeggiator") {
-                    auto realNotes = getEDMArpeggiatorNotes(noteData, barIndex, segmentBars, octaveAdjustment);
+                    auto realNotes = getEDMArpeggiatorNotes(metre, noteData, barIndex, segmentBars, octaveAdjustment);
                     timeNotes.insert(timeNotes.end(), realNotes.begin(), realNotes.end());
                     continue;
                 }
@@ -408,14 +424,14 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
 
                 if (!noteData.contains("duration") || ntype == "noteAbsolute") {
                     // add notes as they are — no chord breaking
-                    Chord currentChord = getChordAtTime(segmentBars, barIndex, std::fmax(noteTime, 0.0));
+                    Chord currentChord = getChordAtTime(metre, segmentBars, barIndex, std::fmax(noteTime, 0.0));
                     auto realNotes = getRealNotes(noteData, currentChord, songKey, octaveAdjustment);
                     const bool ownVelocity = ntype == "noteAbsolute" && noteData.contains("velocity");
                     if (ownVelocity && !noteData.at("velocity").is_number())
                         throw std::runtime_error("noteAbsolute \"velocity\" must be a number: " + noteData.dump());
                     for (auto rn : realNotes) {
                         if (ownVelocity) { rn.velocity = asInt(noteData.at("velocity")); rn.fixedVelocity = true; }
-                        rn.start += (barIndex * 4) + noteTime;
+                        rn.start += (barIndex * metre.beatsPerBar) + noteTime;
                         timeNotes.push_back(rn);
                     }
                 } else {
@@ -426,14 +442,14 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
 
                     while (noteDuration > 0) {
                         double thisChordBreaksAt = noteStart < 0 ? 0 : noteStart;
-                        Chord thisChord = getChordAtTime(segmentBars, barIndex, thisChordBreaksAt);
+                        Chord thisChord = getChordAtTime(metre, segmentBars, barIndex, thisChordBreaksAt);
                         if (thisChord.getType() == Chord::invalidChord) break;
 
-                        thisChordBreaksAt = std::trunc(thisChordBreaksAt);
+                        thisChordBreaksAt = pulseFloor(metre, thisChordBreaksAt);
                         do {
-                            thisChordBreaksAt += 1;
+                            thisChordBreaksAt += metre.beatsPerPulse;
                         } while ((thisChordBreaksAt - noteStart) < noteDuration &&
-                                 thisChord == getChordAtTime(segmentBars, barIndex, thisChordBreaksAt));
+                                 thisChord == getChordAtTime(metre, segmentBars, barIndex, thisChordBreaksAt));
 
                         double duration = std::fmin(thisChordBreaksAt - noteStart, origDuration);
                         json thisNoteData = noteData;
@@ -450,7 +466,7 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
                         auto realNotes = getRealNotes(thisNoteData, thisChord, songKey,
                                                       octaveAdjustment, canUseScaleNotes, isScalePentatonic);
                         for (auto rn : realNotes) {
-                            rn.start += (barIndex * 4) + noteStart;
+                            rn.start += (barIndex * metre.beatsPerBar) + noteStart;
                             timeNotes.push_back(rn);
                         }
 
@@ -466,15 +482,19 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
 
 // Tonal note (and Virtual Guitarist strum) velocity by position in the bar, as the legacy app played it
 // (casperaki2-engine-js api/v1.0/services/classes/renderer/HelperClass.js:540-564; owner 2026-11-28 "Switch, like
-// drums"): the bar's first beat 0.8, the middle of the bar 0.7, the other beats 0.6, between beats 0.5, each plus a
-// random +-0.1. Scaled by 0.9/0.8 so the bar's first beat keeps the 0.9 the engine gave it before (the C++ legacy's
-// 0.9/0.7/0.5/0.3 without randomness). `beat` counts from a bar line (a section's start).
-inline int legacyTonalVelocity(double beat, Random& rng) {
-    const double inBar = std::fmod(std::fmod(beat, 4.0) + 4.0, 4.0);
+// drums"): in common time the bar's first beat 0.8, the middle of the bar 0.7, the other beats 0.6, between beats 0.5,
+// each plus a random +-0.1. Three-four: the first beat 0.8, beats 2 and 3 0.6 (no middle accent). Six-eight: the first
+// eighth 0.8, the fourth (beat 1.5) 0.7, the other eighths 0.6. Everywhere else 0.5. Scaled by 0.9/0.8 so the bar's first beat keeps
+// the 0.9 the engine gave it before (the C++ legacy's 0.9/0.7/0.5/0.3 without randomness). `beat` counts from a bar
+// line (a section's start).
+inline int legacyTonalVelocity(const Metre& metre, double beat, Random& rng) {
+    const double bpb = metre.beatsPerBar;
+    const double inBar = std::fmod(std::fmod(beat, bpb) + bpb, bpb);
     double v;
     if (inBar == 0.0) v = 0.8;
-    else if (inBar == 2.0) v = 0.7;
-    else if (std::fmod(inBar, 1.0) == 0.0) v = 0.6;
+    else if (metre.kind == Metre::fourFour && inBar == 2.0) v = 0.7;
+    else if (metre.kind == Metre::sixEight && inBar == 1.5) v = 0.7;
+    else if (std::fmod(inBar, metre.kind == Metre::sixEight ? 0.5 : 1.0) == 0.0) v = 0.6;
     else v = 0.5;
     v += (rng.nextInt(20001) - 10000) / 100000.0;  // uniform -0.1 .. +0.1
     return (int)std::lround(v * (0.9 / 0.8) * 127.0);
@@ -484,13 +504,13 @@ inline int legacyTonalVelocity(double beat, Random& rng) {
 // beat-mode velocity (legacyTonalVelocity) and applies the same-pitch overlap shortener against notes
 // already in this clip (so a held note is trimmed when the next onset of the
 // same pitch arrives). `clip` is the destination IR clip.
-inline void addNoteToClip(Clip& clip, const TimeNote& tn, VelocityMode mode, Random* rng = nullptr) {
+inline void addNoteToClip(const Metre& metre, Clip& clip, const TimeNote& tn, VelocityMode mode, Random* rng = nullptr) {
     int velocity = tn.velocity;
     if (tn.fixedVelocity) {
         // the note's own velocity: no position rule, no random draw
     } else if (mode == vmBeat) {
         if (!rng) throw std::logic_error("addNoteToClip: velocity by position needs its random stream");
-        velocity = legacyTonalVelocity(tn.start, *rng);
+        velocity = legacyTonalVelocity(metre, tn.start, *rng);
     } else if (mode == vmRandomised && rng) {
         // SequencerUtils.h:653 — humanise around the base velocity. Integer
         // division truncates toward zero (range [-13, +12]). The native golden

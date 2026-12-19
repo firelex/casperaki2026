@@ -55,6 +55,7 @@ bool throwsNaming(const std::string& details, const std::string& word) {
 } // namespace
 
 int main() {
+    const Metre common = Metre::parse("4/4");
     // (1) quarters on steps 0, 8, 16, 24 of channel 0 and one hit on channel 1 at step 16: t = 0, 1/3, 2/3, 1.
     {
         const auto ev = Resolver().resolve(songJson(R"({"lengthInBars": 1,
@@ -100,9 +101,9 @@ int main() {
     }
     // (5) accents and ghost notes in drum grids.
     check(retainStepChars("x0-ag X|G") == "x0-agxg", "grid keeps a and g (lower-cased)");
-    check(drumHitVelocity('a', 2, 32, false) == 127, "an accent plays full");
-    check(drumHitVelocity('g', 0, 32, false) == (int)std::lround(127.0 * 25 / 100.0), "a ghost note plays soft, even on the beat");
-    check(drumHitVelocity('x', 8, 32, false) == legacyDrumVelocity(8, false), "x keeps the velocity by position");
+    check(drumHitVelocity(common, 'a', 2, 32, false) == 127, "an accent plays full");
+    check(drumHitVelocity(common, 'g', 0, 32, false) == (int)std::lround(127.0 * 25 / 100.0), "a ghost note plays soft, even on the beat");
+    check(drumHitVelocity(common, 'x', 8, 32, false) == legacyDrumVelocity(common, 8, false), "x keeps the velocity by position");
 
     if (failures == 0) std::printf("build_roll_test: OK\n");
     return failures == 0 ? 0 : 1;
