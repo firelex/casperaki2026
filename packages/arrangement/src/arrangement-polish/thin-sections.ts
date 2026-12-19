@@ -27,6 +27,7 @@
 
 import { brassWriterOn } from './brass-writer/index.js';
 import { chordNotes, parseBarBeat, parseChord } from '@casperaki/music-theory';
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import type { ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
@@ -69,7 +70,6 @@ export interface SectionThinness {
   readonly movingParts: number;
 }
 
-const BEATS_PER_BAR = 4;
 const CHORD_EVENTS = new Set(['chord', 'strum', 'virtualGuitarist', 'arpeggio', 'EDMArpeggiator']);
 
 /** Lanes the measure covers: not drums, bass, vocals or the loop. */
@@ -94,18 +94,19 @@ function audible(e: unknown): boolean {
   return typeof ev.velocity !== 'number' || ev.velocity >= THIN_RULES.silentVelocity;
 }
 
-/** One bar of one lane as sounding spans (beats within the bar). */
-function soundingIn(bar: FamilyPattern['bars'][number]): Sounding[] {
+/** One bar (of the metre `ts`) of one lane as sounding spans (beats within the bar). */
+function soundingIn(bar: FamilyPattern['bars'][number], ts: TimeSignature): Sounding[] {
+  const barBeats = beatsPerBar(ts);
   const onsets = Object.entries(bar.notes)
     .map(([k, evs]) => ({ beat: parseBarBeat(k), evs: (evs ?? []).filter(audible) }))
     .filter(({ evs }) => evs.length > 0)
     .sort((a, b) => a.beat - b.beat);
   const out: Sounding[] = [];
   onsets.forEach(({ beat, evs }, i) => {
-    const next = onsets[i + 1]?.beat ?? BEATS_PER_BAR;
+    const next = onsets[i + 1]?.beat ?? barBeats;
     for (const e of evs) {
       const ev = e as { type?: string; duration?: number; note?: number; chord?: string; strings?: readonly number[]; velocities?: readonly number[] };
-      const end = typeof ev.duration === 'number' ? Math.min(BEATS_PER_BAR, beat + ev.duration) : next;
+      const end = typeof ev.duration === 'number' ? Math.min(barBeats, beat + ev.duration) : next;
       if (ev.type === 'note' && typeof ev.note === 'number') {
         out.push({ start: beat, end, pcs: [ev.note % 12], unknown: 0 });
       } else if (ev.type === 'strum' && Array.isArray(ev.strings)) {
@@ -135,26 +136,27 @@ function barCount(lanes: readonly [string, FamilyPattern][]): number {
 }
 
 /** Gap bars of the given lanes: bars with a stretch of gapBeats or more without any onset. */
-function gapBarsOf(lanes: readonly FamilyPattern[], bars: number): number {
+function gapBarsOf(lanes: readonly FamilyPattern[], bars: number, ts: TimeSignature): number {
   let gaps = 0;
   for (let b = 0; b < bars; b++) {
     const onsets = new Set<number>();
     for (const p of lanes) {
       for (const [k, evs] of Object.entries(p.bars[b]?.notes ?? {})) if ((evs ?? []).some(audible)) onsets.add(parseBarBeat(k));
     }
-    const points = [0, ...[...onsets].sort((x, y) => x - y), BEATS_PER_BAR];
+    const points = [0, ...[...onsets].sort((x, y) => x - y), beatsPerBar(ts)];
     if (points.some((p, i) => i > 0 && p - points[i - 1]! >= THIN_RULES.gapBeats)) gaps++;
   }
   return gaps;
 }
 
-export function measureSection(lanes: Readonly<Record<string, FamilyPattern>>): SectionThinness {
+/** How thin a section (bars of the metre `ts`) is. */
+export function measureSection(lanes: Readonly<Record<string, FamilyPattern>>, ts: TimeSignature): SectionThinness {
   const measured = measuredLanes(lanes);
   const bars = Math.max(1, barCount(measured));
   const voices: number[] = [];
   for (let b = 0; b < bars; b++) {
-    const spans = measured.flatMap(([, p]) => (p.bars[b] ? soundingIn(p.bars[b]!) : []));
-    for (let beat = 0; beat < BEATS_PER_BAR; beat++) {
+    const spans = measured.flatMap(([, p]) => (p.bars[b] ? soundingIn(p.bars[b]!, ts) : []));
+    for (let beat = 0; beat < beatsPerBar(ts); beat++) {
       const pcs = new Set<number>();
       let unknown = 0;
       for (const s of spans) {
@@ -168,7 +170,7 @@ export function measureSection(lanes: Readonly<Record<string, FamilyPattern>>): 
   }
   voices.sort((a, b) => a - b);
   const medianVoices = voices[Math.floor(voices.length / 2)]!;
-  const gapBars = gapBarsOf(measured.map(([, p]) => p), bars);
+  const gapBars = gapBarsOf(measured.map(([, p]) => p), bars, ts);
   const movingParts = measured.filter(([, p]) => isMoving(p)).length;
   return {
     harmony: medianVoices < THIN_RULES.minVoices,
@@ -186,13 +188,13 @@ function isMoving(p: FamilyPattern): boolean {
 }
 
 /** Beats a lane sounds over the section. */
-function soundingTime(p: FamilyPattern): number {
-  return p.bars.reduce((t, bar) => t + soundingIn(bar).reduce((u, s) => u + (s.end - s.start), 0), 0);
+function soundingTime(p: FamilyPattern, ts: TimeSignature): number {
+  return p.bars.reduce((t, bar) => t + soundingIn(bar, ts).reduce((u, s) => u + (s.end - s.start), 0), 0);
 }
 
 /** The part a thin section's partner track pairs with: for harmony the pad (else the part sounding longest), for
  *  rhythm the moving part with the most gap bars of its own. Undefined when there is none. */
-export function partnerLane(lanes: Readonly<Record<string, FamilyPattern>>, kind: ThinKind): string | undefined {
+export function partnerLane(lanes: Readonly<Record<string, FamilyPattern>>, kind: ThinKind, ts: TimeSignature): string | undefined {
   const measured = measuredLanes(lanes);
   const best = (cands: [string, FamilyPattern][], score: (p: FamilyPattern) => number) => {
     let pick: [string, number] | undefined;
@@ -204,15 +206,15 @@ export function partnerLane(lanes: Readonly<Record<string, FamilyPattern>>, kind
   };
   if (kind === 'harmony') {
     const pads = measured.filter(([lane]) => lane.replace(/ \d+$/u, '') === 'Pad');
-    return best(pads, soundingTime) ?? best(measured, soundingTime);
+    return best(pads, (p) => soundingTime(p, ts)) ?? best(measured, (p) => soundingTime(p, ts));
   }
   if (kind === 'motion') {
     // The moving part (most onsets) gets a moving partner; with none moving, the harmony part.
     const onsets = (p: FamilyPattern) => p.bars.reduce((n, bar) => n + Object.values(bar.notes).filter((evs) => (evs ?? []).some(audible)).length, 0);
-    return best(measured.filter(([, p]) => isMoving(p)), onsets) ?? partnerLane(lanes, 'harmony');
+    return best(measured.filter(([, p]) => isMoving(p)), onsets) ?? partnerLane(lanes, 'harmony', ts);
   }
   const moving = measured.filter(([, p]) => !isSustained(p));
-  return best(moving, (p) => gapBarsOf([p], p.bars.length));
+  return best(moving, (p) => gapBarsOf([p], p.bars.length, ts));
 }
 
 /** How much an option (a partner track, or a track switched on) helps a thin section, for the problem it was chosen
@@ -296,13 +298,13 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
   const motionExempt = MOTION_EXEMPT.has(ctx.params.genre);
 
   for (;;) {
-    const target = firstThin(patterns, tried, motionExempt);
+    const target = firstThin(patterns, tried, motionExempt, ctx.timeSignature);
     if (!target) break;
     tried.add(`${target.type}:${target.kind}`);
     // A genre recipe fixes this section type's parts (Casperaki Pop's lean verse): no partner, no track switched on.
     if (ctx.recipe?.sectionParts?.[target.type] || ctx.recipe?.partsPlan) continue;
     const lanes = patterns.segments[target.index]!.lanes;
-    const before = measureSection(lanes);
+    const before = measureSection(lanes, ctx.timeSignature);
 
     // Before adding a track, switch on one the song already has in this section type (no new sound, not counted
     // toward the limit): with too little motion, any track of the song that is off here; an intro or outro also
@@ -320,7 +322,7 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
       const inst = selection.instruments.find((i) => i.lane === lane)!;
       const candidate = activate(selection, lane, target.type);
       const written = write(candidate, laneForks);
-      const score = fillScore(before, measureSection(written.segments[target.index]!.lanes), target.kind);
+      const score = fillScore(before, measureSection(written.segments[target.index]!.lanes, ctx.timeSignature), target.kind);
       const partner: AddedPartner = {
         lane,
         family: inst.family,
@@ -339,7 +341,7 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
     }
     if (newLanes() >= THIN_RULES.maxAddedTracks) continue;
 
-    const partner = partnerLane(lanes, target.kind);
+    const partner = partnerLane(lanes, target.kind, ctx.timeSignature);
     if (!partner) continue;
     const partnerInst = selection.instruments.find((i) => i.lane === partner);
     if (!partnerInst) throw new Error(`thin-sections: lane "${partner}" plays in "${target.segmentName}" but is not in the selection`);
@@ -367,7 +369,7 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
       const fork = `thin/${lane}#${k}`;
       const forks = new Map(laneForks).set(lane, fork);
       const written = write(candidate, forks);
-      const score = fillScore(before, measureSection(written.segments[target.index]!.lanes), target.kind);
+      const score = fillScore(before, measureSection(written.segments[target.index]!.lanes, ctx.timeSignature), target.kind);
       if (!best || better(score, best.score)) best = { score, forks, patterns: written, fork };
     }
     if (!best || !helps(best.score)) continue;
@@ -446,13 +448,14 @@ function firstThin(
   patterns: PatternResult,
   tried: ReadonlySet<string>,
   motionExempt: boolean,
+  ts: TimeSignature,
 ): { index: number; segmentName: string; type: string; kind: ThinKind } | undefined {
   for (const edges of [false, true]) {
     for (let index = 0; index < patterns.segments.length; index++) {
       const seg = patterns.segments[index]!;
       const type = segmentType(seg.segmentName);
       if (SPARSE_ON_PURPOSE.has(type) || EDGES.has(type) !== edges) continue;
-      const m = measureSection(seg.lanes);
+      const m = measureSection(seg.lanes, ts);
       for (const kind of KINDS) {
         if (kind === 'motion' && motionExempt) continue;
         if (m[kind] && !tried.has(`${type}:${kind}`)) return { index, segmentName: seg.segmentName, type, kind };

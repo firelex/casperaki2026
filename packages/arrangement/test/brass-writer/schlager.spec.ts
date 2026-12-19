@@ -160,9 +160,9 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
 
   it("a line's key notes: those on beat 1 or 3, those a beat or longer, and the landing", () => {
     const notes = [{ at: 4, duration: 0.5 }, { at: 4.5, duration: 0.5 }, { at: 5.5, duration: 0.5 }, { at: 6, duration: 1 }];
-    expect(keyNotes(notes)).toEqual([4, 6]);
-    expect(keyNotes([{ at: 8.5, duration: 0.5 }, { at: 9, duration: 0.5 }, { at: 9.5, duration: 1.5 }])).toEqual([9.5]);
-    expect(keyNotes([{ at: 1, duration: 1 }, { at: 2.5, duration: 0.5 }, { at: 3, duration: 0.5 }])).toEqual([1, 3]);
+    expect(keyNotes(notes, '4/4')).toEqual([4, 6]);
+    expect(keyNotes([{ at: 8.5, duration: 0.5 }, { at: 9, duration: 0.5 }, { at: 9.5, duration: 1.5 }], '4/4')).toEqual([9.5]);
+    expect(keyNotes([{ at: 1, duration: 1 }, { at: 2.5, duration: 0.5 }, { at: 3, duration: 0.5 }], '4/4')).toEqual([1, 3]);
   });
 
   it('a verse answers as a chorus does (owner 2026-12-10: "use the chorus rule in the verse")', () => {

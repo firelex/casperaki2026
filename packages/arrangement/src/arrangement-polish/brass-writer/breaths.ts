@@ -3,11 +3,11 @@
 // have a slide or a longer stab. And in the rest (say 2 and 6) it's shorter."
 
 import { parseBarBeat } from '@casperaki/music-theory';
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema';
 
 import type { VocalBar } from '../../vocals/types.js';
 import { sungSpans } from '../brass-answers.js';
 
-export const BEATS_PER_BAR = 4;
 export const PHRASE_BARS = 4;
 /** The shortest breath the brass answers, and the least room an answer needs (beats). */
 const MIN_GAP = 1;
@@ -54,21 +54,23 @@ export function phrasePlace(bar: number, bars: number): PhrasePlace {
 }
 
 /** The lead's notes (one per onset: the longest event there), in beats from the section's start. */
-function notesOf(lead: readonly VocalBar[]): LineNote[] {
+function notesOf(lead: readonly VocalBar[], ts: TimeSignature): LineNote[] {
+  const perBar = beatsPerBar(ts);
   return lead.flatMap((bar, b) =>
     Object.entries(bar.notes)
       .filter(([, evs]) => (evs ?? []).length > 0)
-      .map(([key, evs]) => ({ at: b * BEATS_PER_BAR + parseBarBeat(key), duration: Math.max(...(evs ?? []).map((e) => e.duration ?? 0)) })),
+      .map(([key, evs]) => ({ at: b * perBar + parseBarBeat(key), duration: Math.max(...(evs ?? []).map((e) => e.duration ?? 0)) })),
   );
 }
 
-/** The lead's breaths of a beat or more in a section `bars` bars long. A breath in the last beat of the bar before a
- *  phrase-end bar, with room up to that bar's beat 2, is that phrase end's breath. */
-export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
-  const spans = sungSpans(lead);
-  const notes = notesOf(lead);
+/** The lead's breaths of a beat or more in a section `bars` bars of the metre `ts` long. A breath in the last beat of
+ *  the bar before a phrase-end bar, with room up to that bar's beat 2, is that phrase end's breath. */
+export function breaths(lead: readonly VocalBar[], bars: number, ts: TimeSignature): Breath[] {
+  const perBar = beatsPerBar(ts);
+  const spans = sungSpans(lead, ts);
+  const notes = notesOf(lead, ts);
   const starts = notes.map((n) => n.at);
-  const end = bars * BEATS_PER_BAR;
+  const end = bars * perBar;
   const out: Breath[] = [];
   // a line runs from the previous breath (a gap of a beat or more) to this one, short gaps inside it included
   let lineStart = spans[0]?.[0] ?? 0;
@@ -81,8 +83,8 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
     const at = Math.ceil(lineEnd - EPS);
     const room = next - at;
     if (room < MIN_ROOM - EPS) return;
-    const bar = Math.floor(at / BEATS_PER_BAR);
-    const nextBarStart = (bar + 1) * BEATS_PER_BAR;
+    const bar = Math.floor(at / perBar);
+    const nextBarStart = (bar + 1) * perBar;
     const leadsIntoEnd = bar + 1 < bars && phrasePlace(bar + 1, bars) === 'end' && at >= nextBarStart - 1 - EPS && next >= nextBarStart + 1 - EPS;
     const place = leadsIntoEnd ? 'end' : phrasePlace(bar, bars);
     const phrase = Math.floor(bar / PHRASE_BARS);

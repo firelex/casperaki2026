@@ -30,7 +30,7 @@
 // we stop at recording the legacy tag + placement so future adapters can
 // pick them up.
 
-import type { SongStructure, TransitionEntry } from '@casperaki/song-schema';
+import { FOUR_FOUR, type SongStructure, type TimeSignature, type TransitionEntry } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
@@ -42,7 +42,7 @@ import { buildEdmSnareRollPattern } from './edm-snare-roll.js';
 import type { DrumOverrideDecision } from './overrides.js';
 import { isTransitionAnchorSegment, segmentType } from './segment-type.js';
 import { loadValidatedCatalog, type ValidatedCatalog } from '../catalog/validated-catalog.js';
-import { finalChordRootForSegment, isSwappableTransition, pickSnareRollSounds, pickTransitionSound } from '../transitions/sound.js';
+import { finalChordRootForSegment, isSwappableTransition, pickSnareRollSounds, pickTransitionSound, TRANSITION_SOUND_LANES } from '../transitions/sound.js';
 
 // docs/54n — `edmSnareDrumRoll` is a `TransitionPattern`: its snare-roll step
 // grid is generated here (a per-song random decision) and carried on the
@@ -101,6 +101,9 @@ export function generateTransitions(
   const genre = ctx.params.genre;
   const useEdmExtras = EDM_TRANSITION_GENRES.has(genre);
   const useChorusCrash = CHORUS_CRASH_GENRES.has(genre);
+  // The percussion fills and build-ups are tempo-matched recordings in four-four: loops, which a three-four or six-eight song never plays
+  // (its fills and build-ups are kit notes: fills.ts, edm-builds.ts).
+  const tempoMatchedAudio = ctx.timeSignature === FOUR_FOUR;
 
   const bySegment: Record<string, Record<string, TransitionEntry>> = {};
   const catalog = loadValidatedCatalog();
@@ -119,12 +122,13 @@ export function generateTransitions(
       useChorusCrash,
       segName: segment.name,
       drumDecisions,
+      tempoMatchedAudio,
     });
     if (picks.length === 0) continue;
 
     const block: Record<string, TransitionEntry> = {};
     for (const pick of picks) {
-      const entry = materializeEntry(pick, segment, rollRng, sounds);
+      const entry = materializeEntry(pick, segment, rollRng, sounds, ctx.timeSignature);
       if (entry) block[pick.type] = entry;
     }
     if (Object.keys(block).length === 0) continue;
@@ -151,7 +155,7 @@ export function generateTransitions(
   // safe and matches the legacy per-segment injection.
   injectNoiseRiseBeforeChorus(structure, genre, bySegment);
   injectCrashAfterFxReverse(structure, bySegment, sounds);
-  if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'), ctx.params.params?.[MID_DROP_PARAM] === true);
+  if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'), ctx.params.params?.[MID_DROP_PARAM] === true, ctx.timeSignature);
   // A recipe lesson's building intro (EDM): the intro ends with an uplifter into the first verse.
   if (recipeLessons(ctx)?.introRiser) {
     for (const segment of structure.filter((x) => segmentType(x.name) === 'intro')) {
@@ -184,6 +188,7 @@ function materializeEntry(
   segment: { name: string; bars: ReadonlyArray<{ chords?: readonly string[] }> },
   rollRng: Rng,
   sounds: SoundPicker,
+  ts: TimeSignature,
 ): TransitionEntry | undefined {
   const entry: Record<string, unknown> = { type: pick.type, placement: pick.placement };
   // A snare roll's snares are stored at the end of generateTransitions (withRollSounds).
@@ -196,7 +201,7 @@ function materializeEntry(
   }
   if (pick.type === EDM_SNARE_DRUM_ROLL) {
     const cappedBars = Math.min(segment.bars.length, EDM_SNARE_ROLL_MAX_BARS);
-    const roll = buildEdmSnareRollPattern(rollRng.fork(segment.name), cappedBars);
+    const roll = buildEdmSnareRollPattern(rollRng.fork(segment.name), cappedBars, ts);
     entry['pattern'] = roll.pattern;
     entry['lengthInBars'] = roll.lengthInBars;
   }
@@ -208,6 +213,8 @@ interface SegmentPickContext {
   readonly useChorusCrash: boolean;
   readonly segName: string;
   readonly drumDecisions: Record<string, DrumOverrideDecision>;
+  /** The song may play tempo-matched fills and build-ups (four-four only). */
+  readonly tempoMatchedAudio: boolean;
 }
 
 function pickTransitionsForSegment(
@@ -218,21 +225,24 @@ function pickTransitionsForSegment(
 ): TransitionPick[] {
   switch (type) {
     case 'intro':
-      return pickIntroBreak(rng, rule, c.useEdmExtras, false);
+      return pickIntroBreak(rng, rule, c.useEdmExtras, false, c.tempoMatchedAudio);
     case 'break':
-      return pickIntroBreak(rng, rule, c.useEdmExtras, true);
+      return pickIntroBreak(rng, rule, c.useEdmExtras, true, c.tempoMatchedAudio);
     case 'verse':
     case 'preChorus':
       return pickBeginningEndPair(rng, rule, type, c);
     case 'chorus':
-      return pickChorusTransitions(rng, rule, c.useEdmExtras, c.useChorusCrash);
+      return pickChorusTransitions(rng, rule, c.useEdmExtras, c.useChorusCrash, c.tempoMatchedAudio);
     case 'bridge':
-      return pickBridgeTransitions(rng, rule, c.useEdmExtras);
+      return pickBridgeTransitions(rng, rule, c.useEdmExtras, c.tempoMatchedAudio);
     case 'outro':
     default:
       return []; // legacy has no outro case; transitions come via post-passes.
   }
 }
+
+/** A transition that plays a tempo-matched recording (the percussion fills and build-ups): a four-four loop. */
+const isTempoMatched = (tag: string): boolean => TRANSITION_SOUND_LANES[tag]?.bpmMatched === true;
 
 /** Sample WITHOUT replacement, mirroring legacy `array.splice(idx,1)[0]`. */
 function spliceFromPool(rng: Rng, pool: string[]): string | undefined {
@@ -247,10 +257,11 @@ function pickIntroBreak(
   rule: TransitionSegmentRule,
   useEdmExtras: boolean,
   isBreak: boolean,
+  tempoMatchedAudio: boolean,
 ): TransitionPick[] {
   if (isBreak && !rng.pick([false, true])) return [];
   const pool = [...(rule.anyGenre ?? [])];
-  if (useEdmExtras) pool.push(...(rule.brightPopExtra ?? []));
+  if (useEdmExtras) pool.push(...(rule.brightPopExtra ?? []).filter((tag) => tempoMatchedAudio || !isTempoMatched(tag)));
   if (pool.length === 0) return [];
   const choice = pool[rng.int(0, pool.length - 1)]!;
   return [{ type: choice, placement: 'beginningOfSegment' }];
@@ -287,8 +298,8 @@ function pickBeginningEndPair(
 
   // B13 — EDM fill/buildup, gated on the segment's Drums override NOT being
   // reduced to hiHatOnly/percussionOnly (legacy :149-162). preChorus 50%-picks
-  // buildups else fills; verse always fills.
-  if (c.useEdmExtras && !drumsReduced(c.drumDecisions[c.segName])) {
+  // buildups else fills; verse always fills. Not in three-four or six-eight (tempoMatchedAudio).
+  if (c.useEdmExtras && c.tempoMatchedAudio && !drumsReduced(c.drumDecisions[c.segName])) {
     if (type === 'preChorus' && rng.pick([false, true])) {
       picks.push({ type: PERCUSSION_BUILDUPS, placement: 'midSegment' });
     } else {
@@ -312,6 +323,7 @@ function pickChorusTransitions(
   rule: TransitionSegmentRule,
   useEdmExtras: boolean,
   useChorusCrash: boolean,
+  tempoMatchedAudio: boolean,
 ): TransitionPick[] {
   const picks: TransitionPick[] = [];
   const beginPool = [...(rule.beginningAnyGenre ?? [])];
@@ -324,7 +336,7 @@ function pickChorusTransitions(
   if (useChorusCrash && !picks.find((p) => p.type === CYMBALS_CRASH_HIT)) {
     picks.push({ type: CYMBALS_CRASH_HIT, placement: 'beginningOfSegment' });
   }
-  if (useEdmExtras) {
+  if (useEdmExtras && tempoMatchedAudio) {
     picks.push({ type: PERCUSSION_FILLS, placement: 'midSegment' });
   }
   return picks;
@@ -336,6 +348,7 @@ function pickBridgeTransitions(
   rng: Rng,
   rule: TransitionSegmentRule,
   useEdmExtras: boolean,
+  tempoMatchedAudio: boolean,
 ): TransitionPick[] {
   const picks: TransitionPick[] = [];
   const beginPool = [...(rule.beginningAnyGenre ?? [])];
@@ -346,7 +359,7 @@ function pickBridgeTransitions(
     picks.push({ type: EDM_SNARE_DRUM_ROLL, placement: 'endOfSegment' });
   }
   // 2/3 buildup for EDM genres (:225 `selectRandomly([false,true,true])`).
-  if (useEdmExtras && rng.pick([false, true, true])) {
+  if (useEdmExtras && tempoMatchedAudio && rng.pick([false, true, true])) {
     picks.push({ type: PERCUSSION_BUILDUPS, placement: 'midSegment' });
   }
   return picks;
@@ -369,6 +382,7 @@ function dropTransitions(
   sounds: SoundPicker,
   rng: Rng,
   mid: boolean,
+  ts: TimeSignature,
 ): void {
   structure.forEach((segment, i) => {
     if (segmentType(segment.name) !== dropType) return;
@@ -385,7 +399,7 @@ function dropTransitions(
       hit[FX_NOISE_RISE] = { type: FX_NOISE_RISE, placement: 'endOfSegment', atBar } as unknown as TransitionEntry;
       const lifter = pickSound(sounds, FX_UPLIFTER, segment);
       if (lifter) hit[FX_UPLIFTER] = { type: FX_UPLIFTER, placement: 'endOfSegment', soundId: lifter, atBar } as unknown as TransitionEntry;
-      const roll = buildEdmSnareRollPattern(rng.fork(`${segment.name}@${atBar}`), Math.min(atBar - 1, EDM_SNARE_ROLL_MAX_BARS));
+      const roll = buildEdmSnareRollPattern(rng.fork(`${segment.name}@${atBar}`), Math.min(atBar - 1, EDM_SNARE_ROLL_MAX_BARS), ts);
       hit[EDM_SNARE_DRUM_ROLL] = { type: EDM_SNARE_DRUM_ROLL, placement: 'endOfSegment', pattern: roll.pattern, lengthInBars: roll.lengthInBars, atBar } as unknown as TransitionEntry;
       for (const tag of [CYMBALS_CRASH_HIT, FX_LOW_IMPACT]) {
         const soundId = (hit[tag] as { soundId?: string } | undefined)?.soundId;
@@ -399,7 +413,7 @@ function dropTransitions(
     runUp[FX_NOISE_RISE] = { type: FX_NOISE_RISE, placement: 'endOfSegment' } as unknown as TransitionEntry;
     const lifter = pickSound(sounds, FX_UPLIFTER, before);
     if (lifter) runUp[FX_UPLIFTER] = { type: FX_UPLIFTER, placement: 'endOfSegment', soundId: lifter } as unknown as TransitionEntry;
-    const roll = buildEdmSnareRollPattern(rng.fork(before.name), Math.min(before.bars.length, EDM_SNARE_ROLL_MAX_BARS));
+    const roll = buildEdmSnareRollPattern(rng.fork(before.name), Math.min(before.bars.length, EDM_SNARE_ROLL_MAX_BARS), ts);
     runUp[EDM_SNARE_DRUM_ROLL] = { type: EDM_SNARE_DRUM_ROLL, placement: 'endOfSegment', pattern: roll.pattern, lengthInBars: roll.lengthInBars } as unknown as TransitionEntry;
     bySegment[before.name] = runUp;
   });

@@ -20,6 +20,7 @@
 // synths, strings, brass. Deterministic: no random draws.
 
 import { formatBarBeat, parseBarBeat } from '@casperaki/music-theory';
+import { beatsPerBar, beatsPerPulse, type TimeSignature } from '@casperaki/song-schema';
 
 import type { BarPattern, FamilyPattern, PatternResult } from '../patterns/types.js';
 
@@ -52,8 +53,6 @@ const BAND: Readonly<Record<string, 'low' | 'mid' | 'high'>> = {
 };
 /** Events that hold several notes inside (patterns, strums, arpeggiators): not mouldable note by note. */
 const UNMOULDABLE = new Set(['virtualGuitarist', 'strum', 'EDMArpeggiator', 'arpeggio', 'fretNoise']);
-const BEATS_PER_BAR = 4;
-
 const familyOf = (lane: string) => lane.replace(/ \d+$/u, '');
 const priorityOf = (lane: string) => {
   const i = PRIORITY.indexOf(familyOf(lane));
@@ -111,30 +110,32 @@ export function isSustained(pattern: FamilyPattern): boolean {
 }
 
 /** Keeps a bar's events at the given beats, each kept event held until the next kept beat (or its own end if later,
- *  never past the bar). */
-function keepAndHold(bar: BarPattern, keep: (beat: number) => boolean): BarPattern {
+ *  never past the bar, `barBeats` beats long). */
+function keepAndHold(bar: BarPattern, keep: (beat: number) => boolean, barBeats: number): BarPattern {
   const beats = Object.keys(bar.notes).map((k) => ({ key: k, beat: parseBarBeat(k) })).sort((a, b) => a.beat - b.beat);
   const kept = beats.filter((x) => keep(x.beat));
   const notes: BarPattern['notes'] = {};
   kept.forEach((x, i) => {
-    const nextBeat = kept[i + 1]?.beat ?? BEATS_PER_BAR;
+    const nextBeat = kept[i + 1]?.beat ?? barBeats;
     notes[formatBarBeat(x.beat) as keyof BarPattern['notes']] = bar.notes[x.key as keyof BarPattern['notes']]!.map((e) => {
       const ev = e as { duration?: number };
       if (ev.duration === undefined) return e;
-      return { ...e, duration: Math.min(BEATS_PER_BAR - x.beat, Math.max(ev.duration, nextBeat - x.beat)) } as typeof e;
+      return { ...e, duration: Math.min(barBeats - x.beat, Math.max(ev.duration, nextBeat - x.beat)) } as typeof e;
     });
   });
   return { notes };
 }
 
-/** The same part, calmer: only its notes on whole beats, each held to the next. */
-function calm(pattern: FamilyPattern): FamilyPattern {
-  return { bars: pattern.bars.map((bar) => keepAndHold(bar, (beat) => Number.isInteger(beat))) };
+/** The same part, calmer: only its notes on the metre's counted beats (whole beats in four-four and three-four, dotted quarters in
+ *  six-eight), each held to the next. */
+function calm(pattern: FamilyPattern, ts: TimeSignature): FamilyPattern {
+  const pulse = beatsPerPulse(ts);
+  return { bars: pattern.bars.map((bar) => keepAndHold(bar, (beat) => Number.isInteger(beat / pulse), beatsPerBar(ts))) };
 }
 
 /** The part moulded around `main`: where main strikes (except each bar's downbeat) it holds instead of striking.
  *  Undefined when that would take away more than maxMouldRemoval of its notes. */
-function mould(pattern: FamilyPattern, main: Part): FamilyPattern | undefined {
+function mould(pattern: FamilyPattern, main: Part, barBeats: number): FamilyPattern | undefined {
   let before = 0;
   let removed = 0;
   const bars = pattern.bars.map((bar, b) => {
@@ -146,7 +147,7 @@ function mould(pattern: FamilyPattern, main: Part): FamilyPattern | undefined {
       before++;
       if (!keep(parseBarBeat(k))) removed++;
     }
-    return keepAndHold(bar, keep);
+    return keepAndHold(bar, keep, barBeats);
   });
   return removed / Math.max(1, before) > CLASH_RULES.maxMouldRemoval ? undefined : { bars };
 }
@@ -160,7 +161,9 @@ function ranked(a: Part, b: Part): [Part, Part] {
   return a.lane < b.lane ? [a, b] : [b, a];
 }
 
-export function resolveArrangementClashes(patterns: PatternResult): PatternResult {
+/** The patterns (bars of the metre `ts`) with their clashes resolved. */
+export function resolveArrangementClashes(patterns: PatternResult, ts: TimeSignature): PatternResult {
+  const barBeats = beatsPerBar(ts);
   return {
     segments: patterns.segments.map((segment) => {
       const lanes: Record<string, FamilyPattern> = { ...segment.lanes };
@@ -173,7 +176,7 @@ export function resolveArrangementClashes(patterns: PatternResult): PatternResul
       const busy = describeAll().filter((p) => p.perBar >= CLASH_RULES.busyPerBar);
       if (busy.length >= 2) {
         const keeper = busy.reduce((k, p) => ranked(k, p)[0]);
-        for (const p of busy) if (p !== keeper && p.mouldable && p.family !== keeper.family) lanes[p.lane] = calm(lanes[p.lane]!);
+        for (const p of busy) if (p !== keeper && p.mouldable && p.family !== keeper.family) lanes[p.lane] = calm(lanes[p.lane]!, ts);
       }
 
       // 2. Clash: same band, both dense, mostly together, different families: mould (or calm) the one that yields.
@@ -189,7 +192,7 @@ export function resolveArrangementClashes(patterns: PatternResult): PatternResul
           if (together < CLASH_RULES.unison) continue;
           const [main, yields] = ranked(a, b);
           if (!yields.mouldable) continue;
-          lanes[yields.lane] = mould(lanes[yields.lane]!, main) ?? calm(lanes[yields.lane]!);
+          lanes[yields.lane] = mould(lanes[yields.lane]!, main, barBeats) ?? calm(lanes[yields.lane]!, ts);
         }
       }
       return { ...segment, lanes };

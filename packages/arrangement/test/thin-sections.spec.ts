@@ -31,65 +31,65 @@ const EIGHTHS = Array.from({ length: 8 }, (_, i) => i / 2);
 
 describe('measureSection', () => {
   it('a one-note pad under a one-note lead is harmony-thin', () => {
-    const m = measureSection({ Pad: lane([0], 4, padNote(69)), Synths: lane(EIGHTHS, 4, note(72)) });
+    const m = measureSection({ Pad: lane([0], 4, padNote(69)), Synths: lane(EIGHTHS, 4, note(72)) }, '4/4');
     expect(m.harmony).toBe(true);
     expect(m.medianVoices).toBe(2);
   });
 
   it('a pad playing chords is not harmony-thin', () => {
-    expect(measureSection({ Pad: lane([0], 4, chord('Am')) }).harmony).toBe(false);
+    expect(measureSection({ Pad: lane([0], 4, chord('Am')) }, '4/4').harmony).toBe(false);
   });
 
   it('a two-bar lead whose second bar has two notes is rhythm-thin; the lead is the rhythm partner, the pad the harmony one', () => {
     const synths = { bars: [bar(EIGHTHS), bar([0, 3.5]), bar(EIGHTHS), bar([0, 3.5])] } as unknown as FamilyPattern;
     const lanes = { Pad: lane([0], 4, padNote(69)), Synths: synths };
-    expect(measureSection(lanes)).toMatchObject({ rhythm: true, gapBars: 2 });
-    expect(partnerLane(lanes, 'rhythm')).toBe('Synths');
-    expect(partnerLane(lanes, 'harmony')).toBe('Pad');
+    expect(measureSection(lanes, '4/4')).toMatchObject({ rhythm: true, gapBars: 2 });
+    expect(partnerLane(lanes, 'rhythm', '4/4')).toBe('Synths');
+    expect(partnerLane(lanes, 'harmony', '4/4')).toBe('Pad');
   });
 
   it('strums without a duration ring to the next strum, so a strummed section is not thin', () => {
     const strum: Make = () => ({ type: 'strum', chord: 'C', durations: [1], offset: [0], strings: [1, 2, 3, 4, 5, 6], velocities: [70, 70, 70, 70, 70, 70] });
-    expect(measureSection({ Guitar: lane(EIGHTHS, 4, strum) })).toMatchObject({ harmony: false, rhythm: false });
+    expect(measureSection({ Guitar: lane(EIGHTHS, 4, strum) }, '4/4')).toMatchObject({ harmony: false, rhythm: false });
   });
 
   it('fret noise is an onset without a pitch', () => {
     const fret: Make = () => ({ type: 'fretNoise', duration: 0.25 });
-    const m = measureSection({ Pad: lane([0], 4, chord('C')), Guitar: lane([1, 2, 3], 4, fret) });
+    const m = measureSection({ Pad: lane([0], 4, chord('C')), Guitar: lane([1, 2, 3], 4, fret) }, '4/4');
     expect(m).toMatchObject({ rhythm: false, medianVoices: 3 });
   });
 
   it('a guitar event on single strings counts one note per string, and a near-silent one counts for nothing', () => {
     const pick = (strings: number[], velocity: number): Make => () => ({ type: 'strum', chord: 'C', durations: [1], offset: [0], strings, velocities: strings.map(() => velocity) });
     // Two single strings over a one-note pad: 2 notes (strings) + 1 (pad) = 3 on the beats the picks ring.
-    const m = measureSection({ Pad: lane([0], 4, padNote(60)), Guitar: lane([0, 1, 2, 3], 4, pick([2, 3], 80)) });
+    const m = measureSection({ Pad: lane([0], 4, padNote(60)), Guitar: lane([0, 1, 2, 3], 4, pick([2, 3], 80)) }, '4/4');
     expect(m.medianVoices).toBe(3);
     // Picks at velocity 1 are silent: no notes, and no onsets either.
-    const silent = measureSection({ Pad: lane([0], 4, chord('C')), Guitar: lane([0, 1, 2, 3], 4, pick([2], 1)) });
+    const silent = measureSection({ Pad: lane([0], 4, chord('C')), Guitar: lane([0, 1, 2, 3], 4, pick([2], 1)) }, '4/4');
     expect(silent).toMatchObject({ medianVoices: 3, rhythm: true, movingParts: 0 });
   });
 
   it('too little motion: fewer than THIN_RULES.minMovingParts moving parts above bass and drums', () => {
-    const oneMoving = measureSection({ Pad: lane([0], 4, chord('C')), Synths: lane(EIGHTHS, 4, note(72)), Bass: lane(EIGHTHS) });
+    const oneMoving = measureSection({ Pad: lane([0], 4, chord('C')), Synths: lane(EIGHTHS, 4, note(72)), Bass: lane(EIGHTHS) }, '4/4');
     expect(oneMoving).toMatchObject({ motion: true, movingParts: 1 });
-    const twoMoving = measureSection({ Pad: lane([0], 4, chord('C')), Synths: lane(EIGHTHS, 4, note(72)), Keys: lane([0, 1, 2, 3], 4, chord('C')) });
+    const twoMoving = measureSection({ Pad: lane([0], 4, chord('C')), Synths: lane(EIGHTHS, 4, note(72)), Keys: lane([0, 1, 2, 3], 4, chord('C')) }, '4/4');
     expect(twoMoving).toMatchObject({ motion: false, movingParts: 2 });
   });
 
   it('drums, bass, vocals and the loop are not measured', () => {
-    const m = measureSection({ Drums: lane(SIXTEENTHS), Bass: lane(SIXTEENTHS), Vocal: lane(SIXTEENTHS), Loop: lane(SIXTEENTHS) });
+    const m = measureSection({ Drums: lane(SIXTEENTHS), Bass: lane(SIXTEENTHS), Vocal: lane(SIXTEENTHS), Loop: lane(SIXTEENTHS) }, '4/4');
     expect(m).toMatchObject({ harmony: true, rhythm: true });
   });
 });
 
 describe('partnerLane', () => {
   it('only sustained parts: no rhythm partner', () => {
-    expect(partnerLane({ Pad: lane([0], 4, chord('C')) }, 'rhythm')).toBeUndefined();
+    expect(partnerLane({ Pad: lane([0], 4, chord('C')) }, 'rhythm', '4/4')).toBeUndefined();
   });
 
   it('without a pad, the harmony partner is the part sounding longest', () => {
     const lanes = { Keys: lane([0, 2], 4, note(60)), Synths: lane([0, 3.5], 4, (_b) => ({ type: 'note', note: 72, duration: 0.5 })) };
-    expect(partnerLane(lanes, 'harmony')).toBe('Keys');
+    expect(partnerLane(lanes, 'harmony', '4/4')).toBe('Keys');
   });
 });
 

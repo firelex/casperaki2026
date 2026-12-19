@@ -15,6 +15,7 @@
 // melody banks have no longer patterns).
 
 import type { Rng } from '@casperaki/music-theory';
+import { beatsPerBar, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema';
 
 import { loadRealForms } from './real-forms.js';
 
@@ -221,10 +222,16 @@ export const RECIPE_WINDOWS: Readonly<Record<string, { readonly minSec: number; 
   casperakiPopCandidate: { minSec: 150, maxSec: 210 },
 };
 
-export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;
+/** A song's length in seconds: `bars` bars of the metre `ts` at `bpm` quarter notes a minute. */
+export const secondsOf = (bars: number, bpm: number, ts: TimeSignature): number => (bars * beatsPerBar(ts) * 60) / bpm;
+
+/** The metre forms are measured in when they are drawn: common time in every metre, so a song draws the same form in
+ *  every metre (ruling 2026-12-19: forms, section order and bar counts, are the same in every metre; 16-bar sections are
+ *  normal in three-four and six-eight). */
+const FORM_METRE: TimeSignature = FOUR_FOUR;
 
 /** The song's sections: a form and intro/outro lengths drawn among those that fit the window at `bpm` (the closest
- *  when none does). `byForm` (the real songs' forms): each form that fits with some intro and outro is as likely as
+ *  when none does; measured in FORM_METRE, so every metre draws the same form). `byForm` (the real songs' forms): each form that fits with some intro and outro is as likely as
  *  another, then its intro and outro are drawn; otherwise every fitting combination is (a short form fits with more
  *  intros and outros, so it came up more often: Latin at 100 bpm drew the 4-bar choruses of 2 of its 24 real songs in
  *  10 songs of 24, 2026-12-14). Deterministic for one rng state. */
@@ -234,7 +241,7 @@ export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number, byForm = 
     for (const intro of spec.intros)
       for (const outro of spec.outros)
         candidates.push([...(intro ? [['intro', intro] as const] : []), ...form, ...(outro ? [['outro', outro] as const] : [])]);
-  const sec = (c: readonly (readonly [SectionType, number])[]) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm);
+  const sec = (c: readonly (readonly [SectionType, number])[]) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm, FORM_METRE);
   const fits = candidates.filter((c) => sec(c) >= spec.minSec && sec(c) <= spec.maxSec);
   const miss = (c: readonly (readonly [SectionType, number])[]) => Math.max(spec.minSec - sec(c), sec(c) - spec.maxSec);
   const pool = fits.length > 0 ? fits : [candidates.reduce((a, b) => (miss(b) < miss(a) ? b : a))];
@@ -262,7 +269,7 @@ export function eightBarSung(form: readonly (readonly [string, number])[], spec:
   for (const type of twelves) choices = choices.flatMap((c) => [8, 16].map((bars) => new Map([...c, [type, bars]])));
   const apply = (c: Map<string, number>): [string, number][] => form.map(([name, bars]) => [name, SUNG.has(typeOf(name)) && bars === 12 ? c.get(typeOf(name))! : bars]);
   const miss = (f: [string, number][]) => {
-    const sec = secondsOf(f.reduce((n, [, b]) => n + b, 0), bpm);
+    const sec = secondsOf(f.reduce((n, [, b]) => n + b, 0), bpm, FORM_METRE);
     return Math.max(0, spec.minSec - sec, sec - spec.maxSec);
   };
   const forms = choices.map(apply);
@@ -281,11 +288,11 @@ export function numbered(form: readonly (readonly [string, number])[]): [string,
   });
 }
 
-/** A recipe's form choices narrowed to those that fit its window at `bpm` (all of them without a window; the closest one
- *  when none fits). */
+/** A recipe's form choices narrowed to those that fit its window at `bpm`, measured in FORM_METRE (all of them without
+ *  a window; the closest one when none fits). */
 export function fittingRecipeForms<T extends readonly (readonly [string, number])[]>(choices: readonly T[], window: { minSec: number; maxSec: number } | undefined, bpm: number): readonly T[] {
   if (!window) return choices;
-  const sec = (c: T) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm);
+  const sec = (c: T) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm, FORM_METRE);
   const fits = choices.filter((c) => sec(c) >= window.minSec && sec(c) <= window.maxSec);
   if (fits.length > 0) return fits;
   const miss = (c: T) => Math.max(window.minSec - sec(c), sec(c) - window.maxSec);

@@ -12,11 +12,10 @@
 // set one.
 
 import { formatBarBeat, type Rng } from '@casperaki/music-theory';
-import { chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
 
 import type { BarPattern } from '../../patterns/types.js';
 import type { BrassRole } from '../../selection/brass-pair.js';
-import { BEATS_PER_BAR } from './breaths.js';
 
 export type FigureKind = 'shortStab' | 'longStab' | 'slide' | 'riff' | 'run' | 'swell';
 
@@ -46,7 +45,6 @@ export interface Placed {
 
 const SHORT = 0.5;
 const LONG = 2;
-const SWELL = BEATS_PER_BAR;
 const SIXTEENTH = 0.25;
 const EIGHTH = 0.5;
 /** The room `hits` stabs half a beat apart need (beats): a double a beat, a triple a beat and a half (a single plays
@@ -76,8 +74,8 @@ export function lowVoicing(rng: Rng, solo: boolean): number[] {
 const chordOf = (voicing: readonly number[], role: BrassRole, at: number, duration: number): Placed[] =>
   voicing.map((distance) => ({ role, at, duration, distance }));
 
-/** A figure's notes. Every note ends within the figure's room. */
-export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Placed[] {
+/** A figure's notes in the metre `ts` (a swell lasts a bar at most). Every note ends within the figure's room. */
+export function placeFigure(f: Figure, given: readonly number[], rng: Rng, ts: TimeSignature): Placed[] {
   const voicing = f.transpose ? given.map((d) => d + f.transpose!) : given;
   switch (f.kind) {
     case 'shortStab': {
@@ -96,7 +94,7 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
     case 'longStab':
       return chordOf(voicing, 'long', f.at, Math.min(LONG, f.room));
     case 'swell':
-      return chordOf(voicing, 'long', f.at, Math.min(SWELL, f.room));
+      return chordOf(voicing, 'long', f.at, Math.min(beatsPerBar(ts), f.room));
     case 'slide': {
       if (f.room < 1) throw new Error(`brass writer: a slide needs a beat of room, it has ${f.room}`);
       const n = f.room >= 1.25 ? rng.pick([2, 3]) : 2;
@@ -127,9 +125,10 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
  *  pulse of the metre `ts`). */
 export function toBars(placed: readonly Placed[], role: BrassRole, bars: number, chords: readonly (readonly string[])[], ts: TimeSignature): BarPattern[] {
   const out: BarPattern[] = Array.from({ length: bars }, () => ({ notes: {} }) as BarPattern);
+  const perBar = beatsPerBar(ts);
   for (const p of [...placed].filter((x) => x.role === role).sort((a, b) => a.at - b.at)) {
-    const b = Math.floor(p.at / BEATS_PER_BAR + 1e-9);
-    const beat = p.at - b * BEATS_PER_BAR;
+    const b = Math.floor(p.at / perBar + 1e-9);
+    const beat = p.at - b * perBar;
     const barChords = chords[b];
     const chord = barChords && barChords.length > 0 ? chordAtBeat(ts, barChords, beat + 1e-9) : undefined;
     if (b >= bars || !chord) throw new Error(`brass writer: bar ${b + 1} has no chord at beat ${beat + 1}`);

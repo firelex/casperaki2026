@@ -6,7 +6,7 @@
 //   - the section before it breathes on its last half beat: every part but the voice is silent, so the drop lands
 //     out of a gap.
 
-import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
+import { beatsPerBar, type AutomationPoint, type SignalProcessorBlock, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { SelectionResult } from '../selection/types.js';
@@ -15,7 +15,6 @@ import type { BarPattern, PatternResult } from '../patterns/types.js';
 import type { ArrangementSignalProcessors } from './signal-processors.js';
 import { segmentType } from './segment-type.js';
 
-const BEATS_PER_BAR = 4;
 /** The breath: the last half beat before the drop. */
 const BREATH_BEATS = 0.5;
 /** The filter opens from here (Hz) ... */
@@ -40,14 +39,16 @@ function beforeDrops(ctx: GeneratorContext, structure: SongStructure): Set<strin
   return new Set(structure.filter((_, i) => i + 1 < structure.length && segmentType(structure[i + 1]!.name) === drop && segmentType(structure[i]!.name) !== drop).map((s) => s.name));
 }
 
-/** The bars with nothing sounding in the last `beats` of the last bar (notes there dropped, notes into it cut). */
-function breathe(bars: readonly BarPattern[], beats: number): BarPattern[] {
-  const stopAt = bars.length * BEATS_PER_BAR - beats;
+/** The bars (of the metre `ts`) with nothing sounding in the last `beats` of the last bar (notes there dropped, notes
+ *  into it cut). */
+function breathe(bars: readonly BarPattern[], beats: number, ts: TimeSignature): BarPattern[] {
+  const perBar = beatsPerBar(ts);
+  const stopAt = bars.length * perBar - beats;
   return bars.map((bar, b) => {
     const out = emptyBarPattern();
     for (const [key, events] of Object.entries(bar.notes)) {
       const beat = Number.parseFloat(key);
-      const start = b * BEATS_PER_BAR + beat;
+      const start = b * perBar + beat;
       if (start >= stopAt - 1e-9) continue;
       for (const e of events ?? []) {
         const end = start + (e.duration ?? 0);
@@ -65,16 +66,16 @@ export function applyDropBreath(ctx: GeneratorContext, structure: SongStructure,
   return {
     segments: patterns.segments.map((seg) =>
       before.has(seg.segmentName)
-        ? { ...seg, lanes: Object.fromEntries(Object.entries(seg.lanes).map(([lane, p]) => [lane, { bars: breathe(p.bars, BREATH_BEATS) }])) }
+        ? { ...seg, lanes: Object.fromEntries(Object.entries(seg.lanes).map(([lane, p]) => [lane, { bars: breathe(p.bars, BREATH_BEATS, ctx.timeSignature) }])) }
         : seg,
     ),
   };
 }
 
-/** The filter sweep of one section, `bars` long. Times from the section's start. */
-export function sweepPoints(bars: number, bpm: number): AutomationPoint[] {
+/** The filter sweep of one section, `bars` bars of the metre `ts` long. Times from the section's start. */
+export function sweepPoints(bars: number, bpm: number, ts: TimeSignature): AutomationPoint[] {
   if (!(bpm > 0)) throw new Error(`sweepPoints: bad tempo ${bpm}`);
-  const beats = bars * BEATS_PER_BAR;
+  const beats = bars * beatsPerBar(ts);
   return SWEEP.map(([share, hz]) => ({ pointIn32ndNotes: share * beats * 8, pointInSeconds: (share * beats * 60) / bpm, value: hz }));
 }
 
@@ -108,7 +109,7 @@ export function applyDropSignals(ctx: GeneratorContext, structure: SongStructure
     const target = (bySegment[segment.name] ??= {});
     for (const lane of active) {
       if (!SWEPT_FAMILIES.has(familyOf.get(lane) ?? '')) continue;
-      target[lane] = { ...(target[lane] ?? {}), lowPassFilter: sweepPoints(segment.bars.length, ctx.params.bpm) } as SignalProcessorBlock;
+      target[lane] = { ...(target[lane] ?? {}), lowPassFilter: sweepPoints(segment.bars.length, ctx.params.bpm, ctx.timeSignature) } as SignalProcessorBlock;
     }
   }
   return { bySegment };

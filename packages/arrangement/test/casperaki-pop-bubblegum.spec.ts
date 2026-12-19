@@ -112,7 +112,7 @@ describe('Casperaki Pop – Bubblegum', () => {
   });
 
   it('pump points: a duck on every beat at the tempo', () => {
-    const p = pumpPoints(1, 120, 12);
+    const p = pumpPoints(1, 120, 12, '4/4');
     expect(p).toHaveLength(28);
     expect(p[2]).toEqual({ pointIn32ndNotes: 1, pointInSeconds: 0.0625, value: -12 });
     expect(p.at(-1)!.pointInSeconds).toBeCloseTo(3.8 * 0.5);

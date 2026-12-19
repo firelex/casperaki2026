@@ -8,7 +8,7 @@
 // Doubling is therefore always deliberate: the same rhythm, an octave apart or layered in unison.
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { chordAtBeat, MidiNoteSchema, type Segment, type SongStructure, type StabRhythm, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, MidiNoteSchema, parseTimeSignature, TIME_SIGNATURES, type Segment, type SongStructure, type StabRhythm, type TimeSignature } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { VocalResult } from '../vocals/types.js';
@@ -24,16 +24,46 @@ const OCTAVE = 12;
 const LEAD_DOUBLES_SHARE = 0.6;
 
 type Stab = Exclude<StabRhythm, 'library'>;
+const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
-/** Stab starts (beats in a bar) by rhythm; every stab a 16th long. */
+/** Stab starts (beats in a four-four bar) by rhythm; every stab a 16th long. */
 const STAB_STARTS: Readonly<Record<Stab, readonly number[]>> = {
   offbeat: [0.5, 1.5, 2.5, 3.5],
   eighths: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
   eAnd: [0, 1, 2, 3].flatMap((b) => [b + 0.25, b + 0.5]),
   threeThreeTwo: [0, 0.75, 1.5, 2, 2.75, 3.5],
 };
+/** The same rhythms in a three-four bar: the off-beat eighths, every eighth, the e and the and of each beat, and dotted
+ *  eighths across the bar (twelve sixteenths do not split 3-3-2). */
+const STAB_STARTS_3_4: Readonly<Record<Stab, readonly number[]>> = {
+  offbeat: [0.5, 1.5, 2.5],
+  eighths: [0, 0.5, 1, 1.5, 2, 2.5],
+  eAnd: [0, 1, 2].flatMap((b) => [b + 0.25, b + 0.5]),
+  threeThreeTwo: [0, 0.75, 1.5, 2.25],
+};
+/** In a six-eight bar: off the two dotted-quarter pulses (eighths 2, 3, 5 and 6), every eighth, the sixteenth after each
+ *  eighth of a pulse's first half, and dotted eighths across the bar. */
+const STAB_STARTS_6_8: Readonly<Record<Stab, readonly number[]>> = {
+  offbeat: [0.5, 1, 2, 2.5],
+  eighths: [0, 0.5, 1, 1.5, 2, 2.5],
+  eAnd: [0.25, 0.75, 1.75, 2.25],
+  threeThreeTwo: [0, 0.75, 1.5, 2.25],
+};
+
+/** A stab rhythm's starts in a bar of the metre `ts`. */
+function stabStarts(ts: TimeSignature, rhythm: Stab): readonly number[] {
+  switch (parseTimeSignature(ts)) {
+    case COMMON:
+      return STAB_STARTS[rhythm];
+    case THREE_FOUR:
+      return STAB_STARTS_3_4[rhythm];
+    case SIX_EIGHT:
+      return STAB_STARTS_6_8[rhythm];
+  }
+}
 const STAB_LENGTH = 0.25;
+const SIXTEENTHS_PER_BEAT = 4;
 /** The lead's answer to each rhythm: sparser, and off the rhythm part's own hits where it can be. */
 const ANSWER: Readonly<Record<Stab, Stab>> = {
   offbeat: 'threeThreeTwo',
@@ -49,7 +79,7 @@ const isChordStab = (info: string | null | undefined) => (info ?? '').startsWith
 function stabBars(ts: TimeSignature, segment: Segment, rhythm: Stab, lift: number, rootOnly = false): BarPattern[] {
   return segment.bars.map((bar, b) => {
     const out = emptyBarPattern();
-    for (const beat of STAB_STARTS[rhythm]) {
+    for (const beat of stabStarts(ts, rhythm)) {
       const symbol = bar.chords.length > 0 ? chordAtBeat(ts, bar.chords, beat) : undefined;
       if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
       const chord = parseChord(symbol);
@@ -65,8 +95,8 @@ function stabBars(ts: TimeSignature, segment: Segment, rhythm: Stab, lift: numbe
 function arpBars(ts: TimeSignature, segment: Segment, rootOnly = false): BarPattern[] {
   return segment.bars.map((bar, b) => {
     const out = emptyBarPattern();
-    for (let step = 0; step < 16; step++) {
-      const beat = step / 4;
+    for (let step = 0; step < beatsPerBar(ts) * SIXTEENTHS_PER_BEAT; step++) {
+      const beat = step / SIXTEENTHS_PER_BEAT;
       const symbol = bar.chords.length > 0 ? chordAtBeat(ts, bar.chords, beat) : undefined;
       if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
       const chord = parseChord(symbol);

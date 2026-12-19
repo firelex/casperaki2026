@@ -3,14 +3,17 @@
 // and its variants (one drawn per song): what answers a breath in a sung section, and what plays where nobody sings.
 
 import type { Rng } from '@casperaki/music-theory';
+import { beatsPerBar, beatStrength, parseTimeSignature, TIME_SIGNATURES, type TimeSignature } from '@casperaki/song-schema';
 
 import type { SegmentType } from '../segment-type.js';
-import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath, type LineNote } from './breaths.js';
+import { PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath, type LineNote } from './breaths.js';
 import { roomForHits, roomForRhythm, type Figure } from './figures.js';
-import { CYCLE_BEATS, type DrumHits } from './latin-accents.js';
+import { cycleBeats, type DrumHits } from './latin-accents.js';
 
 export interface FigureContext {
   readonly bars: number;
+  /** The song's metre. */
+  readonly timeSignature: TimeSignature;
   readonly sectionType: SegmentType;
   /** Latin: the drums' accents, beats in a two-bar cycle. */
   readonly accents?: readonly number[];
@@ -51,6 +54,8 @@ export interface BrassStyle {
   readonly sections: (rng: Rng, present: ReadonlySet<SegmentType>) => Readonly<Record<SegmentType, number>>;
   readonly variants: readonly BrassVariant[];
 }
+
+const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
 
 const fits = (room: number, need: number) => room >= need - 1e-9;
 
@@ -128,30 +133,45 @@ function shortAnswer(b: Breath | undefined, at: number, room: number, phrase: nu
 }
 
 /** A line's key notes, the melody reduced to what the brass builds on (owner 2026-12-10: "first simplify the melody
- *  down to the key notes and then build the patterns on or around them"): notes on beat 1 or 3, notes a beat or longer,
- *  and the line's landing (its last note). Their starts, in beats from the section's start. */
-export function keyNotes(notes: readonly LineNote[]): number[] {
+ *  down to the key notes and then build the patterns on or around them"): notes on the bar's strong and medium beats
+ *  (beatStrength: 1 and 3 in four-four, 1 in three-four, eighths 1 and 4 in six-eight), notes a beat or longer, and the line's landing
+ *  (its last note). Their starts, in beats from the section's start (bars of the metre `ts`). */
+export function keyNotes(notes: readonly LineNote[], ts: TimeSignature): number[] {
   const last = notes[notes.length - 1];
-  return notes.filter((n) => n === last || n.duration >= 1 - 1e-9 || [0, 2].some((beat) => Math.abs((n.at % BEATS_PER_BAR) - beat) < 1e-9)).map((n) => n.at);
+  const perBar = beatsPerBar(ts);
+  return notes.filter((n) => n === last || n.duration >= 1 - 1e-9 || beatStrength(ts, n.at % perBar) !== 'weak').map((n) => n.at);
 }
 
 /** A line's key-note rhythm, where it sits in the bar, and how long it lands: equal for a repeated line. */
-const lineShape = (b: Breath): string =>
-  `${keyNotes(b.lineNotes).map((k) => `${k - b.lastNoteStart}@${k % BEATS_PER_BAR}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;
+const lineShape = (b: Breath, ts: TimeSignature): string =>
+  `${keyNotes(b.lineNotes, ts).map((k) => `${k - b.lastNoteStart}@${k % beatsPerBar(ts)}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;
+
+/** The beats of a bar the snare's backbeat falls on: 2 and 4 in four-four, the oom-pah-pah's 2 and 3 in three-four, the second
+ *  dotted quarter in six-eight. */
+function backbeatsOf(ts: TimeSignature): readonly number[] {
+  switch (parseTimeSignature(ts)) {
+    case COMMON:
+      return [1, 3];
+    case THREE_FOUR:
+      return [1, 2];
+    case SIX_EIGHT:
+      return [1.5];
+  }
+}
 
 /** The closest two hits of an answer on the drums may be, and the least a hit sounds (beats). */
 const MIN_DRUM_GAP = 0.5;
 const SIXTEENTH_ROOM = 0.25;
 
 /** A sung answer on the drums (owner 2026-12-10: "instead of aligning with the vocals, align with the drums"): its first
- *  hit with the snare's first backbeat after the line (beat 2 or 4), a double or triple adding the drum hits after it (kick
+ *  hit with the snare's first backbeat after the line (backbeatsOf: beat 2 or 4 in four-four), a double or triple adding the drum hits after it (kick
  *  or snare, half a beat apart at least), as many as hitsFor asks and fit before the next line. Undefined when no backbeat
  *  falls in the breath (the chorus rule answers then). */
-function drumAnswer(b: Breath, drums: DrumHits): Figure | undefined {
+function drumAnswer(b: Breath, drums: DrumHits, ts: TimeSignature): Figure | undefined {
   const next = b.at + b.room;
   const inBreath = (t: number) => t >= b.lineEnd - 1e-9 && t + SIXTEENTH_ROOM <= next + 1e-9;
-  // the backbeat: a snare (or clap) hit on beat 2 or 4, even where the groove claps every beat (four on the floor)
-  const backbeat = (t: number) => [1, 3].some((beat) => Math.abs((t % BEATS_PER_BAR) - beat) < 1e-9);
+  // the backbeat: a snare (or clap) hit on a backbeat of the metre, even where the groove claps every beat (four on the floor)
+  const backbeat = (t: number) => backbeatsOf(ts).some((beat) => Math.abs((t % beatsPerBar(ts)) - beat) < 1e-9);
   const first = drums.snare.find((t) => backbeat(t) && inBreath(t));
   if (first === undefined) return undefined;
   const wanted = hitsFor(b.phrase, b.order, Infinity);
@@ -169,13 +189,13 @@ function drumAnswer(b: Breath, drums: DrumHits): Figure | undefined {
  *  the patterns should also repeat"). */
 function verseAnswer(b: Breath, ctx: FigureContext): Figure {
   const next = b.at + b.room;
-  const shape = lineShape(b);
+  const shape = lineShape(b, ctx.timeSignature);
   const earlier = ctx.repeats.get(shape);
   if (earlier) {
     const at = b.lastNoteStart + earlier.offset;
     if (at >= b.lineEnd - 1e-9 && fits(next - at, roomForRhythm(earlier.rhythm))) return { kind: 'shortStab', at, room: next - at, rhythm: earlier.rhythm };
   }
-  const f = (ctx.drums && drumAnswer(b, ctx.drums)) || shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx);
+  const f = (ctx.drums && drumAnswer(b, ctx.drums, ctx.timeSignature)) || shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx);
   const rhythm = f.rhythm ?? Array.from({ length: f.hits ?? 1 }, (_, i) => i * 0.5);
   if (!earlier) ctx.repeats.set(shape, { offset: f.at - b.lastNoteStart, rhythm });
   return f;
@@ -209,17 +229,18 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     sung: (b, ctx) => {
       const { rng } = ctx;
       if (b.place === 'middle') return [ctx.sectionType === 'chorus' ? shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx) : verseAnswer(b, ctx)];
-      if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
+      if (b.gap >= beatsPerBar(ctx.timeSignature) && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
       const early = comeIn(b);
       return [end(early.at, early.room, rng)];
     },
     // The same skeleton without a singer: a short stab on beat 1 of a phrase's middle bars, a long figure in its last.
     unsung: (ctx) => {
       const { bars, rng } = ctx;
+      const perBar = beatsPerBar(ctx.timeSignature);
       return Array.from({ length: bars }, (_, bar) =>
         phrasePlace(bar, bars) === 'middle'
-          ? shortAnswer(undefined, bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)
-          : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
+          ? shortAnswer(undefined, bar * perBar, perBar, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)
+          : end(bar * perBar, perBar, rng),
       );
     },
   };
@@ -240,22 +261,24 @@ const accentsOf = (ctx: FigureContext): readonly number[] => {
   return ctx.accents;
 };
 
-/** Every beat in [from, to) whose place in the two-bar cycle is in `rhythm`. */
-function onsetsIn(rhythm: readonly number[], from: number, to: number): number[] {
+/** Every beat in [from, to) whose place in the two-bar cycle of the metre `ts` is in `rhythm`. */
+function onsetsIn(rhythm: readonly number[], from: number, to: number, ts: TimeSignature): number[] {
   const out: number[] = [];
-  for (let cycle = Math.floor(from / CYCLE_BEATS) * CYCLE_BEATS; cycle < to; cycle += CYCLE_BEATS) {
+  const length = cycleBeats(ts);
+  for (let cycle = Math.floor(from / length) * length; cycle < to; cycle += length) {
     for (const r of rhythm) if (cycle + r >= from - 1e-9 && cycle + r < to - 1e-9) out.push(cycle + r);
   }
   return out.sort((a, b) => a - b);
 }
 
 /** Stabs on the onsets of `rhythm` in [from, to); in a phrase's last bar its last onset is a long stab. */
-function rhythmFigures(rhythm: readonly number[], from: number, to: number, bars: number, transpose?: number): Figure[] {
-  const onsets = onsetsIn(rhythm, from, to);
+function rhythmFigures(rhythm: readonly number[], from: number, to: number, bars: number, ts: TimeSignature, transpose?: number): Figure[] {
+  const onsets = onsetsIn(rhythm, from, to, ts);
+  const perBar = beatsPerBar(ts);
   return onsets.map((at, i) => {
     const room = Math.min(onsets[i + 1] ?? to, to) - at;
-    const bar = Math.floor(at / BEATS_PER_BAR);
-    const lastInBar = Math.floor((onsets[i + 1] ?? Infinity) / BEATS_PER_BAR) !== bar;
+    const bar = Math.floor(at / perBar);
+    const lastInBar = Math.floor((onsets[i + 1] ?? Infinity) / perBar) !== bar;
     const long = transpose === undefined && phrasePlace(bar, bars) === 'end' && lastInBar && fits(room, 0.5);
     return { kind: long ? 'longStab' : 'shortStab', at, room, ...(transpose !== undefined ? { transpose } : {}) };
   });
@@ -293,7 +316,7 @@ function punchesOf(ctx: FigureContext): number[] {
 /** Mambo's second voice: up to 3 off-beats the riff leaves free, a fourth lower. */
 function mamboAnswerOf(riff: readonly number[], ctx: FigureContext): number[] {
   const rng = ctx.songRng.fork('mambo');
-  const free = Array.from({ length: CYCLE_BEATS }, (_, i) => i + 0.5).filter((o) => !riff.some((r) => Math.abs(r - o) < 1));
+  const free = Array.from({ length: cycleBeats(ctx.timeSignature) }, (_, i) => i + 0.5).filter((o) => !riff.some((r) => Math.abs(r - o) < 1));
   const picked: number[] = [];
   while (picked.length < 3 && free.length > 0) picked.push(free.splice(rng.int(0, free.length - 1), 1)[0]!);
   return picked.sort((a, b) => a - b);
@@ -304,20 +327,20 @@ const MAMBO_LOWER = -5;
 const latinVariant = (name: 'riff' | 'punches' | 'mambo'): BrassVariant => {
   const rhythmOf = (ctx: FigureContext) => (name === 'punches' ? punchesOf(ctx) : riffOf(ctx));
   const extra = (ctx: FigureContext, from: number, to: number): Figure[] =>
-    name === 'mambo' && ctx.sectionType === 'chorus' ? rhythmFigures(mamboAnswerOf(riffOf(ctx), ctx), from, to, ctx.bars, MAMBO_LOWER) : [];
+    name === 'mambo' && ctx.sectionType === 'chorus' ? rhythmFigures(mamboAnswerOf(riffOf(ctx), ctx), from, to, ctx.bars, ctx.timeSignature, MAMBO_LOWER) : [];
   return {
     name,
     weight: 1,
     runIntoChorus: true,
     // The riff (or the punches) in breaths of two beats or more; a shorter breath a single stab on an accent.
     sung: (b, ctx) => {
-      if (fits(b.room, 2)) return [...rhythmFigures(rhythmOf(ctx), b.at, b.at + b.room, ctx.bars), ...extra(ctx, b.at, b.at + b.room)];
-      const at = onsetsIn(accentsOf(ctx), b.at, b.at + b.room - 0.5 + 1e-6)[0];
+      if (fits(b.room, 2)) return [...rhythmFigures(rhythmOf(ctx), b.at, b.at + b.room, ctx.bars, ctx.timeSignature), ...extra(ctx, b.at, b.at + b.room)];
+      const at = onsetsIn(accentsOf(ctx), b.at, b.at + b.room - 0.5 + 1e-6, ctx.timeSignature)[0];
       return at === undefined ? [] : [{ kind: 'shortStab', at, room: b.at + b.room - at }];
     },
     unsung: (ctx) => {
-      const end = ctx.bars * BEATS_PER_BAR;
-      return [...rhythmFigures(rhythmOf(ctx), 0, end, ctx.bars), ...extra(ctx, 0, end)];
+      const end = ctx.bars * beatsPerBar(ctx.timeSignature);
+      return [...rhythmFigures(rhythmOf(ctx), 0, end, ctx.bars, ctx.timeSignature), ...extra(ctx, 0, end)];
     },
   };
 };
@@ -343,8 +366,8 @@ const organicVariant = (name: string, sung: BrassVariant['sung'], unsung: BrassV
   ...(sounds ? { sounds } : {}),
 });
 
-/** Beat 1 of each phrase-end bar, where nobody sings. */
-const phraseEnds = (bars: number) => Array.from({ length: bars }, (_, b) => b).filter((b) => phrasePlace(b, bars) === 'end').map((b) => b * BEATS_PER_BAR);
+/** Beat 1 of each phrase-end bar (bars of the metre `ts`), where nobody sings. */
+const phraseEnds = (bars: number, ts: TimeSignature) => Array.from({ length: bars }, (_, b) => b).filter((b) => phrasePlace(b, bars) === 'end').map((b) => b * beatsPerBar(ts));
 
 const ORGANIC: BrassStyle = {
   genre: 'organicVibes',
@@ -359,20 +382,20 @@ const ORGANIC: BrassStyle = {
     organicVariant(
       'swells',
       (b) => (b.place === 'end' && fits(b.room, 2) ? [{ kind: 'swell', at: b.at, room: b.room }] : []),
-      ({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'swell', at, room: BEATS_PER_BAR }) as Figure),
+      ({ bars, timeSignature }) => phraseEnds(bars, timeSignature).map((at) => ({ kind: 'swell', at, room: beatsPerBar(timeSignature) }) as Figure),
     ),
     // The odd low short stab at a phrase's end.
     organicVariant(
       'muted',
       (b, { rng }) => (b.place === 'end' && rng.next() < 0.6 ? [{ kind: 'shortStab', at: b.at, room: b.room }] : []),
-      ({ bars, rng }) => phraseEnds(bars).filter(() => rng.next() < 0.6).map((at) => ({ kind: 'shortStab', at, room: BEATS_PER_BAR }) as Figure),
+      ({ bars, rng, timeSignature }) => phraseEnds(bars, timeSignature).filter(() => rng.next() < 0.6).map((at) => ({ kind: 'shortStab', at, room: beatsPerBar(timeSignature) }) as Figure),
     ),
     // A solo reed answering a phrase's end: a short rising figure on the chord's scale into a held note (never the
     // vocal's notes: no echo, owner 2026-12-08).
     organicVariant(
       'reeds',
       (b) => (b.place === 'end' && fits(b.room, 1.5) ? [{ kind: 'slide', at: b.at, room: b.room }] : []),
-      ({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'slide', at, room: BEATS_PER_BAR }) as Figure),
+      ({ bars, timeSignature }) => phraseEnds(bars, timeSignature).map((at) => ({ kind: 'slide', at, room: beatsPerBar(timeSignature) }) as Figure),
       ['popBrassReedsSoloStaccato', 'popBrassReedsSoloLegato'],
     ),
   ],

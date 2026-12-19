@@ -3,13 +3,13 @@
 // sings; elsewhere it plays the variant's own figures.
 
 import { parseBarBeat, type Rng } from '@casperaki/music-theory';
-import type { TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema';
 
 import type { BarPattern } from '../../patterns/types.js';
 import type { VocalBar } from '../../vocals/types.js';
 import { sungSpans } from '../brass-answers.js';
 import type { SegmentType } from '../segment-type.js';
-import { BEATS_PER_BAR, breaths } from './breaths.js';
+import { breaths } from './breaths.js';
 import { drumHitsOf } from './latin-accents.js';
 import { lowVoicing, placeFigure, toBars, type Figure, type Placed } from './figures.js';
 import { HELD, HELD_TAIL, type BrassStyle, type BrassVariant } from './styles.js';
@@ -49,38 +49,40 @@ export interface SectionBrass {
 
 export function writeBrassSection(input: SectionInput): SectionBrass {
   const { variant, bars, chords, lead, rng } = input;
-  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [], repeats: new Map(), ...(input.drums ? { drums: drumHitsOf(input.drums) } : {}) };
-  const sung = lead !== undefined && sungSpans(lead).length > 0;
-  const end = bars * BEATS_PER_BAR;
-  let figures: Figure[] = sung ? breaths(lead, bars).flatMap((b) => variant.sung(b, ctx)) : variant.unsung(ctx);
+  const ts = input.timeSignature;
+  const ctx = { bars, timeSignature: ts, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [], repeats: new Map(), ...(input.drums ? { drums: drumHitsOf(input.drums, ts) } : {}) };
+  const sung = lead !== undefined && sungSpans(lead, ts).length > 0;
+  const end = bars * beatsPerBar(ts);
+  let figures: Figure[] = sung ? breaths(lead, bars, ts).flatMap((b) => variant.sung(b, ctx)) : variant.unsung(ctx);
   if (variant.maxPerTwoBars !== undefined) figures = figures.slice(0, Math.floor((variant.maxPerTwoBars * bars) / 2));
   // A run into the chorus takes the section's last two beats, where nobody sings.
   let run: Figure | undefined;
   if (variant.runIntoChorus && input.nextIsChorus) {
-    const free = sung ? breaths(lead, bars).some((b) => b.at + b.room >= end - 1e-9 && b.at <= end - RUN_BEATS + 1e-9) : true;
+    const free = sung ? breaths(lead, bars, ts).some((b) => b.at + b.room >= end - 1e-9 && b.at <= end - RUN_BEATS + 1e-9) : true;
     if (free) run = { kind: 'run', at: end - RUN_BEATS, room: RUN_BEATS };
   }
   const voicing = lowVoicing(rng.fork('voicing'), input.solo);
   const placeRng = rng.fork('place');
-  let placed: Placed[] = figures.flatMap((f) => placeFigure(f, voicing, placeRng));
+  let placed: Placed[] = figures.flatMap((f) => placeFigure(f, voicing, placeRng, ts));
   if (run) {
     const cut = run.at;
     placed = placed.filter((p) => p.at < cut - 1e-9).map((p) => (p.at + p.duration > cut ? { ...p, duration: cut - p.at } : p));
-    placed.push(...placeFigure(run, voicing, placeRng));
+    placed.push(...placeFigure(run, voicing, placeRng, ts));
   }
-  return { stabs: toBars(placed, 'stabs', bars, chords, input.timeSignature), long: toBars(placed, 'long', bars, chords, input.timeSignature), placed };
+  return { stabs: toBars(placed, 'stabs', bars, chords, ts), long: toBars(placed, 'long', bars, chords, ts), placed };
 }
 
 /** A later section of a type plays its first section's brass (owner 2026-12-10: "patterns should stay consistent across
  *  segment types"): the same notes by beat (repeated where the section is longer, cut where shorter) on its own
  *  chords, without any note its own singer sings over (a long note may sound under a held note's tail, as written). */
 export function copyBrassSection(source: SectionBrass, sourceBars: number, bars: number, chords: readonly (readonly string[])[], ts: TimeSignature, lead?: readonly VocalBar[]): SectionBrass {
-  const length = sourceBars * BEATS_PER_BAR;
-  const end = bars * BEATS_PER_BAR;
+  const perBar = beatsPerBar(ts);
+  const length = sourceBars * perBar;
+  const end = bars * perBar;
   const repeated: Placed[] = [];
   for (let shift = 0; shift < end; shift += length) for (const p of source.placed) if (p.at + shift < end - 1e-9) repeated.push({ ...p, at: p.at + shift, duration: Math.min(p.duration, end - p.at - shift) });
   const sung = (lead ?? []).flatMap((bar, b) =>
-    Object.entries(bar.notes).flatMap(([key, evs]) => (evs ?? []).map((e) => [b * BEATS_PER_BAR + parseBarBeat(key), b * BEATS_PER_BAR + parseBarBeat(key) + (e.duration ?? 0)] as const)),
+    Object.entries(bar.notes).flatMap(([key, evs]) => (evs ?? []).map((e) => [b * perBar + parseBarBeat(key), b * perBar + parseBarBeat(key) + (e.duration ?? 0)] as const)),
   );
   const clear = (p: Placed) =>
     sung.every(([vs, ve]) => {

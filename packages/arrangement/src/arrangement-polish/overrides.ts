@@ -19,7 +19,7 @@
 import { bass808Section, bassHeldHere } from '../patterns/bass.js';
 import { parseChord, type Rng } from '@casperaki/music-theory';
 import { nearestRootDelta } from '../patterns/pad.js';
-import { beatsPerPulse, FOUR_FOUR, MidiNoteSchema, pulsesPerBar, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, chordAtBeat, FOUR_FOUR, MidiNoteSchema, parseTimeSignature, pulsesPerBar, TIME_SIGNATURES, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import { describeDrumBank } from '../patterns/drums-bank.js';
@@ -176,14 +176,21 @@ export function synthesizeFloorPattern(
 /** The two legacy bass override types. */
 export type BassOverrideType = 'onTheBeat15' | 'onTheBeat157';
 
+const [, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
+
 /**
  * The legacy bass override note descriptor: `[hit, hitLength]` pairs over a
- * 2-bar (8-beat) window, played on the chord root at octave 2 (the caller
- * resolves the chord, like the SimpleBass generator). `onTheBeat15` = whole
- * notes on beats 1 and 5; `onTheBeat157` = beat 1 (whole) + beats 5 and 7
- * (half). reset/replace.
+ * 2-bar window of the metre `ts`, played on the chord root at octave 2 (the
+ * caller resolves the chord, like the SimpleBass generator). In four-four (8 beats)
+ * `onTheBeat15` = whole notes on beats 1 and 5; `onTheBeat157` = beat 1
+ * (whole) + beats 5 and 7 (half). In three-four and six-eight the same shapes on the
+ * metre's bars: a held bar on each downbeat; or a held bar, then the second
+ * bar's pulses (three-four: beats 1 and 3, six-eight: both dotted quarters). reset/replace.
  */
-export function bassOverrideNotes(type: BassOverrideType): readonly (readonly [number, number])[] {
+export function bassOverrideNotes(type: BassOverrideType, ts: TimeSignature): readonly (readonly [number, number])[] {
+  const metre = parseTimeSignature(ts);
+  if (metre === THREE_FOUR) return type === 'onTheBeat15' ? [[0, 3], [3, 3]] : [[0, 3], [3, 2], [5, 1]];
+  if (metre === SIX_EIGHT) return type === 'onTheBeat15' ? [[0, 3], [3, 3]] : [[0, 3], [3, 1.5], [4.5, 1.5]];
   switch (type) {
     case 'onTheBeat15':
       return [
@@ -560,8 +567,10 @@ function laneForFamily(selection: SelectionResult, family: InstrumentFamily): st
 export function synthesizeBassOverrideForSegment(
   segment: Segment,
   type: BassOverrideType,
+  ts: TimeSignature,
 ): FamilyPattern {
-  const notes = bassOverrideNotes(type);
+  const notes = bassOverrideNotes(type, ts);
+  const barBeats = beatsPerBar(ts);
   const lengthInBars = segment.bars.length;
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
   // Octave 2 = MIDI 36 (matches the bass generator's `(octave+1)*12` convention).
@@ -569,11 +578,12 @@ export function synthesizeBassOverrideForSegment(
 
   for (let i = 0; i < lengthInBars / 2; i++) {
     for (const [hit, hitLength] of notes) {
-      const bar = i * 2 + Math.floor(hit / 4);
+      const bar = i * 2 + Math.floor(hit / barBeats);
       if (bar >= lengthInBars) continue; // legacy swallows out-of-range via try/catch
-      const beat = hit % 4;
+      const beat = hit - Math.floor(hit / barBeats) * barBeats;
       const chordsThisBar = segment.bars[bar]!.chords;
-      const chordSymbol = chordsThisBar[beat] ?? chordsThisBar[0];
+      // four-four as the legacy read it (the chord of the beat, else the bar's first); three-four and six-eight the chord of the pulse.
+      const chordSymbol = ts === FOUR_FOUR ? (chordsThisBar[beat] ?? chordsThisBar[0]) : chordAtBeat(ts, chordsThisBar, beat);
       if (!chordSymbol) continue;
       // Legacy writes 'C2' on its default all-C template (the override gets no
       // chords: BassPatternGeneratorClass.js:77-84, OverrideGeneratorClass.js:64)
@@ -704,7 +714,7 @@ export function applyArrangementOverrides(
     const fitted = ctx.recipe?.bassLines?.[segmentType(segPat.segmentName) as keyof NonNullable<typeof ctx.recipe.bassLines>] !== undefined;
     if (bassLane && lanes[bassLane] && !keepBass && !is808 && !fitted) {
       const bdec = bassDecisions[segPat.segmentName];
-      if (bdec) lanes[bassLane] = synthesizeBassOverrideForSegment(segment, bdec);
+      if (bdec) lanes[bassLane] = synthesizeBassOverrideForSegment(segment, bdec, ctx.timeSignature);
     }
 
     return { segmentName: segPat.segmentName, lanes };

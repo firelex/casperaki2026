@@ -23,7 +23,7 @@ const EIGHTHS = Array.from({ length: 8 }, (_, i) => i / 2);
 
 describe('resolveArrangementClashes', () => {
   it('competition: two busy parts in different registers — the lower-priority one calms down (bass keeps its run, strings go to the beat)', () => {
-    const r = resolveArrangementClashes(song({ Bass: lane(SIXTEENTHS), PopStrings: lane(SIXTEENTHS) }));
+    const r = resolveArrangementClashes(song({ Bass: lane(SIXTEENTHS), PopStrings: lane(SIXTEENTHS) }), '4/4');
     expect(onsetsOf(r, 'Bass')).toEqual(SIXTEENTHS);
     expect(onsetsOf(r, 'PopStrings')).toEqual([0, 1, 2, 3]);
     // Calmed notes are held to the next kept note.
@@ -34,7 +34,7 @@ describe('resolveArrangementClashes', () => {
     // Keys and strings, both dense (6-7 a bar), mostly on the same 16ths.
     const keys = [0, 0.5, 1, 2, 2.5, 3];
     const strings = [0, 0.5, 0.75, 1, 1.75, 2, 2.75];
-    const r = resolveArrangementClashes(song({ Keys: lane(keys), PopStrings: lane(strings) }));
+    const r = resolveArrangementClashes(song({ Keys: lane(keys), PopStrings: lane(strings) }), '4/4');
     expect(onsetsOf(r, 'Keys')).toEqual(keys);
     // Strings keep the downbeat and the notes in the keys' gaps; the coinciding ones are held over instead.
     expect(onsetsOf(r, 'PopStrings')).toEqual([0, 0.75, 1.75, 2.75]);
@@ -45,26 +45,26 @@ describe('resolveArrangementClashes', () => {
 
   it('a clash that would leave the part with less than half its notes calms it instead', () => {
     const same = [0, 0.5, 1, 1.5, 2, 2.5, 3];
-    const r = resolveArrangementClashes(song({ Keys: lane(same), PopStrings: lane(same) }));
+    const r = resolveArrangementClashes(song({ Keys: lane(same), PopStrings: lane(same) }), '4/4');
     expect(onsetsOf(r, 'PopStrings')).toEqual([0, 1, 2, 3]);
   });
 
   it('leaves interplay alone: dense parts in one register whose notes fall in each other\'s gaps', () => {
     const on = [0, 1, 2, 3, 0.25, 1.25, 2.25].sort((a, b) => a - b);
     const off = [0.5, 1.5, 2.5, 3.5, 0.75, 1.75, 2.75].sort((a, b) => a - b);
-    const r = resolveArrangementClashes(song({ Keys: lane(on), PopStrings: lane(off) }));
+    const r = resolveArrangementClashes(song({ Keys: lane(on), PopStrings: lane(off) }), '4/4');
     expect(onsetsOf(r, 'Keys')).toEqual(on);
     expect(onsetsOf(r, 'PopStrings')).toEqual(off);
   });
 
   it('leaves doubling alone: two parts of the same family (Guitar + Guitar 2, Synths + Synths 2)', () => {
-    const r = resolveArrangementClashes(song({ Synths: lane(EIGHTHS), 'Synths 2': lane(EIGHTHS) }));
+    const r = resolveArrangementClashes(song({ Synths: lane(EIGHTHS), 'Synths 2': lane(EIGHTHS) }), '4/4');
     expect(onsetsOf(r, 'Synths 2')).toEqual(EIGHTHS);
   });
 
   it('leaves drums, vocals and sustained parts alone', () => {
     const pad = lane([0], 4, (_b, d) => ({ type: 'chord', chord: 'C', duration: d }));
-    const r = resolveArrangementClashes(song({ Drums: lane(SIXTEENTHS), Bass: lane(SIXTEENTHS), Pad: pad, Vocal: lane(SIXTEENTHS) }));
+    const r = resolveArrangementClashes(song({ Drums: lane(SIXTEENTHS), Bass: lane(SIXTEENTHS), Pad: pad, Vocal: lane(SIXTEENTHS) }), '4/4');
     expect(onsetsOf(r, 'Drums')).toEqual(SIXTEENTHS);
     expect(onsetsOf(r, 'Vocal')).toEqual(SIXTEENTHS);
     expect(onsetsOf(r, 'Pad')).toEqual([0]);
@@ -72,7 +72,7 @@ describe('resolveArrangementClashes', () => {
 
   it('a part whose notes are guitar patterns cannot be moulded: the other part yields', () => {
     const vg = (_b: number, d: number) => ({ type: 'virtualGuitarist', chord: 'C', duration: d });
-    const r = resolveArrangementClashes(song({ Guitar: lane(SIXTEENTHS, 4, vg), Keys: lane(SIXTEENTHS) }));
+    const r = resolveArrangementClashes(song({ Guitar: lane(SIXTEENTHS, 4, vg), Keys: lane(SIXTEENTHS) }), '4/4');
     expect(onsetsOf(r, 'Guitar')).toEqual(SIXTEENTHS);
     expect(onsetsOf(r, 'Keys')).toEqual([0, 1, 2, 3]);
   });

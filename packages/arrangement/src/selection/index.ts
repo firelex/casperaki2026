@@ -38,7 +38,7 @@
 //
 // The input structure is read-only; we project from it rather than mutate.
 
-import { BASE_GENRE_RECIPES, type AlwaysPlayingLane, type Genre, type SongStructure } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, FOUR_FOUR, type AlwaysPlayingLane, type Genre, type SongStructure } from '@casperaki/song-schema';
 
 import { brassSongRng, brassVariantOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { brassStyleFor } from '../arrangement-polish/brass-writer/styles.js';
@@ -932,8 +932,13 @@ export function selectInstruments(
   // --- Loop pick (orthogonal sample lane) ---
   // A recipe's own loops (Casperaki Techno: a drum loop and a tonal loop from its sample pack, docs/74), else the legacy
   // percussion loop.
+  // The loops are recorded in four-four: a three-four or six-eight song has no percussion-loop lane, and a recipe built on its loops makes
+  // no such song.
+  if (ctx.recipe?.loops && ctx.timeSignature !== FOUR_FOUR) {
+    throw new Error(`selectInstruments: ${String(ctx.recipeGenre)} is built on its four-four drum and tonal loops and makes no ${ctx.timeSignature} songs`);
+  }
   const recipeLoops = ctx.recipe?.loops ? selectRecipeLoops(rng.fork('recipe/loops'), catalog.entries, ctx) : undefined;
-  const loop = recipeLoops ? recipeLoops.loop : selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm);
+  const loop = recipeLoops ? recipeLoops.loop : ctx.timeSignature === FOUR_FOUR ? selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm) : undefined;
   const tonalLoop = recipeLoops?.tonalLoop;
 
   // --- Per-segment activation (Phase 2), computed once per segment TYPE ---

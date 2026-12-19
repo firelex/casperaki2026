@@ -9,7 +9,7 @@
 // the brass they were made with.
 
 import type { Rng } from '@casperaki/music-theory';
-import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
+import { beatsPerBar, type AutomationPoint, type SignalProcessorBlock, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../../context.js';
 import type { PatternResult } from '../../patterns/types.js';
@@ -18,7 +18,6 @@ import type { SelectionResult } from '../../selection/types.js';
 import type { VocalResult } from '../../vocals/types.js';
 import { segmentType, type SegmentType } from '../segment-type.js';
 import type { ArrangementSignalProcessors } from '../signal-processors.js';
-import { BEATS_PER_BAR } from './breaths.js';
 import { accentsIn } from './latin-accents.js';
 import { brassStyleFor, pickVariant, type BrassStyle, type BrassVariant } from './styles.js';
 import { copyBrassSection, writeBrassSection, type SectionBrass } from './write.js';
@@ -111,13 +110,13 @@ export function brassSections(ctx: GeneratorContext, selection: SelectionResult)
 /** The Latin drums' accents of the song's main accented groove: its first chorus's, or where the chorus groove has
  *  no accent drum (kick, hats and ride only), the first section's in song order whose groove has. Throws when no
  *  section's drums have an accent. */
-function songAccents(selection: SelectionResult, patterns: PatternResult): number[] {
+function songAccents(selection: SelectionResult, patterns: PatternResult, ts: TimeSignature): number[] {
   const drumLane = selection.instruments.find((i) => i.family === 'drums')?.lane;
   if (!drumLane) throw new Error('brass writer: Latin brass needs the drums, and the song has none');
   const order = [...patterns.segments.filter((s) => segmentType(s.segmentName) === 'chorus'), ...patterns.segments.filter((s) => segmentType(s.segmentName) !== 'chorus')];
   for (const seg of order) {
     const drums = seg.lanes[drumLane];
-    const accents = drums ? accentsIn(drums.bars) : [];
+    const accents = drums ? accentsIn(drums.bars, ts) : [];
     if (accents.length > 0) return accents;
   }
   throw new Error('brass writer: Latin brass needs drum accents (snare, rim, clap or snap), and no section of the song has any');
@@ -138,7 +137,7 @@ export function applyBrassWriter(
   if (pairs.length === 0) return patterns;
   const style = brassStyleFor(ctx.params.genre);
   // Latin: the drums' accents of the song's main groove, its first chorus (an intro's drums may be kick only).
-  const accents = style.genre === 'latin' ? songAccents(selection, patterns) : undefined;
+  const accents = style.genre === 'latin' ? songAccents(selection, patterns, ctx.timeSignature) : undefined;
   const lead = new Map((vocals?.segments ?? []).map((s) => [s.segmentName, s.bars]));
   let segments = patterns.segments;
   for (const pair of pairs) {
@@ -204,7 +203,7 @@ export function applyBrassLevels(ctx: GeneratorContext, structure: SongStructure
     const type = segmentType(segment.name) as SegmentType;
     const db = BRASS_LEVEL_DB[type];
     if (db === undefined) throw new Error(`brass writer: no brass level for section type "${type}"`);
-    const beats = segment.bars.length * BEATS_PER_BAR;
+    const beats = segment.bars.length * beatsPerBar(ctx.timeSignature);
     for (const lane of active) {
       if (!brass.has(lane)) continue;
       const target = (bySegment[segment.name] ??= {});

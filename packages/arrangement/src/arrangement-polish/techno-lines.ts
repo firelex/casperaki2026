@@ -14,7 +14,7 @@
 // the full figure, the breakdown one long chord tone a beat; intro and outro have no sequence (techno-parts.ts).
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { chordAtBeat, MidiNoteSchema, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, MidiNoteSchema, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { SelectionResult } from '../selection/types.js';
@@ -36,6 +36,9 @@ interface Step {
 
 /** The sequence's register: chord roots folded into C3..B3 (MIDI 48..59), figures climb from there. */
 const LOW = 48;
+/** A figure's steps are 16ths: four a beat, sixteen in each of its bars (written as four-four bars). */
+const STEPS_PER_BEAT = 4;
+const FIGURE_BAR_STEPS = 16;
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
 /** The song's figure: its steps over `bars` bars (1 or 2). */
@@ -57,7 +60,7 @@ export function drawFigure(rng: Rng, shape: SequenceShape): { readonly bars: num
       return { bars: 1, steps: order.slice(0, 16).map((tone, at) => ({ at, tone, len: 1 })) };
     }
     case 'pedal':
-      return { bars: 1, steps: Array.from({ length: 16 }, (_, at) => (at % 4 === 3 ? { at, tone: 1 + Math.floor(rng.next() * 3), len: 1 } : { at, semis: 0, len: 1 })) };
+      return { bars: 1, steps: Array.from({ length: 16 }, (_, at) => (at % STEPS_PER_BEAT === 3 ? { at, tone: 1 + Math.floor(rng.next() * 3), len: 1 } : { at, semis: 0, len: 1 })) };
     case 'motif': {
       const at = [0, 3, 6, 8, 11, 14, 16, 19];
       const steps = at.map((a) => ({ at: a, tone: Math.floor(rng.next() * 6), len: 2 }));
@@ -88,26 +91,29 @@ function note(out: BarPattern, beat: number, midi: number, beats: number): void 
   addNoteEvent(out, beat, { type: 'note', note: MidiNoteSchema.parse(midi), duration: beats });
 }
 
-/** A section's sequence bars from the song's figure, varied by the section type. */
+/** A section's sequence bars (of the metre `ts`) from the song's figure, varied by the section type. In three-four and six-eight each
+ *  of the figure's bars plays its first three beats. */
 export function sequenceBars(ts: TimeSignature, segment: Segment, type: string, figure: { readonly bars: number; readonly steps: readonly Step[] }): BarPattern[] {
+  const barBeats = beatsPerBar(ts);
+  const barSteps = barBeats * STEPS_PER_BEAT;
   return segment.bars.map((_, b) => {
     const out = emptyBarPattern();
     if (type === 'break') {
       // the breakdown: one long chord tone a beat, climbing through the chord
-      for (let beat = 0; beat < 4; beat++) note(out, beat, pitchOf({ at: 0, tone: beat % 3, len: 4 }, chordAt(ts, segment, b, beat)), 1);
+      for (let beat = 0; beat < barBeats; beat++) note(out, beat, pitchOf({ at: 0, tone: beat % 3, len: STEPS_PER_BEAT }, chordAt(ts, segment, b, beat)), 1);
       return out;
     }
-    const inFigure = (b % figure.bars) * 16;
-    const steps = figure.steps.filter((s) => s.at >= inFigure && s.at < inFigure + 16);
+    const inFigure = (b % figure.bars) * FIGURE_BAR_STEPS;
+    const steps = figure.steps.filter((s) => s.at >= inFigure && s.at < inFigure + barSteps);
     const thinned = type === 'verse';
     steps.forEach((s, i) => {
       if (thinned && i % 2 === 1) return;
-      const beat = (s.at - inFigure) / 4;
-      note(out, beat, pitchOf(s, chordAt(ts, segment, b, beat)), (s.len / 4) * 0.9);
+      const beat = (s.at - inFigure) / STEPS_PER_BEAT;
+      note(out, beat, pitchOf(s, chordAt(ts, segment, b, beat)), Math.min(s.len / STEPS_PER_BEAT, barBeats - beat) * 0.9);
     });
-    // the build's last bar rolls into the drop: 16ths on the root
+    // the build's last bar rolls into the drop: 16ths on the root over its last beat
     if (type === 'preChorus' && b === segment.bars.length - 1) {
-      for (let i = 12; i < 16; i++) note(out, i / 4, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(ts, segment, b, i / 4)), 0.2);
+      for (let i = barSteps - STEPS_PER_BEAT; i < barSteps; i++) note(out, i / STEPS_PER_BEAT, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(ts, segment, b, i / STEPS_PER_BEAT)), 0.2);
     }
     return out;
   });

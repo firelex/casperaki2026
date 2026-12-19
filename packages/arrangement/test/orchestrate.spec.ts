@@ -327,7 +327,7 @@ describe('lowerToSong (intermediate-projection)', () => {
       ctx: p.ctx,
       selection: p.selection,
       write: (sel, forks) =>
-        resolveArrangementClashes(applyArrangementOverrides(p.ctx, p.structure, sel, generatePatterns(p.ctx, p.structure, sel, new Map(), forks))),
+        resolveArrangementClashes(applyArrangementOverrides(p.ctx, p.structure, sel, generatePatterns(p.ctx, p.structure, sel, new Map(), forks)), p.ctx.timeSignature),
       soundPool: (family) => familySoundPool(family, p.params.genre),
       reservedNames: new Set(),
     });

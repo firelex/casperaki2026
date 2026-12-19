@@ -32,16 +32,16 @@ const chords = (bars: number) => Array.from({ length: bars }, () => ['C', 'C', '
 
 describe("the drums' accents", () => {
   it('are where the snare, rim, clap and snap hit in the first two bars, whatever rhythm the drums play', () => {
-    for (const r of RHYTHMS) expect(latinAccentsOf(drums(r))).toEqual(r);
-    expect(latinAccentsOf(drums([1, 3, 5, 7], 39))).toEqual([1, 3, 5, 7]);
+    for (const r of RHYTHMS) expect(latinAccentsOf(drums(r), '4/4')).toEqual(r);
+    expect(latinAccentsOf(drums([1, 3, 5, 7], 39), '4/4')).toEqual([1, 3, 5, 7]);
     // a rim shot (a library groove's accent)
-    expect(latinAccentsOf(drums([1.5, 3.5, 5.5, 7.5], 37))).toEqual([1.5, 3.5, 5.5, 7.5]);
+    expect(latinAccentsOf(drums([1.5, 3.5, 5.5, 7.5], 37), '4/4')).toEqual([1.5, 3.5, 5.5, 7.5]);
   });
   it('a one-bar drum part repeats', () => {
-    expect(latinAccentsOf(drums([1, 3]).slice(0, 1))).toEqual([1, 3, 5, 7]);
+    expect(latinAccentsOf(drums([1, 3]).slice(0, 1), '4/4')).toEqual([1, 3, 5, 7]);
   });
   it('drums with no snare, clap or snap are an error', () => {
-    expect(() => latinAccentsOf(drums([]))).toThrow(/no accents/u);
+    expect(() => latinAccentsOf(drums([]), '4/4')).toThrow(/no accents/u);
   });
 });
 

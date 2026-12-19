@@ -30,28 +30,28 @@ describe('phrase places', () => {
 describe('breaths', () => {
   it('a breath in bar 2 is the middle, one in bar 4 a phrase end', () => {
     // lines end on beat 2 of bars 2 and 4 (indexes 1 and 3) and start again on the next bar's downbeat
-    const out = breaths(lead(5, [[0, 6], [8, 14], [16, 18]]), 5);
+    const out = breaths(lead(5, [[0, 6], [8, 14], [16, 18]]), 5, '4/4');
     expect(out.slice(0, 2).map((b) => [b.at, b.room, b.place])).toEqual([[6, 2, 'middle'], [14, 2, 'end']]);
   });
 
   it('a line ending just before the phrase-end bar, with room into it, is answered as the phrase end', () => {
     // ends 10.5 (bar 3, index 2), next line at 13.5: the answer at 11 reaches beat 2 of bar 4
-    expect(breaths(lead(4, [[0, 10.5], [13.5, 16]]), 4).map((b) => [b.at, b.place])).toEqual([[11, 'end']]);
+    expect(breaths(lead(4, [[0, 10.5], [13.5, 16]]), 4, '4/4').map((b) => [b.at, b.place])).toEqual([[11, 'end']]);
     // ends 11.5: answered on bar 4's downbeat
-    expect(breaths(lead(4, [[0, 11.5], [14, 16]]), 4).map((b) => [b.at, b.place])).toEqual([[12, 'end']]);
+    expect(breaths(lead(4, [[0, 11.5], [14, 16]]), 4, '4/4').map((b) => [b.at, b.place])).toEqual([[12, 'end']]);
     // ends 10.5 but the next line starts at 12.5: no room into bar 4, a middle breath
-    expect(breaths(lead(4, [[0, 10.5], [12.5, 16]]), 4).map((b) => [b.at, b.place])).toEqual([[11, 'middle']]);
+    expect(breaths(lead(4, [[0, 10.5], [12.5, 16]]), 4, '4/4').map((b) => [b.at, b.place])).toEqual([[11, 'middle']]);
   });
 
   it('a breath carries its gap', () => {
-    expect(breaths(lead(3, [[0, 3], [8, 12]]), 3).map((b) => [b.at, b.room, b.gap])).toEqual([[3, 5, 5]]);
+    expect(breaths(lead(3, [[0, 3], [8, 12]]), 3, '4/4').map((b) => [b.at, b.room, b.gap])).toEqual([[3, 5, 5]]);
   });
 
   it('a dense lead with only short gaps has no breaths', () => {
-    expect(breaths(lead(2, [[0, 1.5], [2, 3.5], [4, 5.5], [6, 8]]), 2)).toEqual([]);
+    expect(breaths(lead(2, [[0, 1.5], [2, 3.5], [4, 5.5], [6, 8]]), 2, '4/4')).toEqual([]);
   });
 
   it('nothing sung, no breaths', () => {
-    expect(breaths(lead(2, []), 2)).toEqual([]);
+    expect(breaths(lead(2, []), 2, '4/4')).toEqual([]);
   });
 });

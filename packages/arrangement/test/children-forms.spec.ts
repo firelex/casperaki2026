@@ -29,7 +29,7 @@ describe("children's forms", () => {
   it('30 songs of each kind: at most 150 s, intro and outro 2 to 4 bars', () => {
     for (const song of songs) {
       const st = song.songStructure;
-      expect(secondsOf(st.reduce((n, s) => n + s.bars.length, 0), song.bpm), song.title).toBeLessThanOrEqual(150);
+      expect(secondsOf(st.reduce((n, s) => n + s.bars.length, 0), song.bpm, '4/4'), song.title).toBeLessThanOrEqual(150);
       expect(st[0]!.name).toBe('intro');
       expect(st.at(-1)!.name).toBe('outro');
       for (const s of [st[0]!, st.at(-1)!]) {

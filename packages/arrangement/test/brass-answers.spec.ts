@@ -30,40 +30,40 @@ describe('where the brass answers', () => {
   it('nothing while the vocal sings; a gap of a beat or more gets an answer on the first beat after the line', () => {
     // line 1 sings to beat 2.5 of bar 0, line 2 starts on beat 0 of bar 1: an answer on beat 3 with one beat of room
     const lead = [sung([[0, 1], [1, 1], [2, 0.5]]), sung([[0, 1], [1, 1], [2, 1], [3, 1]])];
-    expect(brassAnswers(lead, 2)).toEqual([{ at: 3, room: 1, big: false }]);
+    expect(brassAnswers(lead, 2, '4/4')).toEqual([{ at: 3, room: 1, big: false }]);
   });
 
   it('an answer has the room up to the next line', () => {
-    expect(brassAnswers([sung([[0, 2], [3.5, 0.5]])], 1)).toEqual([{ at: 2, room: 1.5, big: false }]);
+    expect(brassAnswers([sung([[0, 2], [3.5, 0.5]])], 1, '4/4')).toEqual([{ at: 2, room: 1.5, big: false }]);
     // the line ended at 2.25: the answer on beat 3 has half a beat
-    expect(brassAnswers([sung([[0, 2.25], [3.5, 0.5]])], 1)).toEqual([{ at: 3, room: 0.5, big: false }]);
+    expect(brassAnswers([sung([[0, 2.25], [3.5, 0.5]])], 1, '4/4')).toEqual([{ at: 3, room: 0.5, big: false }]);
   });
 
   it('a breath shorter than a beat gets nothing', () => {
-    expect(brassAnswers([sung([[0, 1.5], [2, 2]])], 1)).toEqual([]);
+    expect(brassAnswers([sung([[0, 1.5], [2, 2]])], 1, '4/4')).toEqual([]);
   });
 
   it('every other answer is a bigger one, where there is a beat and a half of room', () => {
     // four lines, each ending on beat 2 with the next starting on the next bar's downbeat (two beats of room)
     const lead = [0, 1, 2, 3].map(() => sung([[0, 2]]));
-    expect(brassAnswers(lead, 4).map((a) => a.big)).toEqual([false, true, false, true]);
+    expect(brassAnswers(lead, 4, '4/4').map((a) => a.big)).toEqual([false, true, false, true]);
     // the second answer has only a beat of room: a stab, and the alternation goes on
     const tight = [sung([[0, 2]]), sung([[0, 3]]), sung([[0, 2]]), sung([[0, 2]])];
-    expect(brassAnswers(tight, 4).map((a) => [a.room, a.big])).toEqual([[2, false], [1, false], [2, false], [2, true]]);
+    expect(brassAnswers(tight, 4, '4/4').map((a) => [a.room, a.big])).toEqual([[2, false], [1, false], [2, false], [2, true]]);
   });
 
   it('a break of a bar or more always gets the bigger answer', () => {
     const lead = [sung([[0, 1]]), sung([]), sung([[0, 4]])];
-    expect(brassAnswers(lead, 3)).toEqual([{ at: 1, room: 7, big: true }]);
+    expect(brassAnswers(lead, 3, '4/4')).toEqual([{ at: 1, room: 7, big: true }]);
   });
 
   it('the line that ends the section is answered before the section ends', () => {
-    expect(brassAnswers([sung([[0, 2]])], 1)).toEqual([{ at: 2, room: 2, big: false }]);
+    expect(brassAnswers([sung([[0, 2]])], 1, '4/4')).toEqual([{ at: 2, room: 2, big: false }]);
   });
 
   it('a held note counts as sung', () => {
     const held: VocalBar = { notes: { '0.0': [{ type: 'vocalNote', note: 60, duration: 1, fullWord: 'la' }], '1': [{ type: 'vocalNote', note: 60, duration: 2, fullWord: '-' }] } } as VocalBar;
-    expect(brassAnswers([held], 1)).toEqual([{ at: 3, room: 1, big: false }]);
+    expect(brassAnswers([held], 1, '4/4')).toEqual([{ at: 3, room: 1, big: false }]);
   });
 });
 

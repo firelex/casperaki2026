@@ -261,7 +261,7 @@ export function arrangeParts(
   // again (arrangement-polish/thin-sections.ts). Both run on the song as generated without the track edits; the
   // partner tracks join the selection before the edits apply, and names the edits gave added tracks stay theirs.
   // A song records its partner tracks; regenerating it replays them (thin-sections.ts).
-  const write = (sel: SelectionResult, forks: ReadonlyMap<string, string>) => resolveArrangementClashes(written(sel, new Map(), forks));
+  const write = (sel: SelectionResult, forks: ReadonlyMap<string, string>) => resolveArrangementClashes(written(sel, new Map(), forks), ctx.timeSignature);
   const recorded = recordedThinPartners(params.params);
   const partners = recorded
     ? replayThinPartners({ ctx, selection: baseSelection, write, recorded, soundFor: (family, id) => userSoundFor(family, params.genre, id) })

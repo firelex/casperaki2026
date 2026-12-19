@@ -30,19 +30,19 @@ describe('low voicings', () => {
 describe('figures', () => {
   const v = [-3, 1, 4];
   it('a short stab: the voicing, half a beat at most, on the stabs track', () => {
-    const out = placeFigure({ kind: 'shortStab', at: 6, room: 2 }, v, createRng('s'));
+    const out = placeFigure({ kind: 'shortStab', at: 6, room: 2 }, v, createRng('s'), '4/4');
     expect(out.map((p) => [p.role, p.at, p.duration, p.distance])).toEqual([['stabs', 6, 0.5, -3], ['stabs', 6, 0.5, 1], ['stabs', 6, 0.5, 4]]);
-    expect(placeFigure({ kind: 'shortStab', at: 6, room: 0.5 }, v, createRng('s')).every((p) => p.duration === 0.5)).toBe(true);
+    expect(placeFigure({ kind: 'shortStab', at: 6, room: 0.5 }, v, createRng('s'), '4/4').every((p) => p.duration === 0.5)).toBe(true);
   });
 
   it('a long stab: held up to two beats, on the long track, ending in its room', () => {
-    expect(placeFigure({ kind: 'longStab', at: 14, room: 1.5 }, v, createRng('l')).map((p) => [p.role, p.duration])).toEqual([['long', 1.5], ['long', 1.5], ['long', 1.5]]);
-    expect(placeFigure({ kind: 'longStab', at: 14, room: 5 }, v, createRng('l')).every((p) => p.duration === 2)).toBe(true);
+    expect(placeFigure({ kind: 'longStab', at: 14, room: 1.5 }, v, createRng('l'), '4/4').map((p) => [p.role, p.duration])).toEqual([['long', 1.5], ['long', 1.5], ['long', 1.5]]);
+    expect(placeFigure({ kind: 'longStab', at: 14, room: 5 }, v, createRng('l'), '4/4').every((p) => p.duration === 2)).toBe(true);
   });
 
   it('a slide: two or three rising sixteenths into a long stab, all on the long track, within its room', () => {
     for (const rng of seeds.slice(0, 50)) {
-      const out = placeFigure({ kind: 'slide', at: 12, room: 2 }, v, rng);
+      const out = placeFigure({ kind: 'slide', at: 12, room: 2 }, v, rng, '4/4');
       expect(out.every((p) => p.role === 'long')).toBe(true);
       const run = out.filter((p) => p.step !== undefined && p.step < 0);
       expect(run.length === 2 || run.length === 3).toBe(true);
@@ -61,31 +61,31 @@ describe('figures', () => {
   });
 
   it('a slide needs a beat of room', () => {
-    expect(() => placeFigure({ kind: 'slide', at: 0, room: 0.75 }, v, createRng('x'))).toThrow(/room/u);
+    expect(() => placeFigure({ kind: 'slide', at: 0, room: 0.75 }, v, createRng('x'), '4/4')).toThrow(/room/u);
   });
 
   it('a riff: a stab on each onset, each ending before the next, on the stabs track', () => {
-    const out = placeFigure({ kind: 'riff', at: 0, room: 8, rhythm: [0, 1.5, 3, 5, 6] }, [1, 4], createRng('r'));
+    const out = placeFigure({ kind: 'riff', at: 0, room: 8, rhythm: [0, 1.5, 3, 5, 6] }, [1, 4], createRng('r'), '4/4');
     expect([...new Set(out.map((p) => p.at))]).toEqual([0, 1.5, 3, 5, 6]);
     expect(out.every((p) => p.role === 'stabs' && p.duration <= 0.5)).toBe(true);
   });
 
   it('a run: rising eighths that end where its room ends, on the long track', () => {
-    const out = placeFigure({ kind: 'run', at: 30, room: 2 }, v, createRng('u'));
+    const out = placeFigure({ kind: 'run', at: 30, room: 2 }, v, createRng('u'), '4/4');
     expect(out.every((p) => p.role === 'long' && p.step !== undefined)).toBe(true);
     expect(Math.max(...out.map(end))).toBe(32);
     for (let i = 1; i < out.length; i++) expect(out[i]!.step!).toBeGreaterThan(out[i - 1]!.step!);
   });
 
   it('a swell: one long voicing over a bar or its whole room', () => {
-    const out = placeFigure({ kind: 'swell', at: 12, room: 6 }, v, createRng('w'));
+    const out = placeFigure({ kind: 'swell', at: 12, room: 6 }, v, createRng('w'), '4/4');
     expect(out.every((p) => p.role === 'long' && p.at === 12 && p.duration === 4)).toBe(true);
   });
 
   it('nothing ends past its room', () => {
     for (const kind of ['shortStab', 'longStab', 'slide', 'run', 'swell'] as const) {
       for (const room of [1, 1.25, 2, 3]) {
-        const out = placeFigure({ kind, at: 4, room }, v, createRng(`${kind}${room}`));
+        const out = placeFigure({ kind, at: 4, room }, v, createRng(`${kind}${room}`), '4/4');
         expect(Math.max(...out.map(end)), `${kind} ${room}`).toBeLessThanOrEqual(4 + room + 1e-9);
       }
     }

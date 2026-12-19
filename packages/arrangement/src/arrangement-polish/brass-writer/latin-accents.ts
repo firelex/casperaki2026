@@ -4,17 +4,19 @@
 
 import { parseBarBeat } from '@casperaki/music-theory';
 
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema';
+
 import type { BarPattern } from '../../patterns/types.js';
-import { BEATS_PER_BAR } from './breaths.js';
 
 /** The accent drums (MIDI, data/patterns/drums/bank-index.json): snareDrum1, snareDrum2, rim, clap, snap. */
 const ACCENT_NOTES: ReadonlySet<number> = new Set([38, 40, 37, 39, 31]);
-export const CYCLE_BEATS = 2 * BEATS_PER_BAR;
+/** The Latin brass's cycle: two bars of the metre (beats). */
+export const cycleBeats = (ts: TimeSignature): number => 2 * beatsPerBar(ts);
 
-/** The beats (0–8, a two-bar cycle) where the drum part's first two bars hit an accent drum; a one-bar part repeats.
- *  Throws when there are none. */
-export function latinAccentsOf(drumBars: readonly BarPattern[]): number[] {
-  const out = accentsIn(drumBars);
+/** The beats (in a two-bar cycle of the metre `ts`) where the drum part's first two bars hit an accent drum; a one-bar
+ *  part repeats. Throws when there are none. */
+export function latinAccentsOf(drumBars: readonly BarPattern[], ts: TimeSignature): number[] {
+  const out = accentsIn(drumBars, ts);
   if (out.length === 0) throw new Error(`brass writer: the Latin drums have no accents (no snare, rim, clap or snap in their first two bars): ${JSON.stringify(drumBars.slice(0, 2))}`);
   return out;
 }
@@ -29,14 +31,15 @@ export interface DrumHits {
   readonly snare: readonly number[];
 }
 
-/** Where a section's drum part hits its kick and its snare, in beats from the section's start. */
-export function drumHitsOf(drumBars: readonly BarPattern[]): DrumHits {
+/** Where a section's drum part (bars of the metre `ts`) hits its kick and its snare, in beats from the section's start. */
+export function drumHitsOf(drumBars: readonly BarPattern[], ts: TimeSignature): DrumHits {
+  const perBar = beatsPerBar(ts);
   const kick: number[] = [];
   const snare: number[] = [];
   drumBars.forEach((bar, b) => {
     for (const [key, evs] of Object.entries(bar.notes)) {
       const notes = (evs ?? []).filter((e) => e.type === 'note').map((e) => Number((e as { note: unknown }).note));
-      const at = b * BEATS_PER_BAR + parseBarBeat(key);
+      const at = b * perBar + parseBarBeat(key);
       if (notes.some((n) => KICK_NOTES.has(n))) kick.push(at);
       if (notes.some((n) => ACCENT_NOTES.has(n))) snare.push(at);
     }
@@ -45,14 +48,15 @@ export function drumHitsOf(drumBars: readonly BarPattern[]): DrumHits {
 }
 
 /** The accent beats of a drum part, as latinAccentsOf, empty when it has none (a groove of kick, hats and ride). */
-export function accentsIn(drumBars: readonly BarPattern[]): number[] {
+export function accentsIn(drumBars: readonly BarPattern[], ts: TimeSignature): number[] {
+  const perBar = beatsPerBar(ts);
   const first = drumBars[0];
   if (!first) throw new Error('brass writer: the Latin drum part has no bars');
   const two = [first, drumBars[1] ?? first];
   const out = new Set<number>();
   two.forEach((bar, b) => {
     for (const [key, evs] of Object.entries(bar.notes)) {
-      if ((evs ?? []).some((e) => e.type === 'note' && ACCENT_NOTES.has(Number((e as { note: unknown }).note)))) out.add(b * BEATS_PER_BAR + parseBarBeat(key));
+      if ((evs ?? []).some((e) => e.type === 'note' && ACCENT_NOTES.has(Number((e as { note: unknown }).note)))) out.add(b * perBar + parseBarBeat(key));
     }
   });
   return [...out].sort((a, b) => a - b);

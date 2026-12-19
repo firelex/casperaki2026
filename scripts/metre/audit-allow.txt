@@ -373,90 +373,20 @@ apps/web/wasm/engine/src/audio/airwindows/AwStateDecode.h:const int n = (int)(bu
 apps/web/wasm/engine/src/audio/airwindows/BespokeFx.cpp://     format ((454-160)/4 is non-integer), so even the params are opaque; this is	TODO(task 12): assumes 4 beats a bar
 apps/web/wasm/engine/src/audio/airwindows/FreqShiftEcho.cpp:// 4.9999998/23 is step 5 = 1/8 note, which the plugin plays); value = delay in quarter-	TODO(task 12): assumes 4 beats a bar
 apps/web/wasm/engine/src/audio/airwindows/aw_shim.h:static const int kVstMaxEffectNameLen = 32;	TODO(task 12): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const start = b * BEATS_PER_BAR + parseBarBeat(key);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const end = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const beat = answer.at % BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const hits = hitsNear(pattern, Math.floor(answer.at / BEATS_PER_BAR));	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const b = Math.floor(at / BEATS_PER_BAR);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-answers.ts:const beat = at - b * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/breaths.ts:export const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/breaths.ts:.map(([key, evs]) => ({ at: b * BEATS_PER_BAR + parseBarBeat(key), duration: Math.max(...(evs ?? []).map((e) => e.duration ?? 0)) })),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/breaths.ts:const end = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/breaths.ts:const bar = Math.floor(at / BEATS_PER_BAR);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/breaths.ts:const nextBarStart = (bar + 1) * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/figures.ts:import { BEATS_PER_BAR } from './breaths.js';	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/figures.ts:const SWELL = BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/figures.ts:const b = Math.floor(p.at / BEATS_PER_BAR + 1e-9);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/figures.ts:const beat = p.at - b * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/index.ts:import { BEATS_PER_BAR } from './breaths.js';	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/index.ts:const beats = segment.bars.length * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/latin-accents.ts:import { BEATS_PER_BAR } from './breaths.js';	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/latin-accents.ts:export const CYCLE_BEATS = 2 * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/latin-accents.ts:const at = b * BEATS_PER_BAR + parseBarBeat(key);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/latin-accents.ts:if ((evs ?? []).some((e) => e.type === 'note' && ACCENT_NOTES.has(Number((e as { note: unknown }).note)))) out.add(b * BEATS_PER_BAR + parseBarBeat(key));	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath, type LineNote } from './breaths.js';	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:return notes.filter((n) => n === last || n.duration >= 1 - 1e-9 || [0, 2].some((beat) => Math.abs((n.at % BEATS_PER_BAR) - beat) < 1e-9)).map((n) => n.at);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:`${keyNotes(b.lineNotes).map((k) => `${k - b.lastNoteStart}@${k % BEATS_PER_BAR}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:const backbeat = (t: number) => [1, 3].some((beat) => Math.abs((t % BEATS_PER_BAR) - beat) < 1e-9);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:? shortAnswer(undefined, bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:: end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:const bar = Math.floor(at / BEATS_PER_BAR);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:const lastInBar = Math.floor((onsets[i + 1] ?? Infinity) / BEATS_PER_BAR) !== bar;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:const end = ctx.bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:const phraseEnds = (bars: number) => Array.from({ length: bars }, (_, b) => b).filter((b) => phrasePlace(b, bars) === 'end').map((b) => b * BEATS_PER_BAR);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'swell', at, room: BEATS_PER_BAR }) as Figure),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:({ bars, rng }) => phraseEnds(bars).filter(() => rng.next() < 0.6).map((at) => ({ kind: 'shortStab', at, room: BEATS_PER_BAR }) as Figure),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/styles.ts:({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'slide', at, room: BEATS_PER_BAR }) as Figure),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/write.ts:import { BEATS_PER_BAR, breaths } from './breaths.js';	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/write.ts:const end = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/write.ts:const length = sourceBars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/write.ts:const end = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/brass-writer/write.ts:Object.entries(bar.notes).flatMap(([key, evs]) => (evs ?? []).map((e) => [b * BEATS_PER_BAR + parseBarBeat(key), b * BEATS_PER_BAR + parseBarBeat(key) + (e.duration ?? 0)] as const)),	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/chorus-stop.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/chorus-stop.ts:const stopAt = stopBar * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/chorus-stop.ts:const start = b * BEATS_PER_BAR + beat;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/clashes.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/clashes.ts:const nextBeat = kept[i + 1]?.beat ?? BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/clashes.ts:return { ...e, duration: Math.min(BEATS_PER_BAR - x.beat, Math.max(ev.duration, nextBeat - x.beat)) } as typeof e;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/club-lines.ts:const beat = step / 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/drop.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/drop.ts:const stopAt = bars.length * BEATS_PER_BAR - beats;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/drop.ts:const start = b * BEATS_PER_BAR + beat;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/drop.ts:const beats = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
 packages/arrangement/src/arrangement-polish/edm-builds.ts:ladder: [[0.25, 1], [0.25, 1 / 2], [0.25, 1 / 4], [0.25, 1 / 8]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:late16: [[0.5, 1], [0.5, 1 / 4]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:eighthsUp: [[0.5, 1 / 2], [0.25, 1 / 4], [0.25, 1 / 8]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:slowBurn: [[0.5, 2], [0.25, 1], [0.125, 1 / 2], [0.125, 1 / 4]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
 packages/arrangement/src/arrangement-polish/edm-builds.ts:dotted: [[0.5, 3 / 4], [0.5, 1 / 4]],	note values (quarter, 16th, 32nd beats) of a roll shape, not bar math
-packages/arrangement/src/arrangement-polish/edm-snare-roll.ts:/** One bar of silence in the legacy grid format (32 steps, space-grouped per	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/fills.ts:if (typeof grids !== 'object' || grids === null || !Object.values(grids).every((g) => typeof g === 'string' && /^[-x0]{32}$/u.test(g))) {	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/fills.ts:throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.grids: lane -> 32 cells of x, 0 or - expected`);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/fills.ts:const SLOTS_PER_BAR = 32;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/fills.ts:// Legacy substring splice — a grid that runs past slot 32 grows the lane	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/follow-melody.ts:// 4 are chops, 5 is a slide, 6 to 8 are the sound when you hit the body of the guitar"); the noises the pattern layers	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/overrides.ts:const bar = i * 2 + Math.floor(hit / 4);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/overrides.ts:const beat = hit % 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/sidechain-pump.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/sidechain-pump.ts:[1 / 4, 0.85],	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/sidechain-pump.ts:for (let beat = 0; beat < bars * BEATS_PER_BAR; beat++) {	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/sidechain-pump.ts:const beats = segment.bars.length * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/sidechain-pump.ts:const beats = bars * BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/string-accents.ts:// 4-bar phrase ("get rid of the strings at the end of the first half and end of the chorus"), and the chord's low	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/techno-lines.ts:return { bars: 1, steps: Array.from({ length: 16 }, (_, at) => (at % 4 === 3 ? { at, tone: 1 + Math.floor(rng.next() * 3), len: 1 } : { at, semis: 0, len: 1 })) };	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/techno-lines.ts:const beat = (s.at - inFigure) / 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/techno-lines.ts:note(out, beat, pitchOf(s, chordAt(ts, segment, b, beat)), (s.len / 4) * 0.9);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/techno-lines.ts:for (let i = 12; i < 16; i++) note(out, i / 4, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(ts, segment, b, i / 4)), 0.2);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/thin-sections.ts:const BEATS_PER_BAR = 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/thin-sections.ts:const next = onsets[i + 1]?.beat ?? BEATS_PER_BAR;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/thin-sections.ts:const end = typeof ev.duration === 'number' ? Math.min(BEATS_PER_BAR, beat + ev.duration) : next;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/thin-sections.ts:const points = [0, ...[...onsets].sort((x, y) => x - y), BEATS_PER_BAR];	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/arrangement-polish/thin-sections.ts:for (let beat = 0; beat < BEATS_PER_BAR; beat++) {	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/catalog/alias.ts:// 32-bit FNV-1a hash of the sound identity.	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/catalog/alias.ts:// h *= 16777619, kept in 32-bit unsigned range without BigInt.	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/catalog/xlsx-roundtrip.ts:/** Max chars per envelope chunk cell — comfortably under Excel's 32,767. */	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/catalog/xlsx-roundtrip.ts:// Excel caps a cell at 32,767 chars; chunk the envelope JSON so the file	TODO(task 6): assumes 4 beats a bar
+packages/arrangement/src/arrangement-polish/fills.ts:const SLOTS_PER_BAR = 32;	common time only: the legacy fill bank is drawn only to keep the four-four random stream; its grid is thrown away (renderFill), every fill is written by SongFills in the song's metre
+packages/arrangement/src/arrangement-polish/fills.ts:// Legacy substring splice — a grid that runs past slot 32 grows the lane	common time only: the legacy fill bank is drawn only to keep the four-four random stream; its grid is thrown away (renderFill), every fill is written by SongFills in the song's metre
+packages/arrangement/src/arrangement-polish/follow-melody.ts:// 4 are chops, 5 is a slide, 6 to 8 are the sound when you hit the body of the guitar"); the noises the pattern layers	not a bar length: the numbers of guitar noise samples
+packages/arrangement/src/arrangement-polish/sidechain-pump.ts:[1 / 4, 0.85],	not a bar length: a quarter of a beat into the pump's duck (the pump falls on the metre's pulses)
+packages/arrangement/src/arrangement-polish/string-accents.ts:// 4-bar phrase ("get rid of the strings at the end of the first half and end of the chorus"), and the chord's low	not a bar length: a phrase of four bars (forms are the same in every metre)
+packages/arrangement/src/catalog/alias.ts:// 32-bit FNV-1a hash of the sound identity.	not a bar length: a 32-bit hash
+packages/arrangement/src/catalog/alias.ts:// h *= 16777619, kept in 32-bit unsigned range without BigInt.	not a bar length: a 32-bit hash
+packages/arrangement/src/catalog/xlsx-roundtrip.ts:/** Max chars per envelope chunk cell — comfortably under Excel's 32,767. */	not a bar length: Excel's cell size limit
+packages/arrangement/src/catalog/xlsx-roundtrip.ts:// Excel caps a cell at 32,767 chars; chunk the envelope JSON so the file	not a bar length: Excel's cell size limit
 packages/arrangement/src/edits/adlibs.ts:const end = section.bars.length * 4;	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/edits/adlibs.ts:const bar = Math.floor(p.start / 4 + EPS);	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/edits/adlibs.ts:(bars[bar]!.notes[beatKey(p.start - bar * 4)] ??= []).push({	TODO(task 10): assumes 4 beats a bar
@@ -568,15 +498,14 @@ packages/arrangement/src/patterns/synths.ts:const hit = item % 4;	common time on
 packages/arrangement/src/patterns/synths.ts:Math.floor(skeleton[skeleton.length - 1]! / 4) + 1,	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/synths.ts:// 4 → C3..B3; `note + 1` chord tones around it; `offset` scale steps).	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/virtual-guitarist-bank.ts:// 4. Drop empty beats.	common time only: the Virtual Guitarist bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
-packages/arrangement/src/structure/genre-forms.ts:export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/index.ts:// Legacy: only the 2/4/8 cases were rewritten — preserve.	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/index.ts:// 4. Optional outro append.	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/index.ts:if (bars > 4) return bars - (bars % 4);	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/real-forms.ts:const round4 = (bars: number) => Math.round(bars / 4) * 4;	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/real-forms.ts:*     section next to it when that has the same type (a verse split at a 2/4 bar is one verse; consecutive sections	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/real-forms.ts:*     each half of it rounded again (20 → 12 + 12, 24 → 12 + 12, 32 → 16 + 16). Intro and outro round the same way and	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/real-forms.ts:// 4. lengths	TODO(task 6): assumes 4 beats a bar
-packages/arrangement/src/structure/real-forms.ts:if (!Number.isInteger(edge) || edge < 0 || edge > 16 || edge % 4 !== 0) throw new Error(`${where}: intro/outro of ${edge} bars (0 to 16, in fours)`);	TODO(task 6): assumes 4 beats a bar
+packages/arrangement/src/structure/index.ts:// Legacy: only the 2/4/8 cases were rewritten — preserve.	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/index.ts:// 4. Optional outro append.	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/index.ts:if (bars > 4) return bars - (bars % 4);	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/real-forms.ts:const round4 = (bars: number) => Math.round(bars / 4) * 4;	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/real-forms.ts:*     section next to it when that has the same type (a verse split at a 2/4 bar is one verse; consecutive sections	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/real-forms.ts:*     each half of it rounded again (20 → 12 + 12, 24 → 12 + 12, 32 → 16 + 16). Intro and outro round the same way and	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/real-forms.ts:// 4. lengths	not a bar length: section lengths in bars (forms are the same in every metre)
+packages/arrangement/src/structure/real-forms.ts:if (!Number.isInteger(edge) || edge < 0 || edge > 16 || edge % 4 !== 0) throw new Error(`${where}: intro/outro of ${edge} bars (0 to 16, in fours)`);	not a bar length: section lengths in bars (forms are the same in every metre)
 packages/arrangement/src/vocals/ai-melody.ts:const BEATS_PER_BAR = 4;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/ai-melody.ts:const end = bars * BEATS_PER_BAR;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/children-rules.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar

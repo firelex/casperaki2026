@@ -4,7 +4,7 @@
 // start, in the middle or at the end of the section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, parseSong, type Song } from '@casperaki/song-schema';
+import { baseGenre, parseSong, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { buildEdmSnareRollPattern } from '../arrangement-polish/edm-snare-roll.js';
 import { EDM_SNARE_DRUM_ROLL, EDM_SNARE_ROLL_MAX_BARS } from '../arrangement-polish/transitions.js';
@@ -88,7 +88,7 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
       if (req.type === EDM_SNARE_DRUM_ROLL && !existing) {
         const bars = Math.min(seg.bars.length, EDM_SNARE_ROLL_MAX_BARS);
         const seed = String((working.generator?.params as { seed?: unknown } | undefined)?.seed ?? working.title);
-        const roll = buildEdmSnareRollPattern(createRng(`${seed}/userSnareRoll/${name}`), bars);
+        const roll = buildEdmSnareRollPattern(createRng(`${seed}/userSnareRoll/${name}`), bars, timeSignatureOf(working));
         entry['pattern'] = roll.pattern;
         entry['lengthInBars'] = roll.lengthInBars;
       }

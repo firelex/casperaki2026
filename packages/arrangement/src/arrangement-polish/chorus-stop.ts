@@ -2,7 +2,7 @@
 // last bar of every section before a chorus stops, with no kick and no bass, so the chorus lands. The riser before a
 // chorus plays on (transitions.ts injectNoiseRiseBeforeChorus).
 
-import type { SongStructure } from '@casperaki/song-schema';
+import { beatsPerBar, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { SelectionResult } from '../selection/types.js';
@@ -11,7 +11,6 @@ import type { BarPattern, PatternResult } from '../patterns/types.js';
 import { segmentType } from './segment-type.js';
 
 const KICK_MIDI: ReadonlySet<number> = new Set([35, 36]);
-const BEATS_PER_BAR = 4;
 
 /** The bar without its kicks. */
 function withoutKicks(bar: BarPattern): BarPattern {
@@ -22,15 +21,17 @@ function withoutKicks(bar: BarPattern): BarPattern {
   return out;
 }
 
-/** The bars with nothing sounding from `stopBar` on: notes there dropped, notes before it cut at its start. */
-function silencedFrom(bars: readonly BarPattern[], stopBar: number): BarPattern[] {
-  const stopAt = stopBar * BEATS_PER_BAR;
+/** The bars (of the metre `ts`) with nothing sounding from `stopBar` on: notes there dropped, notes before it cut at its
+ *  start. */
+function silencedFrom(bars: readonly BarPattern[], stopBar: number, ts: TimeSignature): BarPattern[] {
+  const perBar = beatsPerBar(ts);
+  const stopAt = stopBar * perBar;
   return bars.map((bar, b) => {
     if (b >= stopBar) return emptyBarPattern();
     const out = emptyBarPattern();
     for (const [key, events] of Object.entries(bar.notes)) {
       const beat = Number.parseFloat(key);
-      const start = b * BEATS_PER_BAR + beat;
+      const start = b * perBar + beat;
       for (const e of events ?? []) {
         const end = start + (e.duration ?? 0);
         addNoteEvent(out, beat, end > stopAt ? { ...e, duration: stopAt - start } : e);
@@ -56,7 +57,7 @@ export function applyChorusStops(ctx: GeneratorContext, structure: SongStructure
         Object.entries(seg.lanes).map(([lane, p]) => {
           const last = p.bars.length - 1;
           if (drumLanes.has(lane)) return [lane, { bars: p.bars.map((bar, b) => (b === last ? withoutKicks(bar) : bar)) }];
-          if (bassLanes.has(lane)) return [lane, { bars: silencedFrom(p.bars, last) }];
+          if (bassLanes.has(lane)) return [lane, { bars: silencedFrom(p.bars, last, ctx.timeSignature) }];
           return [lane, p];
         }),
       );

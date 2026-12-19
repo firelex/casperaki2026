@@ -4,15 +4,13 @@
 // the next beat; the synths about 6 dB). Written as volume automation on those tracks, which the engine plays
 // (Resolver.h resolveAutomation, Mixer.h applyLaneAutomation).
 
-import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, pulsesPerBar, type AutomationPoint, type SignalProcessorBlock, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { InstrumentFamily, SelectionResult } from '../selection/types.js';
 import { segmentType } from './segment-type.js';
 import { sweepPoints } from './drop.js';
 import type { ArrangementSignalProcessors } from './signal-processors.js';
-
-const BEATS_PER_BAR = 4;
 
 /** The duck across one beat: [offset in beats, share of the full depth], measured on the reference's bass stem. */
 const PUMP_SHAPE: readonly (readonly [number, number])[] = [
@@ -32,12 +30,14 @@ function pumpDepthDb(family: InstrumentFamily, pump: { readonly bassDb: number; 
   return undefined;
 }
 
-/** One section's pump: a duck on every beat, `bars` bars long. Times from the section's start. */
-export function pumpPoints(bars: number, bpm: number, depthDb: number): AutomationPoint[] {
+/** One section's pump: a duck on every pulse of the metre `ts` (where the kick plays: every beat in four-four and three-four, both
+ *  dotted quarters in six-eight), `bars` bars long. Times from the section's start. */
+export function pumpPoints(bars: number, bpm: number, depthDb: number, ts: TimeSignature): AutomationPoint[] {
   if (!(bpm > 0)) throw new Error(`pumpPoints: bad tempo ${bpm}`);
   const secondsPerBeat = 60 / bpm;
   const points: AutomationPoint[] = [];
-  for (let beat = 0; beat < bars * BEATS_PER_BAR; beat++) {
+  for (let pulse = 0; pulse < bars * pulsesPerBar(ts); pulse++) {
+    const beat = pulse * beatsPerPulse(ts);
     for (const [offset, share] of PUMP_SHAPE) {
       const at = beat + offset;
       points.push({ pointIn32ndNotes: at * 8, pointInSeconds: at * secondsPerBeat, value: -depthDb * share });
@@ -74,7 +74,7 @@ export function applySidechainPump(
       const depth = padDepth ?? pumpDepthDb(family, pump);
       if (depth === undefined) continue;
       const target = (bySegment[segment.name] ??= {});
-      target[lane] = { ...(target[lane] ?? {}), volume: pumpPoints(segment.bars.length, ctx.params.bpm, depth) } as SignalProcessorBlock;
+      target[lane] = { ...(target[lane] ?? {}), volume: pumpPoints(segment.bars.length, ctx.params.bpm, depth, ctx.timeSignature) } as SignalProcessorBlock;
     }
   }
   return { bySegment };
@@ -100,7 +100,7 @@ export function applyQuieterParts(
     if (db === undefined) continue;
     const active = activeBySegment.get(segment.name);
     if (!active) throw new Error(`applyQuieterParts: no selection for section "${segment.name}"`);
-    const beats = segment.bars.length * BEATS_PER_BAR;
+    const beats = segment.bars.length * beatsPerBar(ctx.timeSignature);
     for (const lane of active) {
       const family = familyOf.get(lane);
       if (family !== 'keys' && family !== 'pluckedSynths' && family !== 'synths') continue;
@@ -123,8 +123,8 @@ const GENTLE_SWEEP: readonly (readonly [number, number])[] = [
   [1, 20000],
 ];
 
-function gentleSweep(bars: number, bpm: number): AutomationPoint[] {
-  const beats = bars * BEATS_PER_BAR;
+function gentleSweep(bars: number, bpm: number, ts: TimeSignature): AutomationPoint[] {
+  const beats = bars * beatsPerBar(ts);
   return GENTLE_SWEEP.map(([share, hz]) => ({ pointIn32ndNotes: share * beats * 8, pointInSeconds: (share * beats * 60) / bpm, value: hz }));
 }
 
@@ -151,8 +151,8 @@ export function applySimmerFilter(
     // With the intro riser lesson the intro opens gently (owner 2026-12-03: "make the swelling more subdued"): half open
     // from the start, rising evenly; the drop's sweep, from nearly closed and opening fast at the end, was a big swell.
     const opening = type === 'intro' && recipeLessons(ctx)?.introRiser === true
-      ? gentleSweep(segment.bars.length, ctx.params.bpm)
-      : sweepPoints(segment.bars.length, ctx.params.bpm);
+      ? gentleSweep(segment.bars.length, ctx.params.bpm, ctx.timeSignature)
+      : sweepPoints(segment.bars.length, ctx.params.bpm, ctx.timeSignature);
     const sweep = type === 'intro' ? opening : opening.map((p, i) => ({ ...p, value: opening[opening.length - 1 - i]!.value }));
     // With the intro riser lesson the pad opens with the pluck in the intro (owner 2026-12-03: "more FX ... to the pads in
     // the beginning").

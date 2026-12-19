@@ -125,13 +125,13 @@ describe('synthesized floor replacements', () => {
 
 describe('bass override descriptors', () => {
   it('onTheBeat15 = whole notes on beats 1 and 5', () => {
-    expect(bassOverrideNotes('onTheBeat15')).toEqual([
+    expect(bassOverrideNotes('onTheBeat15', '4/4')).toEqual([
       [0, 4],
       [4, 4],
     ]);
   });
   it('onTheBeat157 = beat 1 whole + beats 5,7 half', () => {
-    expect(bassOverrideNotes('onTheBeat157')).toEqual([
+    expect(bassOverrideNotes('onTheBeat157', '4/4')).toEqual([
       [0, 4],
       [4, 2],
       [6, 2],
@@ -265,7 +265,7 @@ describe('synthesizeBassOverrideForSegment', () => {
 
   it('onTheBeat15 places a chord-root whole note on beat 0 of every bar at octave 2', () => {
     const seg = chordSeg('verse1', 4, 'C');
-    const { bars } = synthesizeBassOverrideForSegment(seg, 'onTheBeat15');
+    const { bars } = synthesizeBassOverrideForSegment(seg, 'onTheBeat15', '4/4');
     expect(bars).toHaveLength(4);
     for (const bar of bars) {
       expect(Object.keys(bar.notes)).toEqual(['0.0']);
@@ -277,7 +277,7 @@ describe('synthesizeBassOverrideForSegment', () => {
 
   it('follows the chord root (G: C2 moved down to G1 = 31, the nearest way) and lays onTheBeat157 half-notes on odd bars', () => {
     const seg = chordSeg('verse1', 2, 'G');
-    const { bars } = synthesizeBassOverrideForSegment(seg, 'onTheBeat157');
+    const { bars } = synthesizeBassOverrideForSegment(seg, 'onTheBeat157', '4/4');
     // bar 0: whole note beat 0; bar 1: half notes beats 0 and 2.
     expect(Object.keys(bars[0]!.notes)).toEqual(['0.0']);
     expect(bars[0]!.notes['0.0']![0]!.type === 'note' && bars[0]!.notes['0.0']![0]!.note).toBe(31);

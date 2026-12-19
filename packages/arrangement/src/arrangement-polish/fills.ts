@@ -12,7 +12,7 @@
 // FillBlock unconsumed (deferred to a later engine-bridge PR; see docs/53k
 // engine-bridge inventory).
 
-import type { Segment, SongStructure, FillBlock } from '@casperaki/song-schema';
+import { drumStepsPerBar, type Segment, type SongStructure, type FillBlock } from '@casperaki/song-schema';
 
 import { recipeLessons, withLessons, type GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
@@ -43,7 +43,8 @@ type SectionFill =
   | { readonly figure: string; readonly beats: number; readonly take?: number; readonly over?: boolean }
   /** New fill (owner 2026-12-13): another fill of this size from the song's own figures; each take a new one. */
   | { readonly size: FillSize; readonly take: number }
-  /** A fill given as is, lane -> one bar of the 32nd-note grid (owner 2026-12-02: one chorus's fill in every chorus). */
+  /** A fill given as is, lane -> one bar of the 32nd-note grid in the song's metre (owner 2026-12-02: one chorus's fill
+   *  in every chorus). */
   | { readonly grids: Readonly<Record<string, string>> }
   | null;
 
@@ -65,8 +66,10 @@ function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<
     }
     const grids = (fill as { grids?: unknown }).grids;
     if (grids !== undefined) {
-      if (typeof grids !== 'object' || grids === null || !Object.values(grids).every((g) => typeof g === 'string' && /^[-x0]{32}$/u.test(g))) {
-        throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.grids: lane -> 32 cells of x, 0 or - expected`);
+      const cells = drumStepsPerBar(ctx.timeSignature, 'legacy');
+      const cell = /^[-x0]+$/u;
+      if (typeof grids !== 'object' || grids === null || !Object.values(grids).every((g) => typeof g === 'string' && g.length === cells && cell.test(g))) {
+        throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.grids: lane -> ${cells} cells of x, 0 or - expected (one ${ctx.timeSignature} bar)`);
       }
       continue;
     }

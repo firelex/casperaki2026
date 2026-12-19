@@ -20,7 +20,7 @@
 // Only songs with the mark (BRASS_ANSWERS_PARAM: fresh Schlager songs); others keep the rule they were made with.
 
 import { formatBarBeat, parseBarBeat } from '@casperaki/music-theory';
-import { chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { BarPattern } from '../patterns/types.js';
@@ -32,14 +32,11 @@ export const BRASS_ANSWERS_PARAM = 'brassAnswers';
 
 export const brassAnswersOn = (ctx: GeneratorContext): boolean => ctx.params.params?.[BRASS_ANSWERS_PARAM] === true;
 
-const BEATS_PER_BAR = 4;
 /** The shortest breath the brass answers (beats). */
 const MIN_GAP = 1;
 /** A stab's longest length, and its shortest (beats). */
 const STAB = 1;
 const MIN_STAB = 0.5;
-/** A break this long (beats) always gets the bigger answer. */
-const LONG_BREAK = 4;
 /** The room (beats) a bigger answer needs, and its most hits. */
 const BIG_ROOM = 1.5;
 const BIG_HITS = 3;
@@ -54,13 +51,15 @@ export interface Answer {
   readonly big: boolean;
 }
 
-/** The lead's sounding stretches in a section, merged where they touch or overlap, in beats from its start. */
-export function sungSpans(lead: readonly VocalBar[]): [number, number][] {
+/** The lead's sounding stretches in a section of the metre `ts`, merged where they touch or overlap, in beats from its
+ *  start. */
+export function sungSpans(lead: readonly VocalBar[], ts: TimeSignature): [number, number][] {
+  const perBar = beatsPerBar(ts);
   const notes: [number, number][] = [];
   lead.forEach((bar, b) => {
     for (const [key, evs] of Object.entries(bar.notes)) {
       for (const e of evs ?? []) {
-        const start = b * BEATS_PER_BAR + parseBarBeat(key);
+        const start = b * perBar + parseBarBeat(key);
         notes.push([start, start + (e.duration ?? 0)]);
       }
     }
@@ -75,11 +74,12 @@ export function sungSpans(lead: readonly VocalBar[]): [number, number][] {
   return spans;
 }
 
-/** Where the brass answers a section's lead (`bars` bars long): once per breath of a beat or more, every other answer
- *  (with room) and every break of a bar or more a bigger one. Empty when nothing is sung. */
-export function brassAnswers(lead: readonly VocalBar[], bars: number): Answer[] {
-  const spans = sungSpans(lead);
-  const end = bars * BEATS_PER_BAR;
+/** Where the brass answers a section's lead (`bars` bars of the metre `ts` long): once per breath of a beat or more,
+ *  every other answer (with room) and every break of a bar or more a bigger one. Empty when nothing is sung. */
+export function brassAnswers(lead: readonly VocalBar[], bars: number, ts: TimeSignature): Answer[] {
+  const spans = sungSpans(lead, ts);
+  const perBar = beatsPerBar(ts);
+  const end = bars * perBar;
   const out: Answer[] = [];
   spans.forEach(([, lineEnd], i) => {
     const next = Math.min(spans[i + 1]?.[0] ?? end, end);
@@ -87,7 +87,7 @@ export function brassAnswers(lead: readonly VocalBar[], bars: number): Answer[] 
     const at = Math.ceil(lineEnd - EPS);
     const room = next - at;
     if (room < MIN_STAB - EPS) return;
-    const turn = out.length % 2 === 1 || next - lineEnd >= LONG_BREAK - EPS;
+    const turn = out.length % 2 === 1 || next - lineEnd >= perBar - EPS;
     out.push({ at, room, big: turn && room >= BIG_ROOM - EPS });
   });
   return out;
@@ -116,8 +116,8 @@ function hitsNear(pattern: readonly BarPattern[], b: number): [number, Event[]][
 
 /** An answer's hits as [beat from the section's start, the pattern's events, length]: one stab (the pattern's hit
  *  nearest the beat), or for a bigger one the pattern's first hits with their spacing, as many as fit. */
-function answerHits(answer: Answer, hits: readonly [number, Event[]][]): [number, Event[], number][] {
-  const beat = answer.at % BEATS_PER_BAR;
+function answerHits(answer: Answer, hits: readonly [number, Event[]][], perBar: number): [number, Event[], number][] {
+  const beat = answer.at % perBar;
   if (answer.big) {
     const fit = hits.map(([at, evs]) => [at - hits[0]![0], evs] as const).filter(([o]) => o + MIN_STAB <= answer.room + EPS).slice(0, BIG_HITS);
     if (fit.length >= 2) {
@@ -131,15 +131,16 @@ function answerHits(answer: Answer, hits: readonly [number, Event[]][]): [number
 /** A section's brass: the answers to its lead in the pattern's voicing (`chords`: each bar's chord per pulse of the
  *  metre `ts`). A section with nothing sung keeps the pattern. */
 export function brassAnswerBars(pattern: readonly BarPattern[], lead: readonly VocalBar[], chords: readonly (readonly string[])[], ts: TimeSignature): BarPattern[] {
-  const answers = brassAnswers(lead, pattern.length);
-  if (sungSpans(lead).length === 0) return pattern as BarPattern[];
+  const answers = brassAnswers(lead, pattern.length, ts);
+  if (sungSpans(lead, ts).length === 0) return pattern as BarPattern[];
+  const perBar = beatsPerBar(ts);
   const out: BarPattern[] = pattern.map(() => ({ notes: {} }) as BarPattern);
   for (const answer of answers) {
-    const hits = hitsNear(pattern, Math.floor(answer.at / BEATS_PER_BAR));
+    const hits = hitsNear(pattern, Math.floor(answer.at / perBar));
     if (hits.length === 0) continue;
-    for (const [at, voicing, length] of answerHits(answer, hits)) {
-      const b = Math.floor(at / BEATS_PER_BAR);
-      const beat = at - b * BEATS_PER_BAR;
+    for (const [at, voicing, length] of answerHits(answer, hits, perBar)) {
+      const b = Math.floor(at / perBar);
+      const beat = at - b * perBar;
       const barChords = chords[b];
       const chord = barChords && barChords.length > 0 ? chordAtBeat(ts, barChords, beat) : undefined;
       if (!chord) throw new Error(`brass answers: bar ${b + 1} has no chord at beat ${beat + 1}`);
