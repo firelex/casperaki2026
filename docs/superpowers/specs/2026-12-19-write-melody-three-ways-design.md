@@ -80,7 +80,10 @@ The task's result goes into the working song the way Write lyrics' does (when pl
 
 ### Hum (in the editor): the Hum a song page's way of working (owner 2026-12-19)
 
-A Hum window over the editor, laid out as the Hum a song page:
+As built: Write melody → Hum opens the Hum a song page itself for the song's kind (`/hum?song=<id>&type=<kind>`, the
+song saved first), as New song's Hum does, so its code is the page's own. Only the click is offered (the hum must be at
+the song's tempo); Free is hidden there.
+
 
 1. **Recording** panel: Click (count-in and click at the song's tempo) or Free, Record and Stop, as on the page.
 2. **Your melody**: "Listening to your hum" while it is transcribed, then the hummed bars and their completion in the
@@ -98,6 +101,13 @@ The Hum a song page's code (recorder, piano roll, versions) is shared, not copie
 - Cancel in the progress windows.
 - The AI's own form in an existing song (approach 3).
 - Hum over several sections in one take.
+
+## As built (2026-12-19)
+
+- AI: the AI's form is matched by kind; sections of a kind with the same length share one chord fit. Tried with the real
+  AI on Bright pop, Rock and Ballad: 30–39 s with words given, every sung note with a word.
+- A lyric sheet where every part has the same words makes the AI merge sections (an 89-bar chorus): real lyrics differ
+  between parts, so this only bit a test.
 
 ## Left to the builder
 
