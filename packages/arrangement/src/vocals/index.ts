@@ -7,7 +7,7 @@
 // Determinism: ONE rng fork (`ctx.rng.fork('vocals')`), used by the precedent dispatcher only.
 
 import { CHORDS_PARAM } from '../chords/index.js';
-import { ChordSymbolSchema, type SongStructure } from '@casperaki/song-schema';
+import { chordAtBeat, ChordSymbolSchema, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 import { parseChord } from '@casperaki/music-theory';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
@@ -135,18 +135,18 @@ export function writeVocals(
     };
   });
   const hummed = [...sung].find(([, s]) => s.type === 'chorus');
-  const hummedSegment = hummed && isCatchy(ctx) ? buildSegmentSkeleton(sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
+  const hummedSegment = hummed && isCatchy(ctx) ? buildSegmentSkeleton(ctx.timeSignature, sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
   const melodies = chosenFor(ctx, sungStructure, hummedSegment);
   for (const segment of sungStructure) {
     const type = baseType(segment.name);
     if (isSungSegment(ctx, segment.name) && usesCatchy(ctx, type)) {
       const melody = melodies[segment.name] ?? melodies[type];
       if (!melody) throw new Error(`generateVocalMelody: no melody was chosen for ${segment.name}`);
-      skeleton.push(chosenSegment(segment, melody, chordsOf(sungStructure.find((s) => isSungSegment(ctx, s.name) && baseType(s.name) === type)!.bars)));
+      skeleton.push(chosenSegment(ctx.timeSignature, segment, melody, chordsOf(ctx.timeSignature, sungStructure.find((s) => isSungSegment(ctx, s.name) && baseType(s.name) === type)!.bars)));
       continue;
     }
     const s = sung.get(segment.name);
-    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
+    if (s) skeleton.push(buildSegmentSkeleton(ctx.timeSignature, segment, s.merged, s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
   }
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
@@ -190,8 +190,8 @@ export function writeVocals(
   // generator is pure over the lead + chord stream and consumes no rng
   // draws (legacy: MelodyClass._getBackingVocals is fully deterministic
   // given the lead).
-  const backings = generateBackings(leadResult, sungStructure, { pitchOffset: BACKING_OFFSET_1 });
-  const backings2 = generateBackings(leadResult, sungStructure, { pitchOffset: BACKING_OFFSET_2 });
+  const backings = generateBackings(leadResult, sungStructure, { pitchOffset: BACKING_OFFSET_1, timeSignature: ctx.timeSignature });
+  const backings2 = generateBackings(leadResult, sungStructure, { pitchOffset: BACKING_OFFSET_2, timeSignature: ctx.timeSignature });
 
   return {
     vocals: {
@@ -215,7 +215,7 @@ function chosenFor(ctx: GeneratorContext, structure: SongStructure, hummed: Voca
  *  moves its held notes onto them. */
 const EVERY_NOTE: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i) => i));
 
-function chosenSegment(segment: Segment, melody: ChosenMelody, chosenOver: (beat: number) => string): VocalSegment {
+function chosenSegment(ts: TimeSignature, segment: Segment, melody: ChosenMelody, chosenOver: (beat: number) => string): VocalSegment {
   const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
   // A pickup (notes before the pattern: recut.ts sectionPickups) goes before each time the pattern starts: in bar 0 at
   // its negative beat, and at the end of the bar before a repeat, where the note it runs into is cut short.
@@ -238,7 +238,7 @@ function chosenSegment(segment: Segment, melody: ChosenMelody, chosenOver: (beat
   const chordAt = (i: number) => {
     const chords = segment.bars[laid[i]!.barIndex]!.chords;
     // a pickup in bar 0 is heard over its first chord
-    const chord = chords[Math.min(chords.length - 1, Math.floor(Math.max(0, laid[i]!.beat)))];
+    const chord = chords.length > 0 ? chordAtBeat(ts, chords, Math.max(0, laid[i]!.beat)) : undefined;
     if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
     return chord;
   };
@@ -267,7 +267,7 @@ function nearestChordToneUnder(symbol: string, note: number, ceiling: number): n
 
 /** `lessonCeiling`: a recipe lesson's highest note for the section type (EDM's pre-chorus and chorus, owner 2026-12-03:
  *  "I'd like the voice not to go so high"): the melody is placed and fitted under it instead. */
-function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number, onChordLoop: boolean, lessonCeiling?: number): VocalSegment {
+function buildSegmentSkeleton(ts: TimeSignature, segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number, onChordLoop: boolean, lessonCeiling?: number): VocalSegment {
   // Sanity check chord stream (kept from 17b; surfaces missing brain chords
   // as a typed error rather than a vocal-side crash).
   for (let i = 0; i < segment.bars.length; i++) {
@@ -296,7 +296,7 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
   const chordAt = (i: number) => {
     const ev = laid[i]!;
     const chords = segment.bars[ev.barIndex]?.chords;
-    const chord = chords?.[Math.min(chords.length - 1, Math.floor(ev.beat))];
+    const chord = chords && chords.length > 0 ? chordAtBeat(ts, chords, ev.beat) : undefined;
     if (!chord) throw new Error(`generateVocalMelody: no chord under the note at bar ${ev.barIndex} beat ${ev.beat} of ${segment.name}`);
     return chord;
   };

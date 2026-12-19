@@ -166,7 +166,7 @@ describe('all-canonical-genre orchestrate coverage (docs/56c)', () => {
       // Build a map id → pickSource from the deterministic selection
       // result so we can distinguish silent vs explicit fallbacks.
       // The final selection orchestrate lowers (partner tracks for thin sections included).
-      const ctx = { rng: createRng(paramsFor(genre).seed), params: paramsFor(genre) };
+      const ctx = { rng: createRng(paramsFor(genre).seed), params: paramsFor(genre), timeSignature: '4/4' };
       const { structure, vocals } = writeVocals(ctx, generateChords(ctx, generateSongStructure(ctx)));
       const sel = arrangeParts(ctx, structure, vocals).selection;
       const pickSourceById = new Map<string, 'genre' | 'fallback'>();

@@ -179,7 +179,7 @@ describe("a children's song's forms and New rhythm", () => {
     const strongOf = (song: Song) => {
       const first = song.songStructure.find((s) => typeOf(s.name) === 'verse')!;
       const chosen = chosenMelodiesOf(generatorParams(song).params);
-      return pitchMeasures((chosen[first.name] ?? chosen.verse)!.notes, chordsOf(first.bars)).strongChordTone;
+      return pitchMeasures((chosen[first.name] ?? chosen.verse)!.notes, chordsOf('4/4', first.bars)).strongChordTone;
     };
     for (const kind of CHILDREN_KINDS) {
       // songs whose verse lines New rhythm can cut (at most 11 syllables a line: recut.ts)

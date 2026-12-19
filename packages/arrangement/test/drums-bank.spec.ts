@@ -32,7 +32,7 @@ import { _resetDrumBankCache } from '../src/patterns/drums-bank.js';
 
 function makeCtx(seed: string | number, genre: Genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
-  return { rng: createRng(seed), params };
+  return { rng: createRng(seed), params, timeSignature: '4/4' };
 }
 
 function freshDrumRng(seed: string | number): Rng {

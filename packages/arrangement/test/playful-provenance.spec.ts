@@ -8,7 +8,7 @@ import { generateSynthsPattern, isPlayfulNote } from '../src/patterns/synths.js'
 import type { GeneratorContext } from '../src/context.js';
 import type { Segment } from '@casperaki/song-schema';
 
-const ctxFor = (genre: string, seed: string): GeneratorContext => ({ params: { genre, key: 'C', bpm: 120, seed }, rng: createRng(seed) } as GeneratorContext);
+const ctxFor = (genre: string, seed: string): GeneratorContext => ({ params: { genre, key: 'C', bpm: 120, seed }, rng: createRng(seed), timeSignature: '4/4' } as GeneratorContext);
 const seg = { name: 'chorus1', bars: Array.from({ length: 4 }, () => ({ chords: ['C', 'C', 'G', 'G'] })) } as unknown as Segment;
 const events = (genre: string, seed: string, lowLevel?: string) =>
   generateSynthsPattern(ctxFor(genre, seed), seg, ['synths'], lowLevel)!.bars.flatMap((b) => Object.values(b.notes).flat());

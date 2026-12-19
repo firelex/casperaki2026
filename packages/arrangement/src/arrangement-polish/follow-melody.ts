@@ -315,7 +315,7 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         // The brass writer writes its brass after this (brass-writer/), from the whole section's lead.
         if (family === 'popBrass' && brassWriterOn(ctx)) continue;
         if (family === 'popBrass' && brassAnswersOn(ctx)) {
-          next[lane] = { ...part, bars: brassAnswerBars(part.bars, sung, chords) };
+          next[lane] = { ...part, bars: brassAnswerBars(part.bars, sung, chords, ctx.timeSignature) };
           continue;
         }
         const rng = ctx.rng.fork(`arrangement-polish/follow-melody/${seg.segmentName}/${lane}`);

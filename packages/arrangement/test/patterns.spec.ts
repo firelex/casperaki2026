@@ -22,7 +22,7 @@ import { patternsGoldenPath } from './fixtures.js';
 
 function makeCtx(seed: string | number, key = 'C', genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key, bpm: 120, seed };
-  return { rng: createRng(seed), params };
+  return { rng: createRng(seed), params, timeSignature: '4/4' };
 }
 
 function pipeline(seed: string | number, key = 'C', genre = 'brightPop'): {

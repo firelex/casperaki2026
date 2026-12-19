@@ -8,7 +8,7 @@
 // range, and a third, fifth, sixth or octave above every lead note sounding with it (owner: "higher rather than lower").
 
 import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
-import { ADLIBS_PARAM, ADLIBS_TRACK, adlibsOf, AdlibsSettingsSchema, currentLines, leadSungNotes, parseSong, SUNG_TAKE_KINDS, type AdlibsSettings, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ADLIBS_PARAM, ADLIBS_TRACK, adlibsOf, AdlibsSettingsSchema, beatsPerBar, beatsPerPulse, chordAtBeat, currentLines, FOUR_FOUR, leadSungNotes, parseSong, SUNG_TAKE_KINDS, timeSignatureOf, type AdlibsSettings, type AIArtifact, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { TrackEditError } from './track-edits.js';
 import { takeArtifact, type SungTake } from './vocal-edits.js';
@@ -66,12 +66,19 @@ function lineSyllables(text: string): Syllable[] {
   return syllablesForNotes([text], count).map((s) => ({ fullWord: s.fullWord, phonemes: s.vocaloidPhonemes }));
 }
 
-/** The pitch classes in every chord sounding from `start` for `duration` beats (from the section start): a held note
- *  must fit each chord it lasts into, not only the one it starts on. */
-function chordsOver(section: Song['songStructure'][number], start: number, duration: number): number[] {
+/** The pitch classes in every chord sounding from `start` for `duration` beats (from the section start, in the metre
+ *  `ts`: a chord a pulse): a held note must fit each chord it lasts into, not only the one it starts on. */
+function chordsOver(ts: TimeSignature, section: Song['songStructure'][number], start: number, duration: number): number[] {
+  const per = beatsPerBar(ts);
+  const pulse = beatsPerPulse(ts);
   let pcs: number[] | undefined;
-  for (let b = Math.floor(start + EPS); b < start + duration - EPS; b++) {
-    const chord = section.bars[Math.floor(b / 4)]?.chords[b % 4];
+  // Pulses line up with bar lines in every metre (a bar is a whole number of them), so pulse k starts at k * pulse.
+  for (let k = Math.floor(start / pulse + EPS); k * pulse < start + duration - EPS; k++) {
+    const b = k * pulse;
+    const bar = Math.floor(b / per + EPS);
+    const chords = section.bars[bar]?.chords;
+    const inBar = b - bar * per;
+    const chord = chords && (ts === FOUR_FOUR ? inBar < chords.length : chords.length > 0) ? chordAtBeat(ts, chords, inBar) : undefined;
     if (chord === undefined) throw new Error(`writeAdlibs: ${section.name} has no chord at beat ${b}`);
     const c = parseChord(chord);
     const here = c.intervals.map((i) => (c.root + i) % 12);
@@ -144,7 +151,7 @@ function sectionPhrases(song: Song, name: string, lines: readonly Syllable[][], 
     for (const [k, s] of syl.entries()) {
       const start = from + k * SYLLABLE_BEATS;
       const duration = k === syl.length - 1 ? LAST_BEATS : SYLLABLE_BEATS;
-      const pcs = chordsOver(section, start, duration);
+      const pcs = chordsOver(timeSignatureOf(song), section, start, duration);
       const under = sounding(start, duration);
       const allowed: number[] = [];
       for (let m = range.low; m <= range.high; m++) {

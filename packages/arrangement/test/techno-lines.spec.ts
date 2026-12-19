@@ -12,8 +12,8 @@ describe('techno sequence', () => {
   for (const shape of SEQUENCE_SHAPES) {
     it(`${shape}: follows the chords, a thinner groove, the full figure in the drop`, () => {
       const figure = drawFigure(createRng(shape), shape);
-      const drop = notesOf(sequenceBars(segment('bridge1', ['Fm', 'Fm', 'A#m', 'A#m']), 'bridge', figure));
-      const groove = notesOf(sequenceBars(segment('verse1', ['Fm', 'Fm', 'A#m', 'A#m']), 'verse', figure));
+      const drop = notesOf(sequenceBars('4/4', segment('bridge1', ['Fm', 'Fm', 'A#m', 'A#m']), 'bridge', figure));
+      const groove = notesOf(sequenceBars('4/4', segment('verse1', ['Fm', 'Fm', 'A#m', 'A#m']), 'verse', figure));
       // F minor bars sound F-chord tones, B-flat minor bars B-flat-minor tones (pitch classes of the chord)
       const fm = new Set([5, 8, 0]);
       const bbm = new Set([10, 1, 5]);
@@ -27,14 +27,14 @@ describe('techno sequence', () => {
 
   it('the breakdown holds one chord tone a beat', () => {
     const figure = drawFigure(createRng('x'), 'rolling');
-    const brk = notesOf(sequenceBars(segment('break1', ['Fm']), 'break', figure))[0]!;
+    const brk = notesOf(sequenceBars('4/4', segment('break1', ['Fm']), 'break', figure))[0]!;
     expect(brk.map((n) => n.beat)).toEqual([0, 1, 2, 3]);
     expect(brk.every((n) => n.duration === 1)).toBe(true);
   });
 
   it('the build rolls into the drop in its last bar', () => {
     const figure = drawFigure(createRng('x'), 'offbeat');
-    const build = notesOf(sequenceBars(segment('preChorus1', ['Fm', 'Fm']), 'preChorus', figure));
+    const build = notesOf(sequenceBars('4/4', segment('preChorus1', ['Fm', 'Fm']), 'preChorus', figure));
     expect(build[1]!.filter((n) => n.beat >= 3).length).toBeGreaterThan(build[0]!.filter((n) => n.beat >= 3).length);
   });
 });

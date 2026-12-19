@@ -20,6 +20,7 @@
 // Only songs with the mark (BRASS_ANSWERS_PARAM: fresh Schlager songs); others keep the rule they were made with.
 
 import { formatBarBeat, parseBarBeat } from '@casperaki/music-theory';
+import { chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { BarPattern } from '../patterns/types.js';
@@ -127,9 +128,9 @@ function answerHits(answer: Answer, hits: readonly [number, Event[]][]): [number
   return [[answer.at, nearest[1], Math.min(STAB, answer.room)]];
 }
 
-/** A section's brass: the answers to its lead in the pattern's voicing (`chords`: each bar's chord per beat). A section
- *  with nothing sung keeps the pattern. */
-export function brassAnswerBars(pattern: readonly BarPattern[], lead: readonly VocalBar[], chords: readonly (readonly string[])[]): BarPattern[] {
+/** A section's brass: the answers to its lead in the pattern's voicing (`chords`: each bar's chord per pulse of the
+ *  metre `ts`). A section with nothing sung keeps the pattern. */
+export function brassAnswerBars(pattern: readonly BarPattern[], lead: readonly VocalBar[], chords: readonly (readonly string[])[], ts: TimeSignature): BarPattern[] {
   const answers = brassAnswers(lead, pattern.length);
   if (sungSpans(lead).length === 0) return pattern as BarPattern[];
   const out: BarPattern[] = pattern.map(() => ({ notes: {} }) as BarPattern);
@@ -140,7 +141,7 @@ export function brassAnswerBars(pattern: readonly BarPattern[], lead: readonly V
       const b = Math.floor(at / BEATS_PER_BAR);
       const beat = at - b * BEATS_PER_BAR;
       const barChords = chords[b];
-      const chord = barChords?.[Math.min(barChords.length - 1, Math.floor(beat))];
+      const chord = barChords && barChords.length > 0 ? chordAtBeat(ts, barChords, beat) : undefined;
       if (!chord) throw new Error(`brass answers: bar ${b + 1} has no chord at beat ${beat + 1}`);
       const events = voicing.map((e) => {
         if (e['type'] !== 'noteRelative') throw new Error(`brass answers: the brass pattern has a "${String(e['type'])}" note; answers re-chord noteRelative notes only`);

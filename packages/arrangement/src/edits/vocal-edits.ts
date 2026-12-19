@@ -915,7 +915,7 @@ function newChildrenRhythm(
   const mendsStrongBeats = own.rules.strongBeats > 0 && termOn('strongBeats');
   const section = current.songStructure.find((s) => sectionsOfPart(current, first!).some((x) => x.name === s.name));
   if (!section) throw new Error(`new rhythm: the song has no section for ${first}`);
-  const chordAt = chordsOf(section.bars);
+  const chordAt = chordsOf(timeSignatureOf(current), section.bars);
   const strongBefore = pitchMeasures(own.notes, chordAt).strongChordTone;
   // (a tune with no note on a strong beat is held to the real songs' mean alone)
   const strongFloor = (strongBefore === undefined ? profile.pitch.strongChordTone.mean : Math.min(strongBefore, profile.pitch.strongChordTone.mean)) - STRONG_BEATS_SLACK;

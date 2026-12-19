@@ -47,7 +47,8 @@ export function withChosenAgain(
   // a type that opens the song takes no pickup (pickups: recut.ts sectionPickups)
   const opensSong = segmentType(generated.songStructure[0]!.name) === type;
   const sungTypes = [...new Set(generated.songStructure.map((s) => segmentType(s.name)))];
-  const chosen = chooseMelody({ ...request, ctx: generatorContext(params), type, chordAt: chordsOf(section.bars), ...(chorus ? { chorus } : {}), ...(opensSong ? { opensSong } : {}), sungTypes });
+  const ctx = generatorContext(params);
+  const chosen = chooseMelody({ ...request, ctx, type, chordAt: chordsOf(ctx.timeSignature, section.bars), ...(chorus ? { chorus } : {}), ...(opensSong ? { opensSong } : {}), sungTypes });
   const recuts: Record<string, RecutRhythm> = {};
   const melodies = Object.fromEntries(Object.entries(chosenMelodiesOf(params.params)).filter(([part]) => segmentType(part) !== type));
   for (const [part, { recut, ...melody }] of Object.entries(chosen)) {

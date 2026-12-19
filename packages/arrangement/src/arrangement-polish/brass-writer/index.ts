@@ -157,7 +157,7 @@ export function applyBrassWriter(
       const own = lead.get(seg.segmentName);
       const first = firstOfType.get(type);
       if (first) {
-        const copy = copyBrassSection(first.brass, first.bars, section.bars.length, section.bars.map((b) => b.chords), own);
+        const copy = copyBrassSection(first.brass, first.bars, section.bars.length, section.bars.map((b) => b.chords), ctx.timeSignature, own);
         return { ...seg, lanes: { ...seg.lanes, [pair.stabs]: { bars: copy.stabs }, [pair.long]: { bars: copy.long } } };
       }
       const next = structure[i + 1];
@@ -166,6 +166,7 @@ export function applyBrassWriter(
         variant: chosen,
         bars: section.bars.length,
         chords: section.bars.map((b) => b.chords),
+        timeSignature: ctx.timeSignature,
         ...(lead.has(seg.segmentName) ? { lead: lead.get(seg.segmentName)! } : {}),
         sectionType: segmentType(seg.segmentName) as SegmentType,
         solo,

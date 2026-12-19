@@ -39,13 +39,16 @@
 //
 // The input structure is treated as read-only; we map over it.
 
-import { degreePitchClass, parseKey, beatsPerBar, type ParsedKey, type Rng } from '@casperaki/music-theory';
+import { degreePitchClass, parseKey, type ParsedKey, type Rng } from '@casperaki/music-theory';
 import {
   ChordSymbolSchema,
+  FOUR_FOUR,
   GenreSchema,
+  pulsesPerBar,
   type ChordSymbol,
   type Segment,
   type SongStructure,
+  type TimeSignature,
 } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
@@ -98,7 +101,8 @@ export function generateChords(
   const songKey = parseKey(ctx.params.key);
   // The labelled progressions are read in the major key (a minor song's relative major).
   const key: ParsedKey = own && songKey.mode === 'minor' ? { ...songKey, tonic: (songKey.tonic + 3) % 12, mode: 'major' } : songKey;
-  const beats = beatsPerBar('4/4');
+  // The progressions are written in four-beat bars (a numeral a beat); a bar of the song takes one of them a pulse.
+  const entries = bankEntriesOfPulses(ctx.timeSignature);
 
   // Pick one bank entry per role. Order is fixed (verse → preChorus →
   // chorus) so the RNG stream is stable across structures with
@@ -125,7 +129,7 @@ export function generateChords(
     } else {
       continue; // intro / break / outro → Pass 2
     }
-    const filled = fillFromBank(segment, entry, vocab, key, beats);
+    const filled = fillFromBank(segment, entry, vocab, key, entries);
     out[i] = {
       ...segment,
       bars: filled.bars,
@@ -142,20 +146,30 @@ export function generateChords(
     const segment = out[i]!;
     const type = baseType(segment.name);
     if (type !== 'intro' && type !== 'break' && type !== 'outro') continue;
-    out[i] = derivePass2(segment, type, cache, picks, vocab, key, beats, rng);
+    out[i] = derivePass2(segment, type, cache, picks, vocab, key, entries, rng);
   }
 
   // A recipe's chord loop replaces the bank's chords (after every draw, so the stream stays as it was).
   const choices = ctx.recipe?.chordLoopChoices;
   const drawn = progressions && 'loop' in progressions ? { default: progressions.loop } : undefined;
   const loop = drawn ?? ctx.recipe?.chordLoop ?? (choices ? ctx.rng.fork('chords/recipe-loop').pick(choices) : undefined);
-  const looped = loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, songKey, beats)) : out;
+  const looped = loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, songKey, entries.length)) : out;
   return withExplicitChords(ctx, looped);
+}
+
+/** Which entries of a four-beat progression bar (a numeral a beat) a bar of the metre plays, one a pulse: all four in
+ *  common time, the first three in three-four, the first and the third (the bar's halves) in six-eight; so [a,a,b,b]
+ *  is [a,a,b] and [a,b]. */
+function bankEntriesOfPulses(ts: TimeSignature): readonly number[] {
+  const pulses = pulsesPerBar(ts);
+  if (pulses === 4) return [0, 1, 2, 3];
+  if (pulses === 3) return [0, 1, 2];
+  return [0, 2];
 }
 
 /** The generator param holding chords given for sections (a song's chords kept while its arrangement is made again,
  *  owner 2026-12-02: "Leave melody just copy it and redo with a casperaki pop vibe"): section name -> one chord list
- *  per bar (a chord per beat). Applied last, after every draw, so the rest of the song is drawn as without it. */
+ *  per bar (a chord per pulse). Applied last, after every draw, so the rest of the song is drawn as without it. */
 export const CHORDS_PARAM = 'chords';
 
 function withExplicitChords(ctx: GeneratorContext, structure: SongStructure): SongStructure {
@@ -177,6 +191,9 @@ function withExplicitChords(ctx: GeneratorContext, structure: SongStructure): So
       bars: segment.bars.map((bar, i) => {
         const chords = bars[i] as unknown;
         if (!Array.isArray(chords) || chords.length === 0) throw new Error(`params.chords.${segment.name}[${i}]: a list of chord symbols expected`);
+        if (ctx.timeSignature !== FOUR_FOUR && chords.length !== pulsesPerBar(ctx.timeSignature)) {
+          throw new Error(`params.chords.${segment.name}[${i}]: a ${ctx.timeSignature} bar holds ${pulsesPerBar(ctx.timeSignature)} chords, one a pulse (got ${chords.length})`);
+        }
         return { ...bar, chords: chords.map((c) => ChordSymbolSchema.parse(c)) };
       }),
     };
@@ -190,7 +207,7 @@ const MAJOR_SCALE_STEPS: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
  * one numeral a bar, repeated. The numerals are read in the major key: a minor song plays its relative major's loop
  * (IV–V–I–vi in A minor is F–G–C–Am), so the loop sounds the same in either mode.
  */
-function withChordLoop(segment: Segment, numerals: readonly string[], vocab: ChordsVocab, key: ParsedKey, beats: number): Segment {
+function withChordLoop(segment: Segment, numerals: readonly string[], vocab: ChordsVocab, key: ParsedKey, pulses: number): Segment {
   if (numerals.length === 0) throw new Error(`generateChords: the recipe's chord loop for "${segment.name}" is empty`);
   const majorTonic = key.mode === 'minor' ? (key.tonic + 3) % 12 : key.tonic;
   const symbols = numerals.map((roman) => {
@@ -204,7 +221,7 @@ function withChordLoop(segment: Segment, numerals: readonly string[], vocab: Cho
   const letters = numerals.map((n) => String.fromCharCode(65 + numerals.indexOf(n)));
   return {
     ...segment,
-    bars: segment.bars.map((bar, i) => ({ ...bar, chords: Array.from({ length: beats }, () => symbols[i % symbols.length]!) })),
+    bars: segment.bars.map((bar, i) => ({ ...bar, chords: Array.from({ length: pulses }, () => symbols[i % symbols.length]!) })),
     chordStructure: segment.bars.map((_, i) => letters[i % letters.length]).join(''),
   };
 }
@@ -230,7 +247,12 @@ function pickRoleEntries(bank: readonly BankEntry[], rng: Rng): RolePicks {
   return { verse, preChorus, chorus };
 }
 
-/** A labelled progression as a bank entry: four numerals a bar. */
+/** A progression bar's numerals: four, a numeral a beat of a common-time bar. */
+const PROGRESSION_BAR_NUMERALS = 4;
+/** A filled segment's length is floored to a whole number of these bars (legacy normalizedLengthInBars). */
+const NORMALIZED_BARS = 4;
+
+/** A labelled progression as a bank entry: four numerals a bar (a common-time bar; bankEntriesOfPulses maps it to the metre). */
 function progressionEntry(bars: readonly string[]): BankEntry {
   return {
     precedent: bars.join(' | '),
@@ -238,7 +260,7 @@ function progressionEntry(bars: readonly string[]): BankEntry {
     roles: ['verse'],
     bars: bars.map((bar) => {
       const numerals = bar.split(' ');
-      return Array.from({ length: 4 }, (_, beat) => numerals[Math.floor((beat * numerals.length) / 4)]!);
+      return Array.from({ length: PROGRESSION_BAR_NUMERALS }, (_, beat) => numerals[Math.floor((beat * numerals.length) / PROGRESSION_BAR_NUMERALS)]!);
     }),
   };
 }
@@ -256,7 +278,7 @@ function cloneBar(bar: Segment['bars'][number]): Segment['bars'][number] {
 /**
  * Fill a segment from a bank entry — ports legacy `ChordsClass.js:115-159`:
  * `normalizedLengthInBars` (floor the length to a multiple of 4, or keep it if
- * <4), fill those bars at `i % 4`, then a 2-bar / single-bar repeat tail for
+ * <4), fill those bars cycling through the entry's bars, then a 2-bar / single-bar repeat tail for
  * the remainder, plus the per-bar `chordStructure` fingerprint (A/B/C… letters
  * keyed by the bank bar's numeral signature; covers only the normalized bars).
  */
@@ -265,10 +287,10 @@ function fillFromBank(
   entry: BankEntry,
   vocab: ChordsVocab,
   key: ParsedKey,
-  beats: number,
+  entries: readonly number[],
 ): FilledSegment {
   const lengthInBars = segment.bars.length;
-  let normalized = Math.floor(lengthInBars / 4) * 4;
+  let normalized = Math.floor(lengthInBars / NORMALIZED_BARS) * NORMALIZED_BARS;
   if (normalized === 0) normalized = lengthInBars;
 
   const bars: Segment['bars'] = [];
@@ -278,9 +300,7 @@ function fillFromBank(
 
   for (let i = 0; i < normalized; i++) {
     const sourceBar = entry.bars[i % entry.bars.length]!;
-    const chords: ChordSymbol[] = Array.from({ length: beats }, (_, b) =>
-      numeralToChordSymbol(sourceBar[b % sourceBar.length]!, vocab, key),
-    );
+    const chords: ChordSymbol[] = entries.map((b) => numeralToChordSymbol(sourceBar[b % sourceBar.length]!, vocab, key));
     bars.push({ chords });
 
     const signature = sourceBar.join('');
@@ -292,7 +312,7 @@ function fillFromBank(
   }
 
   // Repeat tail (legacy :140-153) — the remainder (1–3 bars) repeats the last
-  // bar(s) of the normalized section rather than continuing the i%4 cycle.
+  // bar(s) of the normalized section rather than continuing the entry's cycle.
   for (let i = normalized; i < lengthInBars; i += 2) {
     if (i <= lengthInBars - 2) {
       bars.push(cloneBar(bars[bars.length - 2]!));
@@ -312,7 +332,7 @@ function derivePass2(
   picks: RolePicks,
   vocab: ChordsVocab,
   key: ParsedKey,
-  beats: number,
+  entries: readonly number[],
   rng: Rng,
 ): Segment {
   const len = segment.bars.length;
@@ -320,10 +340,10 @@ function derivePass2(
   // has a verse1 / chorus1 (it always does). Fall back to a fresh fill of the
   // role pick at this segment's own length so a verse/chorus-less structure
   // never throws (legacy would crash).
-  const verseSrc = cache.verse ?? fillFromBank(segment, picks.verse, vocab, key, beats);
-  const chorusSrc = cache.chorus ?? fillFromBank(segment, picks.chorus, vocab, key, beats);
+  const verseSrc = cache.verse ?? fillFromBank(segment, picks.verse, vocab, key, entries);
+  const chorusSrc = cache.chorus ?? fillFromBank(segment, picks.chorus, vocab, key, entries);
 
-  // A section longer than its source (a 32-bar DJ intro over a 16-bar verse) repeats the source's bars to its own
+  // A section longer than its source (a DJ intro twice as long as its verse) repeats the source's bars to its own
   // length: the legacy slice cut the section short (owner 2026-12-02, Casperaki Dance – Extended). Shorter sections
   // take the head or tail as before.
   const tile = (src: FilledSegment, from: number): Segment['bars'] =>

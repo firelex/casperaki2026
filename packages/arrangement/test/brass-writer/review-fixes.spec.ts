@@ -71,7 +71,7 @@ describe('the parts written before the brass writer', () => {
     const { createRng } = await import('@casperaki/music-theory');
     const { generateChords, generatePatterns, generateSongStructure, selectInstruments } = await import('../../src/index.js');
     const params = { genre: 'latin', key: 'C', bpm: 100, seed: 'pw-1', params: { brassWriter: true } };
-    const ctx = { rng: createRng(params.seed), params };
+    const ctx = { rng: createRng(params.seed), params, timeSignature: '4/4' };
     const structure = generateChords(ctx, generateSongStructure(ctx));
     const selection = selectInstruments(ctx, structure);
     expect(selection.instruments.some((i) => i.family === 'popBrass')).toBe(true);

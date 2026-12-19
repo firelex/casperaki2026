@@ -26,6 +26,7 @@ import type {
   InstrumentDefinition,
   Song,
 } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, FOUR_FOUR, timeSignatureOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import {
   OUT_OF_SEGMENT_STRUM_CHORD,
@@ -291,6 +292,7 @@ export function collectStrumPoolEntries(
     { kind: 'chord'; chord: string; chordPosition: string; type: string }
   >();
   const seenFx = new Map<string, { kind: 'fx'; fxName: string }>();
+  const ts = timeSignatureOf(song);
   for (const seg of song.songStructure ?? []) {
     const ar = (song.arrangement ?? {})[seg.name];
     if (!ar) continue;
@@ -311,7 +313,7 @@ export function collectStrumPoolEntries(
         }>) {
           if (ev?.type !== 'virtualGuitarist' || typeof ev.event !== 'string') continue;
           if (ev.event.startsWith('chord')) {
-            const chord = strumChordAtTime(segBars, barIndex, Number.parseFloat(timeKey), seg.name);
+            const chord = strumChordAtTime(ts, segBars, barIndex, Number.parseFloat(timeKey), seg.name);
             const chordPosition =
               typeof ev.chordPosition === 'string' && ev.chordPosition.length > 0
                 ? ev.chordPosition
@@ -377,6 +379,7 @@ export function collectStrumPoolEntries(
  *  following bars), collapsed per Guitar.h virtualGuitaristSuffix. A beat
  *  past the segment's last bar is the engine's invalid chord, keyed "C". */
 function strumChordAtTime(
+  ts: TimeSignature,
   segBars: ReadonlyArray<{ chords?: unknown }>,
   barIndex: number,
   time: number,
@@ -385,11 +388,14 @@ function strumChordAtTime(
   if (!Number.isFinite(time)) {
     throw new Error(`engine-adapter: Guitar strum in segment "${segName}" has a non-numeric beat key`);
   }
-  while (time >= 4) { time -= 4; barIndex++; }
+  const per = beatsPerBar(ts);
+  while (time >= per) { time -= per; barIndex++; }
   if (barIndex >= segBars.length) return OUT_OF_SEGMENT_STRUM_CHORD;
   const chords = segBars[barIndex]!.chords;
+  // The engine counts whole beats: a pickup's fraction of a beat before the bar is beat 0 (its first chord).
   const beat = Math.trunc(time);
-  const symbol = Array.isArray(chords) ? chords[beat] : undefined;
+  const held = Array.isArray(chords) && beat >= 0 && (ts === FOUR_FOUR ? beat < chords.length : chords.length > 0);
+  const symbol = held ? chordAtBeat(ts, chords as string[], Math.max(0, time)) : undefined;
   if (typeof symbol !== 'string') {
     throw new Error(
       `engine-adapter: segment "${segName}" bar ${barIndex} has no chord at beat ${beat} for a Guitar strum`,

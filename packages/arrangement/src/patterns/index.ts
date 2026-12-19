@@ -14,7 +14,7 @@
 import { brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
 import { parseChord } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
-import type { Segment, SongStructure } from '@casperaki/song-schema';
+import type { Segment, SongStructure, TimeSignature } from '@casperaki/song-schema';
 import { type InstrumentFamily, type SelectionResult } from '../selection/types.js';
 import { authoredStylesForSong } from './authored-bank.js';
 import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed, isSlowAttack, shortNoteStyle } from './chord-tones.js';
@@ -113,7 +113,7 @@ export function generatePatterns(
   const slowAttackLanes = new Set(selection.instruments.filter((s) => isSlowAttack(s.entry.info)).map((s) => s.lane));
 
   // A children's song's Orchestral track answers the singer: where everyone sings, by section.
-  const answers = ctx.params.genre === 'children' && selection.instruments.some((s) => s.family === 'orchestral') ? sungSpansFor(structure, vocals) : undefined;
+  const answers = ctx.params.genre === 'children' && selection.instruments.some((s) => s.family === 'orchestral') ? sungSpansFor(structure, vocals, ctx.timeSignature) : undefined;
 
   const segments: SegmentPatterns[] = structure.map((segment, i) => {
     const activity = selection.segments[i]!;
@@ -168,9 +168,9 @@ export function generatePatterns(
 }
 
 /** Where the song's vocals sing, by section (answering-lines.ts); a children's song without its vocals is an error. */
-function sungSpansFor(structure: SongStructure, vocals: VocalResult | undefined): Map<string, [number, number][]> {
+function sungSpansFor(structure: SongStructure, vocals: VocalResult | undefined, ts: TimeSignature): Map<string, [number, number][]> {
   if (!vocals) throw new Error("generatePatterns: a children's song's Orchestral track answers the singer, but no vocals were passed");
-  return sectionSungSpans(structure, vocals);
+  return sectionSungSpans(structure, vocals, ts);
 }
 
 /**
@@ -191,7 +191,7 @@ function authoredPattern(
 ): FamilyPattern | undefined {
   if (family === 'drums') return undefined;
   const rng = laneCtx.rng.fork('patterns/authored');
-  if (preview && preview.family === family) return emitAuthoredPatterns(rng, segment, preview.patterns);
+  if (preview && preview.family === family) return emitAuthoredPatterns(rng, segment, preview.patterns, laneCtx.timeSignature);
   // A recipe whose guitar only strums (Casperaki Pop, owner 2026-11-28: "no finger-picking") takes only the lab styles
   // that strum throughout.
   const choice = laneCtx.recipe?.guitarPatterns;
@@ -209,5 +209,5 @@ function authoredPattern(
       ? virtualGuitaristBankHasPatterns(laneCtx.params.genre, laneCtx.params.bpm) ? 0.5 : 1
       : styles.length / (styles.length + 1);
   if (rng.next() >= share) return undefined;
-  return emitAuthoredPatterns(rng, segment, rng.pick(styles).patterns);
+  return emitAuthoredPatterns(rng, segment, rng.pick(styles).patterns, laneCtx.timeSignature);
 }

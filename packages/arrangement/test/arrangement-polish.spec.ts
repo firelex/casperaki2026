@@ -33,7 +33,7 @@ const POP_PARAMS: GenerateParams = {
 
 function makeCtx(seed: string | number): GeneratorContext {
   const params: GenerateParams = { genre: 'brightPop', key: 'C', bpm: 120, seed };
-  return { params, rng: createRng(params.seed) };
+  return { params, rng: createRng(params.seed), timeSignature: '4/4' };
 }
 
 function pipeline(seed: string | number) {
@@ -207,7 +207,7 @@ describe('generateFills', () => {
 describe('generateFills — EDM vs non-EDM style branch (to-do #4)', () => {
   function pipelineFor(genre: string, seed: string) {
     const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
-    const ctx: GeneratorContext = { params, rng: createRng(seed) };
+    const ctx: GeneratorContext = { params, rng: createRng(seed), timeSignature: '4/4' };
     const structure = generateChords(ctx, generateSongStructure(ctx));
     const selection = selectInstruments(ctx, structure);
     generatePatterns(ctx, structure, selection);
@@ -535,7 +535,7 @@ describe('generateSignalProcessors', () => {
     // rock is excluded from FADE_GENRES → no fadeIn/fadeOut ever.
     for (let i = 0; i < 40; i++) {
       const params: GenerateParams = { genre: 'rock', key: 'C', bpm: 120, seed: `rock-fade-${i}` };
-      const ctx: GeneratorContext = { params, rng: createRng(`rock-fade-${i}`) };
+      const ctx: GeneratorContext = { params, rng: createRng(`rock-fade-${i}`), timeSignature: '4/4' };
       const structure = generateChords(ctx, generateSongStructure(ctx));
       const selection = selectInstruments(ctx, structure);
       const sp = generateSignalProcessors(ctx, structure, selection);

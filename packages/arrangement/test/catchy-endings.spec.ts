@@ -26,7 +26,7 @@ function sung(song: Song, type: string) {
   const s = sungSections(song).find((x) => x.type === type)!;
   const vocal = song.arrangement[s.name]!.overrides['Vocal']!.bars!;
   const notes = vocal.flatMap((b, k) => Object.entries(b.notes ?? {}).map(([at, x]) => ({ start: k * 4 + Number(at), duration: x![0]!.duration, midi: (x![0] as { note: number }).note }))).sort((a, b) => a.start - b.start);
-  const at = chordsOf(song.songStructure.find((x) => x.name === s.name)!.bars);
+  const at = chordsOf('4/4', song.songStructure.find((x) => x.name === s.name)!.bars);
   return { notes, bars: vocal.length, kind: (k: number) => noteKind(notes, k, (b) => parseChord(at(b)), keyOffsetFromC(song.generator!.params.key as string)).kind as string };
 }
 const n = (start: number, duration: number, midi: number) => ({ start, duration, midi });

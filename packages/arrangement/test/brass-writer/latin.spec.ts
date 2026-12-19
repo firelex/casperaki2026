@@ -52,7 +52,7 @@ describe('Latin brass', () => {
     for (const r of RHYTHMS) {
       for (let i = 0; i < 10; i++) {
         const rng = createRng(`l${i}`);
-        const out = writeBrassSection({ style: latin, variant: pickVariant(latin, rng.fork('v')), bars: 8, chords: chords(8), sectionType: 'intro', solo: false, accents: r, rng, songRng: rng.fork('song') });
+        const out = writeBrassSection({ style: latin, variant: pickVariant(latin, rng.fork('v')), bars: 8, chords: chords(8), timeSignature: '4/4', sectionType: 'intro', solo: false, accents: r, rng, songRng: rng.fork('song') });
         const starts = [...spansOf(out.stabs), ...spansOf(out.long)].map(([s]) => s);
         expect(starts.length).toBeGreaterThan(0);
         for (const s of starts) expect(onAccents(s, r), `${s} on ${r.join(',')}`).toBe(true);
@@ -62,7 +62,7 @@ describe('Latin brass', () => {
 
   it('a run into the chorus ends exactly where the section ends', () => {
     const rng = createRng('run');
-    const out = writeBrassSection({ style: latin, variant: latin.variants[0]!, bars: 4, chords: chords(4), sectionType: 'verse', solo: false, accents: RHYTHMS[1]!, nextIsChorus: true, rng, songRng: rng.fork('song') });
+    const out = writeBrassSection({ style: latin, variant: latin.variants[0]!, bars: 4, chords: chords(4), timeSignature: '4/4', sectionType: 'verse', solo: false, accents: RHYTHMS[1]!, nextIsChorus: true, rng, songRng: rng.fork('song') });
     const long = spansOf(out.long);
     expect(Math.max(...long.map(([, e]) => e))).toBe(16);
     expect(long.filter(([s]) => s >= 14).length).toBeGreaterThanOrEqual(2);
@@ -73,7 +73,7 @@ describe('Latin brass', () => {
     const vocal = spansOf(sung as unknown as BarPattern[]);
     for (let i = 0; i < 20; i++) {
       const rng = createRng(`ls${i}`);
-      const out = writeBrassSection({ style: latin, variant: pickVariant(latin, rng.fork('v')), bars: 8, chords: chords(8), lead: sung, sectionType: 'chorus', solo: false, accents: RHYTHMS[i % 5]!, rng, songRng: rng.fork('song') });
+      const out = writeBrassSection({ style: latin, variant: pickVariant(latin, rng.fork('v')), bars: 8, chords: chords(8), lead: sung, timeSignature: '4/4', sectionType: 'chorus', solo: false, accents: RHYTHMS[i % 5]!, rng, songRng: rng.fork('song') });
       for (const [s, e] of [...spansOf(out.stabs), ...spansOf(out.long)]) {
         for (const [vs, ve] of vocal) expect(vs < e - 1e-9 && ve > s + 1e-9, `brass ${s}-${e} vs vocal ${vs}-${ve}`).toBe(false);
       }

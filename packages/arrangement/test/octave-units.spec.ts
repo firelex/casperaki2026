@@ -26,7 +26,7 @@ const deltaToRoot = (root: number) => {
 };
 
 function patternsFor(seed: string, genre: Genre) {
-  const ctx: GeneratorContext = { params: { genre, key: 'C', bpm: 120, seed }, rng: createRng(seed) };
+  const ctx: GeneratorContext = { params: { genre, key: 'C', bpm: 120, seed }, rng: createRng(seed), timeSignature: '4/4' };
   const structure = generateChords(ctx, generateSongStructure(ctx));
   return { structure, patterns: generatePatterns(ctx, structure, selectInstruments(ctx, structure)) };
 }

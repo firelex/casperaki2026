@@ -270,7 +270,7 @@ describe('orchestrate (brightPop vertical slice)', () => {
 describe('lowerToSong (intermediate-projection)', () => {
   function pipeline(seed: string | number) {
     const params = paramsFor(seed);
-    const ctx = { params, rng: createRng(params.seed) };
+    const ctx = { params, rng: createRng(params.seed), timeSignature: '4/4' };
     // Vocals first: sung sections take their melody's chords; the rest is written over them.
     const { vocals, structure } = writeVocals(ctx, generateChords(ctx, generateSongStructure(ctx)));
     const selection = selectInstruments(ctx, structure);

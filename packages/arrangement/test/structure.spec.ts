@@ -26,7 +26,7 @@ import { structureGoldenPath } from './fixtures.js';
 
 function makeCtx(seed: string | number, genre: string = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
-  return { rng: createRng(seed), params };
+  return { rng: createRng(seed), params, timeSignature: '4/4' };
 }
 
 describe('generateSongStructure (brightPop slice)', () => {

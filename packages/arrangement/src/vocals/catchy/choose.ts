@@ -4,7 +4,7 @@
 // the song's generator params, so it regenerates the same when the banks change.
 // docs/superpowers/specs/2026-12-04-catchier-melodies-design.md
 
-import { genreRecipe } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, genreRecipe, type TimeSignature } from '@casperaki/song-schema';
 import type { Rng } from '@casperaki/music-theory';
 import { z } from 'zod';
 
@@ -567,12 +567,13 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
   return rng.fork('draw').pick(few).melodies;
 }
 
-/** The chords under a section, by beat; a pattern longer than the section hears them again. A pickup (a beat before
- *  the section) is heard over its first chord, as the engine places it. */
-export const chordsOf = (bars: readonly { readonly chords: readonly string[] }[]) => (at: number): string => {
+/** The chords under a section of the metre `ts`, by beat; a pattern longer than the section hears them again. A pickup
+ *  (a beat before the section) is heard over its first chord, as the engine places it. */
+export const chordsOf = (ts: TimeSignature, bars: readonly { readonly chords: readonly string[] }[]) => (at: number): string => {
   const beat = Math.max(0, at);
-  const chords = bars[Math.floor(beat / 4) % bars.length]!.chords;
-  const chord = chords[Math.min(chords.length - 1, Math.floor(beat % 4))];
+  const per = beatsPerBar(ts);
+  const chords = bars[Math.floor(beat / per) % bars.length]!.chords;
+  const chord = chords.length > 0 ? chordAtBeat(ts, chords, beat % per) : undefined;
   if (!chord) throw new Error(`catchy: no chord at beat ${beat}`);
   return chord;
 };
@@ -596,7 +597,7 @@ export function songMelodies(
     const section = sections.find((s) => s.type === type)!;
     const sungChorus = ofType('chorus');
     const chorus = type === 'chorus' ? undefined : (hummed ?? (sungChorus ? register(sungChorus.notes) : undefined));
-    Object.assign(out, chooseMelody({ ctx, type, bars: patternBars(section.bars.length), chordAt: chordsOf(section.bars), parts: [{ part: type }], ...(chorus ? { chorus } : {}), stream: `vocals/catchy/${type}`, sungTypes: types }));
+    Object.assign(out, chooseMelody({ ctx, type, bars: patternBars(section.bars.length), chordAt: chordsOf(ctx.timeSignature, section.bars), parts: [{ part: type }], ...(chorus ? { chorus } : {}), stream: `vocals/catchy/${type}`, sungTypes: types }));
   }
   return out;
 }

@@ -25,7 +25,7 @@
 import { z } from 'zod';
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { ChordSymbolSchema, type Segment } from '@casperaki/song-schema';
+import { chordAtBeat, ChordSymbolSchema, type Segment, type TimeSignature } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
@@ -206,9 +206,9 @@ export function strumAsRecording(strings: readonly number[], duration: number): 
  * Play a style's patterns over one section of one lane. One pattern per
  * section type (`rng` is the lane's stream, so verses share a pattern and the
  * chorus may take another), looped bar by bar; every event takes the chord
- * sounding at its beat.
+ * sounding at its beat in the song's metre `ts`.
  */
-export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: AuthoredPatterns): FamilyPattern {
+export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: AuthoredPatterns, ts: TimeSignature): FamilyPattern {
   const candidates = patternsForSection<ChordTonePattern | GuitarPickPattern | GuitarStrumPattern>(style.patterns, segment.name);
   if (candidates.length === 0) throw new Error(`authored patterns: no pattern fits section "${segment.name}"`);
   const pattern = rng.fork(`authored/${segmentType(segment.name)}`).pick(candidates);
@@ -216,7 +216,7 @@ export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: Authored
 
   const chordAt = (segBar: number, beat: number) => {
     const chords = segment.bars[segBar]!.chords;
-    const symbol = chords[Math.min(chords.length - 1, Math.floor(beat))];
+    const symbol = chords.length > 0 ? chordAtBeat(ts, chords, beat) : undefined;
     if (!symbol) throw new Error(`authored patterns: section "${segment.name}" bar ${segBar} has no chords`);
     return ChordSymbolSchema.parse(symbol);
   };

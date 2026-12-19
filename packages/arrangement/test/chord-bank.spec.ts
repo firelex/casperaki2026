@@ -177,7 +177,7 @@ describe('chord-progression bank — non-slice precedent resolves correctly', ()
 describe('chord-progression bank — vertical-slice canary', () => {
   function makeCtx(seed: string, key = 'C', genre = 'brightPop'): GeneratorContext {
     const params: GenerateParams = { genre, key, bpm: 120, seed };
-    return { rng: createRng(seed), params };
+    return { rng: createRng(seed), params, timeSignature: '4/4' };
   }
 
   // Post-53r: the bank is wired through generateChords. The slice

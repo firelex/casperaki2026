@@ -252,7 +252,7 @@ describe('instrument catalog snapshot — provenance', () => {
 describe('instrument catalog snapshot — vertical-slice golden untouched', () => {
   function makeCtx(seed: string, key = 'C', genre = 'brightPop'): GeneratorContext {
     const params: GenerateParams = { genre, key, bpm: 120, seed };
-    return { rng: createRng(seed), params };
+    return { rng: createRng(seed), params, timeSignature: '4/4' };
   }
 
   it('brightPop_default golden is byte-identical after the catalog snapshot lands', async () => {

@@ -102,7 +102,7 @@ describe('to bars', () => {
       { role: 'long', at: 2, duration: 2, step: 0 },
       { role: 'stabs', at: 4, duration: 0.5, distance: 1 },
     ];
-    const long = toBars(placed, 'long', 2, chords);
+    const long = toBars(placed, 'long', 2, chords, '4/4');
     expect(Object.entries(long[0]!.notes).map(([k, evs]) => [k, (evs as { chord: string }[]).map((e) => e.chord)])).toEqual([
       ['1.5', ['C']],
       ['1.75', ['C']],
@@ -111,11 +111,11 @@ describe('to bars', () => {
     expect(long[0]!.notes['1.5']).toEqual([{ type: 'noteRelative', chord: 'C', octave: 4, direction: 'up', note: 2, offset: -3, duration: 0.25 }]);
     expect(long[0]!.notes['2.0']![0]).toEqual({ type: 'noteRelative', chord: 'F', distanceFromMiddleC: -3, duration: 2 });
     expect(long[1]!.notes).toEqual({});
-    const stabs = toBars(placed, 'stabs', 2, chords);
+    const stabs = toBars(placed, 'stabs', 2, chords, '4/4');
     expect(stabs[1]!.notes['0.0']).toEqual([{ type: 'noteRelative', chord: 'G', distanceFromMiddleC: 1, duration: 0.5 }]);
   });
 
   it('a missing chord is an error', () => {
-    expect(() => toBars([{ role: 'stabs', at: 9, duration: 0.5, distance: 0 }], 'stabs', 3, chords)).toThrow(/bar 3 has no chord/u);
+    expect(() => toBars([{ role: 'stabs', at: 9, duration: 0.5, distance: 0 }], 'stabs', 3, chords, '4/4')).toThrow(/bar 3 has no chord/u);
   });
 });

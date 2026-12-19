@@ -8,7 +8,7 @@
 // Doubling is therefore always deliberate: the same rhythm, an octave apart or layered in unison.
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { MidiNoteSchema, type Segment, type SongStructure, type StabRhythm } from '@casperaki/song-schema';
+import { chordAtBeat, MidiNoteSchema, type Segment, type SongStructure, type StabRhythm, type TimeSignature } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { VocalResult } from '../vocals/types.js';
@@ -46,11 +46,11 @@ const ANSWER: Readonly<Record<Stab, Stab>> = {
  *  chord's root alone. */
 const isChordStab = (info: string | null | undefined) => (info ?? '').startsWith('chord stab');
 
-function stabBars(segment: Segment, rhythm: Stab, lift: number, rootOnly = false): BarPattern[] {
+function stabBars(ts: TimeSignature, segment: Segment, rhythm: Stab, lift: number, rootOnly = false): BarPattern[] {
   return segment.bars.map((bar, b) => {
     const out = emptyBarPattern();
     for (const beat of STAB_STARTS[rhythm]) {
-      const symbol = bar.chords[Math.min(bar.chords.length - 1, Math.floor(beat))];
+      const symbol = bar.chords.length > 0 ? chordAtBeat(ts, bar.chords, beat) : undefined;
       if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
       const chord = parseChord(symbol);
       const pcs = rootOnly ? [mod12(chord.root)] : [...new Set(chord.intervals.map((iv) => mod12(chord.root + iv)))];
@@ -62,12 +62,12 @@ function stabBars(segment: Segment, rhythm: Stab, lift: number, rootOnly = false
 
 /** The simmering arpeggio: every 16th a note of the bar's chord, up through two octaves and down again (a chord-stab
  *  sound, which sounds its whole chord on every note, pulses the root in two octaves). */
-function arpBars(segment: Segment, rootOnly = false): BarPattern[] {
+function arpBars(ts: TimeSignature, segment: Segment, rootOnly = false): BarPattern[] {
   return segment.bars.map((bar, b) => {
     const out = emptyBarPattern();
     for (let step = 0; step < 16; step++) {
       const beat = step / 4;
-      const symbol = bar.chords[Math.min(bar.chords.length - 1, Math.floor(beat))];
+      const symbol = bar.chords.length > 0 ? chordAtBeat(ts, bar.chords, beat) : undefined;
       if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
       const chord = parseChord(symbol);
       const pcs = rootOnly ? [mod12(chord.root)] : [...new Set(chord.intervals.map((iv) => mod12(chord.root + iv)))].sort((x, y) => x - y);
@@ -131,7 +131,7 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
       if (!rhythm || rhythm === 'library') {
         // The lesson's arpeggio and drop hook replace the library patterns of those lanes.
         const own: Record<string, { bars: BarPattern[] }> = {};
-        if (simmering) for (const l of lanes.filter((x) => familyOf.get(x) === 'pluckedSynths')) own[l] = { bars: arpBars(segment, chordStab.has(l)) };
+        if (simmering) for (const l of lanes.filter((x) => familyOf.get(x) === 'pluckedSynths')) own[l] = { bars: arpBars(ctx.timeSignature, segment, chordStab.has(l)) };
         if (firstChorus && type === 'bridge') for (const l of lanes.filter((x) => familyOf.get(x) === 'synths')) own[l] = { bars: hookBars(segment, firstChorus) };
         const stabbed = lanes.find((l) => chordStab.has(l) && !(l in own));
         if (stabbed) throw new Error(`club lines: the chord stab "${stabbed}" plays in "${seg.segmentName}", which has no stab rhythm (its library pattern would stack chords)`);
@@ -141,12 +141,12 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
       const rhythmPart = ofFamily('pluckedSynths')[0] ?? ofFamily('keys')[0];
       const leads = type === 'bridge' ? ofFamily('synths') : [];
       const out: Record<string, { bars: BarPattern[] }> = {};
-      if (rhythmPart) out[rhythmPart] = { bars: stabBars(segment, rhythm, 0, chordStab.has(rhythmPart)) };
+      if (rhythmPart) out[rhythmPart] = { bars: stabBars(ctx.timeSignature, segment, rhythm, 0, chordStab.has(rhythmPart)) };
       // Further plucks layer the rhythm part in unison.
-      for (const l of ofFamily('pluckedSynths').slice(1)) out[l] = { bars: stabBars(segment, rhythm, 0, chordStab.has(l)) };
+      for (const l of ofFamily('pluckedSynths').slice(1)) out[l] = { bars: stabBars(ctx.timeSignature, segment, rhythm, 0, chordStab.has(l)) };
       const leadRhythm = leadDoubles || !rhythmPart ? rhythm : ANSWER[rhythm];
-      for (const l of leads) out[l] = { bars: firstChorus ? hookBars(segment, firstChorus) : stabBars(segment, leadRhythm, OCTAVE) };
-      if (simmering) for (const l of ofFamily('pluckedSynths')) out[l] = { bars: arpBars(segment, chordStab.has(l)) };
+      for (const l of leads) out[l] = { bars: firstChorus ? hookBars(segment, firstChorus) : stabBars(ctx.timeSignature, segment, leadRhythm, OCTAVE) };
+      if (simmering) for (const l of ofFamily('pluckedSynths')) out[l] = { bars: arpBars(ctx.timeSignature, segment, chordStab.has(l)) };
       return { ...seg, lanes: { ...seg.lanes, ...out } };
     }),
   };

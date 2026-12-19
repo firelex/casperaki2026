@@ -14,7 +14,7 @@
 // the full figure, the breakdown one long chord tone a beat; intro and outro have no sequence (techno-parts.ts).
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
+import { chordAtBeat, MidiNoteSchema, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { SelectionResult } from '../selection/types.js';
@@ -77,9 +77,9 @@ function pitchOf(step: Step, symbol: string): number {
   return root + tones[step.tone % tones.length]! + 12 * octave;
 }
 
-function chordAt(segment: Segment, bar: number, beat: number): string {
+function chordAt(ts: TimeSignature, segment: Segment, bar: number, beat: number): string {
   const chords = segment.bars[bar]?.chords;
-  const symbol = chords?.[Math.min(chords.length - 1, Math.floor(beat))];
+  const symbol = chords && chords.length > 0 ? chordAtBeat(ts, chords, beat) : undefined;
   if (!symbol) throw new Error(`techno lines: segment "${segment.name}" bar ${bar} has no chord`);
   return symbol;
 }
@@ -89,12 +89,12 @@ function note(out: BarPattern, beat: number, midi: number, beats: number): void 
 }
 
 /** A section's sequence bars from the song's figure, varied by the section type. */
-export function sequenceBars(segment: Segment, type: string, figure: { readonly bars: number; readonly steps: readonly Step[] }): BarPattern[] {
+export function sequenceBars(ts: TimeSignature, segment: Segment, type: string, figure: { readonly bars: number; readonly steps: readonly Step[] }): BarPattern[] {
   return segment.bars.map((_, b) => {
     const out = emptyBarPattern();
     if (type === 'break') {
       // the breakdown: one long chord tone a beat, climbing through the chord
-      for (let beat = 0; beat < 4; beat++) note(out, beat, pitchOf({ at: 0, tone: beat % 3, len: 4 }, chordAt(segment, b, beat)), 1);
+      for (let beat = 0; beat < 4; beat++) note(out, beat, pitchOf({ at: 0, tone: beat % 3, len: 4 }, chordAt(ts, segment, b, beat)), 1);
       return out;
     }
     const inFigure = (b % figure.bars) * 16;
@@ -103,11 +103,11 @@ export function sequenceBars(segment: Segment, type: string, figure: { readonly 
     steps.forEach((s, i) => {
       if (thinned && i % 2 === 1) return;
       const beat = (s.at - inFigure) / 4;
-      note(out, beat, pitchOf(s, chordAt(segment, b, beat)), (s.len / 4) * 0.9);
+      note(out, beat, pitchOf(s, chordAt(ts, segment, b, beat)), (s.len / 4) * 0.9);
     });
     // the build's last bar rolls into the drop: 16ths on the root
     if (type === 'preChorus' && b === segment.bars.length - 1) {
-      for (let i = 12; i < 16; i++) note(out, i / 4, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(segment, b, i / 4)), 0.2);
+      for (let i = 12; i < 16; i++) note(out, i / 4, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(ts, segment, b, i / 4)), 0.2);
     }
     return out;
   });
@@ -154,7 +154,7 @@ export function applyTechnoLines(ctx: GeneratorContext, structure: SongStructure
       if (!seg.lanes[lane]) return seg;
       const segment = byName.get(seg.segmentName);
       if (!segment) throw new Error(`techno lines: no section "${seg.segmentName}" in the structure`);
-      return { ...seg, lanes: { ...seg.lanes, [lane]: { bars: sequenceBars(segment, segmentType(seg.segmentName), figure) } } };
+      return { ...seg, lanes: { ...seg.lanes, [lane]: { bars: sequenceBars(ctx.timeSignature, segment, segmentType(seg.segmentName), figure) } } };
     }),
   };
 }

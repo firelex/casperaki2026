@@ -112,7 +112,7 @@ it('the thresholds live in one place', () => {
 
 // ---- the partner loop, with a stand-in pattern writer ----------------------------------------------------------
 
-const ctx = { rng: createRng('thin-unit'), params: { genre: 'brightPop', key: 'C', bpm: 120, seed: 'thin-unit' } } as GeneratorContext;
+const ctx = { rng: createRng('thin-unit'), params: { genre: 'brightPop', key: 'C', bpm: 120, seed: 'thin-unit' }, timeSignature: '4/4' } as GeneratorContext;
 const entry = (id: string, family: InstrumentFamily) => ({ id, family, lowLevel: `${family}Test`, mainStyle: 'brightPop', addStyles: [] }) as unknown as ValidatedCatalogEntry;
 const inst = (laneName: string, family: InstrumentFamily, id: string) =>
   ({ lane: laneName, family, lowLevel: `${family}Test`, entry: entry(id, family), essential: false, perSegment: false, pickSource: 'genre' }) as SelectionResult['instruments'][number];

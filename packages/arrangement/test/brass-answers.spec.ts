@@ -74,14 +74,14 @@ describe('what the brass answers with', () => {
 
   it("a stab is the pattern's voicing in its bar, on the chord at its beat, a beat long at most", () => {
     const lead = [sung([[0, 1], [1, 1], [2, 0.5]]), sung([[0, 4]])];
-    expect(hits(brassAnswerBars(pattern(2), lead, C_TO_G))).toEqual([[0, 3, 'G 4/1 + G 12/1']]);
+    expect(hits(brassAnswerBars(pattern(2), lead, C_TO_G, '4/4'))).toEqual([[0, 3, 'G 4/1 + G 12/1']]);
   });
 
   it("the bigger answer is the pattern's first hits with their spacing and voicings, from the answer's beat, ending before the next line", () => {
     // lines end on beat 2 of bars 0 and 1; the second answer (bar 1, beat 2, two beats of room) is the bigger one:
     // the pattern's hits at 0 and 0.5 fit (its hit at 2 would reach the next line), the last a beat at most
     const lead = [sung([[0, 2]]), sung([[0, 2]]), sung([[0, 4]])];
-    expect(hits(brassAnswerBars(boss(3), lead, C_TO_G))).toEqual([
+    expect(hits(brassAnswerBars(boss(3), lead, C_TO_G, '4/4'))).toEqual([
       [0, 2, 'G 4/1 + G 12/1'],
       [1, 2, 'F 4/0.5 + F 12/0.5'],
       [1, 2.5, 'F 4/1'],
@@ -91,7 +91,7 @@ describe('what the brass answers with', () => {
   it('a bigger answer in a long break takes as many of the hits as fit (three at most), across the bar line', () => {
     // sung to beat 3 of bar 0, then nothing until bar 2: room from beat 3 to beat 8
     const lead = [sung([[0, 3]]), sung([]), sung([[0, 4]])];
-    expect(hits(brassAnswerBars(boss(3), lead, C_TO_G))).toEqual([
+    expect(hits(brassAnswerBars(boss(3), lead, C_TO_G, '4/4'))).toEqual([
       [0, 3, 'G 4/0.5 + G 12/0.5'],
       [0, 3.5, 'G 4/1'],
       [1, 1, 'F 4/1 + F 12/1'],
@@ -100,17 +100,17 @@ describe('what the brass answers with', () => {
 
   it('a section nobody sings in keeps its pattern', () => {
     const own = pattern(2);
-    expect(brassAnswerBars(own, [sung([]), sung([])], C_TO_G)).toBe(own);
+    expect(brassAnswerBars(own, [sung([]), sung([])], C_TO_G, '4/4')).toBe(own);
   });
 
   it('a section whose pattern is empty stays empty', () => {
     const empty = [bar([]), bar([])];
-    expect(hits(brassAnswerBars(empty, [sung([[0, 1]]), sung([])], C_TO_G))).toEqual([]);
+    expect(hits(brassAnswerBars(empty, [sung([[0, 1]]), sung([])], C_TO_G, '4/4'))).toEqual([]);
   });
 
   it('a pattern note that is not chord-relative is an error (it could not take the chord of its new beat)', () => {
     const absolute = [bar([[0, [{ type: 'note', note: 60, duration: 1 }]]])];
-    expect(() => brassAnswerBars(absolute, [sung([[0, 1]])], [['C', 'C', 'C', 'C']])).toThrow(/noteRelative/u);
+    expect(() => brassAnswerBars(absolute, [sung([[0, 1]])], [['C', 'C', 'C', 'C']], '4/4')).toThrow(/noteRelative/u);
   });
 });
 

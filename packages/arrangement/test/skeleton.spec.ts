@@ -18,7 +18,7 @@ describe('@casperaki/arrangement skeleton', () => {
 
   it('exports GeneratorContext wiring an Rng + params', () => {
     const params: GenerateParams = { genre: 'brightPop', key: 'C', bpm: 120, seed: 42 };
-    const ctx: GeneratorContext = { rng: createRng(params.seed), params };
+    const ctx: GeneratorContext = { rng: createRng(params.seed), params, timeSignature: '4/4' };
     expect(typeof ctx.rng.next()).toBe('number');
   });
 

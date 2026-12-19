@@ -19,7 +19,7 @@ describe('Organic Vibes brass', () => {
       const rng = createRng(`o${i}`);
       const variant = pickVariant(organic, rng.fork('v'));
       for (const l of [undefined, sung]) {
-        const out = writeBrassSection({ style: organic, variant, bars: 16, chords: chords(16), ...(l ? { lead: l } : {}), sectionType: 'chorus', solo: variant.name === 'reeds', rng: rng.fork(l ? 's' : 'u'), songRng: rng.fork('song') });
+        const out = writeBrassSection({ style: organic, variant, bars: 16, chords: chords(16), ...(l ? { lead: l } : {}), timeSignature: '4/4', sectionType: 'chorus', solo: variant.name === 'reeds', rng: rng.fork(l ? 's' : 'u'), songRng: rng.fork('song') });
         const starts = [...spansOf(out.stabs), ...spansOf(out.long)].map(([s]) => s);
         expect(events(starts), `${variant.name} ${l ? 'sung' : 'unsung'}`).toBeLessThanOrEqual(16 / 2 / 2);
       }

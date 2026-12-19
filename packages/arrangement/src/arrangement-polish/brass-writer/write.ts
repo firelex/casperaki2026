@@ -3,6 +3,7 @@
 // sings; elsewhere it plays the variant's own figures.
 
 import { parseBarBeat, type Rng } from '@casperaki/music-theory';
+import type { TimeSignature } from '@casperaki/song-schema';
 
 import type { BarPattern } from '../../patterns/types.js';
 import type { VocalBar } from '../../vocals/types.js';
@@ -17,8 +18,10 @@ export interface SectionInput {
   readonly style: BrassStyle;
   readonly variant: BrassVariant;
   readonly bars: number;
-  /** Per bar, the chord on each beat. */
+  /** Per bar, the chord on each pulse of the metre. */
   readonly chords: readonly (readonly string[])[];
+  /** The song's metre. */
+  readonly timeSignature: TimeSignature;
   /** The written lead melody; absent or silent: nobody sings here. */
   readonly lead?: readonly VocalBar[];
   readonly sectionType: SegmentType;
@@ -65,13 +68,13 @@ export function writeBrassSection(input: SectionInput): SectionBrass {
     placed = placed.filter((p) => p.at < cut - 1e-9).map((p) => (p.at + p.duration > cut ? { ...p, duration: cut - p.at } : p));
     placed.push(...placeFigure(run, voicing, placeRng));
   }
-  return { stabs: toBars(placed, 'stabs', bars, chords), long: toBars(placed, 'long', bars, chords), placed };
+  return { stabs: toBars(placed, 'stabs', bars, chords, input.timeSignature), long: toBars(placed, 'long', bars, chords, input.timeSignature), placed };
 }
 
 /** A later section of a type plays its first section's brass (owner 2026-12-10: "patterns should stay consistent across
  *  segment types"): the same notes by beat (repeated where the section is longer, cut where shorter) on its own
  *  chords, without any note its own singer sings over (a long note may sound under a held note's tail, as written). */
-export function copyBrassSection(source: SectionBrass, sourceBars: number, bars: number, chords: readonly (readonly string[])[], lead?: readonly VocalBar[]): SectionBrass {
+export function copyBrassSection(source: SectionBrass, sourceBars: number, bars: number, chords: readonly (readonly string[])[], ts: TimeSignature, lead?: readonly VocalBar[]): SectionBrass {
   const length = sourceBars * BEATS_PER_BAR;
   const end = bars * BEATS_PER_BAR;
   const repeated: Placed[] = [];
@@ -85,5 +88,5 @@ export function copyBrassSection(source: SectionBrass, sourceBars: number, bars:
       return p.role === 'long' && ve - vs >= HELD - 1e-9 && p.at >= Math.max(vs + 1, ve - HELD_TAIL) - 1e-9;
     });
   const placed = repeated.filter(clear);
-  return { stabs: toBars(placed, 'stabs', bars, chords), long: toBars(placed, 'long', bars, chords), placed };
+  return { stabs: toBars(placed, 'stabs', bars, chords, ts), long: toBars(placed, 'long', bars, chords, ts), placed };
 }

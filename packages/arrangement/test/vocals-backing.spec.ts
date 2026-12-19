@@ -42,7 +42,7 @@ import {
 
 function makeCtx(seed: string | number, key = 'C', genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key, bpm: 120, seed };
-  return { rng: createRng(seed), params };
+  return { rng: createRng(seed), params, timeSignature: '4/4' };
 }
 
 function generate(seed: string | number, key = 'C'): {
@@ -235,11 +235,11 @@ describe('generateBackings', () => {
     // Direct test of generateBackings purity: same lead in → same out.
     const { result, structure } = generate('purity-check');
     const a = stableStringify(
-      generateBackings({ segments: result.segments }, structure, { pitchOffset: BACKING_OFFSET_1 }),
+      generateBackings({ segments: result.segments }, structure, { pitchOffset: BACKING_OFFSET_1, timeSignature: '4/4' }),
       2,
     );
     const b = stableStringify(
-      generateBackings({ segments: result.segments }, structure, { pitchOffset: BACKING_OFFSET_1 }),
+      generateBackings({ segments: result.segments }, structure, { pitchOffset: BACKING_OFFSET_1, timeSignature: '4/4' }),
       2,
     );
     expect(a).toBe(b);
@@ -333,7 +333,7 @@ describe('backing octave-drop guard units', () => {
   });
   const structure = [{ name: 'chorus1', bars: [{ chords: ['C', 'C', 'C', 'C'] }] }] as unknown as Parameters<typeof generateBackings>[1];
   const backingNote = (midi: number, offset: number) =>
-    (generateBackings(lead(midi) as never, structure, { pitchOffset: offset })[0]!.bars[0]!.notes['0.0' as never]![0] as { note: number }).note;
+    (generateBackings(lead(midi) as never, structure, { pitchOffset: offset, timeSignature: '4/4' })[0]!.bars[0]!.notes['0.0' as never]![0] as { note: number }).note;
   it('keeps a lane at or below B4 (MIDI 71) and drops one above it', () => {
     expect(backingNote(63, 4)).toBe(67); // D#4 + 4 → G4 (67) ≤ 71: kept (the old threshold 59 dropped it to G3)
     expect(backingNote(72, 4)).toBe(64); // C5 + 4 → E5 (76) > 71 → dropped an octave → E4 (64)

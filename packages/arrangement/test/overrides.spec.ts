@@ -289,7 +289,7 @@ describe('synthesizeBassOverrideForSegment', () => {
 describe('applyArrangementOverrides — integration', () => {
   function pipeline(genre: string, seed: string) {
     const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
-    const ctx: GeneratorContext = { params, rng: createRng(seed) };
+    const ctx: GeneratorContext = { params, rng: createRng(seed), timeSignature: '4/4' };
     const structure = generateChords(ctx, generateSongStructure(ctx));
     const selection = selectInstruments(ctx, structure);
     const base = generatePatterns(ctx, structure, selection);

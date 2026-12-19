@@ -7,7 +7,8 @@
 //
 // Hum: the hummed 8 bars become the lead of every section of the kind, cut or repeated to its length; the chords stay.
 
-import type { Song } from '@casperaki/song-schema';
+import { pulsesPerBar, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { z } from 'zod';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -22,12 +23,24 @@ const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 const NoteSchema = z.object({ start: z.number().min(0), duration: z.number().positive(), midi: z.number().int().min(0).max(127) }).strict();
-/** One of the AI's sections: its chords (one list of chords per bar, a chord a beat) and its vocal notes (beats from
- *  its start). */
-export const AiSectionSchema = z.object({ chords: z.array(z.array(z.string().min(1)).length(BEATS_PER_BAR)).min(1), vocal: z.array(NoteSchema).min(1) }).strict();
+const sectionWith = (bar: z.ZodArray<z.ZodString>) => z.object({ chords: z.array(bar).min(1), vocal: z.array(NoteSchema).min(1) }).strict();
+const resultWith = (section: ReturnType<typeof sectionWith>) => z.object({ types: z.array(z.string().min(1)).min(1), sections: z.record(z.string().min(1), section) }).strict();
+const chordSymbol = z.string().min(1);
+/** One of the AI's sections: its chords (one list of chords per bar, a chord a pulse of the song's metre: 4 in common
+ *  time, 3 in three-four, 2 in six-eight) and its vocal notes (beats from its start). */
+export function aiSectionSchema(ts: TimeSignature) {
+  return sectionWith(z.array(chordSymbol).length(pulsesPerBar(ts)));
+}
+/** What the AI wrote for Write melody in a song of metre `ts`: the chosen kinds and, for each, the AI's section of that kind. */
+export function aiMelodyResultSchema(ts: TimeSignature) {
+  return resultWith(aiSectionSchema(ts));
+}
+/** An AI section's shape before the song is known (a request, a task's result): chords a bar are checked against the
+ *  song's metre by applyAiMelody (aiSectionSchema). */
+export const AiSectionSchema = sectionWith(z.array(chordSymbol).min(1));
 export type AiSection = z.infer<typeof AiSectionSchema>;
-/** What the AI wrote for Write melody: the chosen kinds and, for each, the AI's section of that kind. */
-export const AiMelodyResultSchema = z.object({ types: z.array(z.string().min(1)).min(1), sections: z.record(z.string().min(1), AiSectionSchema) }).strict();
+/** What the AI wrote for Write melody, its shape before the song is known (aiMelodyResultSchema checks it for a song). */
+export const AiMelodyResultSchema = resultWith(AiSectionSchema);
 export type AiMelodyResult = z.infer<typeof AiMelodyResultSchema>;
 
 type Note = z.infer<typeof NoteSchema>;
@@ -58,7 +71,12 @@ const sectionsOfType = (song: Song, type: string) => song.songStructure.filter((
 /** The AI's melody and chords in every section of the chosen kinds (see the file's head). Every such section needs
  *  words (Write lyrics first): refused (400) naming one without. */
 export function applyAiMelody(working: Song, raw: AiMelodyResult): Song {
-  const ai = AiMelodyResultSchema.parse(raw);
+  const ts = timeSignatureOf(working);
+  const checked = aiMelodyResultSchema(ts).safeParse(raw);
+  if (!checked.success) {
+    throw new TrackEditError(400, 'bad_ai_section', `The AI's melody does not fit this ${ts} song (each bar takes ${pulsesPerBar(ts)} chords): ${checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+  }
+  const ai = checked.data;
   const params = generatorParams(working);
   const written = writtenLyricsOf(params.params);
   let song = working;

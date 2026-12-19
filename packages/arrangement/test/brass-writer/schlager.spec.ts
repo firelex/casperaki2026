@@ -20,7 +20,7 @@ describe('Schlager brass in a sung section', () => {
   it('short stabs answer the breaths in bars 2 and 6, long figures those in bars 4 and 8', () => {
     for (let i = 0; i < 30; i++) {
       const rng = createRng(`s${i}`);
-      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, sectionType: 'chorus', solo: false, rng, songRng: rng.fork('song') });
+      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, timeSignature: '4/4', sectionType: 'chorus', solo: false, rng, songRng: rng.fork('song') });
       expect(barsWithNotes(out.stabs)).toEqual([1, 5]);
       expect(barsWithNotes(out.long)).toEqual([3, 7]);
     }
@@ -30,7 +30,7 @@ describe('Schlager brass in a sung section', () => {
   const onsets = (bars: readonly BarPattern[]) => bars.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
   const write = (leadBars: ReturnType<typeof lead>, bars: number, seed: string, sectionType: 'verse' | 'chorus' = 'verse', songSeed?: string) => {
     const rng = createRng(seed);
-    return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, sectionType, solo: false, rng, songRng: createRng(songSeed ?? `${seed}-song`) });
+    return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, timeSignature: '4/4', sectionType, solo: false, rng, songRng: createRng(songSeed ?? `${seed}-song`) });
   };
 
   /** Lines sung in half-beat notes (a melody a double or triple can echo). */
@@ -117,7 +117,7 @@ describe('Schlager brass in a sung section', () => {
     const sung = spansOf(fourLines.map((b) => ({ notes: b.notes }) as unknown as BarPattern));
     for (let i = 0; i < 30; i++) {
       const rng = createRng(`o${i}`);
-      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
+      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, timeSignature: '4/4', sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
       for (const [s, e] of spansOf(out.stabs)) {
         for (const [vs, ve] of sung) expect(vs < e - 1e-9 && ve > s + 1e-9, `stab ${s}-${e} vs vocal ${vs}-${ve}`).toBe(false);
       }
@@ -134,12 +134,12 @@ describe('Schlager brass in a sung section', () => {
 
   it('a dense lead with no breath of a beat leaves the brass silent', () => {
     const dense = lead(2, [[0, 1.5], [2, 3.5], [4, 5.5], [6, 8]]);
-    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 2, chords: chords(2), lead: dense, sectionType: 'verse', solo: false, rng: createRng('d'), songRng: createRng('ds') });
+    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 2, chords: chords(2), lead: dense, timeSignature: '4/4', sectionType: 'verse', solo: false, rng: createRng('d'), songRng: createRng('ds') });
     expect([...spansOf(out.stabs), ...spansOf(out.long)]).toEqual([]);
   });
 
   it('a solo instrument plays one note at a time', () => {
-    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 8, chords: chords(8), lead: fourLines, sectionType: 'chorus', solo: true, rng: createRng('solo'), songRng: createRng('ss') });
+    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 8, chords: chords(8), lead: fourLines, timeSignature: '4/4', sectionType: 'chorus', solo: true, rng: createRng('solo'), songRng: createRng('ss') });
     for (const b of [...out.stabs, ...out.long]) for (const evs of Object.values(b.notes)) expect((evs as unknown[]).length).toBe(1);
   });
 });
@@ -148,7 +148,7 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
   /** A verse's stab onsets per bar (beats within the bar). */
   const verse = (notes: [number, number][], seed = 'k') => {
     const rng = createRng(seed);
-    const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, notes), sectionType: 'verse', solo: false, rng, songRng: createRng(`${seed}-song`) });
+    const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, notes), timeSignature: '4/4', sectionType: 'verse', solo: false, rng, songRng: createRng(`${seed}-song`) });
     return out.stabs.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
   };
   /** A line in bar `bar`: eighths from its downbeat, landing on beat `land` (within the bar) for `held` beats. */
@@ -176,7 +176,7 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
     for (let i = 0; i < 10; i++) {
       const rng = createRng(`same${i}`);
       const write = (sectionType: 'verse' | 'chorus') =>
-        writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, spans), sectionType, solo: false, rng: rng.fork('s'), songRng: createRng(`same${i}-song`) });
+        writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, spans), timeSignature: '4/4', sectionType, solo: false, rng: rng.fork('s'), songRng: createRng(`same${i}-song`) });
       expect(write('verse').stabs).toEqual(write('chorus').stabs);
     }
   });
@@ -188,7 +188,7 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
     }) as unknown as BarPattern);
   const withDrums = (notes: [number, number][], seed: string, drums: BarPattern[] | null = groove(8)) => {
     const rng = createRng(seed);
-    const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, notes), sectionType: 'verse', solo: false, ...(drums ? { drums } : {}), rng, songRng: createRng(`${seed}-song`) });
+    const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, notes), timeSignature: '4/4', sectionType: 'verse', solo: false, ...(drums ? { drums } : {}), rng, songRng: createRng(`${seed}-song`) });
     return out.stabs.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
   };
 
@@ -232,7 +232,7 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
 
 describe('Schlager brass where nobody sings', () => {
   it('a short answer in each middle bar (syncopated outside the chorus), a long figure in the phrase-end bars', () => {
-    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 8, chords: chords(8), sectionType: 'intro', solo: false, rng: createRng('u'), songRng: createRng('us') });
+    const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 8, chords: chords(8), timeSignature: '4/4', sectionType: 'intro', solo: false, rng: createRng('u'), songRng: createRng('us') });
     expect(barsWithNotes(out.stabs)).toEqual([0, 1, 2, 4, 5, 6]);
     expect(out.stabs.every((b, i) => [3, 7].includes(i) || Object.keys(b.notes).map(Number).every((k) => k < 2))).toBe(true);
     expect(barsWithNotes(out.long)).toEqual([3, 7]);

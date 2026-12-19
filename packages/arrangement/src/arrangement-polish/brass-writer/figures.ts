@@ -12,6 +12,7 @@
 // set one.
 
 import { formatBarBeat, type Rng } from '@casperaki/music-theory';
+import { chordAtBeat, type TimeSignature } from '@casperaki/song-schema';
 
 import type { BarPattern } from '../../patterns/types.js';
 import type { BrassRole } from '../../selection/brass-pair.js';
@@ -122,15 +123,15 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
   }
 }
 
-/** The bars of one track (`role`) from placed notes, each on the chord at its own start (`chords`: per bar, per
- *  beat). */
-export function toBars(placed: readonly Placed[], role: BrassRole, bars: number, chords: readonly (readonly string[])[]): BarPattern[] {
+/** The bars of one track (`role`) from placed notes, each on the chord at its own start (`chords`: per bar, a chord a
+ *  pulse of the metre `ts`). */
+export function toBars(placed: readonly Placed[], role: BrassRole, bars: number, chords: readonly (readonly string[])[], ts: TimeSignature): BarPattern[] {
   const out: BarPattern[] = Array.from({ length: bars }, () => ({ notes: {} }) as BarPattern);
   for (const p of [...placed].filter((x) => x.role === role).sort((a, b) => a.at - b.at)) {
     const b = Math.floor(p.at / BEATS_PER_BAR + 1e-9);
     const beat = p.at - b * BEATS_PER_BAR;
     const barChords = chords[b];
-    const chord = barChords?.[Math.min(barChords.length - 1, Math.floor(beat + 1e-9))];
+    const chord = barChords && barChords.length > 0 ? chordAtBeat(ts, barChords, beat + 1e-9) : undefined;
     if (b >= bars || !chord) throw new Error(`brass writer: bar ${b + 1} has no chord at beat ${beat + 1}`);
     const event =
       p.step !== undefined

@@ -39,7 +39,7 @@ import { _resetBassBankCache } from '../src/patterns/bass-bank.js';
 
 function makeCtx(seed: string | number, genre: Genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
-  return { rng: createRng(seed), params };
+  return { rng: createRng(seed), params, timeSignature: '4/4' };
 }
 
 function freshBassRng(seed: string | number): Rng {

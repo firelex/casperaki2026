@@ -33,6 +33,7 @@ function ctxFor(seed = 'guitar-pattern'): GeneratorContext {
   return {
     params: { genre: 'brightPop', key: 'C', bpm: 120, seed },
     rng: createRng(seed),
+    timeSignature: '4/4',
   };
 }
 

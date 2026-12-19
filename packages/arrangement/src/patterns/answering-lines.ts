@@ -11,14 +11,13 @@
 // patterns (orchestral.ts).
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { ChordSymbolSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, ChordSymbolSchema, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { VocalResult, VocalSegment } from '../vocals/types.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern } from './types.js';
 
-const BEATS_PER_BAR = 4;
 /** The shortest gap between sung notes that gets an answer (beats). */
 export const MIN_ANSWER_GAP = 2;
 /** The least room an answer needs, from the eighth after the line ends (beats). */
@@ -48,12 +47,13 @@ const FIGURES: readonly Figure[] = [
 
 /** A section's sung stretches (every vocal track), in beats from its start, merged where they touch; a note that rings
  *  in from the section before, or a pickup of the next section sung before it starts, is included. */
-export function sectionSungSpans(structure: SongStructure, vocals: VocalResult): Map<string, [number, number][]> {
+export function sectionSungSpans(structure: SongStructure, vocals: VocalResult, ts: TimeSignature): Map<string, [number, number][]> {
+  const per = beatsPerBar(ts);
   const starts = new Map<string, number>();
   let at = 0;
   for (const s of structure) {
     starts.set(s.name, at);
-    at += s.bars.length * BEATS_PER_BAR;
+    at += s.bars.length * per;
   }
   const global: [number, number][] = [];
   const tracks: readonly (readonly VocalSegment[] | undefined)[] = [vocals.segments, vocals.backings, vocals.backings2, vocals.schlagerSupport];
@@ -64,7 +64,7 @@ export function sectionSungSpans(structure: SongStructure, vocals: VocalResult):
       seg.bars.forEach((bar, b) => {
         for (const [key, evs] of Object.entries(bar.notes)) {
           for (const e of evs ?? []) {
-            const from = start + b * BEATS_PER_BAR + Number.parseFloat(key);
+            const from = start + b * per + Number.parseFloat(key);
             if (e.duration === undefined) throw new Error(`answering lines: a vocal note at beat ${key} of bar ${b + 1} of "${seg.segmentName}" has no duration`);
             global.push([from, from + e.duration]);
           }
@@ -75,7 +75,7 @@ export function sectionSungSpans(structure: SongStructure, vocals: VocalResult):
   const out = new Map<string, [number, number][]>();
   for (const s of structure) {
     const start = starts.get(s.name)!;
-    const end = start + s.bars.length * BEATS_PER_BAR;
+    const end = start + s.bars.length * per;
     out.set(s.name, merged(global.filter(([a, z]) => a < end && z > start).map(([a, z]) => [a - start, z - start])));
   }
   return out;
@@ -105,12 +105,13 @@ export function answerGaps(sung: readonly (readonly [number, number])[], length:
   return gaps;
 }
 
-/** The chord sounding at `beat` of the section (one chord per beat in a structure bar). */
-function chordAt(segment: Segment, beat: number): string {
-  const b = Math.floor(beat / BEATS_PER_BAR);
+/** The chord sounding at `beat` of the section (one chord per pulse in a structure bar of the metre `ts`). */
+function chordAt(ts: TimeSignature, segment: Segment, beat: number): string {
+  const per = beatsPerBar(ts);
+  const b = Math.floor(beat / per);
   const chords = segment.bars[b]?.chords;
   if (!chords || chords.length === 0) throw new Error(`answering lines: ${segment.name} bar ${b + 1} has no chord`);
-  return chords[Math.min(chords.length - 1, Math.floor(beat - b * BEATS_PER_BAR))]!;
+  return chordAtBeat(ts, chords, beat - b * per);
 }
 
 /** The chord's tones (MIDI) between FLOOR and CEILING. */
@@ -124,7 +125,7 @@ function chordPitches(symbol: string): number[] {
 
 /** One answer from `at` (beats from the section's start), `room` beats long: a figure that fits, its notes walking
  *  the chord tones up or down from a note near a drawn centre. */
-function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room: number): void {
+function answer(ts: TimeSignature, rng: Rng, segment: Segment, bars: BarPattern[], at: number, room: number): void {
   const fits = FIGURES.filter((f) => f.room <= room + EPS);
   if (fits.length === 0) throw new Error(`answering lines: no answer fits ${room} beats at beat ${at} of ${segment.name}`);
   const figure = rng.pick(fits);
@@ -133,7 +134,7 @@ function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room
   let prev: number | undefined;
   for (const [offset, length] of figure.notes) {
     const beat = at + offset;
-    const chord = chordAt(segment, beat);
+    const chord = chordAt(ts, segment, beat);
     const pitches = chordPitches(chord);
     let pitch: number;
     if (prev === undefined) {
@@ -149,8 +150,8 @@ function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room
       pitch = next;
     }
     prev = pitch;
-    const b = Math.floor(beat / BEATS_PER_BAR);
-    addNoteEvent(bars[b]!, beat - b * BEATS_PER_BAR, {
+    const b = Math.floor(beat / beatsPerBar(ts));
+    addNoteEvent(bars[b]!, beat - b * beatsPerBar(ts), {
       type: 'noteRelative',
       chord: ChordSymbolSchema.parse(chord),
       distanceFromMiddleC: pitch - 60,
@@ -163,7 +164,7 @@ function answer(rng: Rng, segment: Segment, bars: BarPattern[], at: number, room
  *  between sung lines (which one first drawn per section), one answer per gap however long, and in a section nobody
  *  sings in one answer every 2 bars at most. */
 const WIND_DOWN = 'childrenWindDown';
-const SPARSE_UNSUNG_EVERY = 2 * BEATS_PER_BAR;
+const SPARSE_UNSUNG_BARS = 2;
 
 /**
  * A children's song's Orchestral part for one section: answers of 2 or 3 chord tones in each gap of 2 beats or more
@@ -176,11 +177,12 @@ export function generateAnsweringLine(ctx: GeneratorContext, segment: Segment, s
   }
   const rng = ctx.rng.fork('patterns/answering-lines');
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
-  const length = segment.bars.length * BEATS_PER_BAR;
+  const ts = ctx.timeSignature;
+  const length = segment.bars.length * beatsPerBar(ts);
   const sparse = ctx.recipeGenre === WIND_DOWN;
   if (sparse && sung.length === 0) {
     // Nobody sings here (an intro, an outro): one answer every 2 bars.
-    for (let at = 0; length - at >= MIN_ROOM - EPS; at += SPARSE_UNSUNG_EVERY) answer(rng, segment, bars, at, Math.min(ANSWER_EVERY, length - at));
+    for (let at = 0; length - at >= MIN_ROOM - EPS; at += SPARSE_UNSUNG_BARS * beatsPerBar(ts)) answer(ts, rng, segment, bars, at, Math.min(ANSWER_EVERY, length - at));
     return { bars };
   }
   // Sparse: every other gap, starting with the first or the second (drawn).
@@ -189,7 +191,7 @@ export function generateAnsweringLine(ctx: GeneratorContext, segment: Segment, s
     if (sparse && turn++ % 2 === 1) continue;
     // On the eighth after the line ends, then (but in sparse songs) every 4 beats while there is room for one.
     for (let at = Math.ceil(from * 2 - EPS) / 2; to - at >= MIN_ROOM - EPS; at += ANSWER_EVERY) {
-      answer(rng, segment, bars, at, Math.min(ANSWER_EVERY, to - at));
+      answer(ts, rng, segment, bars, at, Math.min(ANSWER_EVERY, to - at));
       if (sparse) break;
     }
   }

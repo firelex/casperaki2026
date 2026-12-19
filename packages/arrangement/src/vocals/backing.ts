@@ -15,7 +15,7 @@
 //                      shifted note.
 //
 // Brain port surface — a pure function over `VocalResult` + `SongStructure`:
-//   generateBackings(lead, structure, { pitchOffset, maxNote? }) -> VocalSegment[]
+//   generateBackings(lead, structure, { pitchOffset, maxNote?, timeSignature }) -> VocalSegment[]
 //
 // Per the 53af plan we land lanes 1 (-4) and 2 (+4) as separate calls. The
 // schlager support lane is a later subphase; this module does not emit it
@@ -58,10 +58,12 @@ import type { VocalBar, VocalResult, VocalSegment, VocalNoteEvent } from './type
 
 import {
   BarBeatSchema,
+  chordAtBeat,
   MidiNoteSchema,
   type ChordSymbol,
   type Segment,
   type SongStructure,
+  type TimeSignature,
 } from '@casperaki/song-schema';
 
 /** Pitch offsets matching the legacy `backingVocalsMelodyPitchOffset` table
@@ -136,6 +138,8 @@ export interface BackingOptions {
   /** Upper MIDI bound (octave-drop guard threshold). Defaults to the
    *  legacy `MelodyClass.maxNote` (B4: legacy index 59 = MIDI 71). */
   readonly maxNote?: number;
+  /** The song's metre: a bar holds a chord a pulse. */
+  readonly timeSignature: TimeSignature;
 }
 
 /** Generates one backing vocal lane from the lead `VocalResult` and the
@@ -171,12 +175,13 @@ export function generateBackings(
       // separately.
       continue;
     }
-    out.push(buildBackingSegment(leadSegment, structureSegment, options.pitchOffset, maxNote));
+    out.push(buildBackingSegment(options.timeSignature, leadSegment, structureSegment, options.pitchOffset, maxNote));
   }
   return out;
 }
 
 function buildBackingSegment(
+  ts: TimeSignature,
   leadSegment: VocalSegment,
   structureSegment: Segment,
   pitchOffset: number,
@@ -184,6 +189,7 @@ function buildBackingSegment(
 ): VocalSegment {
   // Pass 1 — clone + chord-snap. Track max MIDI for the guard.
   const { bars: shiftedBars, maxMidi } = shiftAndSnap(
+    ts,
     leadSegment.bars,
     structureSegment.bars,
     pitchOffset,
@@ -213,6 +219,7 @@ function buildBackingSegment(
 }
 
 function shiftAndSnap(
+  ts: TimeSignature,
   leadBars: readonly VocalBar[],
   structureBars: readonly Segment['bars'][number][],
   pitchOffset: number,
@@ -234,7 +241,7 @@ function shiftAndSnap(
       const beatKey = BarBeatSchema.parse(key);
       const events = bar.notes[beatKey];
       if (!events) continue;
-      const chord = chordAtBeat(chords, beat);
+      const chord = barChordAt(ts, chords, beat);
       if (!chord) {
         // No chord stream for this bar — the snap is undefined. Skip
         // gracefully; orchestrator-side schema validation surfaces the
@@ -272,10 +279,10 @@ function shiftAndSnap(
   return { bars: outBars, maxMidi };
 }
 
-function chordAtBeat(chords: readonly ChordSymbol[], beat: number): ChordSymbol | undefined {
+/** The bar's chord at `beat` (a pickup before the bar: its first chord); undefined for a bar without chords. */
+function barChordAt(ts: TimeSignature, chords: readonly ChordSymbol[], beat: number): ChordSymbol | undefined {
   if (chords.length === 0) return undefined;
-  const idx = Math.max(0, Math.min(chords.length - 1, Math.floor(beat)));
-  return chords[idx];
+  return chordAtBeat(ts, chords, Math.max(0, beat)) as ChordSymbol;
 }
 
 /** Internal helper exposed for tests: returns the MIN/MAX MIDI of a
