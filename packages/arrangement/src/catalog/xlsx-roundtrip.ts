@@ -31,6 +31,7 @@ import {
   sortCatalogEntries,
 } from './build-snapshot.js';
 import {
+  assertLoopTimeSignatures,
   InstrumentCatalogSnapshotSchema,
   type InstrumentCatalogSnapshot,
   type InstrumentEntry,
@@ -113,7 +114,7 @@ function entryToRow(
     entry.addPlugins, // add. plugins used
     entry.bpm, // bpm
     entry.key, // key
-    entry.timeSignature ?? null, // time signature (absent on rows that are no loop)
+    entry.timeSignature === undefined ? null : entry.timeSignature, // time signature (absent on rows that are no loop)
     entry.normalisation, // normalisation
     entry.status, // Status
     entry.legacyReplacement, // Legacy Replacement Required?
@@ -369,6 +370,9 @@ export function workbookToCatalog(wb: WorkbookModel): WorkbookToCatalogResult {
   const recomputedContentHash = recomputeContentHash(entries);
   const storedContentHash = String(metaMap.get('contentHash') ?? envelope.contentHash ?? '');
 
+  // A loop whose time signature was cleared in the workbook (or a metre typed on a row that is no loop) fails here,
+  // naming the row.
+  assertLoopTimeSignatures(entries);
   const snapshot = InstrumentCatalogSnapshotSchema.parse({ ...envelope, entries });
 
   return {

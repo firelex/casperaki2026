@@ -5,6 +5,7 @@ import type { TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import type { TransitionPlacement, TransitionState } from '../../api/tracks';
 import { SoundBrowser, stopSoundPreview, toggleSoundById, usePreviewState } from '../sounds/SoundBrowser';
+import { transitionTypesForMetre } from './transitionTypes';
 
 const PLACES: readonly { placement: TransitionPlacement; label: string }[] = [
   { placement: 'beginningOfSegment', label: 'Start' },
@@ -117,7 +118,7 @@ export function TransitionsWindow({
             ) : (
               PLACES.map((place) => {
                 const here = [...present.entries()].filter(([, p]) => p.placement === place.placement);
-                const addable = state.types.filter((t) => t.placements.includes(place.placement) && present.get(t.type)?.count !== segments.length);
+                const addable = transitionTypesForMetre(state.types, songTimeSignature).filter((t) => t.placements.includes(place.placement) && present.get(t.type)?.count !== segments.length);
                 return (
                   <section key={place.placement} className="mb-5" aria-label={`At the ${PLACE_SHORT[place.placement]}`}>
                     <div className="mb-2 flex items-center gap-3">

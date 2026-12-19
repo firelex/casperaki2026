@@ -110,6 +110,18 @@ describe('catalog xlsx round-trip', () => {
     const back = workbookToCatalog(wb);
     expect(back.contentHashMatches).toBe(false);
   });
+
+  it('a loop whose time signature was cleared in the workbook fails at import, naming the row', () => {
+    const wb = catalogToWorkbook(catalog, { aliasById });
+    const rows = wb.get('percussionLoops')!;
+    const header = rows[0]!.map((c) => String(c));
+    const tsCol = header.indexOf('time signature');
+    expect(tsCol).toBeGreaterThan(-1);
+    expect(rows[1]![tsCol]).toBe('4/4');
+    rows[1]![tsCol] = null;
+    const id = String(rows[1]![header.indexOf('catalog id')]);
+    expect(() => workbookToCatalog(wb)).toThrow(new RegExp(`catalog row ${id} .*is a loop and has no time signature`, 'u'));
+  });
 });
 
 describe('artificial name (alias) layer', () => {

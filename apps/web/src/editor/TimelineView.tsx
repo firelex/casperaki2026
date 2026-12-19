@@ -2537,7 +2537,6 @@ export function TimelineView() {
         <DrumSoundDialog
           row={drumDialog}
           songStyle={viewSong.genre}
-          songTimeSignature={timeSignatureOf(viewSong)}
           onClose={() => setDrumDialog(undefined)}
           onPick={(soundId, name) => {
             const row = drumDialog;

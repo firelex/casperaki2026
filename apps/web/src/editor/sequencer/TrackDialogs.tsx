@@ -135,15 +135,12 @@ export function ChangeSoundDialog({
 export function DrumSoundDialog({
   row,
   songStyle,
-  songTimeSignature,
   onPick,
   onClose,
 }: {
   row: DrumKitRow;
   /** The song's style: the list starts with the sounds that suit it. */
   songStyle: string | undefined;
-  /** The song's metre: loops of another metre are greyed in the list. */
-  songTimeSignature: TimeSignature;
   onPick(soundId: string, name: string): void;
   onClose(): void;
 }) {
@@ -161,7 +158,8 @@ export function DrumSoundDialog({
         <SoundBrowser
           source={{ family: row.family }}
           songStyle={songStyle}
-          songTimeSignature={songTimeSignature}
+          // drum hits are never loops: nothing to grey by metre
+          songTimeSignature={null}
           title={`${row.label} sounds`}
           actionLabel=""
           highlight={row.soundId ?? undefined}
