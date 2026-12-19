@@ -19,6 +19,8 @@ export const ACCENT_RHYTHMS: readonly { readonly bars: readonly (readonly number
   { bars: [[0, 1.5, 3.5], [0.75]], weight: 1 },
   { bars: [[0, 0.75, 2.5], [1.5]], weight: 1 },
 ];
+const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
+
 /** The same in a three-four bar (the owner's rhythms without their fourth beat) and in a six-eight bar (off its two dotted-quarter
  *  pulses: the eighths before and after them). */
 const ACCENT_RHYTHMS_3_4: typeof ACCENT_RHYTHMS = [
@@ -49,8 +51,6 @@ const LOWEST_VOICE = -20;
 const PHRASE_BARS = 4;
 /** The stab chord in three-four and six-eight: middle C, the E and the G above, each snapped to the nearest tone of the chord. */
 const METRE_VOICING: readonly number[] = [0, 4, 7];
-
-const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
 
 type Relative = Extract<NoteEvent, { type: 'noteRelative' }>;
 

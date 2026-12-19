@@ -34,7 +34,7 @@ import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import type { BarPattern, PatternResult } from '../patterns/types.js';
 import type { SelectionResult } from '../selection/types.js';
-import { baseGenre, type Song, type SongStructure } from '@casperaki/song-schema';
+import { baseGenre, beatsPerBar, beatStrength, type Song, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import { isPlayfulNote } from '../patterns/synths.js';
 import { chorusStringAccentsOn } from '../selection/index.js';
@@ -55,25 +55,29 @@ const KNOCK_EVERY_BARS = 4;
 const HELD = '-';
 
 export interface VocalShape {
+  /** The song's metre: the bar the shape describes is beatsPerBar of it long. */
+  readonly timeSignature: TimeSignature;
   /** Onsets of notes an eighth or longer (beats in the bar), ascending. */
   readonly accents: readonly number[];
-  /** Beats (0-3) with two or more vocal onsets. */
+  /** Whole beats of the bar (from 0) with two or more vocal onsets. */
   readonly busy: ReadonlySet<number>;
-  /** Beats (0-3) in which nothing is sung. */
+  /** Whole beats of the bar (from 0) in which nothing is sung. */
   readonly rest: ReadonlySet<number>;
 }
 
 interface Sung { readonly start: number; readonly end: number; readonly onset: boolean; readonly duration: number }
 
-/** The lead vocal's notes of bar `b` and the previous bar (whose notes may ring into it), in beats from bar b's start. */
-function sungAround(bars: readonly VocalBar[], b: number): Sung[] {
+/** The lead vocal's notes of bar `b` and the previous bar (whose notes may ring into it), in beats from bar b's start
+ *  (bars of the metre `ts`). */
+function sungAround(bars: readonly VocalBar[], b: number, ts: TimeSignature): Sung[] {
+  const barBeats = beatsPerBar(ts);
   const out: Sung[] = [];
   for (const k of [b - 1, b]) {
     const bar = bars[k];
     if (!bar) continue;
     for (const [key, evs] of Object.entries(bar.notes)) {
       for (const e of evs ?? []) {
-        const start = parseBarBeat(key) + (k - b) * 4;
+        const start = parseBarBeat(key) + (k - b) * barBeats;
         const duration = e.duration ?? 0;
         out.push({ start, end: start + duration, duration, onset: e.fullWord !== HELD });
       }
@@ -82,17 +86,19 @@ function sungAround(bars: readonly VocalBar[], b: number): Sung[] {
   return out;
 }
 
-export function vocalShape(bars: readonly VocalBar[], b: number): VocalShape {
-  const sung = sungAround(bars, b);
-  const here = sung.filter((n) => n.start >= 0 && n.start < 4);
+/** The lead's shape in bar `b` of a section in the metre `ts`. */
+export function vocalShape(bars: readonly VocalBar[], b: number, ts: TimeSignature): VocalShape {
+  const barBeats = beatsPerBar(ts);
+  const sung = sungAround(bars, b, ts);
+  const here = sung.filter((n) => n.start >= 0 && n.start < barBeats);
   const accents = [...new Set(here.filter((n) => n.onset && n.duration >= EIGHTH).map((n) => n.start))].sort((x, y) => x - y);
   const busy = new Set<number>();
   const rest = new Set<number>();
-  for (let beat = 0; beat < 4; beat++) {
+  for (let beat = 0; beat < barBeats; beat++) {
     if (here.filter((n) => n.onset && n.start >= beat && n.start < beat + 1).length >= 2) busy.add(beat);
     if (!sung.some((n) => n.start < beat + 1 && n.end > beat)) rest.add(beat);
   }
-  return { accents, busy, rest };
+  return { timeSignature: ts, accents, busy, rest };
 }
 
 interface Hit { at: number; events: Record<string, unknown>[] }
@@ -108,9 +114,11 @@ const barOf = (hits: readonly Hit[]): BarPattern => {
   return { notes } as BarPattern;
 };
 
-/** The vocal accent a hit at `at` moves onto: a sixteenth away at most, in the same half bar, not taken. */
+/** The vocal accent a hit at `at` moves onto: a sixteenth away at most, in the same half bar (two beats in four-four, a dotted
+ *  quarter in six-eight, a beat and a half in three-four), not taken. */
 function accentFor(at: number, shape: VocalShape, taken: ReadonlySet<number>): number | undefined {
-  const near = shape.accents.filter((a) => a !== at && Math.abs(a - at) <= SIXTEENTH + 1e-9 && Math.floor(a / 2) === Math.floor(at / 2) && !taken.has(a));
+  const half = beatsPerBar(shape.timeSignature) / 2;
+  const near = shape.accents.filter((a) => a !== at && Math.abs(a - at) <= SIXTEENTH + 1e-9 && Math.floor(a / half) === Math.floor(at / half) && !taken.has(a));
   return near.sort((x, y) => Math.abs(x - at) - Math.abs(y - at))[0];
 }
 
@@ -119,7 +127,10 @@ const isStrum = (e: Record<string, unknown>) => typeof e['event'] === 'string' &
 // chord the song has at its beat): a chop or knock takes the chord of the strum it replaces or joins.
 const chop = (rng: Rng, chord: unknown) => ({ type: 'virtualGuitarist', event: CHOPS[Math.floor(rng.next() * CHOPS.length)]!, chord });
 
+/** A guitar bar following the lead's shape (its bar is beatsPerBar of the shape's metre long). */
 export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, barIndex: number, slideIntoNext: boolean): BarPattern {
+  const ts = shape.timeSignature;
+  const barBeats = beatsPerBar(ts);
   // The strums only: the noises layered on them go.
   const strums = hitsOf(bar).flatMap((h) => h.events.filter(isStrum).map((e) => ({ at: h.at, e })));
   const taken = new Set(strums.map((s) => s.at));
@@ -147,9 +158,9 @@ export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, ba
       out.push({ at, events: [chop(rng, e['chord'])] });
       continue;
     }
-    // A long strum rings until the next: it stays long on the bar's downbeats (beats 1 and 3), a short strum elsewhere
-    // (owner: "the guitar also sounds fuller, almost continuous now").
-    const downbeat = at === 0 || at === 2;
+    // A long strum rings until the next: it stays long on the bar's downbeats (beatStrength strong or medium: beats 1
+    // and 3 in four-four), a short strum elsewhere (owner: "the guitar also sounds fuller, almost continuous now").
+    const downbeat = beatStrength(ts, at) !== 'weak';
     out.push({ at, events: [downbeat ? e : { ...e, event: (e['event'] as string).replace('Long', 'Short'), duration: SIXTEENTH }] });
   }
   out.sort((x, y) => x.at - y.at);
@@ -161,15 +172,16 @@ export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, ba
     if (!first) continue;
     const next = out.find((h) => h.at > first.at);
     const like = strums.find((s) => s.e['chordPosition'] !== undefined)?.e;
-    first.events = [{ type: 'virtualGuitarist', event: 'chordShortStrumDown', chord: first.events[0]!['chord'], duration: Math.min(SIXTEENTH, (next?.at ?? 4) - first.at), ...(like ? { chordPosition: like['chordPosition'] } : {}) }];
+    first.events = [{ type: 'virtualGuitarist', event: 'chordShortStrumDown', chord: first.events[0]!['chord'], duration: Math.min(SIXTEENTH, (next?.at ?? barBeats) - first.at), ...(like ? { chordPosition: like['chordPosition'] } : {}) }];
   }
   // A slide or knock joins a strum and takes its chord: a bar with no strum gets neither.
   if (slideIntoNext && strums.length > 0) {
     // On the last eighth before the new chord, joining whatever is played there.
     const slide = { type: 'virtualGuitarist', event: SLIDE, chord: strums[strums.length - 1]!.e['chord'] };
-    const last = out.find((h) => h.at === 4 - EIGHTH);
+    const lastEighth = barBeats - EIGHTH;
+    const last = out.find((h) => h.at === lastEighth);
     if (last) last.events.push(slide);
-    else out.push({ at: 4 - EIGHTH, events: [slide] });
+    else out.push({ at: lastEighth, events: [slide] });
   }
   if (barIndex % KNOCK_EVERY_BARS === 0 && strums.length > 0) {
     const knock = { type: 'virtualGuitarist', event: KNOCKS[Math.floor(rng.next() * KNOCKS.length)]!, chord: strums[0]!.e['chord'] };
@@ -249,7 +261,7 @@ const MAX_HITS_WHILE_SUNG = 2;
 /** The vocal's rests in a bar: runs of beats in which nothing is sung, as [start, end) in beats. */
 function restWindows(shape: VocalShape): [number, number][] {
   const out: [number, number][] = [];
-  for (let beat = 0; beat < 4; beat++) {
+  for (let beat = 0; beat < beatsPerBar(shape.timeSignature); beat++) {
     if (!shape.rest.has(beat)) continue;
     const last = out[out.length - 1];
     if (last && last[1] === beat) last[1] = beat + 1;
@@ -321,7 +333,7 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         const rng = ctx.rng.fork(`arrangement-polish/follow-melody/${seg.segmentName}/${lane}`);
         next[lane] = {
           bars: part.bars.map((bar, b) => {
-            const shape = vocalShape(sung, b);
+            const shape = vocalShape(sung, b, ctx.timeSignature);
             if (!followsMelody(family, bar)) return bar;
             if (family === 'popBrass') return followBrassBar(bar, shape);
             if (family !== 'guitar') return followKeysBar(bar, shape);

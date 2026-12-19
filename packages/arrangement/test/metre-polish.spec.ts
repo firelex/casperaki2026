@@ -20,6 +20,7 @@ import { brassStyleFor } from '../src/arrangement-polish/brass-writer/styles.js'
 import { writeBrassSection } from '../src/arrangement-polish/brass-writer/write.js';
 import { cycleBeats } from '../src/arrangement-polish/brass-writer/latin-accents.js';
 import { pumpPoints } from '../src/arrangement-polish/sidechain-pump.js';
+import { followBrassBar, followGuitarBar, followKeysBar, SLIDE, vocalShape } from '../src/arrangement-polish/follow-melody.js';
 import { buildEdmSnareRollPattern } from '../src/arrangement-polish/edm-snare-roll.js';
 import { secondsOf } from '../src/structure/genre-forms.js';
 import { loadValidatedCatalog } from '../src/catalog/validated-catalog.js';
@@ -49,7 +50,9 @@ function lead(ts: TimeSignature, bars: number, spans: readonly (readonly [number
 }
 
 describe('brass in 3/4', () => {
-  it('fresh 3/4 Schlager songs: every brass note starts inside its bar (beat < 3), in every section it plays', () => {
+  // With the vocals stood in nobody sings, so this checks the brass writer's unsung path only; the sung path is the
+  // unit tests below.
+  it('fresh 3/4 Schlager songs, unsung brass path: every brass note starts inside its bar (beat < 3)', () => {
     let withBrass = 0;
     for (let i = 0; i < 8; i++) {
       const s = song('schlager', '3/4', `w-brass-${i}`);
@@ -111,6 +114,46 @@ describe('brass in 3/4', () => {
 
 /** The catalog rows that are tempo-matched audio: fills, build-ups and percussion loops. */
 const LOOP_FAMILIES = new Set(['percussionBreaks', 'percussionLoops']);
+
+/** A bar of a lead singing `notes` ([beat, length]) in the bar. */
+const sungBar = (notes: readonly (readonly [number, number])[]): VocalBar =>
+  ({ notes: Object.fromEntries(notes.map(([at, d]) => [at.toFixed(1), [{ type: 'vocalNote', note: 60, duration: d, fullWord: 'la' }]])) }) as VocalBar;
+const strum = (event: string, duration: number) => ({ type: 'virtualGuitarist', event, duration, chordPosition: '1', chord: 'C' });
+
+describe('guitar, keys and brass follow a 3/4 and a 6/8 lead', () => {
+  // the lead: a note ringing over from the bar before, then notes in the bar, a rest at its end
+  const leads = {
+    '3/4': [sungBar([[0, 1], [1, 0.5], [1.5, 2]]), sungBar([[0.5, 0.5], [1, 0.25], [1.25, 0.25]])],
+    '6/8': [sungBar([[0, 1.5], [1.5, 2]]), sungBar([[0.5, 0.5], [1, 0.25], [1.25, 0.25]])],
+  } as const;
+  for (const ts of ['3/4', '6/8'] as const) {
+    it(`${ts}: the shape reads three-beat bars; every followed note lies inside its bar; the slide sits on the last eighth`, () => {
+      const shape = vocalShape(leads[ts], 1, ts);
+      expect(shape.timeSignature).toBe(ts);
+      // the bar before's last note (from 1.5, 2 beats long) rings into this bar's first half beat
+      expect(shape.rest.has(0)).toBe(false);
+      expect([...shape.busy]).toEqual([1]);
+      expect([...shape.rest]).toEqual([2]);
+      const guitar = { notes: { '0.0': [strum('chordLongStrumDown', 1)], '1.0': [strum('chordLongStrumDown', 0.5)], '1.5': [strum('chordShortStrumDown', 0.25)], '2.0': [strum('chordLongStrumUp', 0.5)], '2.5': [strum('chordShortStrumUp', 0.25)] } } as unknown as BarPattern;
+      for (let i = 0; i < 4; i++) {
+        const out = followGuitarBar(guitar, shape, createRng(`g${i}`), i * 4 + 3, true);
+        for (const [k, evs] of Object.entries(out.notes)) {
+          expect(Number.parseFloat(k)).toBeLessThan(3);
+          for (const e of evs as { duration?: number }[]) expect(Number.parseFloat(k) + (e.duration ?? 0)).toBeLessThanOrEqual(3 + 1e-9);
+        }
+        expect(Object.entries(out.notes).filter(([, evs]) => (evs as { event?: string }[]).some((e) => e.event === SLIDE)).map(([k]) => k)).toEqual(['2.5']);
+      }
+      const chord = (duration: number) => ({ type: 'chord', chord: 'C', duration });
+      const keys = { notes: { '0.0': [chord(1)], '1.0': [chord(1)], '1.75': [chord(1.25)] } } as unknown as BarPattern;
+      for (const out of [followKeysBar(keys, shape), followBrassBar(keys, shape)]) {
+        for (const [k, evs] of Object.entries(out.notes)) {
+          expect(Number.parseFloat(k)).toBeLessThan(3);
+          for (const e of evs as { duration?: number }[]) expect(Number.parseFloat(k) + (e.duration ?? 0)).toBeLessThanOrEqual(3 + 1e-9);
+        }
+      }
+    });
+  }
+});
 
 describe('transitions and loops in 6/8 and 3/4', () => {
   const catalog = loadValidatedCatalog();
@@ -213,7 +256,10 @@ describe('whole songs in 3/4 and 6/8', () => {
               expect(tag, `${genre} ${seg.name}`).not.toMatch(/^percussionBreaks/u);
               const roll = entry as { pattern?: Record<string, string>; lengthInBars?: number; stepsPerBar?: number };
               if (tag.split('@')[0] === 'edmSnareDrumRoll') {
-                for (const grid of Object.values(roll.pattern!)) expect(grid.replace(/[ |]/gu, '').length, `${genre} ${seg.name} ${tag}`).toBe(roll.lengthInBars! * (roll.stepsPerBar ?? 24));
+                // a legacy or straight roll on the 32nd grid (24 cells a bar), a triplet build roll on the fine grid (144)
+                if (roll.stepsPerBar !== undefined) expect(roll.stepsPerBar, `${genre} ${seg.name} ${tag}`).toBe(144);
+                const cells = roll.stepsPerBar === undefined ? 24 : 144;
+                for (const grid of Object.values(roll.pattern!)) expect(grid.replace(/[ |]/gu, '').length, `${genre} ${seg.name} ${tag}`).toBe(roll.lengthInBars! * cells);
               }
             }
           }

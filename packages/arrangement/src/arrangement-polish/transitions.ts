@@ -241,8 +241,13 @@ function pickTransitionsForSegment(
   }
 }
 
-/** A transition that plays a tempo-matched recording (the percussion fills and build-ups): a four-four loop. */
-const isTempoMatched = (tag: string): boolean => TRANSITION_SOUND_LANES[tag]?.bpmMatched === true;
+/** A transition that plays a tempo-matched recording (the percussion fills and build-ups): a four-four loop. Throws on a
+ *  tag with no sound lane. */
+function isTempoMatched(tag: string): boolean {
+  const lane = TRANSITION_SOUND_LANES[tag];
+  if (!lane) throw new Error(`transitions: "${tag}" has no sound lane (TRANSITION_SOUND_LANES), so whether it is tempo-matched is unknown`);
+  return lane.bpmMatched === true;
+}
 
 /** Sample WITHOUT replacement, mirroring legacy `array.splice(idx,1)[0]`. */
 function spliceFromPool(rng: Rng, pool: string[]): string | undefined {
