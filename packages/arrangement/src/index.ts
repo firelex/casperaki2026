@@ -417,7 +417,7 @@ export { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVaria
 export { lengthFits, lineLengthProblems, syllableLength, type SyllableLength } from './vocals/syllable-length.js';
 export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, setLyricLines, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';
 export { habitGroup, loadHabits, type HabitGroup } from './vocals/catchy/habits.js';
-export { generatorContext } from './context.js';
+export { generatorContext, storedMetreOf } from './context.js';
 export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
 export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
 export { hasPhrasing, isCatchy, melodyStyleOf } from './vocals/catchy/params.js';

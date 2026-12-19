@@ -18,7 +18,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, parseTimeSignature, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, FOUR_FOUR, parseTimeSignature, StoredTimeSignatureSchema, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 import { REAL_FORMS_MARK, STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -93,18 +93,29 @@ function styleVariant(genre: string, seed: GenerateParams['seed']): string {
   throw new Error(`style variant of ${genre}: weights do not add up`);
 }
 
-const FOUR_FOUR = TIME_SIGNATURES[0];
-
 /** The metres a genre's fresh songs may be in: its recipe's `metres` list, else common time only. */
 export function metresOfGenre(genre: string): readonly TimeSignature[] {
-  const metres = genreRecipe(genre)?.metres;
+  return metresListed(genreRecipe(genre)?.metres);
+}
+
+/** The metres a `metres` list allows (common time only without one). */
+function metresListed(metres: GenreRecipe['metres']): readonly TimeSignature[] {
   if (!metres) return [FOUR_FOUR];
   return TIME_SIGNATURES.filter((m) => (metres[m] ?? 0) > 0);
 }
 
+/** The metre kept in a song's stored generator params (`timeSignature`): a stored non-common metre, undefined when none is kept
+ *  (common time); anything else throws. The one reader, so every regeneration from a stored song keeps its metre. */
+export function storedMetreOf(block: Readonly<Record<string, unknown>>): StoredTimeSignature | undefined {
+  return block['timeSignature'] === undefined ? undefined : StoredTimeSignatureSchema.parse(block['timeSignature']);
+}
+
 /** One metre drawn from a recipe's chances, from the seed's own stream (`${seed}:metre`: no other draw is shifted). */
 export function drawMetre(genre: string, metres: NonNullable<GenreRecipe['metres']>, seed: GenerateParams['seed']): TimeSignature {
-  for (const m of Object.keys(metres)) parseTimeSignature(m);
+  for (const [m, chance] of Object.entries(metres)) {
+    parseTimeSignature(m);
+    if (typeof chance !== 'number' || !Number.isFinite(chance) || chance < 0) throw new Error(`${genre}: the chance of ${m} must be a finite number, 0 or more (got ${String(chance)})`);
+  }
   if (!((metres[FOUR_FOUR] ?? 0) > 0)) throw new Error(`${genre}: its metres must give ${FOUR_FOUR} a chance`);
   const total = TIME_SIGNATURES.reduce((n, m) => n + (metres[m] ?? 0), 0);
   let at = createRng(`${String(seed)}:metre`).next() * total;
@@ -147,14 +158,19 @@ function bpmInKindRange(genre: string, chosen: GenerateParams): GenerateParams['
 
 /** A fresh song's params for exactly `params.genre`, without drawing one of its style variants (freshGenerateParams). */
 export function freshParamsOfGenre(chosen: GenerateParams): GenerateParams {
+  return freshParamsWithMetres(chosen, genreRecipe(chosen.genre)?.metres);
+}
+
+/** freshParamsOfGenre for a genre whose recipe lists `listed` metres (a seam for tests; callers use freshParamsOfGenre). */
+export function freshParamsWithMetres(chosen: GenerateParams, listed: GenreRecipe['metres']): GenerateParams {
   const { allowAnyMetre, ...params } = chosen;
-  const metres = metresOfGenre(params.genre);
+  const metres = metresListed(listed);
   if (params.timeSignature !== undefined) {
     const asked = parseTimeSignature(params.timeSignature);
     if (!allowAnyMetre && !metres.includes(asked)) throw new Error(`${params.genre} makes ${metres.join(', ')} songs only`);
-  } else if (genreRecipe(params.genre)?.metres) {
-    const drawn = drawTimeSignature(params.genre, params.seed);
-    if (drawn !== FOUR_FOUR) return freshParamsOfGenre({ ...params, timeSignature: drawn });
+  } else if (listed) {
+    const drawn = drawMetre(params.genre, listed, params.seed);
+    if (drawn !== FOUR_FOUR) return freshParamsWithMetres({ ...params, timeSignature: StoredTimeSignatureSchema.parse(drawn) }, listed);
   }
   // Every fresh song: genre-typical forms of a length that suits the genre, real songs' forms where the genre has them
   // (structure/genre-forms.ts).

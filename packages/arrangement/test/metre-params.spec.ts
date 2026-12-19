@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { drawMetre, freshParamsOfGenre, generatorContext, metresOfGenre } from '../src/context.js';
+import type { Song } from '@casperaki/song-schema';
+
+import { drawMetre, drawTimeSignature, freshGenerateParams, freshParamsOfGenre, freshParamsWithMetres, generatorContext, metresOfGenre, storedMetreOf } from '../src/context.js';
+import { generatorParams } from '../src/edits/track-edits.js';
 import { orchestrate } from '../src/orchestrate/index.js';
 
 const base = { key: 'C', bpm: 100, seed: 'metre-1' } as const;
@@ -36,4 +39,53 @@ describe('metre in generation params', () => {
 
   // Re-enable in Task 9, when 3/4 generation no longer throws.
   it.todo('orchestrating ballad with timeSignature 3/4 and allowAnyMetre yields a song with timeSignature 3/4, kept in its generator params');
+});
+
+describe('metre: drawing, injected recipes and stored params', () => {
+  const listed = { '4/4': 1, '3/4': 1 } as const;
+
+  it('drawMetre rejects chances that are negative or not finite', () => {
+    expect(() => drawMetre('test', { '4/4': 1, '3/4': -1 }, 's')).toThrow('the chance of 3/4 must be a finite number');
+    expect(() => drawMetre('test', { '4/4': 1, '3/4': Number.NaN }, 's')).toThrow('finite number');
+    expect(() => drawMetre('test', { '4/4': Number.POSITIVE_INFINITY }, 's')).toThrow('finite number');
+  });
+
+  it('freshParamsWithMetres draws from the list: 3/4 seeds carry the key, 4/4 seeds none, same seed same result', () => {
+    const results = Array.from({ length: 50 }, (_, i) => freshParamsWithMetres({ ...base, genre: 'ballad', seed: `s${i}` }, listed));
+    expect(results.some((r) => r.timeSignature === '3/4')).toBe(true);
+    expect(results.some((r) => !('timeSignature' in r))).toBe(true);
+    expect(freshParamsWithMetres({ ...base, genre: 'ballad', seed: 's3' }, listed)).toEqual(results[3]);
+  });
+
+  it('freshParamsWithMetres: a caller-chosen metre is checked against the list, allowAnyMetre lifts it, nothing is drawn over it', () => {
+    expect(freshParamsWithMetres({ ...base, genre: 'ballad', timeSignature: '3/4' }, listed).timeSignature).toBe('3/4');
+    expect(() => freshParamsWithMetres({ ...base, genre: 'ballad', timeSignature: '6/8' }, listed)).toThrow('ballad makes 4/4, 3/4 songs only');
+    expect(freshParamsWithMetres({ ...base, genre: 'ballad', timeSignature: '6/8', allowAnyMetre: true }, listed).timeSignature).toBe('6/8');
+  });
+
+  it('freshGenerateParams passes a caller metre through and never stores allowAnyMetre', () => {
+    const fresh = freshGenerateParams({ ...base, genre: 'brightPop', timeSignature: '3/4', allowAnyMetre: true });
+    expect(fresh.timeSignature).toBe('3/4');
+    expect('allowAnyMetre' in fresh).toBe(false);
+  });
+
+  it('drawTimeSignature throws for a genre without a list', () => {
+    expect(() => drawTimeSignature('brightPop', 's')).toThrow('brightPop has no metres to draw from');
+  });
+
+  it('storedMetreOf reads 3/4 and 6/8, nothing for none, throws on anything else', () => {
+    expect(storedMetreOf({ timeSignature: '6/8' })).toBe('6/8');
+    expect(storedMetreOf({})).toBeUndefined();
+    expect(() => storedMetreOf({ timeSignature: '4/4' })).toThrow();
+    expect(() => storedMetreOf({ timeSignature: '5/4' })).toThrow();
+  });
+
+  it('generatorParams keeps the stored metre (every edit regenerates through it)', () => {
+    const song = { generator: { seed: 7, params: { genre: 'ballad', key: 'C', bpm: 90, timeSignature: '3/4', params: { x: 1 } } } } as unknown as Song;
+    expect(generatorParams(song)).toEqual({ genre: 'ballad', key: 'C', bpm: 90, seed: 7, timeSignature: '3/4', params: { x: 1 } });
+    const plain = { generator: { seed: 7, params: { genre: 'ballad', key: 'C', bpm: 90 } } } as unknown as Song;
+    expect('timeSignature' in generatorParams(plain)).toBe(false);
+    const bad = { generator: { seed: 7, params: { genre: 'ballad', key: 'C', bpm: 90, timeSignature: '2/4' } } } as unknown as Song;
+    expect(() => generatorParams(bad)).toThrow();
+  });
 });

@@ -20,7 +20,7 @@ import { z } from 'zod';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { publicNameOf } from '../catalog/public-names.js';
-import type { GenerateParams } from '../context.js';
+import { storedMetreOf, type GenerateParams } from '../context.js';
 import { orchestrate } from '../orchestrate/index.js';
 import { brassPartnerOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { loadValidatedCatalog } from '../catalog/validated-catalog.js';
@@ -151,6 +151,7 @@ export function generatorParams(song: Song): GenerateParams {
     key: block.key,
     bpm: block.bpm,
     seed,
+    ...(storedMetreOf(block) !== undefined ? { timeSignature: storedMetreOf(block)! } : {}),
     ...(inner !== undefined ? { params: inner as Record<string, unknown> } : {}),
   };
 }

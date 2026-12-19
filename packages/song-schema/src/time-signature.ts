@@ -14,6 +14,9 @@ import { z } from 'zod';
 export const TIME_SIGNATURES = ['4/4', '3/4', '6/8'] as const;
 export type TimeSignature = (typeof TIME_SIGNATURES)[number];
 
+/** Common time, the metre of every song file without a `timeSignature`. */
+export const FOUR_FOUR: TimeSignature = TIME_SIGNATURES[0];
+
 /** The song file's field: only the metres other than 4/4 are written. */
 export const StoredTimeSignatureSchema = z.enum(['3/4', '6/8']);
 export type StoredTimeSignature = z.infer<typeof StoredTimeSignatureSchema>;
