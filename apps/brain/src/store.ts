@@ -246,7 +246,33 @@ export interface SongsStore {
   /** Sets a task's state (with its result, failure message and finish time; null clears them). */
   setTaskState(id: string, update: { state: TaskState; result: unknown; message: string | null; finishedAt: string | null; startedAt?: string }): void;
   deleteTask(id: string): void;
+  /** Every task without its song snapshot (the storage clean-up decides on these, src/retention.ts). */
+  listTaskHeads(): TaskHead[];
+  /** Deletes these finished (done or failed) tasks; throws, deleting none, when one is unfinished or gone. */
+  deleteFinishedTasks(ids: readonly string[]): void;
+  /** Deletes every song no project, kept version or task uses (a task's own song, or its exact 16-character id in the
+   *  task's input or options): the ones deleted, also told to the onSongsDropped listeners. */
+  dropOrphanSongs(): string[];
+  /** Every 64-character hex name (a take's sha256) written anywhere in a stored song or task. */
+  namedShas(): Set<string>;
+  /** Folds the write-ahead log into the database and truncates it, and hands back the pages deleted rows freed (when
+   *  the database is in incremental auto-vacuum mode). `busy`: a reader kept the log from being emptied this time. */
+  compact(): { busy: boolean };
   close(): void;
+}
+
+/** A task as the storage clean-up sees it: no song snapshot; its options and result as stored (JSON text). */
+export interface TaskHead {
+  readonly id: string;
+  readonly ownerId: string;
+  /** '' for a task on no song. */
+  readonly songId: string;
+  readonly kind: TaskKind;
+  readonly state: TaskState;
+  readonly startedAt: string;
+  readonly finishedAt: string | null;
+  readonly options: string | null;
+  readonly result: string | null;
 }
 
 const SONGS_SCHEMA = `
@@ -327,6 +353,10 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   }
   const db = new Database(dbPath);
   db.pragma('journal_mode = WAL');
+  // The log is cut back to 64 MB after each checkpoint (a single big write once left a 0.7 GB log behind for good), and
+  // emptied at once (owner 2026-12-19: the app must not fill the disk).
+  db.pragma(`journal_size_limit = ${64 * 1024 * 1024}`);
+  if (dbPath !== ':memory:') db.pragma('wal_checkpoint(TRUNCATE)');
   db.exec(SONGS_SCHEMA);
   // Pro-mode mix per project (added 2026-11-23; older databases get the columns here).
   const projectCols = new Set((db.prepare(`PRAGMA table_info(projects)`).all() as Array<{ name: string }>).map((c) => c.name));
@@ -674,6 +704,53 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
     deleteTask(id) {
       db.prepare(`DELETE FROM tasks WHERE id = ?`).run(id);
     },
+    listTaskHeads() {
+      return (db.prepare(`SELECT id, owner_id, song_id, kind, state, started_at, finished_at, options, result FROM tasks`).all() as Array<{
+        id: string; owner_id: string; song_id: string; kind: string; state: string; started_at: string; finished_at: string | null; options: string | null; result: string | null;
+      }>).map((r) => {
+        if (!TASK_KINDS.includes(r.kind as TaskKind)) throw new Error(`Task ${r.id}: unknown kind "${r.kind}".`);
+        if (!TASK_STATES.includes(r.state as TaskState)) throw new Error(`Task ${r.id}: unknown state "${r.state}".`);
+        return { id: r.id, ownerId: r.owner_id, songId: r.song_id, kind: r.kind as TaskKind, state: r.state as TaskState, startedAt: r.started_at, finishedAt: r.finished_at, options: r.options, result: r.result };
+      });
+    },
+    deleteFinishedTasks: db.transaction((ids: readonly string[]) => {
+      const del = db.prepare(`DELETE FROM tasks WHERE id = ? AND state IN ('done', 'failed')`);
+      for (const id of ids) if (del.run(id).changes !== 1) throw new Error(`deleteFinishedTasks: task ${id} is not finished, or is gone`);
+    }),
+    dropOrphanSongs() {
+      const candidates = (db.prepare(
+        `SELECT id FROM songs WHERE id NOT IN (SELECT song_id FROM projects) AND id NOT IN (SELECT song_id FROM project_versions)
+            AND id NOT IN (SELECT song_id FROM tasks)`,
+      ).all() as Array<{ id: string }>).map((r) => r.id);
+      if (candidates.length === 0) return [];
+      const named = new Set<string>();
+      for (const row of db.prepare(`SELECT input, options FROM tasks`).iterate() as Iterable<{ input: string; options: string | null }>) {
+        for (const text of [row.input, row.options ?? '']) for (const m of text.matchAll(SONG_ID_TOKEN)) named.add(m[0]);
+      }
+      const dropped = db.transaction(() => candidates.filter((id) => !named.has(id) && deleteSongStmt.run(id).changes > 0))();
+      announce(dropped);
+      return dropped;
+    },
+    namedShas() {
+      const shas = new Set<string>();
+      const add = (text: string | null) => {
+        if (text !== null) for (const m of text.matchAll(SHA_TOKEN)) shas.add(m[0]);
+      };
+      for (const row of db.prepare(`SELECT canonical FROM songs`).iterate() as Iterable<{ canonical: string }>) add(row.canonical);
+      for (const row of db.prepare(`SELECT input, result, options, steps FROM tasks`).iterate() as Iterable<{ input: string; result: string | null; options: string | null; steps: string | null }>) {
+        add(row.input);
+        add(row.result);
+        add(row.options);
+        add(row.steps);
+      }
+      return shas;
+    },
+    compact() {
+      if (dbPath === ':memory:') return { busy: false };
+      db.pragma('incremental_vacuum');
+      const [row] = db.pragma('wal_checkpoint(TRUNCATE)') as Array<{ busy: number }>;
+      return { busy: row!.busy !== 0 };
+    },
     close() {
       db.close();
     },
@@ -699,6 +776,10 @@ interface TaskDbRow {
 const TASK_KINDS: readonly TaskKind[] = ['writeLyrics', 'writeRapLyrics', 'sing', 'adlibs', 'transcribe', 'transcribeTrack', 'cleanTrack', 'aceLayer', 'addSinger', 'speakingVoice', 'avatarBuild', 'castingScript', 'castingPerformance', 'castingSoundtrack', 'castingVideo', 'musicVideoShotList', 'musicVideoRender', 'vocalFx', 'aiSong', 'aiMelody'];
 /** The song_id of a task on no song. */
 const NO_SONG = '';
+/** A song id written in a text: exactly 16 hex characters, not part of a longer hex run (a take's sha256). */
+const SONG_ID_TOKEN = /(?<![0-9a-f])[0-9a-f]{16}(?![0-9a-f])/gu;
+/** A take's sha256 written in a text. */
+const SHA_TOKEN = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/gu;
 const TASK_STATES: readonly TaskState[] = ['running', 'ready', 'done', 'failed'];
 
 function toTaskRow(row: TaskDbRow): TaskRow {

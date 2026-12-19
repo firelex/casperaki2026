@@ -45,3 +45,15 @@ divergent local copy.
   (a few minutes) for most changes; `pnpm -C apps/brain test:slow` (whole Sing, vocal FX,
   casting and transcribe jobs) only when the change touches singing, vocal effects,
   casting or transcription, or before a large merge. `pnpm -C apps/brain test` runs both.
+
+## Disk: keep only what is in use
+
+The brain cleans up after itself (`apps/brain/src/retention.ts`: old task records and folders, songs only old tasks
+kept, unnamed takes, other songs' renders, stale playback copies, old DAW exports, old artwork, the database log).
+Work by hand follows the same rule:
+
+- **Database backups before a hand patch or migration: at most one copy**, made just before the change and deleted as
+  soon as the change is verified. Never leave `songs.sqlite.bak-*` or `backups/` copies behind.
+- Listening batches, A/B renders, test brains and video work write their own folders and delete them once the owner has
+  heard or approved the result (finished videos go to the private Hugging Face dataset `mstrasser/casperaki-video-finals`).
+  A test brain never shares the live brain's task-files, vocal-takes, renders or playback folders.

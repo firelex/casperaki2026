@@ -13,7 +13,7 @@
 // Jobs live in memory (status) and on disk (<exportsDir>/<jobId>/).
 
 import { randomUUID } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cpus } from 'node:os';
 import yazl from 'yazl';
@@ -113,6 +113,25 @@ export class DawExportService {
     const s = this.jobs.get(id);
     if (!s || s.state !== 'done' || !s.fileName) throw new Error(`export ${id} is not ready`);
     return join(this.dirFor(id), s.fileName);
+  }
+
+  /** Deletes export folders no one can download any more: a job of an earlier run of the brain (jobs live in memory),
+   *  and a finished job's folder `keepMs` after it was last written (owner 2026-12-19: the app must not fill the
+   *  disk; a day is time enough to download the zip). The folders deleted. */
+  sweep(nowMs: number, keepMs: number): string[] {
+    const root = resolve(this.config.exportsDir);
+    const gone: string[] = [];
+    for (const name of readdirSync(root)) {
+      const job = this.jobs.get(name);
+      const path = join(root, name);
+      const finished = job !== undefined && (job.state === 'done' || job.state === 'failed');
+      if (job === undefined || (finished && nowMs - statSync(path).mtimeMs > keepMs)) {
+        rmSync(path, { recursive: true, force: true });
+        this.jobs.delete(name);
+        gone.push(name);
+      }
+    }
+    return gone;
   }
 
   private dirFor(id: string): string {

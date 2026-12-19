@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ArtworkTasks, artworkBrief, type ImageService } from '../src/artwork/tasks.js';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
+import { DEV_OWNER_ID } from '../src/routes/songs.js';
 import type { ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore } from '../src/store.js';
 
@@ -70,6 +71,22 @@ describe('song artwork', () => {
     expect(readdirSync(h.dir)).toHaveLength(1);
     expect((await fetch(`${h.url}/api/songs/${p!.id}`, { method: 'DELETE' })).status).toBe(204);
     expect(readdirSync(h.dir)).toHaveLength(0);
+  });
+
+  it('deletes the picture a redraw replaces (owner 2026-12-19: every redraw used to be kept)', async () => {
+    const h = await boot({ draw: async () => PNG }, []);
+    stop = h.stop;
+    await generate(h.url);
+    await h.tasks.idle();
+    const [p] = await h.projects();
+    const first = readdirSync(h.dir);
+    expect(first).toHaveLength(1);
+    h.tasks.start(DEV_OWNER_ID, p!.id);
+    expect(readdirSync(h.dir)).toHaveLength(0);
+    await h.tasks.idle();
+    const second = readdirSync(h.dir);
+    expect(second).toHaveLength(1);
+    expect(second[0]).not.toBe(first[0]);
   });
 
   it('says why drawing failed', async () => {

@@ -27,7 +27,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { genreRecipe, SongGenreSchema } from '@casperaki/song-schema';
@@ -114,6 +114,11 @@ export class RenderService {
     }
     this.statuses.delete(songId);
     rmSync(this.dirFor(songId), { recursive: true, force: true });
+  }
+
+  /** The songs that have a render folder. */
+  storedSongIds(): string[] {
+    return readdirSync(resolve(this.config.rendersDir)).filter((n) => /^[0-9a-f]{16}$/u.test(n));
   }
 
   dirFor(songId: string): string {

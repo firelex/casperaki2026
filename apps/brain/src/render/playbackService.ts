@@ -17,7 +17,7 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { commitAndPush } from '../git.js';
@@ -400,6 +400,31 @@ export class PlaybackService {
   stubFile(name: string): string {
     if (!(STUB_SAMPLES as readonly string[]).includes(name)) throw new Error(`unknown stub sample: ${name}`);
     return join(this.config.stubSamplesDir, name);
+  }
+
+  /** Deletes lowered songs nobody will be served again (owner 2026-12-19: the app must not fill the disk): every
+   *  folder of another lowering version (older code), and in this version's folder each song not in `keep` (the
+   *  projects' current songs) lowered more than `olderThanMs` ago, and half-written lowerings that old. A song asked
+   *  for again is lowered again. The folders deleted. */
+  sweep(keep: ReadonlySet<string>, nowMs: number, olderThanMs: number): string[] {
+    const root = this.config.playbackDir;
+    const gone: string[] = [];
+    for (const version of readdirSync(root)) {
+      if (version === this.loweringVersion) continue;
+      rmSync(join(root, version), { recursive: true, force: true });
+      gone.push(version);
+    }
+    const mine = join(root, this.loweringVersion);
+    if (!existsSync(mine)) return gone;
+    for (const name of readdirSync(mine)) {
+      const songId = name.split('.tmp-')[0]!;
+      if (!SONG_ID.test(songId) || (keep.has(songId) && !name.includes('.tmp-')) || this.lowering.has(songId)) continue;
+      const path = join(mine, name);
+      if (nowMs - statSync(path).mtimeMs <= olderThanMs) continue;
+      rmSync(path, { recursive: true, force: true });
+      gone.push(join(this.loweringVersion, name));
+    }
+    return gone;
   }
 
   private songDir(songId: string): string {

@@ -71,8 +71,8 @@ import { liveCastingKey, PERFORMANCE_PIECE, SOUNDTRACK, stageLiveCasting, type L
  *  dependency holds its commit). */
 const ENGINE_ID = realpathSync(fileURLToPath(new URL('../../node_modules/@casperaki/video', import.meta.url)));
 /** The shared live files' folder name: one per engine and way of shrinking files for the browser (a shared file is
- *  never changed once there). */
-const ENGINE_KEY = createHash('sha256').update(ENGINE_ID).update(`\0browser-files-v${BROWSER_FILES_VERSION}`).digest('hex').slice(0, 16);
+ *  never changed once there). src/retention.ts deletes the other engines' folders at start-up. */
+export const ENGINE_KEY = createHash('sha256').update(ENGINE_ID).update(`\0browser-files-v${BROWSER_FILES_VERSION}`).digest('hex').slice(0, 16);
 import { sectionDisplayName, songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';

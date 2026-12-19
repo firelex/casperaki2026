@@ -21,7 +21,8 @@ import { LoudnessChecks } from './render/loudnessCheck.js';
 import { createSongsRouter, generateProject, hashCanonical, ownerOf } from './routes/songs.js';
 import { aceMusicClient } from './aiSong/aceMusicClient.js';
 import { createTasksRouter } from './routes/tasks.js';
-import { BackgroundTasks, type AceDeps } from './tasks/tasks.js';
+import { BackgroundTasks, ENGINE_KEY, type AceDeps } from './tasks/tasks.js';
+import { StorageRetention } from './retention.js';
 import { applyMixOverrides, canonicalStringifySong, isEmptyMixOverrides, type Song } from '@casperaki/song-schema';
 import { VocalsClient } from './sing/vocalsClient.js';
 import { EventHub } from './events.js';
@@ -510,6 +511,18 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createTracksRouter({ sectionsBeingSung: (owner, songId) => tasks.sectionsBeingSung(owner, songId), adlibRange: (owner, singerId) => tasks.adlibRange(owner, singerId), ...(soundRange ? { soundRange } : {}) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
+  // The storage clean-up (src/retention.ts): started by startServer, not here (tests make apps on their own folders).
+  (app.locals as { retention?: StorageRetention }).retention = new StorageRetention({
+    store,
+    taskFilesDir: config.taskFilesDir,
+    vocalTakesDir: config.vocalTakesDir,
+    schoolTakesDir: join(deps.schoolsDataDir ?? BRAIN_DATA_DIR, 'school-takes'),
+    renders,
+    playback,
+    dawExports,
+    liveEngineKey: ENGINE_KEY,
+    now: () => Date.now(),
+  });
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));
   app.use(createVocalFxRouter({ store, ownerOf, takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   app.use(createMusicVideoRouter({ store, tasks, ownerOf, isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true) }));
@@ -668,10 +681,15 @@ export function startServer(): { stop: () => Promise<void> } {
   });
   (app.locals as { artworkTasks?: ArtworkTasks }).artworkTasks?.resumeAll();
   (app.locals as { tasks?: BackgroundTasks }).tasks?.resumeAll();
+  // After resumeAll: the tasks it starts again are running, so their folders and takes stay.
+  const retention = (app.locals as { retention?: StorageRetention }).retention!;
+  const swept = retention.start();
+  console.log(`[retention] start-up sweep deleted: ${Object.entries(swept).filter(([k]) => k !== 'walBusy').map(([k, v]) => `${k} ${String(v)}`).join(', ')}`);
   return {
     stop: () =>
       new Promise<void>((resolvePromise, reject) => {
         server.close((err) => {
+          retention.stop();
           (app.locals as { dispose?: () => void }).dispose?.();
           if (err) reject(err);
           else resolvePromise();

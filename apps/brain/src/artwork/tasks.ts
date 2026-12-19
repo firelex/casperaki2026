@@ -72,9 +72,12 @@ export class ArtworkTasks {
   /** Starts drawing a project's artwork once `titled` settles (the song has its final title then). */
   start(ownerId: string, songId: string, titled: Promise<unknown> = Promise.resolve()): void {
     const task = randomUUID();
+    const before = this.deps.store.getProject(ownerId, songId)?.artwork;
     if (!this.deps.store.setProjectArtwork({ ownerId, songId, artwork: { state: 'drawing', task } })) {
       throw new Error(`ArtworkTasks.start: no project ${songId} for this owner`);
     }
+    // The picture a redraw replaces goes at once: nothing names it any more (owner 2026-12-19: every redraw was kept).
+    if (before?.state === 'done') this.removeFile(before.file);
     // The title is the titler's business: drawing goes ahead with whatever title the song has once naming is over.
     this.launch(ownerId, task, titled.then(() => undefined, () => undefined));
   }
@@ -120,7 +123,10 @@ export class ArtworkTasks {
       const file = `${task}.png`;
       writeFileSync(join(dir, file), png);
       const now = store.projectOfArtworkTask(ownerId, task);
-      if (!now) return;
+      if (!now) {
+        this.removeFile(file); // the song was deleted meanwhile
+        return;
+      }
       store.setProjectArtwork({ ownerId, songId: now.songId, artwork: { state: 'done', task, file } });
       events.publish(ownerId, { type: 'artwork', state: 'done', songId: now.songId });
     } catch (err) {
