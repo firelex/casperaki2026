@@ -1,0 +1,471 @@
+{
+ "$description": "Melody profile of the 3/4 songs \"shared-3-4\", measured from the metre banks \"real-children-3-4 + real-christmas-3-4 + real-ballad-3-4\" (data/vocals/precedents/metre) by scripts/melody-profile/build-metre-profiles.ts (src/vocals/catchy/profile-build.ts buildMetreProfile). Do not edit by hand: run the script.",
+ "genre": "shared-3-4",
+ "banks": [
+  "real-children-3-4",
+  "real-christmas-3-4",
+  "real-ballad-3-4"
+ ],
+ "style": null,
+ "sixteenths": true,
+ "lifts": {
+  "levelOrLower": 1,
+  "up": 0,
+  "high": 0
+ },
+ "rhythm": {
+  "pickups": 0.7352941176470589,
+  "midHolds": 0.4,
+  "commonCellNotes": [
+   "0:12",
+   "0:4",
+   "4:4",
+   "8:4"
+  ],
+  "songCellPool": [
+   [
+    "0:0.5 0.5:0.5 1:1 2:1",
+    4
+   ],
+   [
+    "0:1 1:1 2:0.75 2.75:0.25",
+    8
+   ],
+   [
+    "0:1 1:1 2:1",
+    17
+   ],
+   [
+    "0:1.5 1.5:0.5 2:0.5 2.5:0.5",
+    4
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1",
+    5
+   ],
+   [
+    "0:2",
+    3
+   ],
+   [
+    "0:2 2:0.5 2.5:0.5",
+    3
+   ],
+   [
+    "0:2 2:1",
+    8
+   ],
+   [
+    "0:3",
+    14
+   ]
+  ]
+ },
+ "pitch": {
+  "strongChordTone": {
+   "mean": 0.8159722222222223,
+   "sd": 0.20159831065270536
+  },
+  "step": {
+   "mean": 0.3893432045670264,
+   "sd": 0.1544664434998001
+  },
+  "third": {
+   "mean": 0.16520092441093337,
+   "sd": 0.10463958424683827
+  }
+ },
+ "types": {
+  "verse": {
+   "targets": [
+    {
+     "largestLeap": 12,
+     "motif": 0,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.23809523809523808,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.04,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.4074074074074074,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 14,
+     "motif": 0.3333333333333333,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 2.625,
+     "sd": 1.1110243021644486
+    },
+    "huge": 0.03676470588235294,
+    "acrossBig": 0.20833333333333334,
+    "places": {
+     "start": 0.3333333333333333,
+     "mid": 0.47619047619047616,
+     "end": 0.19047619047619047
+    },
+    "afters": {
+     "stepBack": 0.23809523809523808,
+     "leapBack": 0.19047619047619047,
+     "same": 0.2857142857142857,
+     "onward": 0.047619047619047616,
+     "none": 0.23809523809523808
+    }
+   },
+   "forms": [
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 0,
+      "whole": false
+     },
+     {
+      "from": 0,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    6,
+    6,
+    7,
+    5,
+    8,
+    5
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "root": 4,
+      "fifth": 2
+     },
+     "V": {
+      "fifth": 1
+     },
+     "IV": {
+      "fifth": 1
+     }
+    },
+    "other": {
+     "V": {
+      "third": 3,
+      "fifth": 1,
+      "sixth": 1
+     },
+     "I": {
+      "root": 3,
+      "fifth": 3,
+      "third": 6,
+      "ninth": 2
+     },
+     "IV": {
+      "chromatic": 1,
+      "third": 1,
+      "fifth": 1
+     },
+     "vi": {
+      "fifth": 2
+     }
+    }
+   }
+  },
+  "chorus": {
+   "targets": [
+    {
+     "largestLeap": 5,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.5,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.04,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 2,
+     "motif": 0.25,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 1.6666666666666667,
+     "sd": 1.247219128924647
+    },
+    "huge": 0.022222222222222223,
+    "acrossBig": 0,
+    "places": {
+     "start": 0.8,
+     "mid": 0.2,
+     "end": 0
+    },
+    "afters": {
+     "stepBack": 0.2,
+     "leapBack": 0.4,
+     "same": 0.2,
+     "onward": 0,
+     "none": 0.2
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    7,
+    5
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "third": 1,
+      "root": 1
+     },
+     "vi": {
+      "fourth": 1
+     }
+    },
+    "other": {
+     "I": {
+      "root": 3
+     },
+     "IV": {
+      "third": 1,
+      "seventh": 1,
+      "fifth": 1
+     },
+     "V": {
+      "third": 1,
+      "fifth": 1
+     }
+    }
+   }
+  }
+ },
+ "cells": {
+  "library": [
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "songs": 2
+   }
+  ],
+  "libraryShare": {
+   "mean": 0.053030303030303025,
+   "sd": 0.11388860892706748
+  }
+ },
+ "timeSignature": "3/4",
+ "line": {
+  "beats": {
+   "mean": 6.255434782608695,
+   "sd": 2.780214025638203
+  },
+  "medianBeats": 6,
+  "bars": 2
+ },
+ "typesLeftOut": {
+  "bridge": "its sections (Say Something) sing no jump of a fourth or more inside a line, so its jumps cannot be measured"
+ }
+}

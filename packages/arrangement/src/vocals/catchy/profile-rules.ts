@@ -12,7 +12,7 @@
 import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
 
 import { loadPrecedentBank, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
-import { notesByLine, type MelodyNote, type NoteKind } from './measure.js';
+import { COMMON_TIME_GRID, notesByLine, notesByLineOn, type MelodyGrid, type MelodyNote, type NoteKind } from './measure.js';
 import { CHORD_FUNCTIONS, ENDING_ROLES, type ChordFunction, type EndingRole, type MelodyProfile, typeProfile } from './melody-profile.js';
 import { chordTones } from './repair.js';
 import { termOn } from './rule-audit.js';
@@ -33,8 +33,13 @@ const songKey = (p: Precedent) => (p.properties.source?.title ?? p.properties.na
  *  Schlager with the Schlager bank). With more than one bank, each entry's id names its bank ("drLuke/18"), as ids
  *  repeat across banks. */
 export function profileBank(banks: readonly string[]): readonly Precedent[] {
+  return mergeBanks(banks, loadPrecedentBank, merged);
+}
+
+/** Banks merged as profileBank does, each read by `load`; merged lists kept in `cache` by the banks' names. */
+export function mergeBanks(banks: readonly string[], load: (bank: string) => readonly Precedent[], cache: Map<string, readonly Precedent[]>): readonly Precedent[] {
   const key = banks.join('+');
-  let out = merged.get(key);
+  let out = cache.get(key);
   if (!out) {
     if (banks.length === 0) throw new Error('profile: no bank named');
     // A section is dropped only when an earlier bank has it: a bank's own second verse of a song stays.
@@ -42,7 +47,7 @@ export function profileBank(banks: readonly string[]): readonly Precedent[] {
     const all: Precedent[] = [];
     for (const bank of banks) {
       const own = new Set<string>();
-      for (const p of loadPrecedentBank(bank)) {
+      for (const p of load(bank)) {
         const type = TYPE_TO_SEGMENT[p.properties.type ?? ''] ?? p.properties.type ?? '';
         const title = songKey(p);
         if (title === '') throw new Error(`profile: an entry of ${bank} (${p.id}) has no song title`);
@@ -52,7 +57,7 @@ export function profileBank(banks: readonly string[]): readonly Precedent[] {
       }
       for (const k of own) seen.add(k);
     }
-    merged.set(key, (out = all));
+    cache.set(key, (out = all));
   }
   return out;
 }
@@ -166,22 +171,30 @@ export interface ShapeMeasures {
 }
 
 export function shapeMeasures(notes: readonly MelodyNote[], bars: number): ShapeMeasures {
+  return shapeMeasuresOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** A section's widest leap, motif reuse and contour mix, its lines those of the grid. */
+export function shapeMeasuresOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): ShapeMeasures {
   const ns = [...notes].sort((a, b) => a.start - b.start);
   let largestLeap = 0;
   for (let i = 1; i < ns.length; i++) if (ns[i]!.start - (ns[i - 1]!.start + ns[i - 1]!.duration) < BREATH) largestLeap = Math.max(largestLeap, Math.abs(ns[i]!.midi - ns[i - 1]!.midi));
   const cells = ns.slice(3).map((_, i) => `${ns[i + 1]!.midi - ns[i]!.midi},${ns[i + 2]!.midi - ns[i + 1]!.midi},${ns[i + 3]!.midi - ns[i + 2]!.midi}`);
   const motif = cells.length === 0 ? 0 : cells.filter((c, j) => cells.indexOf(c) < j).length / cells.length;
-  const lines = notesByLine(ns, bars).filter((l) => l.length >= 2);
+  const lines = notesByLineOn(grid, ns, bars).filter((l) => l.length >= 2);
   const contours = Object.fromEntries(CONTOURS.map((c) => [c, 0])) as Record<Contour, number>;
   for (const l of lines) contours[contourOf(l)] += 1 / lines.length;
   return { largestLeap, motif, contours };
 }
 
-/** A bar's rhythm: "<beat>:<length>" of its notes. */
-export const barCell = (notes: readonly { readonly start: number; readonly duration: number }[], bar: number): string =>
+/** A common-time bar's rhythm: "<beat>:<length>" of its notes. */
+export const barCell = (notes: readonly { readonly start: number; readonly duration: number }[], bar: number): string => barCellOn(COMMON_TIME_GRID, notes, bar);
+
+/** A bar's rhythm on the grid: "<beat in the bar>:<length>" of its notes. */
+export const barCellOn = (grid: MelodyGrid, notes: readonly { readonly start: number; readonly duration: number }[], bar: number): string =>
   notes
-    .filter((n) => n.start >= bar * 4 - EPS && n.start < bar * 4 + 4 - EPS)
-    .map((n) => `${+(n.start - bar * 4).toFixed(3)}:${+n.duration.toFixed(3)}`)
+    .filter((n) => n.start >= bar * grid.barBeats - EPS && n.start < (bar + 1) * grid.barBeats - EPS)
+    .map((n) => `${+(n.start - bar * grid.barBeats).toFixed(3)}:${+n.duration.toFixed(3)}`)
     .join(' ');
 
 /** Moves inside phrases (to a note starting less than a breath after the last ends), in semitones. */
@@ -191,9 +204,14 @@ function moves(notes: readonly MelodyNote[]): number[] {
   return out;
 }
 
-/** Chord notes on beats 1 and 3, steps (1-2 semitones) and thirds (3-4) among the moves. */
+/** Chord notes on beats 1 and 3, steps (1-2 semitones) and thirds (3-4) among the moves, in common time. */
 export function pitchMeasures(notes: readonly MelodyNote[], chordAt: (beat: number) => string | undefined): { strongChordTone?: number; step?: number; third?: number } {
-  const strong = notes.filter((n) => n.start >= 0 && Math.abs(n.start % 2) < EPS);
+  return pitchMeasuresOn(COMMON_TIME_GRID, notes, chordAt);
+}
+
+/** Chord notes on the grid's strong beats, steps (1-2 semitones) and thirds (3-4) among the moves. */
+export function pitchMeasuresOn(grid: MelodyGrid, notes: readonly MelodyNote[], chordAt: (beat: number) => string | undefined): { strongChordTone?: number; step?: number; third?: number } {
+  const strong = notes.filter((n) => n.start >= 0 && grid.strong(n.start));
   const judged = strong.flatMap((n) => {
     const chord = chordAt(n.start);
     return chord ? [chordTones(chord).has(((n.midi % 12) + 12) % 12)] : [];
@@ -255,6 +273,11 @@ export interface JumpMeasures {
 }
 
 export function jumpMeasures(notes: readonly MelodyNote[], bars: number): JumpMeasures {
+  return jumpMeasuresOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** A section's jumps, its lines those of the grid. */
+export function jumpMeasuresOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): JumpMeasures {
   const places = { start: 0, mid: 0, end: 0 };
   const afters = { stepBack: 0, leapBack: 0, same: 0, onward: 0, none: 0 };
   let moves = 0;
@@ -262,7 +285,7 @@ export function jumpMeasures(notes: readonly MelodyNote[], bars: number): JumpMe
   let huge = 0;
   let across = 0;
   let acrossBig = 0;
-  const lines = notesByLine([...notes].sort((a, b) => a.start - b.start), bars).filter((l) => l.length > 0);
+  const lines = notesByLineOn(grid, [...notes].sort((a, b) => a.start - b.start), bars).filter((l) => l.length > 0);
   for (let k = 1; k < lines.length; k++) {
     across++;
     if (Math.abs(lines[k]![0]!.midi - lines[k - 1]!.at(-1)!.midi) >= ACROSS_BIG) acrossBig++;
@@ -463,9 +486,15 @@ export const CHORUS_MUST_REPEAT = true;
 const SAME_RHYTHM = 0.7;
 const NEAR_MISSES = 2;
 
-/** How line `b` of a section repeats line `a` (two-bar lines from the bar line). */
+/** How line `b` of a section repeats line `a` (two-bar lines from the bar line, common time). */
 export function lineRelation(notes: readonly MelodyNote[], a: number, b: number): 'exact' | 'near' | 'sequence' | undefined {
-  const at = (line: number) => new Map(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => [Math.round((n.start - line * LINE_BEATS) * 4), n]));
+  return lineRelationOn(COMMON_TIME_GRID, notes, a, b);
+}
+
+/** How line `b` of a section repeats line `a` (the grid's lines, from the bar line; places in sixteenths). */
+export function lineRelationOn(grid: MelodyGrid, notes: readonly MelodyNote[], a: number, b: number): 'exact' | 'near' | 'sequence' | undefined {
+  const span = grid.lineBeats;
+  const at = (line: number) => new Map(notes.filter((n) => n.start >= line * span - EPS && n.start < (line + 1) * span - EPS).map((n) => [Math.round((n.start - line * span) * 4), n]));
   const ra = at(a);
   const rb = at(b);
   if (ra.size === 0 || rb.size === 0) return undefined;
@@ -484,11 +513,16 @@ export function lineRelation(notes: readonly MelodyNote[], a: number, b: number)
 
 /** A group of four lines' form: each line, the earlier line it repeats most closely (a sequence is sung as a near repeat). */
 export function formOf(notes: readonly MelodyNote[], first = 0, lines = 4): LineForm {
+  return formOfOn(COMMON_TIME_GRID, notes, first, lines);
+}
+
+/** The form of `lines` lines of the grid from line `first`: each line, the earlier line it repeats most closely. */
+export function formOfOn(grid: MelodyGrid, notes: readonly MelodyNote[], first: number, lines: number): LineForm {
   const order = { exact: 0, near: 1, sequence: 2 } as const;
   return Array.from({ length: lines }, (_, j) => {
     let best: { from: number; r: 'exact' | 'near' | 'sequence' } | undefined;
     for (let i = 0; i < j; i++) {
-      const r = lineRelation(notes, first + i, first + j);
+      const r = lineRelationOn(grid, notes, first + i, first + j);
       if (r && (!best || order[r] < order[best.r])) best = { from: i, r };
     }
     return best ? { from: best.from, whole: best.r === 'exact' } : undefined;
@@ -627,10 +661,15 @@ export function pitchRuleCost(profile: MelodyProfile, notes: readonly MelodyNote
 /** A four-note cell's key: its three intervals and four lengths (eighths... as beats). */
 export const cellKey = (ns: readonly MelodyNote[]): string => `${ns.slice(1).map((n, i) => n.midi - ns[i]!.midi).join(',')}|${ns.map((n) => +n.duration.toFixed(3)).join(',')}`;
 
-/** The four-note windows of a melody inside its lines (notes joined with less than a breath between them). */
+/** The four-note windows of a common-time melody inside its lines (notes joined with less than a breath between them). */
 export function cellWindows(notes: readonly MelodyNote[], bars: number): string[] {
+  return cellWindowsOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** The four-note windows of a melody inside the grid's lines (notes joined with less than a breath between them). */
+export function cellWindowsOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): string[] {
   const out: string[] = [];
-  for (const line of notesByLine([...notes].sort((a, b) => a.start - b.start), bars)) {
+  for (const line of notesByLineOn(grid, [...notes].sort((a, b) => a.start - b.start), bars)) {
     for (let i = 0; i + 4 <= line.length; i++) {
       const w = line.slice(i, i + 4);
       if (w.slice(1).every((n, k) => n.start - (w[k]!.start + w[k]!.duration) < BREATH)) out.push(cellKey(w));

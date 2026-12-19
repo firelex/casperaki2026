@@ -1,17 +1,20 @@
 // Measuring a genre's melody profile from its real songs (melody-profile.ts). Run by scripts/melody-profile/build-
-// profile.ts into data/vocals/profiles/<genre>.json; never at generation time (the generator reads the file).
+// profile.ts into data/vocals/profiles/<genre>.json; never at generation time (the generator reads the file). The three-four
+// and 6/8 profiles (metre-profile.ts) are measured the same way on their metre's bars and on the line their songs
+// sing (buildMetreProfile, scripts/melody-profile/build-metre-profiles.ts).
 
 import { parseChord } from '@casperaki/music-theory';
+import { beatsPerPulse } from '@casperaki/song-schema';
 
 import { TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI } from '../range.js';
 import { SUNG_TYPES, type SungType } from './habits.js';
-import { lineEndings, notesByLine, precedentNotes, type MelodyNote } from './measure.js';
-import { ENDING_ROLES, MelodyProfileSchema, type ChordFunction, type EndingRole, type MelodyProfile, type TypeProfileData } from './melody-profile.js';
-import { barCell, cellKey, profileBank, cellWindows, chordFunction, endingRole, formOf, JUMP_AFTERS, JUMP_PLACES, jumpMeasures, pitchMeasures, shapeMeasures } from './profile-rules.js';
+import { COMMON_TIME_GRID, lineEndingsOn, metreGrid, notesByLineOn, precedentNotesOn, type MelodyGrid, type MelodyNote } from './measure.js';
+import { ENDING_ROLES, MelodyProfileSchema, MetreMelodyProfileSchema, type ChordFunction, type EndingRole, type MelodyProfile, type MetreMelodyProfile, type TypeProfileData } from './melody-profile.js';
+import { METRE_PROFILES, metreProfileBank, type MetreProfileId } from './metre-profile.js';
+import { barCellOn, cellKey, profileBank, cellWindowsOn, chordFunction, endingRole, formOfOn, JUMP_AFTERS, JUMP_PLACES, jumpMeasuresOn, pitchMeasuresOn, shapeMeasuresOn } from './profile-rules.js';
 
 const EPS = 1e-6;
-const LINE_BEATS = 8;
 const PICKUP_BEATS = 1;
 const HELD_BEATS = 1.5;
 const BREATH = 0.5;
@@ -31,23 +34,37 @@ const meanSd = (xs: readonly number[]) => {
   return { mean, sd: Math.max(0.05, Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length)) };
 };
 
-/** A precedent's notes with its lead-in (a lead-in note starts before 0). */
-function withLeadIn(p: Precedent): MelodyNote[] {
-  const from = p.properties.start * 4;
+/** How a bank is measured: the grid of its bars and lines, how many lines make one line form (four in common time), and
+ *  whether a pre-chorus or bridge whose sections sing no jump is left out (the metre banks' few songs: Say Something's
+ *  one three-four bridge sings none, so its jumps cannot be measured) rather than an error (common time). */
+interface Measuring {
+  readonly grid: MelodyGrid;
+  readonly formLines: number;
+  readonly jumplessLeftOut: boolean;
+}
+const COMMON_TIME: Measuring = { grid: COMMON_TIME_GRID, formLines: 4, jumplessLeftOut: false };
+
+/** A precedent's notes with a lead-in of up to `lead` beats (a lead-in note starts before 0). */
+function withLeadIn(grid: MelodyGrid, p: Precedent, lead: number): MelodyNote[] {
+  const from = p.properties.start * grid.barBeats;
   return Object.entries(p.melody)
     .map(([beat, [n]]) => ({ start: Number.parseFloat(beat) - from, duration: n!.duration, midi: n!.midi + LEGACY_INDEX_TO_MIDI }))
-    .filter((n) => n.start >= -PICKUP_BEATS - EPS && n.start < (p.properties.end - p.properties.start) * 4)
+    .filter((n) => n.start >= -lead - EPS && n.start < (p.properties.end - p.properties.start) * grid.barBeats)
     .sort((a, b) => a.start - b.start);
 }
 
-const chordAtOf = (p: Precedent) => (beat: number): string | undefined => p.chords[`${(Math.floor(beat + EPS) + p.properties.start * 4).toFixed(1)}`]?.chord;
+/** The chord under a beat: the bank keeps one chord a beat (common time) or a pulse (three-four and six-eight: grid.chordBeats). */
+const chordAtOf = (grid: MelodyGrid, p: Precedent) => (beat: number): string | undefined =>
+  p.chords[`${(Math.floor(beat / grid.chordBeats + EPS) * grid.chordBeats + p.properties.start * grid.barBeats).toFixed(1)}`]?.chord;
+/** A section with no words (a piano solo, convert.py RHYTHM_ONLY): it teaches the rhythm habits only. */
+const rhythmOnly = (p: Precedent) => p.properties['rhythmOnly'] === true;
 const titleOf = (p: Precedent) => p.properties.source.title ?? p.properties.name ?? String(p.id);
 const typeOf = (p: Precedent): SungType | undefined => TYPE_TO_SEGMENT[p.properties.type ?? ''] as SungType | undefined;
 
-function measureType(bank: readonly Precedent[], type: SungType, tonic: number): TypeProfileData {
+function measureType(bank: readonly Precedent[], type: SungType, tonic: number, { grid, formLines }: Measuring): TypeProfileData {
   const own = bank.filter((p) => typeOf(p) === type);
   if (own.length === 0) throw new Error(`profile: the bank has no ${type}`);
-  const targets = own.map((p) => shapeMeasures(precedentNotes(p).notes, precedentNotes(p).bars));
+  const targets = own.map((p) => shapeMeasuresOn(grid, precedentNotesOn(grid, p).notes, precedentNotesOn(grid, p).bars));
   const counts: number[] = [];
   let moves = 0;
   let huge = 0;
@@ -59,8 +76,8 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number):
   const lineLengths: number[] = [];
   const endings: { last: Partial<Record<ChordFunction, Partial<Record<EndingRole, number>>>>; other: Partial<Record<ChordFunction, Partial<Record<EndingRole, number>>>> } = { last: {}, other: {} };
   for (const p of own) {
-    const { notes, bars } = precedentNotes(p);
-    const m = jumpMeasures(notes, bars);
+    const { notes, bars } = precedentNotesOn(grid, p);
+    const m = jumpMeasuresOn(grid, notes, bars);
     counts.push((m.jumps * 8) / bars);
     moves += m.moves;
     huge += m.huge;
@@ -68,12 +85,14 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number):
     acrossBig += m.acrossBig;
     for (const k of JUMP_PLACES) places[k] += m.places[k];
     for (const k of JUMP_AFTERS) afters[k] += m.afters[k];
-    for (let g = 0; g + 8 <= bars; g += 8) forms.push(formOf(notes, g / 2).map((x) => x ?? null));
-    const lines = notesByLine(notes, bars).filter((l) => l.length > 0);
+    // Groups of formLines lines (8 bars in common time).
+    const groupBars = (formLines * grid.lineBeats) / grid.barBeats;
+    for (let g = 0; g + groupBars <= bars; g += groupBars) forms.push(formOfOn(grid, notes, (g * grid.barBeats) / grid.lineBeats, formLines).map((x) => x ?? null));
+    const lines = notesByLineOn(grid, notes, bars).filter((l) => l.length > 0);
     const perLine = Math.round(lines.reduce((a, l) => a + l.length, 0) / lines.length);
     if (perLine >= 5 && perLine <= 10) lineLengths.push(perLine);
-    const chordAt = chordAtOf(p);
-    const ends = lineEndings(notes, bars);
+    const chordAt = chordAtOf(grid, p);
+    const ends = lineEndingsOn(grid, notes, bars);
     ends.forEach(({ note }, i) => {
       const symbol = chordAt(note.start);
       if (!symbol) return;
@@ -107,16 +126,9 @@ function withLoneTunesAsVerses(bank: readonly Precedent[]): Precedent[] {
   return [...bank, ...bank.filter(lone).map((p) => ({ ...p, id: `${String(p.id)}~verse`, properties: { ...p.properties, type: 'Verse' } }))];
 }
 
-/** A genre's profile, measured from its banks merged (profileBank; in C: every entry's key); `style` is the genre's own
- *  melody style (null: the standard Catchy hook). */
-export function buildProfile(genre: string, banks: readonly string[], style: string | null): MelodyProfile {
-  if (style === '') throw new Error('profile: no melody style named');
-  const bankId = banks.join(' + ');
-  const bank = profileBank(banks);
-  // Children (Task 7 review ruling): a nursery song with one tune only (transcribed as a lone Chorus) is sung as verses in
-  // the app (structure/genre-forms.ts childrenTuneAsVerses), so its tune is measured as a verse too: in the verse's
-  // section measures only (the lifts and the whole-bank habits count each section once).
-  const verseBank = genre === 'children' ? withLoneTunesAsVerses(bank) : bank;
+/** The measures of a merged bank (in C: every entry's key) on `m`'s grid: everything a profile holds but its names. */
+function measureBank(bank: readonly Precedent[], verseBank: readonly Precedent[], bankId: string, m: Measuring) {
+  const { grid } = m;
   if (bank.some((p) => p.properties.key !== undefined && p.properties.key !== 'C')) throw new Error(`profile: the bank ${bankId} is not all in C`);
   const tonic = parseChord('C').root;
 
@@ -127,14 +139,14 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
     if (t) (first.get(titleOf(p)) ?? first.set(titleOf(p), {}).get(titleOf(p))!)[t] ??= p;
   }
   const mean = (p: Precedent) => {
-    const ns = precedentNotes(p).notes;
+    const ns = precedentNotesOn(grid, p).notes;
     return ns.reduce((a, n) => a + n.midi, 0) / ns.length;
   };
   const lifts = [...first.values()].filter((s) => s.verse && s.chorus).map((s) => mean(s.chorus!) - mean(s.verse!));
   if (lifts.length === 0) throw new Error(`profile: no song of ${bankId} has a verse and a chorus`);
   const share = (f: (x: number) => boolean) => lifts.filter(f).length / lifts.length;
 
-  // Rhythm and pitch habits over every section.
+  // Rhythm habits over every section; pitch habits over the sung ones (a section without words teaches rhythm only).
   let lines = 0;
   let pickups = 0;
   let held = 0;
@@ -147,12 +159,12 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
   const step: number[] = [];
   const third: number[] = [];
   for (const p of bank) {
-    const notes = withLeadIn(p);
+    const notes = withLeadIn(grid, p, PICKUP_BEATS);
     const length = p.properties.end - p.properties.start;
-    for (let line = 1; line * 2 < length; line++) {
-      const at = line * LINE_BEATS;
+    for (let line = 1; line * grid.lineBeats < length * grid.barBeats; line++) {
+      const at = line * grid.lineBeats;
       const f = notes.find((n) => n.start >= at - PICKUP_BEATS - EPS);
-      if (!f || f.start >= at + LINE_BEATS - EPS) continue;
+      if (!f || f.start >= at + grid.lineBeats - EPS) continue;
       lines++;
       if (f.start < at - EPS) pickups++;
     }
@@ -163,18 +175,19 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
       if (n.duration < HELD_BEATS - EPS) return;
       const next = own[i + 1];
       held++;
-      if (next && Math.floor((next.start + PICKUP_BEATS) / LINE_BEATS) === Math.floor((n.start + PICKUP_BEATS) / LINE_BEATS) && next.start - (n.start + n.duration) < BREATH) heldOn++;
+      if (next && Math.floor((next.start + PICKUP_BEATS) / grid.lineBeats) === Math.floor((n.start + PICKUP_BEATS) / grid.lineBeats) && next.start - (n.start + n.duration) < BREATH) heldOn++;
     });
     for (let b = 0; b < length; b++) {
-      const cell = barCell(own, b);
+      const cell = barCellOn(grid, own, b);
       if (!cell) continue;
       bars++;
       cells.set(cell, (cells.get(cell) ?? 0) + 1);
     }
-    const m = pitchMeasures(own, chordAtOf(p));
-    if (m.strongChordTone !== undefined) strong.push(m.strongChordTone);
-    if (m.step !== undefined) step.push(m.step);
-    if (m.third !== undefined) third.push(m.third);
+    if (rhythmOnly(p)) continue;
+    const pm = pitchMeasuresOn(grid, own, chordAtOf(grid, p));
+    if (pm.strongChordTone !== undefined) strong.push(pm.strongChordTone);
+    if (pm.step !== undefined) step.push(pm.step);
+    if (pm.third !== undefined) third.push(pm.third);
   }
   const notesOf = (cell: string) => cell.split(' ').map((note) => {
     const [s, d] = note.split(':').map(Number) as [number, number];
@@ -186,22 +199,23 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
   // Cells: four-note patterns two or more songs share, and how much of a song's melody they make (the song itself left
   // out of the library it is measured against).
   const songsOf = new Map<string, Set<string>>();
-  const windowsOf = bank.map((p) => ({ song: titleOf(p), windows: cellWindows(precedentNotes(p).notes, precedentNotes(p).bars) }));
+  const windowsOf = bank.filter((p) => !rhythmOnly(p)).map((p) => ({ song: titleOf(p), windows: cellWindowsOn(grid, precedentNotesOn(grid, p).notes, precedentNotesOn(grid, p).bars) }));
   for (const { song, windows } of windowsOf) for (const w of windows) (songsOf.get(w) ?? songsOf.set(w, new Set()).get(w)!).add(song);
   const library = [...songsOf].filter(([, s]) => s.size >= CELL_SONGS).sort((a, b) => b[1].size - a[1].size || (a[0] < b[0] ? -1 : 1));
   const libraryShares = windowsOf.filter((x) => x.windows.length > 0).map(({ song, windows }) => windows.filter((w) => { const s = songsOf.get(w)!; return s.size - (s.has(song) ? 1 : 0) >= CELL_SONGS - 1 && [...s].some((x) => x !== song); }).length / windows.length);
 
-  const profile = {
-    $description: `Melody profile of ${genre}, measured from the precedent banks "${bankId}" (its own melody style: ${style ?? 'the standard Catchy hook'}) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
-    genre,
-    banks: [...banks],
-    style,
+  // A bank without a pre-chorus or a bridge (the nursery songs) leaves the type out; verse and chorus are needed.
+  const sung = SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t));
+  const jumpless = (t: SungType) =>
+    t !== 'verse' && t !== 'chorus' && m.jumplessLeftOut && bank.filter((p) => typeOf(p) === t).every((p) => jumpMeasuresOn(grid, precedentNotesOn(grid, p).notes, precedentNotesOn(grid, p).bars).jumps === 0);
+  const leftOut = sung.filter(jumpless);
+  return {
+    typesLeftOut: Object.fromEntries(leftOut.map((t) => [t, `its sections (${[...new Set(bank.filter((p) => typeOf(p) === t).map(titleOf))].join(', ')}) sing no jump of a fourth or more inside a line, so its jumps cannot be measured`])),
     sixteenths: sixteenths / notesAll >= SIXTEENTH_SHARE,
     lifts: { levelOrLower: share((x) => x <= LEVEL_LIFT), up: share((x) => x > LEVEL_LIFT && x < HIGH_LIFT), high: share((x) => x >= HIGH_LIFT) },
     rhythm: { pickups: pickups / lines, midHolds: heldOn / held, commonCellNotes, songCellPool },
     pitch: { strongChordTone: meanSd(strong), step: meanSd(step), third: meanSd(third) },
-    // A bank without a pre-chorus or a bridge (the nursery songs) leaves the type out; verse and chorus are needed.
-    types: Object.fromEntries(SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t)).map((t) => [t, measureType(t === 'verse' ? verseBank : bank, t, tonic)])),
+    types: Object.fromEntries(sung.filter((t) => !leftOut.includes(t)).map((t) => [t, measureType(t === 'verse' ? verseBank : bank, t, tonic, m)])),
     cells: {
       library: library.map(([key, s]) => {
         const [iv, du] = key.split('|');
@@ -210,7 +224,95 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
       libraryShare: meanSd(libraryShares),
     },
   };
+}
+
+/** A genre's profile, measured from its banks merged (profileBank; in C: every entry's key); `style` is the genre's own
+ *  melody style (null: the standard Catchy hook). */
+export function buildProfile(genre: string, banks: readonly string[], style: string | null): MelodyProfile {
+  if (style === '') throw new Error('profile: no melody style named');
+  const bankId = banks.join(' + ');
+  const bank = profileBank(banks);
+  // Children (Task 7 review ruling): a nursery song with one tune only (transcribed as a lone Chorus) is sung as verses in
+  // the app (structure/genre-forms.ts childrenTuneAsVerses), so its tune is measured as a verse too: in the verse's
+  // section measures only (the lifts and the whole-bank habits count each section once).
+  const verseBank = genre === 'children' ? withLoneTunesAsVerses(bank) : bank;
+  const profile = {
+    $description: `Melody profile of ${genre}, measured from the precedent banks "${bankId}" (its own melody style: ${style ?? 'the standard Catchy hook'}) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
+    genre,
+    banks: [...banks],
+    style,
+    ...(({ typesLeftOut: _never, ...measures }) => measures)(measureBank(bank, verseBank, bankId, COMMON_TIME)),
+  };
   return MelodyProfileSchema.parse(profile);
+}
+
+// ---- three-four and six-eight ----
+
+/** The 8-bar section samples a line form is measured in (convert.py: every section's first 8 bars). */
+const SAMPLE_BARS = 8;
+
+/**
+ * The lengths (beats) of a sung section's lines, measured from where its phrases end: a line ends at the section's last
+ * note, at a note followed by a breath (a rest of BREATH or more; the rest goes to the next line), or at a held note: one
+ * of a pulse or longer, at least as long as the note before it and longer than the note after it, joined to the note
+ * before it (a note after a rest starts a line), more than a bar after the last line end. A line runs from the last line
+ * end (the section's first note, its pickup included) to its own end. A short note in the section's last beat is the
+ * next section's pickup and is not measured.
+ */
+export function lineLengthsOf(notes: readonly MelodyNote[], bars: number, grid: MelodyGrid, pulse: number): number[] {
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  const last = sorted.at(-1);
+  const ns = sorted.length > 1 && last && last.start >= bars * grid.barBeats - 1 - EPS && last.duration <= 1 + EPS ? sorted.slice(0, -1) : sorted;
+  if (ns.length === 0) throw new Error('profile: a section without notes has no lines');
+  const out: number[] = [];
+  let from = ns[0]!.start;
+  ns.forEach((n, i) => {
+    const prev = ns[i - 1];
+    const next = ns[i + 1];
+    const end = n.start + n.duration;
+    const joined = prev !== undefined && n.start - (prev.start + prev.duration) < BREATH - EPS;
+    const ends =
+      !next ||
+      next.start - end >= BREATH - EPS ||
+      (joined && n.duration >= pulse - EPS && n.duration >= prev.duration - EPS && n.duration > next.duration + EPS && end - from > grid.barBeats + EPS);
+    if (!ends) return;
+    out.push(end - from);
+    from = end;
+  });
+  return out;
+}
+
+/** The metre profiles whose verses also measure a lone chorus as a verse (the children's songs, as buildProfile). */
+const LONE_TUNES_AS_VERSES: ReadonlySet<MetreProfileId> = new Set(['children-3-4', 'children-6-8']);
+
+/** A three-four or six-eight profile (metre-profile.ts METRE_PROFILES), measured from its metre banks merged: first the line its songs
+ *  sing (lineLengthsOf over the sung sections: its whole bars the median, rounded), then every common-time measure on the
+ *  metre's bars and that line. */
+export function buildMetreProfile(id: MetreProfileId): MetreMelodyProfile {
+  const source = METRE_PROFILES[id];
+  if (!source) throw new Error(`profile: no metre profile "${String(id)}"`);
+  const ts = source.timeSignature;
+  const bankId = source.banks.join(' + ');
+  const bank = metreProfileBank(source.banks);
+  const barGrid = metreGrid(ts, 1);
+  const measured = bank.filter((p) => !rhythmOnly(p)).flatMap((p) => lineLengthsOf(withLeadIn(barGrid, p, barGrid.barBeats), p.properties.end - p.properties.start, barGrid, beatsPerPulse(ts)));
+  const sorted = [...measured].sort((a, b) => a - b);
+  const medianBeats = sorted.length % 2 === 1 ? sorted[(sorted.length - 1) / 2]! : (sorted[sorted.length / 2 - 1]! + sorted[sorted.length / 2]!) / 2;
+  const lineBars = Math.max(1, Math.round(medianBeats / barGrid.barBeats));
+  const grid = metreGrid(ts, lineBars);
+  const formLines = Math.min(4, Math.floor((SAMPLE_BARS * grid.barBeats) / grid.lineBeats));
+  if (formLines < 2) throw new Error(`profile ${id}: lines of ${lineBars} bars leave fewer than two lines in an ${SAMPLE_BARS}-bar sample: no line form to measure`);
+  const verseBank = LONE_TUNES_AS_VERSES.has(id) ? withLoneTunesAsVerses(bank) : bank;
+  const profile = {
+    $description: `Melody profile of the ${ts} songs "${id}", measured from the metre banks "${bankId}" (data/vocals/precedents/metre) by scripts/melody-profile/build-metre-profiles.ts (src/vocals/catchy/profile-build.ts buildMetreProfile). Do not edit by hand: run the script.`,
+    genre: id,
+    banks: [...source.banks],
+    style: null,
+    timeSignature: ts,
+    line: { beats: meanSd(measured), medianBeats, bars: lineBars },
+    ...measureBank(bank, verseBank, bankId, { grid, formLines, jumplessLeftOut: true }),
+  };
+  return MetreMelodyProfileSchema.parse(profile);
 }
 
 export { cellKey, ENDING_ROLES };

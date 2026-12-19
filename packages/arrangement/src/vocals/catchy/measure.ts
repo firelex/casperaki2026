@@ -3,6 +3,8 @@
 // it comes to them (cost.ts). Measured per lyric line (two bars), beats from the section's start, pitches Vocal-lane
 // MIDI. docs/superpowers/specs/2026-12-04-catchier-melodies-design.md
 
+import { beatsPerBar, beatsPerPulse, beatStrength, FOUR_FOUR, lineBeats, splitBeat, type TimeSignature } from '@casperaki/song-schema';
+
 import { LEGACY_INDEX_TO_MIDI } from '../range.js';
 import { lyricLines } from '../lyric-lines.js';
 import type { Precedent } from '../precedents.js';
@@ -28,11 +30,48 @@ const PICKUP_REST = 0.5;
 
 const share = (count: number, of: number) => (of === 0 ? 0 : count / of);
 
-/** The notes of each line, in order (a section's pickup, before its first bar, with its first line). */
+/** The bars and lines a melody is measured on (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md):
+ *  beats a bar, beats a lyric line, beats a chord (a bar keeps one chord a pulse), and its strong beats (a beat counted
+ *  from the section's start). */
+export interface MelodyGrid {
+  readonly barBeats: number;
+  readonly lineBeats: number;
+  readonly chordBeats: number;
+  readonly strong: (beat: number) => boolean;
+}
+
+/** Common time's grid: bars of four beats, two-bar lines, a chord a beat, strong on beats 1 and 3. The grid of every
+ *  measure here before three-four and six-eight, and of the functions without a grid argument (each named for common time on purpose). */
+export const COMMON_TIME_GRID: MelodyGrid = {
+  barBeats: beatsPerBar(FOUR_FOUR),
+  lineBeats: lineBeats(FOUR_FOUR),
+  chordBeats: beatsPerPulse(FOUR_FOUR),
+  strong: (beat) => Math.abs(beat % 2) < EPS,
+};
+
+/** The grid of a three-four or six-eight melody with lines of `lineBars` bars (its profile's measured line): strong on the strong
+ *  and medium beats of the metre (beatStrength: three-four on 1, six-eight on eighths 1 and 4). */
+export function metreGrid(ts: TimeSignature, lineBars: number): MelodyGrid {
+  if (ts === FOUR_FOUR) throw new Error(`metreGrid: ${ts} has the common-time grid (COMMON_TIME_GRID), not a metre grid`);
+  if (!Number.isInteger(lineBars) || lineBars < 1) throw new Error(`metreGrid: a line of ${lineBars} bars is not a whole number of bars`);
+  return {
+    barBeats: beatsPerBar(ts),
+    lineBeats: lineBars * beatsPerBar(ts),
+    chordBeats: beatsPerPulse(ts),
+    strong: (beat) => beatStrength(ts, splitBeat(ts, beat).beat) !== 'weak',
+  };
+}
+
+/** The notes of each line, in order (a section's pickup, before its first bar, with its first line), in common time. */
 export function notesByLine(notes: readonly MelodyNote[], bars: number): MelodyNote[][] {
-  const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * 4) / LINE_BEATS) }, () => []);
+  return notesByLineOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** The notes of each line of the grid, in order (a section's pickup, before its first bar, with its first line). */
+export function notesByLineOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): MelodyNote[][] {
+  const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * grid.barBeats) / grid.lineBeats) }, () => []);
   for (const n of [...notes].sort((a, b) => a.start - b.start)) {
-    const line = lines[n.start < 0 && n.start >= -PICKUP_MAX_BEATS ? 0 : Math.floor((n.start + EPS) / LINE_BEATS)];
+    const line = lines[n.start < 0 && n.start >= -PICKUP_MAX_BEATS ? 0 : Math.floor((n.start + EPS) / grid.lineBeats)];
     if (!line) throw new Error(`catchy: a note at beat ${n.start} lies outside the ${bars}-bar melody`);
     line.push(n);
   }
@@ -138,13 +177,18 @@ export function lineForm(notes: readonly MelodyNote[]): LineForm {
   return 'ABCD';
 }
 
-/** A bank entry's melody without its lead-in, and its length in bars. */
+/** A common-time bank entry's melody without its lead-in, and its length in bars. */
 export function precedentNotes(p: Precedent): { readonly notes: MelodyNote[]; readonly bars: number } {
+  return precedentNotesOn(COMMON_TIME_GRID, p);
+}
+
+/** A bank entry's melody without its lead-in, and its length in bars of the grid. */
+export function precedentNotesOn(grid: MelodyGrid, p: Precedent): { readonly notes: MelodyNote[]; readonly bars: number } {
   const { start, end } = p.properties;
   const bars = end - start;
   const notes = Object.entries(p.melody)
-    .map(([beat, [n]]) => ({ start: parseFloat(beat) - start * 4, duration: n!.duration, midi: n!.midi + LEGACY_INDEX_TO_MIDI }))
-    .filter((n) => n.start >= 0 && n.start < bars * 4)
+    .map(([beat, [n]]) => ({ start: parseFloat(beat) - start * grid.barBeats, duration: n!.duration, midi: n!.midi + LEGACY_INDEX_TO_MIDI }))
+    .filter((n) => n.start >= 0 && n.start < bars * grid.barBeats)
     .sort((x, y) => x.start - y.start);
   return { notes, bars };
 }
@@ -239,16 +283,21 @@ export function measureRhythm(notes: readonly MelodyNote[], bars: number): Recor
 }
 
 
-/** Each sung line's ending (lines of LINE_BEATS): its last note before a breath, or, where the line has no breath, its
+/** Each sung line's ending in common time (lineEndingsOn on the common-time grid). */
+export function lineEndings(notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote; readonly index: number }[] {
+  return lineEndingsOn(COMMON_TIME_GRID, notes, bars);
+}
+
+/** Each sung line's ending (lines of the grid): its last note before a breath, or, where the line has no breath, its
  *  longest note (the later of equals). A short note in the section's last beat is the next section's pickup, never an
  *  ending. Empty lines have none. `index`: the note's place among the notes sorted by start. */
-export function lineEndings(notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote; readonly index: number }[] {
+export function lineEndingsOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote; readonly index: number }[] {
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   const breathes = (n: MelodyNote, i: number) => i === sorted.length - 1 || sorted[i + 1]!.start - (n.start + n.duration) >= BREATH;
-  return notesByLine(sorted, bars).flatMap((line, k) => {
+  return notesByLineOn(grid, sorted, bars).flatMap((line, k) => {
     if (line.length === 0) return [];
     // A short note in the section's last beat leads into the next section: a pickup, not an ending.
-    const pickup = (n: MelodyNote) => n.start >= bars * 4 - 1 && n.duration <= 1;
+    const pickup = (n: MelodyNote) => n.start >= bars * grid.barBeats - 1 && n.duration <= 1;
     const ends = line.filter((n) => !pickup(n) && breathes(n, sorted.indexOf(n)));
     const note = ends.at(-1) ?? line.reduce((a, n) => (n.duration >= a.duration ? n : a));
     return [{ line: k, note, index: sorted.indexOf(note) }];

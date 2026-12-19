@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { baseGenre } from '@casperaki/song-schema';
+import { baseGenre, StoredTimeSignatureSchema } from '@casperaki/song-schema';
 import type { Rng } from '@casperaki/music-theory';
 import { z } from 'zod';
 
@@ -32,7 +32,9 @@ export type ChordFunction = (typeof CHORD_FUNCTIONS)[number];
 const RoleCounts = z.record(z.enum(ROLES), z.number().int().positive());
 const Endings = z.object({ last: z.record(z.enum(CHORD_FUNCTIONS), RoleCounts), other: z.record(z.enum(CHORD_FUNCTIONS), RoleCounts) }).strict();
 const LineRepeat = z.object({ from: z.number().int().nonnegative(), whole: z.boolean() }).strict();
-const TypeProfile = z
+/** A section type's measures; `forms`: the schema of its line forms (groups of four lines in common time). */
+const typeProfileWith = <F extends z.ZodTypeAny>(forms: F) =>
+  z
   .object({
     /** Each of the bank's sections of the type: its widest leap, motif reuse and contour mix (a section draws one). */
     targets: z.array(z.object({ largestLeap: z.number().nonnegative(), motif: Share, contours: Contours }).strict()).min(1),
@@ -46,13 +48,14 @@ const TypeProfile = z
       })
       .strict(),
     /** Groups of four lines: per line, the earlier line it repeats (null: a new line). */
-    forms: z.array(z.array(LineRepeat.nullable()).length(4)).min(1),
+    forms,
     /** Each section's notes per line, from 5 to 10. */
     lineLengths: z.array(z.number().int().min(5).max(10)).min(1),
     /** Line endings: per chord function under the ending note, how often each note of it (a section's last line apart). */
     endings: Endings,
   })
   .strict();
+const TypeProfile = typeProfileWith(z.array(z.array(LineRepeat.nullable()).length(4)).min(1));
 const Cell = z.object({ intervals: z.array(z.number().int()).length(3), durations: z.array(z.number().positive()).length(4), songs: z.number().int().min(2) }).strict();
 
 export const MelodyProfileSchema = z
@@ -86,6 +89,25 @@ export const MelodyProfileSchema = z
   .strict();
 export type MelodyProfile = z.infer<typeof MelodyProfileSchema>;
 export type TypeProfileData = z.infer<typeof TypeProfile>;
+
+/** A three-four or six-eight section type's measures: its line forms are groups of up to four lines (as many as an 8-bar sample
+ *  holds of the measured line), at least two. */
+const MetreTypeProfile = typeProfileWith(z.array(z.array(LineRepeat.nullable()).min(2).max(4)).min(1));
+
+/** A melody profile of three-four or six-eight songs (metre-profile.ts): the common-time profile's measures taken on the metre's bars and
+ *  on the line the songs sing, which it measures (`line`); `genre` names the profile (e.g. "children-6-8"). */
+export const MetreMelodyProfileSchema = MelodyProfileSchema.extend({
+  timeSignature: StoredTimeSignatureSchema,
+  /** The sung lines' length: beats from one line end to the next (mean and spread, and the median), and the whole bars
+   *  a line is (the median, rounded; at least one), on which every line measure of the profile is taken. */
+  line: z.object({ beats: Stat, medianBeats: z.number().positive(), bars: z.number().int().min(1) }).strict(),
+  types: z.object({ verse: MetreTypeProfile, preChorus: MetreTypeProfile.optional(), chorus: MetreTypeProfile, bridge: MetreTypeProfile.optional() }).strict(),
+  /** A pre-chorus or bridge the metre's songs sing but whose jumps cannot be measured (none sung), with the reason. */
+  typesLeftOut: z.record(z.enum(['preChorus', 'bridge']), z.string().min(1)),
+  /** A metre's few songs may share no four-note cell (children-3-4: five songs, none): the library may be empty. */
+  cells: z.object({ library: z.array(Cell), libraryShare: Stat }).strict(),
+}).strict();
+export type MetreMelodyProfile = z.infer<typeof MetreMelodyProfileSchema>;
 
 /** The profile's measures of a section type; an error when its real songs sing none of the type (a children's song has
  *  no pre-chorus or bridge). */

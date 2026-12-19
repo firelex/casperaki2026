@@ -523,8 +523,6 @@ packages/arrangement/src/vocals/catchy/choose.ts:const counts = l.recut && lyric
 packages/arrangement/src/vocals/catchy/cost.ts:import { LINE_BEATS, lineEndings, measureMelody, measureRhythm, NOTE_KINDS, noteKind, type ChordShape, type Measure, type MelodyNote, type NoteKind } from './measure.js';	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/cost.ts:cost += (c.wordFit ?? 0) / Math.ceil((c.bars * 4) / LINE_BEATS) + REPAIRED * c.repairedShare;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:export const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * 4) / LINE_BEATS) }, () => []);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const line = lines[n.start < 0 && n.start >= -PICKUP_MAX_BEATS ? 0 : Math.floor((n.start + EPS) / LINE_BEATS)];	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:const sung = lines.flatMap((l, i) => (l.length > 0 ? [{ notes: l, at: i * LINE_BEATS, before: lines[i - 1]?.at(-1) }] : []));	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:rest += Math.max(0, at + LINE_BEATS - (last.start + last.duration));	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:const onsets = (l: readonly MelodyNote[]) => new Set(l.map((n) => Math.round((n.start % LINE_BEATS) * 4)));	TODO(task 9): assumes 4 beats a bar
@@ -532,19 +530,9 @@ packages/arrangement/src/vocals/catchy/measure.ts:notes: Object.fromEntries(note
 packages/arrangement/src/vocals/catchy/measure.ts:const at = Math.floor((line.at(-1)!.start + EPS) / LINE_BEATS) * LINE_BEATS;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:return { number: at / LINE_BEATS, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * 4))) };	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:const lines = notesByLine(notes.filter((n) => n.start < 4 * LINE_BEATS - EPS), 8).map((line) => new Map(line.map((n) => [Math.round((n.start % LINE_BEATS) * 4), n.midi])));	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:.filter((n) => n.start >= 0 && n.start < bars * 4)	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:/** Each sung line's ending (lines of LINE_BEATS): its last note before a breath, or, where the line has no breath, its	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/measure.ts:const pickup = (n: MelodyNote) => n.start >= bars * 4 - 1 && n.duration <= 1;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/measure.ts:const lines = lyricLines(written, '4/4').map((line) => {	TODO(task 9): passes 4/4 for the song's metre
-packages/arrangement/src/vocals/catchy/profile-build.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-build.ts:const at = line * LINE_BEATS;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-build.ts:if (!f || f.start >= at + LINE_BEATS - EPS) continue;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-build.ts:if (next && Math.floor((next.start + PICKUP_BEATS) / LINE_BEATS) === Math.floor((n.start + PICKUP_BEATS) / LINE_BEATS) && next.start - (n.start + n.duration) < BREATH) heldOn++;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/profile-rules.ts:const LINE_BEATS = 8;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-rules.ts:.filter((n) => n.start >= bar * 4 - EPS && n.start < bar * 4 + 4 - EPS)	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-rules.ts:.map((n) => `${+(n.start - bar * 4).toFixed(3)}:${+n.duration.toFixed(3)}`)	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/profile-rules.ts:const symbol = chordAt(i * LINE_BEATS + 4);	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/vocals/catchy/profile-rules.ts:const at = (line: number) => new Map(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => [Math.round((n.start - line * LINE_BEATS) * 4), n]));	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/profile-rules.ts:const at = (line: number) => new Set(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => Math.round((n.start - line * LINE_BEATS) * 4)));	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/repair.ts:const BAR_BEATS = 4;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/vocals/catchy/repair.ts:const near = Math.round((line[0]!.start - source[0]!.start) / BAR_BEATS);	TODO(task 9): assumes 4 beats a bar
@@ -648,3 +636,7 @@ packages/song-schema/src/schemas/ai-artifact.ts:delay: z.enum(['1/8', '3/16', '1
 packages/song-schema/src/stress.ts:* sixteenth, '32'…), then a '+' for each further half, quarter… of it until the length is reached or passed. So 1.5 is	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/vocal-fx-moments.ts:*  WORD_STUTTER_MAX_FACTOR: a word stutter repeats its first slice 3 times (2 when the first note is under 3/4 of a	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/vocal-fx-moments.ts:// the latest start is the shortest; a start late enough to leave a first note of exactly 3/4 beat is the shortest	TODO(task 1): assumes 4 beats a bar
+apps/web/src/editor/sequencer/transitionTypes.ts:// The transitions a song can take. The percussion fill and build-up play tempo-matched 4/4 recordings (loops), which a	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
+apps/web/src/editor/sequencer/transitionTypes.ts:// 3/4 or 6/8 song cannot take (the brain refuses them: "This loop is in 4/4; this song is in 3/4."), so the transitions	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
+apps/web/src/editor/sequencer/transitionTypes.ts:/** The transition types that play 4/4 loop audio. */	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
+apps/web/src/editor/sequencer/transitionTypes.ts:return songMetre === '4/4' ? [...types] : types.filter((t) => !FOUR_FOUR_LOOP_TRANSITIONS.has(t.type));	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064

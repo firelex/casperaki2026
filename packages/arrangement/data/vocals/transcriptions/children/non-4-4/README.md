@@ -1,8 +1,10 @@
 # Children’s songs in 3/4 and 6/8
 
-The current 4/4 bank exporter scans only the JSON files directly under
-`children/`. These score transcriptions live here until the exporter can
-represent their meters.
+The 4/4 bank exporter scans only the JSON files directly under
+`children/`. The 3/4 and 6/8 files here go into their own metre banks
+(`scripts/transcriptions/convert.py` writes
+`data/vocals/precedents/metre/mlDataRaw-real-children-3-4.json` and
+`-6-8.json`); files in other metres (2/4) are skipped by name.
 
 In 3/4, one unit is a quarter note. In 6/8, one unit is an eighth note, and
 `tempo`, when printed, is in dotted quarters per minute. A missing tempo
