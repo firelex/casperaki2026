@@ -17,7 +17,7 @@ def sung_note(start, duration, midi, word="la"):
 
 
 def params(**over):
-    p = {"bpm": BPM, "backing_db": -9, "tighten": True,
+    p = {"bpm": BPM, "beats_per_bar": 4, "time_signature": "4/4", "backing_db": -9, "tighten": True,
          # verse1 sings to its last beat, and chorus1 starts singing 2 beats into its first bar: verse1's last note is
          # sung a beat past the bar line, and its take kept that long.
          # verse1 has two lines (a rest of two beats between its notes), chorus1 one.
@@ -104,7 +104,7 @@ class FakeJob:
 class NoVowelsHeard:
     """The phoneme recogniser stubbed: no vowel heard, so tightening goes by pitch alone."""
 
-    def vowel_starts(self, audio, sr, notes, bpm):
+    def vowel_starts(self, audio, sr, notes, bpm, *, beats_per_bar):
         return [None] * len(notes)
 
 
@@ -118,7 +118,8 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None):
+        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None, *, beats_per_bar):
+            assert beats_per_bar == 4
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
             assert only is None and kept is None  # a full sing
             # the word check sang one verse line twice (pipeline.word_check)
@@ -191,14 +192,15 @@ SUNG = []  # what the stubbed singer was asked: (section, only, kept)
 
 
 LEAD_INS = []
+METRES_SUNG = []  # the beats_per_bar each stubbed sing was given
 
 
-def lines_sung(notes, bars, section, only, kept, sr=24000):
+def lines_sung(notes, bars, section, only, kept, sr=24000, beats_per_bar=4):
     """A stubbed Singer.sing: each line of the section a tone of its own (0.5 s at its index's second), kept lines
-    placed as given."""
+    placed as given; `bars` bars of beats_per_bar beats at BPM (0.5 s a beat)."""
     SUNG.append((section, only, kept))
-    out = np.zeros(int(round((bars * 2 + 2) * sr)), np.float32)
-    count = len(soulx.phrase_groups(sorted(notes, key=lambda n: n["start"])))
+    out = np.zeros(int(round((bars * beats_per_bar * 0.5 + 2) * sr)), np.float32)
+    count = len(soulx.phrase_groups(sorted(notes, key=lambda n: n["start"]), beats_per_bar=beats_per_bar))
     lines = []
     for k in range(count):
         if only is not None and k not in only:
@@ -222,9 +224,10 @@ def stubbed_run(tmp_path, monkeypatch, **over):
             self.reports = []
             self.syllables = NoVowelsHeard()
 
-        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None):
+        def sing(self, notes, bpm, bars, section, rest_after, lead_in=0.0, only=None, kept=None, parts=None, *, beats_per_bar):
             LEAD_INS.append((section, lead_in))
-            return lines_sung(notes, bars + lead_in / 4, section, only, kept)
+            METRES_SUNG.append(beats_per_bar)
+            return lines_sung(notes, bars + lead_in / beats_per_bar, section, only, kept, beats_per_bar=beats_per_bar)
 
         def close(self):
             pass
@@ -446,3 +449,58 @@ def test_a_pickup_more_than_a_bar_early_is_an_error():
     s[1] = {**s[1], "notes": [sung_note(-4.5, 0.5, 67), sung_note(0, 4, 69)], "line_of_note": [0, 0]}
     with pytest.raises(ValueError, match="more than a bar before"):
         sing.check_params(params(sections=s))
+
+
+def three_four(**over):
+    """params() in three-four: verse1 2 bars (6 beats) of two lines, chorus1 2 bars with a pickup a beat early."""
+    return params(**{"beats_per_bar": 3, "time_signature": "3/4",
+                     "sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": 2,
+                                   "notes": [sung_note(0, 2, 64), sung_note(3, 3, 67)], "line_of_note": [0, 1]},
+                                  {"segment": "chorus1", "section_bars": 2, "rest_after_beats": None,
+                                   "notes": [sung_note(-1, 1, 67), sung_note(0, 3, 69)], "line_of_note": [0, 0]}],
+                     "backings": [], **over})
+
+
+def test_three_four_sing_puts_bar_2_at_three_beats(tmp_path, monkeypatch):
+    """beats_per_bar=3: a bar is 3 x 60/bpm s (1.5 s at 120). The pickup's lead-in is a bar of three-four, so the
+    section's first bar is the take's bar 2, at 3 x 60/bpm s; the takes are the sections' bars of 3 beats long."""
+    LEAD_INS.clear()
+    METRES_SUNG.clear()
+    out, _, _ = stubbed_run(tmp_path, monkeypatch, **{k: v for k, v in three_four().items() if k != "bpm"})
+    bar_s = 3 * 60 / BPM
+    assert METRES_SUNG == [3, 3]
+    assert dict(LEAD_INS) == {"verse1": 0.0, "chorus1": 3.0}
+    takes = {t["segment"]: t for t in out["takes"]}
+    assert takes["chorus1"]["leadInBeats"] == 3.0
+    assert takes["chorus1"]["leadInBeats"] * 60 / BPM == pytest.approx(bar_s)  # bar 2 of the take: the section start
+    x, _ = sf.read(tmp_path / takes["chorus1"]["file"], always_2d=True)
+    assert x.shape[0] == int((bar_s + 2 * bar_s + rp.END_RAMP_S + levels.FADE_S) * 44100)
+    # verse1's last note ends on the bar line and is sung a beat on (rest_after 2): 2 bars + a beat
+    x, _ = sf.read(tmp_path / takes["verse1"]["file"], always_2d=True)
+    assert x.shape[0] == int((2 * bar_s + 60 / BPM + rp.END_RAMP_S + levels.FADE_S) * 44100)
+
+
+def test_three_four_lines_are_four_bars_of_three_beats():
+    """The brain's line_of_note in three-four: a line is 4 bars of 3 beats (12 beats), so notes running on over beat 12
+    are two lines; the four-four grouping (one line up to beat 16) is refused."""
+    notes = [sung_note(0, 6, 64), sung_note(6, 6, 65), sung_note(12, 2, 67)]
+    sec = {"segment": "verse1", "section_bars": 8, "rest_after_beats": None, "notes": notes}
+    p = sing.check_params(three_four(sections=[{**sec, "line_of_note": [0, 0, 1]}]))
+    assert p["leads"][0]["lines"] == 2
+    with pytest.raises(ValueError, match="in line 0, but the service sings it in line 1"):
+        sing.check_params(three_four(sections=[{**sec, "line_of_note": [0, 0, 0]}]))
+
+
+@pytest.mark.parametrize("over, message", [
+    ({"beats_per_bar": None}, "missing param 'beats_per_bar'"),
+    ({"time_signature": None}, "missing param 'time_signature'"),
+    ({"beats_per_bar": 4, "time_signature": "3/4"}, "'beats_per_bar' must be 3"),
+    ({"time_signature": "5/4"}, "'time_signature' must be one of"),
+])
+def test_the_metre_is_required_and_checked(over, message):
+    p = params(**{k: v for k, v in over.items() if v is not None})
+    for k, v in over.items():
+        if v is None:
+            del p[k]
+    with pytest.raises(ValueError, match=message):
+        sing.check_params(p)

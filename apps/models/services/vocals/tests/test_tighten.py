@@ -42,7 +42,7 @@ def test_notes_sung_off_the_score_land_on_it_at_their_pitch():
     score = np.array(beats) * 0.5
     offsets = [0.04, -0.03, 0.05, -0.04, 0.03, -0.05, 0.04, -0.035]
     y = sung(score + offsets, midis, 5.0)
-    z, anc = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
+    z, anc = tighten.tighten(y, SR, notes_of(beats, midis), BPM, beats_per_bar=4)
     assert len(z) == len(y)
     assert len(anc) - 2 >= 7
     assert np.max(np.abs(vowels_near(z, score, midis) - score)) < 0.015
@@ -61,7 +61,7 @@ def test_a_late_phrase_lands_on_the_score_even_when_its_first_note_is_not_found(
     score = np.array(beats) * 0.5
     late = np.array([0, 0, 0, 0.06, 0.06, 0.06])
     y = sung(score + late, midis, 5.0)
-    z, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
+    z, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM, beats_per_bar=4)
     # The phrase's second and third notes: on the score after.
     v = vowels_near(z, score[4:], midis[4:])
     assert np.max(np.abs(v - score[4:])) < 0.015
@@ -76,7 +76,7 @@ def test_a_take_already_on_the_score_is_left_as_it_is():
     beats = [1, 2, 3, 4, 5, 6]
     midis = [60, 62, 64, 65, 67, 69]
     y = sung(np.array(beats) * 0.5, midis, 4.0)
-    z, anc = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
+    z, anc = tighten.tighten(y, SR, notes_of(beats, midis), BPM, beats_per_bar=4)
     assert all(abs(a - s) < tighten.MIN_MOVE_S + 0.01 for a, s in anc[1:-1])
     assert np.max(np.abs(vowels_near(z, np.array(beats) * 0.5, midis) - np.array(beats) * 0.5)) < 0.015
 
@@ -105,10 +105,10 @@ def test_a_note_sung_too_late_for_the_pitch_search_is_found_where_its_vowel_was_
     sung_at = score + np.array([0.0, 0.28, 0.0, 0.0])
     y = sung(sung_at, midis, 4.0)
     heard = [float(sung_at[0]), float(sung_at[1]) + 0.01, None, float(sung_at[3])]
-    z, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM, heard)
+    z, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM, heard, beats_per_bar=4)
     assert abs(vowels_near(z, score[1:2], midis[1:2])[0] - score[1]) < 0.015
     # without it, the note stays late
-    z0, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM)
+    z0, _ = tighten.tighten(y, SR, notes_of(beats, midis), BPM, beats_per_bar=4)
     assert vowels_near(z0, score[1:2] + 0.28, midis[1:2], window=0.05)[0] - score[1] > 0.2
 
 
@@ -116,7 +116,7 @@ def test_a_heard_time_far_from_the_score_is_not_trusted():
     beats = [1, 2, 3]
     midis = [64, 62, 64]
     y = sung(np.array(beats) * 0.5, midis, 3.0)
-    a = tighten.anchors(y, SR, notes_of(beats, midis), BPM, [0.5, 1.0 - 0.4, 1.5])
+    a = tighten.anchors(y, SR, notes_of(beats, midis), BPM, [0.5, 1.0 - 0.4, 1.5], beats_per_bar=4)
     assert all(abs(x - s) < 0.02 for x, s in a[1:-1])
 
 

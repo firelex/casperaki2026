@@ -17,6 +17,10 @@ POST /generate params (all required, no others accepted):
   bpm        number, 30..300
   key_scale  "<note>[#|b] major|minor", e.g. "C major", "F# minor"
   seed       int
+  beats_per_bar, time_signature   the song's metre (adapter_common.metre: common time, three-four or six-eight),
+             required in every request, common time included; a request without them is answered 400
+             (check_request). A bar is beats_per_bar beats: the rap windows count bars of it, and ACE is told the
+             metre (ACE_TIMESIGNATURE).
 Steps: read ("Read the song"), lego ("ACE writes the <track> part"), write ("Write the part").
   sections   (optional, sung parts only, instead of lyrics) rap per section (docs/superpowers/specs/
              2026-11-28-rap-like-singing-design.md): [{name, start, end, lyrics}], seconds in the song, the section's
@@ -38,6 +42,8 @@ import sys
 import time
 from pathlib import Path
 
+import adapter_common as common
+
 SERVICES_DIR = Path(__file__).resolve().parents[2]
 ACE_ROOT = SERVICES_DIR / "ace-step"
 CHECKPOINT_FOLDER = "ACE-Step__Ace-Step1.5"
@@ -48,7 +54,9 @@ MODEL = "acestep-v15-base"
 TRACKS = ("guitar", "strings", "brass", "woodwinds", "keyboard", "synth", "fx", "backing_vocals", "vocals")
 # Parts that sing: they may be given words (`lyrics`, ACE's lyrics format, e.g. "[Chorus]\n(oh yeah)\n(ooh)").
 VOCAL_TRACKS = ("backing_vocals", "vocals")
-PARAMS = ("src_wav", "track", "caption", "bpm", "key_scale", "seed")
+PARAMS = ("src_wav", "track", "caption", "bpm", "key_scale", "seed", "beats_per_bar", "time_signature")
+# ACE-Step's timesignature for each metre (acestep/inference.py: the top number of the time signature).
+ACE_TIMESIGNATURE = {"4/4": "4", "3/4": "3", "6/8": "6"}
 OPTIONAL_PARAMS = ("lyrics", "sections", "takes")
 MIN_SECONDS = 10.0   # acestep.constants.DURATION_MIN
 MAX_SECONDS = 600.0  # acestep.constants.DURATION_MAX (also the length of the model's silence latent: 15000 frames at 25 Hz)
@@ -91,7 +99,6 @@ ACE_SETTINGS = dict(
     shift=3.0,
     infer_method="ode",
     audio_cover_strength=1.0,
-    timesignature="4",
     vocal_language="en",
     thinking=False,
     use_cot_metas=False,
@@ -118,6 +125,8 @@ MANIFEST = {
         "bpm": {"type": "number", "required": True},
         "key_scale": {"type": "string", "required": True, "description": 'e.g. "C major", "A minor"'},
         "seed": {"type": "number", "required": True},
+        "beats_per_bar": {"type": "number", "required": True, "enum": [3, 4], "description": "beats in a bar of the song"},
+        "time_signature": {"type": "string", "required": True, "enum": ["4/4", "3/4", "6/8"]},
     },
 }
 
@@ -133,8 +142,16 @@ def lego_instruction(track: str) -> str:
     return f"Generate the {track.upper()} track based on the audio context:"
 
 
+def check_request(params):
+    """Run by the harness on POST /generate before the job is queued: a request without the song's metre (or with a
+    wrong one) is answered 400 at once. The other params are checked when the job runs (check_params)."""
+    if not isinstance(params, dict):
+        raise common.RequestError(400, "ace-layer: the params must be a JSON object.")
+    common.metre(params, form=False)
+
+
 def check_params(params) -> dict:
-    """The job's params, checked. Raises ValueError naming what is missing or wrong."""
+    """The job's params, checked. Raises ValueError naming what is missing or wrong (the metre: RequestError)."""
     from acestep.constants import BPM_MAX, BPM_MIN, VALID_KEYSCALES
 
     if not isinstance(params, dict):
@@ -173,6 +190,8 @@ def check_params(params) -> dict:
     seed = params["seed"]
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError(f"ace-layer: seed must be an integer, got {seed!r}")
+
+    bpb, ts = common.metre(params, form=False)
 
     sections = params.get("sections")
     takes = params.get("takes")
@@ -217,16 +236,17 @@ def check_params(params) -> dict:
     # ACE takes an integer bpm (GenerationParams.bpm: Optional[int]); the brain's tempo may be fractional, and the
     # sections are timed at it: `tempo` keeps it exact.
     return {"src_wav": src, "track": track, "caption": caption.strip(), "bpm": int(round(bpm)), "tempo": float(bpm),
-            "key_scale": key, "seed": seed, **({"lyrics": lyrics.strip()} if lyrics is not None else {}),
+            "key_scale": key, "seed": seed, "beats_per_bar": bpb, "time_signature": ts, **({"lyrics": lyrics.strip()} if lyrics is not None else {}),
             **({"sections": sections, "takes": takes} if sections is not None else {})}
 
 
-def rap_window(start: float, end: float, total: float, bpm: float) -> tuple[float, float]:
-    """The stretch of the song a section is repainted on: the section with RAP_CONTEXT_BARS bars (4 beats) of song
-    before and after it, as far as the song goes; MIN_SECONDS long at least (more of the song after it, or before)."""
+def rap_window(start: float, end: float, total: float, bpm: float, beats_per_bar: int) -> tuple[float, float]:
+    """The stretch of the song a section is repainted on: the section with RAP_CONTEXT_BARS bars (of beats_per_bar
+    beats) of song before and after it, as far as the song goes; MIN_SECONDS long at least (more of the song after it,
+    or before)."""
     if end > total + 1e-6:
         raise ValueError(f"ace-layer: a section ends at {end:.2f} s, after the song's end ({total:.2f} s)")
-    bar = 4 * 60 / bpm
+    bar = beats_per_bar * 60 / bpm
     ws, we = max(0.0, start - RAP_CONTEXT_BARS * bar), min(total, end + RAP_CONTEXT_BARS * bar)
     if we - ws >= MIN_SECONDS:
         return ws, we
@@ -269,14 +289,16 @@ def cut_at_quiet(v, sr: int):
     return out
 
 
-def window_seconds(bpm: float) -> float:
-    """The stretch of song a short section is repainted on: MIN_WINDOW_BARS bars (4 beats), and MIN_SECONDS."""
-    return max(MIN_SECONDS, MIN_WINDOW_BARS * 4 * 60 / bpm)
+def window_seconds(bpm: float, beats_per_bar: int) -> float:
+    """The stretch of song a short section is repainted on: MIN_WINDOW_BARS bars (of beats_per_bar beats), and
+    MIN_SECONDS."""
+    return max(MIN_SECONDS, MIN_WINDOW_BARS * beats_per_bar * 60 / bpm)
 
 
-def is_short(start: float, end: float, bpm: float) -> bool:
-    """A section under MIN_WINDOW_BARS bars (repainted on MIN_WINDOW_BARS bars, its lines repeated)."""
-    return end - start < MIN_WINDOW_BARS * 4 * 60 / bpm - 1e-3
+def is_short(start: float, end: float, bpm: float, beats_per_bar: int) -> bool:
+    """A section under MIN_WINDOW_BARS bars of beats_per_bar beats (repainted on MIN_WINDOW_BARS bars, its lines
+    repeated)."""
+    return end - start < MIN_WINDOW_BARS * beats_per_bar * 60 / bpm - 1e-3
 
 
 def section_window(start: float, end: float, total: float, min_seconds: float = MIN_SECONDS) -> tuple[float, float]:
@@ -374,7 +396,8 @@ def _lego(handle, p, src_wav: str, lyrics, seed: int, seconds: float):
 
     # A sung part with words sings them (not instrumental); every other part stays "[Instrumental]".
     settings = {**ACE_SETTINGS, "lyrics": lyrics, "instrumental": False} if lyrics is not None else ACE_SETTINGS
-    gp = GenerationParams(**settings, src_audio=src_wav, instruction=lego_instruction(p["track"]),
+    gp = GenerationParams(**settings, timesignature=ACE_TIMESIGNATURE[p["time_signature"]], src_audio=src_wav,
+                          instruction=lego_instruction(p["track"]),
                           caption=p["caption"], bpm=p["bpm"], keyscale=p["key_scale"], seed=seed)
     config = GenerationConfig(batch_size=1, use_random_seed=False, seeds=[seed], audio_format="wav")
     result = generate_music(handle["dit"], None, gp, config, save_dir=None)
@@ -401,7 +424,8 @@ def _repaint(handle, p, src_wav: str, lyrics: str, seed: int, seconds: float, st
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
     settings = {**ACE_SETTINGS, "task_type": "repaint", "lyrics": lyrics, "instrumental": False}
-    gp = GenerationParams(**settings, src_audio=src_wav, repainting_start=start, repainting_end=end,
+    gp = GenerationParams(**settings, timesignature=ACE_TIMESIGNATURE[p["time_signature"]], src_audio=src_wav,
+                          repainting_start=start, repainting_end=end,
                           chunk_mask_mode="explicit", caption=p["caption"], bpm=p["bpm"], keyscale=p["key_scale"],
                           seed=seed, reference_audio=str(RAP_VOICE))
     config = GenerationConfig(batch_size=1, use_random_seed=False, seeds=[seed], audio_format="wav")
@@ -434,9 +458,10 @@ def _rap_sections(handle, p, src, sr, out_dir, job):
         step = job.step(f"rap_{sec['name']}", f"AI raps {sec['name']}")
         # The stretch repainted: the section, or MIN_WINDOW_BARS bars for a short one (ACE gives no words over 4 bars);
         # with RAP_CONTEXT_BARS bars of song either side.
-        short = is_short(sec["start"], sec["end"], p["tempo"])
-        rs, re_ = section_window(sec["start"], sec["end"], total, window_seconds(p["tempo"])) if short else (sec["start"], sec["end"])
-        ws, we = rap_window(rs, re_, total, p["tempo"])
+        bpb = p["beats_per_bar"]
+        short = is_short(sec["start"], sec["end"], p["tempo"], bpb)
+        rs, re_ = section_window(sec["start"], sec["end"], total, window_seconds(p["tempo"], bpb)) if short else (sec["start"], sec["end"])
+        ws, we = rap_window(rs, re_, total, p["tempo"], bpb)
         words = rap_lyrics(sec["lyrics"], sec["end"] - sec["start"], re_ - rs, sec["start"] - rs)
         d = Path(out_dir) / "rap" / sec["name"]
         d.mkdir(parents=True, exist_ok=True)

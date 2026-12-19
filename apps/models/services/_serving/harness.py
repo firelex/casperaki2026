@@ -25,6 +25,9 @@ request itself (for quick calls such as transcribing a hum), one at a time per
 service, and an exception becomes a 500 with {"error": <message>}. A handler that
 wants a 4xx raises `RequestError(status, message)` from adapter_common.
 
+An adapter may also expose `check_request(params)`: the harness calls it on POST /generate before the job is
+queued, so a bad request (a RequestError) is answered at once with its status and {"error": <message>}.
+
 Adapter `generate` is *blocking* (returns {"file","kind"} when done); the
 async job semantics live here so the contract is identical for a 5-second
 song or a 5-minute video.
@@ -298,7 +301,8 @@ def worker(jobs: Jobs, adapter, handle, out_root: Path):
             jobs.finish(job_id, state="error", error=str(e))
 
 
-def make_handler(jobs: Jobs, manifest: dict, routes: dict | None = None, handle=None):
+def make_handler(jobs: Jobs, manifest: dict, routes: dict | None = None, handle=None, check=None):
+    """check: the adapter's check_request (None when it has none), run on every /generate request."""
     routes = routes or {}
     route_lock = threading.Lock()  # one synchronous call at a time (they share the GPU model)
 
@@ -393,6 +397,12 @@ def make_handler(jobs: Jobs, manifest: dict, routes: dict | None = None, handle=
             except Exception:  # noqa: BLE001
                 self._send(400, {"error": "invalid JSON body"})
                 return
+            if check is not None:
+                try:
+                    check(params)
+                except common.RequestError as e:
+                    self._send(e.status, {"error": str(e)})
+                    return
             self._send(202, {"job_id": jobs.submit(params)})
 
     return H
@@ -408,7 +418,8 @@ def serve(adapter_name: str, port: int, model_dir: str, service_dir: str, repo_d
     out_root.mkdir(parents=True, exist_ok=True)
     jobs = Jobs()
     threading.Thread(target=worker, args=(jobs, adapter, handle, out_root), daemon=True).start()
-    server = ThreadingHTTPServer((host, port), make_handler(jobs, manifest, getattr(adapter, "ROUTES", None), handle))
+    server = ThreadingHTTPServer((host, port), make_handler(jobs, manifest, getattr(adapter, "ROUTES", None), handle,
+                                                            getattr(adapter, "check_request", None)))
     log(f"ready on http://{host}:{port}")
     server.serve_forever()
 

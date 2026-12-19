@@ -1085,7 +1085,7 @@ def _params(moments, take=None, sr=SR, previous=None):
     sec = {"segment": "Chorus 1", "audio": _b64(take, sr), "moments": moments}
     if previous is not _NO_PREVIOUS:
         sec["previous"] = previous
-    return {"stage": "fx", "bpm": BPM, "sections": [sec]}
+    return {"stage": "fx", "bpm": BPM, "beats_per_bar": 4, "time_signature": "4/4", "sections": [sec]}
 
 
 def test_run_writes_patches_and_json(tmp_path):
@@ -1718,7 +1718,7 @@ def test_the_fx_stage_makes_loose_versions_when_the_loose_take_is_sent(tmp_path)
             return S()
 
     m = {"id": "u", "effect": "underwater", "word_start_s": SHORT[0], "word_end_s": SHORT[1], "notes": [], "words": "x"}
-    fx.run({"bpm": BPM, "sections": [{"segment": "verse1", "audio": b64(TAKE), "loose": b64(LOOSE), "moments": [m]}]}, tmp_path, Job())
+    fx.run({"bpm": BPM, "beats_per_bar": 4, "time_signature": "4/4", "sections": [{"segment": "verse1", "audio": b64(TAKE), "loose": b64(LOOSE), "moments": [m]}]}, tmp_path, Job())
     p = json.loads((tmp_path / "fx.json").read_text())["patches"][0]
     assert p["loose_file"] == "u_loose.wav" and (tmp_path / "u_loose.wav").exists()
     assert abs(p["loose_start_s"] - LOOSE_AT(p["start_s"])) < 0.006
@@ -1752,3 +1752,12 @@ def test_the_fx_loose_stage_puts_patches_made_before_onto_the_loose_take(tmp_pat
     p = json.loads((tmp_path / "fx_loose.json").read_text())["patches"]
     assert [x["id"] for x in p] == ["fx-1"] and (tmp_path / "fx-1_loose.wav").exists()
     assert abs(p[0]["loose_start_s"] - LOOSE_AT(p0)) < 0.006
+
+
+def test_run_requires_the_songs_metre(tmp_path):
+    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
+    del p["beats_per_bar"]
+    with pytest.raises(ValueError, match="missing param 'beats_per_bar'"):
+        fx.run(p, tmp_path, FakeJob())
+    with pytest.raises(ValueError, match="'beats_per_bar' must be 3"):
+        fx.run({**p, "beats_per_bar": 4, "time_signature": "6/8"}, tmp_path, FakeJob())

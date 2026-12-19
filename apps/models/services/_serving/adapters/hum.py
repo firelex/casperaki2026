@@ -7,13 +7,19 @@ Synchronous route (see harness ROUTES):
       mode           "click" (hummed along to a click) or "free"
       bpm            click mode: the click's tempo
       firstBeatSec   click mode: time in the recording of beat 1 of the first bar after the count-in
-  -> {"bpm", "beats": [s], "downbeats": [s], "key": {"tonic": 0-11, "scale": "major"|"minor"},
+      beats_per_bar, time_signature   the song's metre (adapter_common.metre: the beats a bar as digits, and the
+                     time signature), required in every request: the bars the beats are grouped in
+  -> {"bpm", "beats": [s], "downbeats": [s], "beatsPerBar", "key": {"tonic": 0-11, "scale": "major"|"minor"},
       "notes": [{"onsetSec", "offsetSec", "midi"}], "tookMs"}
+  beatsPerBar: free mode, the bar the beat tracker hears in the hum (3 or 4: madmom's DBN given both; a 3 is offered
+  to the user as three-four); click mode, the request's (no tracking: the click's bars). The beats and downbeats are always
+  in the request's metre.
 
 How (the best measured pipeline, apps/models/hum-beats and apps/models/hum-pitch; then syllables, below):
   * beats, free mode: Beat This! fine-tuned on hums (beatthis-hum-20261123-1045) -> frame activations -> madmom's
-    DBN with 4-beat bars (the owner's decision), as in hum-beats/scripts/note_grid.py dbn4. Click mode: the grid
-    from the click (no beat tracking).
+    DBN with bars of the request's beats_per_bar (four in common time: the owner's decision, as in
+    hum-beats/scripts/note_grid.py dbn4), and again with 3- and 4-beat bars to hear the hum's own bar (beatsPerBar). Click mode: the grid from the
+    click (no beat tracking), a downbeat every beats_per_bar beats.
   * notes: SwiftF0 pitch (16 kHz) -> the hum-notes model (bigru128-humnotes-r123-20261123-2136) for note
     boundaries -> each note pitched as the median SwiftF0 pitch, minus the recording's tuning offset, snapped to
     the model's key signature (hum-pitch/scripts/combine.py, "model notes + tuning + key snap (model's key head)",
@@ -34,7 +40,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from adapter_common import RequestError, parse_multipart
+from adapter_common import RequestError, metre, parse_multipart
 
 MODELS_ROOT = Path(__file__).resolve().parents[3]  # apps/models
 HUM_PITCH = MODELS_ROOT / "hum-pitch"
@@ -43,6 +49,7 @@ NOTES_RUN = "bigru128-humnotes-r123-20261123-2136"
 NOTES_CKPT = Path(f"/mnt/d/casperaki-data/hum-pitch/runs/{NOTES_RUN}/final.pt")
 MAX_SECONDS = 120.0
 FPS = 50  # Beat This! frame rate
+HEARD_BARS = [3, 4]  # the bars the tracker may hear in a free hum (beatsPerBar)
 
 MANIFEST = {
     "id": "hum",
@@ -123,10 +130,19 @@ def _number(fields: dict, name: str) -> float:
         raise RequestError(400, f"The field '{name}' must be a number.") from None
 
 
-def _free_beats(handle, y22):
+def _dbn(beats_per_bar: list[int], b, d, eps: float):
+    """madmom's DBN downbeat tracker over the beat and downbeat activations: [[time, beat number in its bar]]."""
+    import numpy as np
+    from madmom.features.downbeats import DBNDownBeatTrackingProcessor
+
+    proc = DBNDownBeatTrackingProcessor(beats_per_bar=beats_per_bar, min_bpm=55.0, max_bpm=215.0, fps=FPS, transition_lambda=100)
+    return proc(np.vstack((np.maximum(b - d, eps / 2), d)).T)
+
+
+def _free_beats(handle, y22, beats_per_bar: int):
+    """(bpm, beats, downbeats in bars of beats_per_bar, the bar heard in the hum: 3 or 4)."""
     import numpy as np
     import torch
-    from madmom.features.downbeats import DBNDownBeatTrackingProcessor
 
     bl, dl = handle["beats"](y22, 22050)
     beat_act = torch.sigmoid(bl).float().cpu().numpy()
@@ -134,16 +150,16 @@ def _free_beats(handle, y22):
     eps = 1e-5
     b = beat_act * (1 - eps) + eps / 2
     d = db_act * (1 - eps) + eps / 2
-    proc = DBNDownBeatTrackingProcessor(beats_per_bar=[4], min_bpm=55.0, max_bpm=215.0, fps=FPS, transition_lambda=100)
-    out = proc(np.vstack((np.maximum(b - d, eps / 2), d)).T)
+    out = _dbn([beats_per_bar], b, d, eps)
     if len(out) < 4:
         raise RequestError(422, "No steady beat was found in the recording. Try again a little longer, or hum along to the click.")
     beats = out[:, 0]
     downbeats = out[out[:, 1] == 1][:, 0]
-    return float(60.0 / np.median(np.diff(beats))), beats, downbeats
+    heard = int(_dbn(HEARD_BARS, b, d, eps)[:, 1].max())
+    return float(60.0 / np.median(np.diff(beats))), beats, downbeats, heard
 
 
-def _click_beats(bpm: float, first: float, duration: float):
+def _click_beats(bpm: float, first: float, duration: float, beats_per_bar: int):
     import numpy as np
 
     if not 30.0 <= bpm <= 300.0:
@@ -152,7 +168,7 @@ def _click_beats(bpm: float, first: float, duration: float):
         raise RequestError(400, "firstBeatSec must lie inside the recording.")
     period = 60.0 / bpm
     beats = first + period * np.arange(int((duration - first) / period) + 1)
-    return bpm, beats, beats[::4]
+    return bpm, beats, beats[::beats_per_bar]
 
 
 def _features(handle, y16):
@@ -237,6 +253,7 @@ def transcribe(handle, headers, body):
     mode = fields.get("mode", b"").decode()
     if mode not in ("click", "free"):
         raise RequestError(400, "The field 'mode' must be 'click' or 'free'.")
+    bpb, _ts = metre(fields, form=True)
     with tempfile.TemporaryDirectory(prefix="hum-") as tmp:
         y22 = _decode(fields["audio"], 22050, Path(tmp))
         y16 = _decode(fields["audio"], 16000, Path(tmp))
@@ -246,15 +263,17 @@ def transcribe(handle, headers, body):
     if duration > MAX_SECONDS:
         raise RequestError(413, f"The recording is {duration:.0f} s long; at most {MAX_SECONDS:.0f} s are accepted.")
     if mode == "click":
-        bpm, beats, downbeats = _click_beats(_number(fields, "bpm"), _number(fields, "firstBeatSec"), duration)
+        bpm, beats, downbeats = _click_beats(_number(fields, "bpm"), _number(fields, "firstBeatSec"), duration, bpb)
+        heard = bpb
     else:
-        bpm, beats, downbeats = _free_beats(handle, y22)
+        bpm, beats, downbeats, heard = _free_beats(handle, y22, bpb)
     notes, key = _notes_and_key(handle, _features(handle, y16))
     notes = _syllables(notes, key, y22, y16, mode, fields)
     return 200, {
         "bpm": round(float(bpm), 3),
         "beats": [round(float(t), 4) for t in beats],
         "downbeats": [round(float(t), 4) for t in downbeats],
+        "beatsPerBar": heard,
         "key": key,
         "notes": notes,
         "tookMs": int((time.perf_counter() - t0) * 1000),

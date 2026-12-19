@@ -65,6 +65,7 @@ TEST_LINE = [
     ("my", ["m", "ay1"], 13, 1, 7), ("voice", ["v", "oy1", "s"], 14, 3, 4),
 ]
 TEST_BARS = 5
+TEST_BEATS_IN_BAR = 4  # the test line is in common time (it belongs to no song)
 
 
 def check_params(params: dict) -> dict:
@@ -325,7 +326,7 @@ def run(params: dict, out_dir, job):
     notes = test_notes(meta)
     singer = Singer(device, ref_path, out / "voice.json")
     try:
-        raw, _ = singer.sing(notes, TEST_BPM, TEST_BARS, "the test line")
+        raw, _ = singer.sing(notes, TEST_BPM, TEST_BARS, "the test line", beats_per_bar=TEST_BEATS_IN_BAR)
         raw_sr = singer.sr
     finally:
         singer.close()

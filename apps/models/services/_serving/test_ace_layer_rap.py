@@ -21,7 +21,7 @@ def wav(tmp_path):
 
 
 def base(wav, **over):
-    return {"src_wav": wav, "track": "vocals", "caption": "rap", "bpm": 120, "key_scale": "C major", "seed": 7, **over}
+    return {"src_wav": wav, "track": "vocals", "caption": "rap", "bpm": 120, "key_scale": "C major", "seed": 7, "beats_per_bar": 4, "time_signature": "4/4", **over}
 
 
 def rap(wav, **over):
@@ -65,9 +65,9 @@ def test_takes_only_with_sections(wav):
 def test_short_sections_are_repainted_on_eight_bars_with_their_lines_repeated():
     # 120 bpm: a bar is 2 s; 8 bars 16 s. A 4-bar section is made on 8 (owner 2026-11-28: the older lego way "was much
     # slower"), its lines repeated to fill them, turned so the section starts on its first line.
-    assert ace.is_short(0, 8, 120) and not ace.is_short(0, 16, 120)
-    assert ace.window_seconds(128) == pytest.approx(15.0)
-    assert ace.section_window(69.375, 76.875, 180, ace.window_seconds(128)) == (69.375, 84.375)
+    assert ace.is_short(0, 8, 120, 4) and not ace.is_short(0, 16, 120, 4)
+    assert ace.window_seconds(128, 4) == pytest.approx(15.0)
+    assert ace.section_window(69.375, 76.875, 180, ace.window_seconds(128, 4)) == (69.375, 84.375)
     T = ace.RAP_TAGS + "\n"
     assert ace.rap_lyrics("a\nb\nc\nd", 8, 16, 0) == T + "\n".join("abcdabcd")
     assert ace.rap_lyrics("a\nb\nc\nd", 8, 16, 4) == T + "\n".join("cdabcdab")
@@ -104,11 +104,11 @@ def test_section_window_is_the_section_or_ten_seconds_of_song_around_it():
 
 def test_a_section_is_repainted_with_four_bars_of_song_either_side():
     # 120 bpm: a bar is 2 s.
-    assert ace.rap_window(24, 40, 120, 120) == (16, 48)
-    assert ace.rap_window(4, 20, 120, 120) == (0, 28)          # the song's start
-    assert ace.rap_window(104, 120, 120, 120) == (96, 120)     # the song's end
+    assert ace.rap_window(24, 40, 120, 120, 4) == (16, 48)
+    assert ace.rap_window(4, 20, 120, 120, 4) == (0, 28)          # the song's start
+    assert ace.rap_window(104, 120, 120, 120, 4) == (96, 120)     # the song's end
     with pytest.raises(ValueError, match="after the song's end"):
-        ace.rap_window(110, 121, 120, 120)
+        ace.rap_window(110, 121, 120, 120, 4)
 
 
 def test_rap_lyrics_are_the_sections_lines_once():
@@ -129,4 +129,4 @@ def test_sections_are_timed_at_the_songs_exact_tempo(wav):
     # 128.4 bpm: 8 bars are 14.95 s; ACE takes a whole bpm (128), the section timing keeps the exact one.
     p = ace.check_params(rap(wav, bpm=128.4, sections=[{"name": "v", "start": 0, "end": 8 * 240 / 128.4, "lyrics": "x"}]))
     assert p["bpm"] == 128 and p["tempo"] == 128.4
-    assert not ace.is_short(0, 8 * 240 / 128.4, p["tempo"])
+    assert not ace.is_short(0, 8 * 240 / 128.4, p["tempo"], 4)

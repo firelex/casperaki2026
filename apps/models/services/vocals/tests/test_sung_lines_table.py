@@ -14,6 +14,6 @@ ROWS = json.loads(TABLE.read_text())
 @pytest.mark.parametrize("row", ROWS, ids=[r["name"] for r in ROWS])
 def test_phrase_groups_match_the_table(row):
     notes = row["notes"]
-    groups = soulx.phrase_groups(notes)
+    groups = soulx.phrase_groups(notes, beats_per_bar=4)
     index = {id(n): i for i, n in enumerate(notes)}
     assert [[index[id(n)] for n in g] for g in groups] == row["groups"]

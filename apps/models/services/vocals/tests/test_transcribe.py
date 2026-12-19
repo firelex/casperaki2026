@@ -159,7 +159,7 @@ def wav_b64(stereo, sr=SR):
 
 
 def stage_params(**over):
-    p = {"stage": "transcribe", "section": "verse1", "bpm": BPM, "key": "C", "octave": 12, "section_beats": 16,
+    p = {"stage": "transcribe", "section": "verse1", "bpm": BPM, "beats_per_bar": 4, "time_signature": "4/4", "key": "C", "octave": 12, "section_beats": 16,
          "count": len(NOTES), "has_backing": False, "audio": wav_b64(synth(NOTES))}
     p.update(over)
     return p
@@ -211,3 +211,14 @@ def test_stage_names_a_missing_param_and_a_short_recording(tmp_path):
         transcribe.run(p, str(tmp_path), FakeJob())
     with pytest.raises(transcribe.TranscribeError, match="verse1: found 6 of 7 note starts"):
         transcribe.run(stage_params(count=len(NOTES) + 1), str(tmp_path), FakeJob())
+
+
+def test_stage_reads_the_metre_and_section_beats_are_whole_bars_of_it(tmp_path):
+    with pytest.raises(ValueError, match="missing param 'beats_per_bar'"):
+        p = stage_params()
+        del p["beats_per_bar"]
+        transcribe.run(p, str(tmp_path), FakeJob())
+    # 16 beats are not whole bars of three-four; 15 are (5 bars)
+    with pytest.raises(ValueError, match="whole bars of 3/4"):
+        transcribe.run(stage_params(beats_per_bar=3, time_signature="3/4"), str(tmp_path), FakeJob())
+    transcribe.run(stage_params(beats_per_bar=3, time_signature="3/4", section_beats=15), str(tmp_path), FakeJob())

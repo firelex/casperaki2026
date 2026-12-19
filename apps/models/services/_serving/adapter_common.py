@@ -139,3 +139,28 @@ def parse_multipart(headers, body: bytes) -> dict:
         if name:
             fields[name] = part.get_payload(decode=True) or b""
     return fields
+
+
+# The metres a request may name, and the beats in a bar of each. A beat is a quarter note in every metre: six-eight is
+# two dotted quarters a bar, three beats (docs/superpowers/plans/2026-12-19-three-four-six-eight).
+METRES = {"4/4": 4, "3/4": 3, "6/8": 3}
+
+
+def metre(fields: dict, *, form: bool) -> tuple[int, str]:
+    """The song's metre a brain request names: (beats_per_bar, time_signature). Both fields are required in every
+    request, 4/4 included (no default): `beats_per_bar` a number (in a multipart form, its digits) and `time_signature`
+    one of METRES, and the two must agree. Anything else is a RequestError(400) naming the field."""
+    for name in ("beats_per_bar", "time_signature"):
+        if name not in fields:
+            raise RequestError(400, f"Missing field '{name}' (the song's metre; required in every request, 4/4 included).")
+    bpb, ts = fields["beats_per_bar"], fields["time_signature"]
+    if form:
+        bpb, ts = bpb.decode(), ts.decode()
+        bpb = int(bpb) if bpb in ("3", "4") else bpb
+    if ts not in METRES:
+        raise RequestError(400, f"Field 'time_signature' must be one of {list(METRES)}, got {ts!r}.")
+    if isinstance(bpb, bool) or not isinstance(bpb, int) or bpb not in set(METRES.values()):
+        raise RequestError(400, f"Field 'beats_per_bar' must be 3 or 4 (quarter-note beats in a bar), got {bpb!r}.")
+    if METRES[ts] != bpb:
+        raise RequestError(400, f"Field 'beats_per_bar' is {bpb}, but a bar of {ts} has {METRES[ts]} beats.")
+    return bpb, ts

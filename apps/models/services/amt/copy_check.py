@@ -46,7 +46,7 @@ def main():
         secs = []
         for m in melodies:
             notes = precedent_notes(m["precedent"], m["shift"])
-            payload = {"bpm": m["tempo"], "totalBars": 8, "keepBars": keep, "samples": args.samples,
+            payload = {"bpm": m["tempo"], "totalBars": 8, "beats_per_bar": 4, "time_signature": "4/4", "keepBars": keep, "samples": args.samples,
                        "prompt": [{"beat": n["beat"], "midi": n["midi"], "duration": n["dur"]} for n in notes],
                        "chords": [{"beat": a, "duration": b - a, "midi": block_chord_pitches(root, tones)}
                                   for a, b, root, tones in chord_spans(precedent_chords(m["precedent"], m["shift"], 8))]}

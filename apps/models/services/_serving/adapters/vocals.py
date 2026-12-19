@@ -20,8 +20,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import adapter_common as common
+
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "vocals"
 STAGES = ("sing", "adlibs", "transcribe", "add_singer", "clean", "fx", "fx_loose")
+# The stages that work in the song's bars and beats: their requests name the song's metre (`beats_per_bar`,
+# `time_signature`, adapter_common.metre), common time included; a request without it is answered 400 (check_request).
+METRE_STAGES = ("sing", "adlibs", "transcribe", "fx")
 
 MANIFEST = {
     "id": "vocals",
@@ -54,6 +59,15 @@ def load(ctx):
             sys.path.append(str(code))
     ctx.log("vocals: ready (models load per job)")
     return {"service_dir": SERVICE_DIR}
+
+
+def check_request(params):
+    """Run by the harness on POST /generate before the job is queued: a request of a METRE_STAGES stage without the
+    song's metre (or with a wrong one) is answered 400 at once."""
+    if not isinstance(params, dict):
+        raise common.RequestError(400, "vocals: the params must be a JSON object.")
+    if params.get("stage") in METRE_STAGES:
+        common.metre(params, form=False)
 
 
 def generate(handle, params, out_dir, job):

@@ -70,15 +70,16 @@ def same_note_runs(notes) -> list[list[int]]:
     return runs
 
 
-def phrase_groups(notes) -> list[list[dict]]:
+def phrase_groups(notes, *, beats_per_bar: int) -> list[list[dict]]:
     """The notes (sorted by "start"; each with "start", "duration" (beats), "midi", "word") split into the phrases SoulX
-    sings one at a time, the sung lines: a phrase per LINE_BARS-bar lyric line, split again at a rest of
+    sings one at a time, the sung lines: a phrase per LINE_BARS-bar lyric line (bars of beats_per_bar beats, the
+    song's metre: 16 beats in common time, 12 in three-four and six-eight), split again at a rest of
     SPLIT_REST_BEATS or more, a note sung as one with the note before it (same_note_runs) never starting one: a run
     goes by its first note's start and its last end. The rule of song-schema's sungLines (sung-lines.ts), both
     pinned by the table packages/song-schema/test/fixtures/sung-lines.json."""
     runs = same_note_runs(notes)
     heads = [{"start": float(notes[r[0]]["start"]), "end": max(_end(notes[i]) for i in r)} for r in runs]
-    return [[notes[i] for k in g for i in runs[k]] for g in _timing_groups(heads)]
+    return [[notes[i] for k in g for i in runs[k]] for g in _timing_groups(heads, beats_per_bar)]
 
 
 # A pickup into the next LINE_BARS block (owner 2026-12-13: "I'd" before "Bring my teddy" was sung as a line of its own)
@@ -88,16 +89,19 @@ def phrase_groups(notes) -> list[list[dict]]:
 PICKUP_BEATS, PICKUP_NOTE, PICKUP_GAP, PICKUP_LEAD = 2.0, 1.0, 0.5, 1.0
 
 
-def _timing_groups(notes) -> list[list[int]]:
+def _timing_groups(notes, beats_per_bar: int) -> list[list[int]]:
     """The notes (sorted by "start", each with "start" and "duration" or "end" in beats), as indexes: a group per
-    LINE_BARS-bar block, a pickup into the next block going with it (PICKUP_*; never the whole of its block), split
-    again at a rest of SPLIT_REST_BEATS or more. The rule of song-schema's timingGroups (sung-ends.ts)."""
+    LINE_BARS-bar block (bars of beats_per_bar beats), a pickup into the next block going with it (PICKUP_*; never the
+    whole of its block), split again at a rest of SPLIT_REST_BEATS or more. The rule of song-schema's timingGroups
+    (sung-ends.ts)."""
+    if beats_per_bar not in (3, 4):
+        raise ValueError(f"soulx: beats_per_bar must be 3 or 4, got {beats_per_bar!r}")
     eps = 1e-9
-    span = LINE_BARS * 4
+    span = LINE_BARS * beats_per_bar
     starts = [float(n["start"]) for n in notes]
     ends = [_end(n) for n in notes]
-    # int() rounds towards zero: a pickup before the section (start in [-4, 0), song-schema pickup.ts) is in block 0.
-    block = [int(int(s / 4 + eps) // LINE_BARS) for s in starts]
+    # int() rounds towards zero: a pickup before the section (start in [-bar, 0), song-schema pickup.ts) is in block 0.
+    block = [int(int(s / beats_per_bar + eps) // LINE_BARS) for s in starts]
     for i in range(len(notes) - 2, -1, -1):
         if block[i + 1] <= block[i] or starts[i + 1] - block[i + 1] * span > PICKUP_LEAD + eps:
             continue
@@ -137,9 +141,9 @@ def tail_beats(notes, section_beats, rest_after) -> float:
     return max(0.0, _sung_until(written_end, float(section_beats), rest_after) - float(section_beats))
 
 
-def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "section", song_bpm=None):
+def phrases(notes, bpm, section_beats, *, beats_per_bar: int, rest_after=None, section: str = "section", song_bpm=None):
     """SoulX score phrases: [{"start" (seconds from the section start), "phoneme", "duration" (s), "pitch" (MIDI,
-    0 for a rest), "type" (1 rest, 2 note), "notes" (the indexes in `notes` of the notes the phrase sings)}]. notes: [{"start", "duration" (beats), "midi", "phonemes"}]; rest_after:
+    0 for a rest), "type" (1 rest, 2 note), "notes" (the indexes in `notes` of the notes the phrase sings)}]. notes: [{"start", "duration" (beats), "midi", "phonemes"}]; beats_per_bar: the song's metre (phrase_groups); rest_after:
     beats from the section end to the next section's first sung note (None: nothing is sung after); song_bpm: the
     song's tempo when the phrases are laid out at another (a line sung at its own tempo), None when bpm is it."""
     beat_s = 60.0 / float(bpm)
@@ -149,7 +153,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
         if not n.get("phonemes"):
             raise ValueError(f"{section}: the note at beat {n['start']:g} has no phonemes")
         start = float(n["start"])
-        ns.append({"bar": int(start // 4), "start": start, "end": start + float(n["duration"]), "beats": float(n["duration"]), "word": str(n.get("word", "")),
+        ns.append({"start": start, "end": start + float(n["duration"]), "beats": float(n["duration"]), "word": str(n.get("word", "")),
                    "midi": int(n["midi"]), "phones": "en_" + "-".join(p.upper() for p in n["phonemes"]), "src": [src]})
     # A word over several notes is given whole on each of them, its first note a note (type 2) and the rest its
     # continuation (type 3), as in SoulX's own scores (example/audio/en_target.json: "beautiful" on two notes as
@@ -188,7 +192,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
                 p["word"] = (p["word"][:-1] if p["word"].endswith("-") else p["word"]) + x["word"]
         merged.append(p)
     ns = merged
-    groups = [[ns[i] for i in g] for g in _timing_groups(ns)]
+    groups = [[ns[i] for i in g] for g in _timing_groups(ns, beats_per_bar)]
     for g in groups:
         g[0]["type"] = 2  # a phrase starts on a note of its own
     # Inside a word every note is sung up to the next one: a rest inside a word ("Ma- . ri-gold" in Marigold Static's
@@ -231,7 +235,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
                 if x["wid"] == last["wid"]:
                     x["phones"] = "en_" + "-".join(phones[:-1])
             last["end"] = end - sib_beats
-            g.append({"bar": last["bar"], "start": end - sib_beats, "end": end, "midi": last["midi"], "phones": "en_S",
+            g.append({"start": end - sib_beats, "end": end, "midi": last["midi"], "phones": "en_S",
                       "type": 2, "wid": -1})
     out, prev_end = [], 0.0
     for gi, g in enumerate(groups):
@@ -349,8 +353,9 @@ class Singer:
 
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None, lead_in: float = 0.0, only: set[int] | None = None,
              kept: dict[int, tuple[np.ndarray, int]] | None = None,
-             parts: dict[int, list] | None = None) -> tuple[np.ndarray, list[dict]]:
-        """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
+             parts: dict[int, list] | None = None, *, beats_per_bar: int) -> tuple[np.ndarray, list[dict]]:
+        """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; `bars` bars of
+        beats_per_bar beats (the song's metre) +
         TAIL_S long, and its lines: [{"index", "start_sample", "audio"}], a line's recording as placed in the section
         (after the stretch, before anything done to the whole section). A line is a phrase (phrase_groups), its index
         its place in the section. rest_after: beats from the section end to the next section's first sung note (None:
@@ -364,8 +369,9 @@ class Singer:
         bpm = float(bpm)
         # lead_in: beats of take before the section (a pickup, sing.lead_in_beats): every sample counts from the take's start.
         pre = int(round(float(lead_in) * 60.0 / bpm * self.sr))
-        out = np.zeros(pre + int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
-        at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)
+        beats = bars * beats_per_bar  # the section's beats
+        out = np.zeros(pre + int((beats * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
+        at_song = phrases(notes, bpm, beats, beats_per_bar=beats_per_bar, rest_after=rest_after, section=section)
         if only is None:
             if kept is not None:
                 raise ValueError(f"{section}: kept lines without lines to sing")
@@ -396,7 +402,8 @@ class Singer:
             # The line at its own tempo (rp.line_bpm): its phrases laid out at that tempo, this one sung.
             sung = rp.line_bpm(q0["beats"], bpm)
             if sung not in by_tempo:
-                by_tempo[sung] = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section, song_bpm=bpm)
+                by_tempo[sung] = phrases(notes, sung, beats, beats_per_bar=beats_per_bar, rest_after=rest_after,
+                                         section=section, song_bpm=bpm)
                 if len(by_tempo[sung]) != len(at_song):
                     raise RuntimeError(f"{section}: {len(by_tempo[sung])} phrases at {sung:.0f} bpm, {len(at_song)} at the song's tempo")
             ps_ = by_tempo[sung]
@@ -461,7 +468,7 @@ class Singer:
                 nxt = q["start"] + (q["duration"][0] if q["phoneme"][0] == "<SP>" else 0.0) - p["start"]
             elif rest_after is not None:
                 # The next section's first sung note.
-                nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]
+                nxt = (beats + float(rest_after)) * 60.0 / sung - p["start"]
             a, end = rp.fit_last_note(a, self.sr, note_start, written_end, fade, nxt)
             if p["phoneme"][-1] == "en_S":
                 # The line stops where its sung "s" ends. Heard for over the word's whole last note: SoulX may sing it

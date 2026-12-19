@@ -17,7 +17,8 @@ section's beats; the bars after it (the tail) may only hold the end of the last 
 
 The stage `transcribe` (`run`, Transcribe melody in the app): the user's own recording of one section, sung or hummed
 along from the section's first beat at the song's tempo (so the recording is on our grid: Clock.grid(bpm)).
-params = {"section", "bpm", "key", "octave" (-12/0/12: notes come back as sung - octave; the brain sends 0 and moves them itself),
+params = {"section", "bpm", "beats_per_bar" and "time_signature" (the song's metre, music.metre: section_beats is whole
+bars of it), "key", "octave" (-12/0/12: notes come back as sung - octave; the brain sends 0 and moves them itself),
 "section_beats", "count" (the section's Vocal-lane notes, held "-" positions included; null: only prepare the voice,
 for the brain to send to the hum service when the section has no written lyrics), "has_backing" (the recording has
 music behind the voice: BS-RoFormer separates the voice first; a clean recording is read as it is), "audio" (the
@@ -36,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .music import Clock, check_octave, scale
+from .music import Clock, check_octave, metre, scale
 
 SR16 = 16000
 HOP = 160  # 10 ms frames
@@ -241,9 +242,12 @@ def run(params: dict, out_dir, job):
     if not isinstance(section, str) or not section:
         raise ValueError(f"transcribe: param 'section' must be a section name, got {section!r}")
     bpm = float(params["bpm"])
+    bpb, ts = metre(params, "transcribe")
     key = params["key"]
     octave = check_octave(params["octave"])
     section_beats = float(params["section_beats"])
+    if section_beats <= 0 or section_beats % bpb:
+        raise ValueError(f"transcribe: param 'section_beats' {section_beats:g} must be whole bars of {ts} ({bpb} beats each)")
     count = params["count"]
     if count is not None and (not isinstance(count, int) or count < 1):
         raise ValueError(f"transcribe: param 'count' must be a whole number of notes (1 or more) or null, got {count!r}")

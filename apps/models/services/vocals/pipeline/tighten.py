@@ -112,11 +112,13 @@ def glide_start(t: np.ndarray, midi: np.ndarray, found: float, heard: float, pre
     return start
 
 
-def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[float | None] | None = None) -> list[tuple[float, float]]:
+def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[float | None] | None = None, *,
+            beats_per_bar: int) -> list[tuple[float, float]]:
     """[(time in the take, score time)] for the notes, phrase by phrase, plus the take's two ends.
     notes: [{"start", "duration" (beats from the take's start), "midi", "word"}] (the word: the phrases are
     soulx.phrase_groups, a held syllable sung with its word); heard: where each note's vowel was heard (seconds, notes
-    sorted by start; None: not heard), for the notes the pitch does not find near their time."""
+    sorted by start; None: not heard), for the notes the pitch does not find near their time; beats_per_bar: the
+    song's metre (the phrases' blocks)."""
     from .soulx import phrase_groups
 
     t, midi = analysis(y, sr)
@@ -158,7 +160,7 @@ def anchors(y: np.ndarray, sr: int, notes: list[dict], bpm: float, heard: list[f
     # A note not found moves with its own phrase.
     position = {id(n): i for i, n in enumerate(ns)}
     source: list[float | None] = list(found)
-    for group in phrase_groups(ns):
+    for group in phrase_groups(ns, beats_per_bar=beats_per_bar):
         ix = [position[id(n)] for n in group]
         offs = [found[i] - times[i] for i in ix if found[i] is not None]
         if not offs:
@@ -230,6 +232,6 @@ def apply(y: np.ndarray, sr: int, anc: list[tuple[float, float]]) -> np.ndarray:
 
 
 def tighten(y: np.ndarray, sr: int, notes: list[dict], bpm: float,
-            heard: list[float | None] | None = None) -> tuple[np.ndarray, list[tuple[float, float]]]:
-    anc = anchors(y, sr, notes, bpm, heard)
+            heard: list[float | None] | None = None, *, beats_per_bar: int) -> tuple[np.ndarray, list[tuple[float, float]]]:
+    anc = anchors(y, sr, notes, bpm, heard, beats_per_bar=beats_per_bar)
     return apply(y, sr, anc), anc

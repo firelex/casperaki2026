@@ -158,7 +158,7 @@ def test_the_singer_sings_a_fumbled_phrase_again_and_reports_it():
              {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]},
              {"start": 8, "duration": 1, "midi": 60, "word": "Count", "phonemes": ["k", "aw1", "n", "t"]},
              {"start": 9, "duration": 1, "midi": 62, "word": "it", "phonemes": ["ih1", "t"]}]
-    s.sing(notes, 90, 4, "verse1")
+    s.sing(notes, 90, 4, "verse1", beats_per_bar=4)
     assert s.model.takes == 3  # one take of "Nobody", two of "Count it"
     assert s.scorer.asked == [("Nobody", None), ("Count it", "Nobody"), ("Count it", "Nobody")]
     assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 1, True), ("Count it", 2, True)]
@@ -192,7 +192,7 @@ def test_a_line_with_a_syllable_too_many_is_sung_again_though_whisper_heard_its_
     s.syllables = FakeSyllables()
     notes = [{"start": 0, "duration": 1, "midi": 60, "word": "No-", "phonemes": ["n", "ow1"]},
              {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]}]
-    s.sing(notes, 90, 4, "chorus1")
+    s.sing(notes, 90, 4, "chorus1", beats_per_bar=4)
     assert s.model.takes == 2
     assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 2, True)]
 
@@ -226,7 +226,7 @@ def test_the_syllable_check_is_a_gate_of_one_retry_never_a_block():
     s.syllables = AlwaysExtra()
     notes = [{"start": 0, "duration": 1, "midi": 60, "word": "No-", "phonemes": ["n", "ow1"]},
              {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]}]
-    s.sing(notes, 90, 4, "chorus1")
+    s.sing(notes, 90, 4, "chorus1", beats_per_bar=4)
     assert s.model.takes == 2  # one retry, then the line goes in
     assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 2, True)]
 

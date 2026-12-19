@@ -41,7 +41,7 @@ def main():
               for a, b, root, tones in chord_spans(precedent_chords(m["precedent"], m["shift"], 8))]
     prompt = [{"beat": n["beat"], "midi": n["midi"], "duration": n["dur"]} for n in notes]
     for keep in ([0, 1], [0, 1, 4, 5]):
-        out, sec = call(args.url, {"bpm": m["tempo"], "totalBars": 8, "prompt": prompt, "keepBars": keep,
+        out, sec = call(args.url, {"bpm": m["tempo"], "totalBars": 8, "beats_per_bar": 4, "time_signature": "4/4", "prompt": prompt, "keepBars": keep,
                                    "chords": chords, "samples": 4})
         kept = sorted((n["beat"], n["midi"]) for n in prompt if int(n["beat"] // 4) in keep)
         for c in out["completions"]:

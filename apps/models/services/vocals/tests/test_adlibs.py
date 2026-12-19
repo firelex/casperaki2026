@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from pipeline import adlibs, paths, soulx
+from pipeline import adlibs, levels, paths, soulx
+from pipeline import render_phrase as rp
 
 BPM = 120  # a beat is 0.5 s
 
@@ -16,7 +17,7 @@ def note(start, duration, midi, word="Yeah", phonemes=("y", "ae1")):
 
 
 def params(**over):
-    p = {"bpm": BPM, "seed": 7, "formant_semitones": 0,
+    p = {"bpm": BPM, "beats_per_bar": 4, "time_signature": "4/4", "seed": 7, "formant_semitones": 0,
          "voice": {"audio": str(paths.VOICE_AUDIO), "meta": str(paths.VOICE_META)},
          "sections": [{"segment": "chorus1", "section_bars": 2, "rest_after_beats": None,
                        "notes": [note(1, 0.5, 72, "Oh", ["ow1"]), note(1.5, 1, 74), note(5, 1, 76, "Hey", ["hh", "ey1"])],
@@ -84,15 +85,17 @@ class FakeJob:
 def test_a_whole_run_with_soulx_stubbed(tmp_path, monkeypatch):
     sr = 24000
     sung = []
+    metres = []
 
     class Singer:
         def __init__(self, device, voice_audio, voice_meta):
             self.sr = sr
             self.reports = []
 
-        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None):
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None, *, beats_per_bar):
             sung.append((section, [n["word"] for n in notes]))
-            t = np.arange(int((bars * 2 + soulx.TAIL_S) * sr)) / sr
+            metres.append(beats_per_bar)
+            t = np.arange(int((bars * beats_per_bar * 0.5 + soulx.TAIL_S) * sr)) / sr
             return (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32), []
 
         def close(self):
@@ -121,3 +124,47 @@ def test_a_whole_run_with_soulx_stubbed(tmp_path, monkeypatch):
 def test_pan_is_moderate():
     # owner 2026-12-13: "they're too extremely panned" (at +-0.8): a little wider than the backings' +-0.4
     assert adlibs.PAN == pytest.approx(0.5)
+
+
+def test_three_four_adlibs_put_bar_2_at_three_beats(tmp_path, monkeypatch):
+    """beats_per_bar=3: SoulX is told the metre, a bar is 3 x 60/bpm s (1.5 s at 120): the take is the section's 2 bars
+    of three-four long, and the phrase starting on bar 2 (beat 3) is panned from 3 x 60/bpm s."""
+    sr = 24000
+    metres = []
+
+    class Singer:
+        def __init__(self, device, voice_audio, voice_meta):
+            self.sr = sr
+            self.reports = []
+
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None, parts=None, *, beats_per_bar):
+            metres.append(beats_per_bar)
+            t = np.arange(int((bars * beats_per_bar * 0.5 + soulx.TAIL_S) * sr)) / sr
+            return (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32), []
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(soulx, "Singer", Singer)
+    monkeypatch.setattr(adlibs, "_device", lambda: "cpu")
+    monkeypatch.setattr(adlibs, "_release", lambda: None)
+    monkeypatch.setattr(adlibs, "_seed", lambda s: None)
+    sec = {**params()["sections"][0], "notes": [note(0, 0.5, 72, "Oh", ["ow1"]), note(0.5, 1, 74), note(3, 1, 76, "Hey", ["hh", "ey1"])],
+           "phrase_starts": [0, 3]}
+    adlibs.run(params(beats_per_bar=3, time_signature="3/4", sections=[sec]), tmp_path, FakeJob())
+    bar_s = 3 * 60 / BPM
+    assert metres == [3]
+    [take] = json.loads((tmp_path / "adlibs.json").read_text())["takes"]
+    x, rate = sf.read(tmp_path / take["file"], always_2d=True)
+    assert x.shape[0] == int((2 * bar_s + rp.END_RAMP_S + levels.FADE_S) * rate)
+    # the first phrase (bar 1) left, the second (bar 2, from 3 x 60/bpm s) right
+    before, after = x[int(0.2 * rate):int((bar_s - 0.1) * rate)], x[int((bar_s + 0.1) * rate):int((2 * bar_s - 0.1) * rate)]
+    assert np.abs(before[:, 0]).max() > np.abs(before[:, 1]).max()
+    assert np.abs(after[:, 1]).max() > np.abs(after[:, 0]).max()
+
+
+def test_the_metre_is_required():
+    p = params()
+    del p["beats_per_bar"]
+    with pytest.raises(ValueError, match="missing param 'beats_per_bar'"):
+        adlibs.check_params(p)

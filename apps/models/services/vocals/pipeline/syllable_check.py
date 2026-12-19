@@ -173,9 +173,11 @@ class SyllableChecker:
             prev, prev_word = (a if w is not None else None), w
         return [(name, written_syllables(phones), heard_syllables(heard[k])) for k, (name, phones) in enumerate(words)]
 
-    def vowel_starts(self, audio: np.ndarray, sr: int, notes: list[dict], bpm: float) -> list[float | None]:
+    def vowel_starts(self, audio: np.ndarray, sr: int, notes: list[dict], bpm: float, *,
+                     beats_per_bar: int) -> list[float | None]:
         """Where each note's vowel is heard (seconds in `audio`, a section sung from its start), notes sorted by start;
-        None where it is not. notes: [{"start", "duration" (beats), "phonemes"}]. Each sung line (soulx.phrase_groups)
+        None where it is not. notes: [{"start", "duration" (beats), "phonemes"}]; beats_per_bar: the song's metre.
+        Each sung line (soulx.phrase_groups)
         is aligned on its own, from ALIGN_PAD_S before its first note to ALIGN_PAD_S after its last (never into the
         next line); a vowel at the very edge of that stretch is not taken (the aligner parks what it cannot place
         there). The recogniser's frames are FRAME_S long: tightening places the start exactly by pitch near it."""
@@ -190,7 +192,7 @@ class SyllableChecker:
         ns = sorted(notes, key=lambda n: float(n["start"]))
         position = {id(n): i for i, n in enumerate(ns)}
         out: list[float | None] = [None] * len(ns)
-        groups = phrase_groups(ns)
+        groups = phrase_groups(ns, beats_per_bar=beats_per_bar)
         for gi, g in enumerate(groups):
             a0 = max(0.0, float(g[0]["start"]) * beat - ALIGN_PAD_S)
             a1 = (float(g[-1]["start"]) + float(g[-1]["duration"])) * beat + ALIGN_PAD_S

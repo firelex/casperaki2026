@@ -57,6 +57,7 @@ from scipy.signal import butter, istft, sosfiltfilt, stft
 import python_stretch as ps
 
 from .levels import loud, match
+from .music import metre
 
 SR = 44100
 XFADE_S = 0.01
@@ -1006,6 +1007,9 @@ def run(params: dict, out_dir, job):
     bpm = _number(params["bpm"], "bpm")
     if bpm <= 0:
         raise ValueError(f"fx: param 'bpm' must be positive, got {bpm}")
+    # The song's metre is checked as every param; nothing here counts bars: the moments are timed in seconds and the
+    # effects in beats (a reverse swell's SWELL_BEATS, a delay's DELAY_BEATS), the same in every metre.
+    metre(params, "fx")
     sections = params["sections"]
     if not isinstance(sections, list) or not sections:
         raise ValueError("fx: param 'sections' must be a non-empty list")

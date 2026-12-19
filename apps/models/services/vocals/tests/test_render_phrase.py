@@ -148,7 +148,7 @@ def test_sing_places_phrases_on_song_tempo():
     bpm, bars = 118.0, 8
     # Two phrases, one per 4-bar line.
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y, _ = stub_singer().sing(notes, bpm, bars, "verse1")
+    y, _ = stub_singer().sing(notes, bpm, bars, "verse1", beats_per_bar=4)
     assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
     got = click_times(y, n=2)
     for g, beat in zip(got, (0.0, 16.0)):
@@ -158,7 +158,7 @@ def test_sing_places_phrases_on_song_tempo():
 def test_sing_slow_song_is_not_stretched(monkeypatch):
     called = []
     monkeypatch.setattr(rp, "stretch_to", lambda *a: called.append(a))
-    y, _ = stub_singer().sing([n(0.0, 1.0), n(1.0, 2.0)], 90.0, 4, "verse1")
+    y, _ = stub_singer().sing([n(0.0, 1.0), n(1.0, 2.0)], 90.0, 4, "verse1", beats_per_bar=4)
     assert called == []
     assert len(y) == int((4 * 4 * 60 / 90 + soulx.TAIL_S) * SR)
 
@@ -167,7 +167,7 @@ def test_sing_plays_every_phrase_to_its_end_then_stops_without_a_fade():
     """Owner 2026-12-11: "we need to play every line until its end or shorten it so it fits, but we can't fade"."""
     bpm, bars = 118.0, 8
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y, _ = stub_singer().sing(notes, bpm, bars, "verse1")
+    y, _ = stub_singer().sing(notes, bpm, bars, "verse1", beats_per_bar=4)
     beat = 60 / bpm
     # Phrase 1's last note is written to beat 3 and sung on (coda) to beat 4: full up to its end, silent 20 ms later.
     assert db(y[int((4 * beat - 0.06) * SR): int((4 * beat - 0.01) * SR)]) > db(y[int(1.0 * beat * SR): int(2.0 * beat * SR)]) - 3
@@ -181,7 +181,7 @@ def test_sing_compresses_the_last_note_before_the_next_section(monkeypatch):
     real = rp.fit_last_note
     monkeypatch.setattr(rp, "fit_last_note", lambda *a: (seen.append(a[5]), real(*a))[1])
     bpm, bars = 100.0, 4
-    stub_singer().sing([n(0.0, 1.0), n(14.0, 2.0)], bpm, bars, "verse1", rest_after=0.5)
+    stub_singer().sing([n(0.0, 1.0), n(14.0, 2.0)], bpm, bars, "verse1", rest_after=0.5, beats_per_bar=4)
     beat = 60 / bpm
     # The phrase starts with a breath (soulx.LEAD_REST_SEC) before beat 14; the next section's first note is 0.5
     # beat after beat 16.
@@ -197,7 +197,7 @@ def test_each_line_is_sung_at_its_own_tempo_and_placed_on_the_song_s_beat():
     real = s.model.infer
     s.model.infer = lambda inputs, **kw: (seen.append([float(d) for d in inputs["target"]["duration"].split()]), real(inputs, **kw))[1]
     notes = [n(0.0, 0.5), n(0.5, 0.5), n(1.0, 0.5), n(1.5, 0.5), n(16.0, 1.0), n(17.0, 1.0), n(18.0, 1.0)]
-    y, _ = s.sing(notes, bpm, bars, "verse1")
+    y, _ = s.sing(notes, bpm, bars, "verse1", beats_per_bar=4)
     assert seen[0][1] == pytest.approx(0.4, abs=1e-4)          # an eighth at 75 bpm (after the warm-up; the score is written to 4 places)
     assert seen[1][1] == pytest.approx(60 / 128, abs=1e-4)     # a quarter at 128 bpm (after the breath before the line)
     assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
@@ -215,7 +215,7 @@ def test_every_line_gets_a_second_of_silence_before_it_and_still_starts_on_its_b
     real = s.model.infer
     s.model.infer = lambda inputs, **kw: (seen.append(inputs["target"]["phoneme"].split()[0:1] + [float(d) for d in inputs["target"]["duration"].split()][0:1]), real(inputs, **kw))[1]
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y, _ = s.sing(notes, bpm, bars, "verse1")
+    y, _ = s.sing(notes, bpm, bars, "verse1", beats_per_bar=4)
     assert soulx.WARM_UP_S == 1.0
     for first, lead in seen:
         assert first == "<SP>" and lead == pytest.approx(soulx.WARM_UP_S, abs=1e-4)
@@ -276,7 +276,7 @@ def test_the_final_s_is_looked_for_over_the_whole_last_note(monkeypatch):
     monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: (seen.append((f, t, onset)), None)[1])
     bpm = 120.0
     shots = {"start": 1.0, "duration": 2.0, "midi": 60, "word": "shots", "phonemes": ["sh", "aa1", "t", "s"]}
-    stub_singer().sing([n(0.0, 1.0), shots], bpm, 4, "chorus1")
+    stub_singer().sing([n(0.0, 1.0), shots], bpm, 4, "chorus1", beats_per_bar=4)
     (f, t, onset), = seen
     assert onset is True
     # the word's note starts a beat after the line's first
@@ -298,12 +298,12 @@ def test_a_final_s_sung_just_after_the_written_end_is_looked_for_and_kept(monkey
     monkeypatch.setattr(rp, "release", lambda a, sr, end, fade: (ends.append(end), real_release(a, sr, end, fade))[1])
     # No "s" heard: the line ends at its written end.
     monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: None)
-    stub_singer().sing(notes, bpm, 4, "chorus1")
+    stub_singer().sing(notes, bpm, 4, "chorus1", beats_per_bar=4)
     written_end = ends[0]
     # An "s" heard as late as the search reaches: the line ends after it, past the written end.
     seen, ends[:] = [], []
     monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: (seen.append(t), t)[1])
-    stub_singer().sing(notes, bpm, 4, "chorus1")
+    stub_singer().sing(notes, bpm, 4, "chorus1", beats_per_bar=4)
     assert seen[0] == pytest.approx(written_end + rp.SIB_LATE_S, abs=1e-6)
     assert ends[0] == pytest.approx(seen[0])
 
@@ -336,3 +336,25 @@ def test_the_ts_is_kept_when_the_search_starts_after_the_sh():
     # from the "sh" on, and from just after it
     assert rp.sibilant_end(sung, SR, 0.0, len(sung) / SR, True) == pytest.approx(0.7, abs=0.012)
     assert rp.sibilant_end(sung, SR, 0.12, len(sung) / SR, True) == pytest.approx(0.7, abs=0.012)
+
+
+def test_three_four_sing_puts_bar_2_at_three_beats():
+    """The song's metre (beats_per_bar=3, three-four): the take is `bars` bars of 3 beats, bar 2 starts 3 x 60/bpm s
+    in, and a line is 4 bars of the metre (a phrase running on is split at beat 12, bar 5)."""
+    bpm, bars = 120.0, 8
+    bar_s = 3 * 60 / bpm
+    y, lines = stub_singer().sing([n(0.0, 1.0), n(3.0, 1.0)], bpm, bars, "verse1", beats_per_bar=3)
+    assert len(y) == int((bars * bar_s + soulx.TAIL_S) * SR)
+    assert click_times(y, n=2) == [pytest.approx(0.0, abs=0.01), pytest.approx(bar_s, abs=0.01)]
+    # Half notes running on from bar 1 into bar 6 (too long to be pickups): two lines in three-four (blocks of 12
+    # beats), one in four-four (16).
+    run_on = [n(float(b), 2.0) for b in range(0, 15, 2)]
+    assert len(soulx.phrases(run_on, bpm, bars * 3, beats_per_bar=3)) == 2
+    assert len(soulx.phrases(run_on, bpm, bars * 4, beats_per_bar=4)) == 1
+    # the second line starts on bar 5, 12 beats (4 x 3 x 60/bpm s) in
+    assert soulx.phrases(run_on, bpm, bars * 3, beats_per_bar=3)[1]["start"] == pytest.approx(4 * bar_s)
+
+
+def test_the_metre_must_be_three_or_four_beats_a_bar():
+    with pytest.raises(ValueError, match="beats_per_bar must be 3 or 4"):
+        soulx.phrases([n(0.0, 1.0)], 120.0, 12, beats_per_bar=6)

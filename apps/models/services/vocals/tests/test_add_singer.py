@@ -75,9 +75,10 @@ def stubs(monkeypatch):
         def __init__(self, device, voice_audio, voice_meta):
             assert voice_audio.name == "voice.wav" and json.loads(voice_meta.read_text())[0]["phoneme"]
 
-        def sing(self, notes, bpm, bars, section):
+        def sing(self, notes, bpm, bars, section, *, beats_per_bar):
+            assert beats_per_bar == 4  # the test line is in 4/4
             beat = 60 / bpm
-            y = np.zeros(int((bars * 4 * beat + 2) * self.sr), np.float32)
+            y = np.zeros(int((bars * beats_per_bar * beat + 2) * self.sr), np.float32)
             for n in notes:
                 a, b = int(n["start"] * beat * self.sr), int((n["start"] + n["duration"]) * beat * self.sr)
                 t = np.arange(b - a) / self.sr

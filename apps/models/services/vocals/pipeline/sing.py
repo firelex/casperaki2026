@@ -11,7 +11,8 @@
   pipeline.levels); a lead take keeps the level the chain gives it. Every take is cut to its section plus a 0.15 s
   fade-out and written as 44.1 kHz stereo float WAV (the renderer needs 44.1 kHz).
 
-params = {"bpm", "backing_db" (dB, negative: the backings under the lead), "formant_semitones" (the singer's formant
+params = {"bpm", "beats_per_bar" and "time_signature" (the song's metre, music.metre: a bar is four beats in common
+time, three in three-four and six-eight; section_bars and the sung lines count bars of it), "backing_db" (dB, negative: the backings under the lead), "formant_semitones" (the singer's formant
 shift made on every take before the chain, pipeline.formant; 0 = none),
 "sections": [{"segment", "section_bars", "rest_after_beats", "notes": [SungNote], "line_of_note": [int] (each note's
 line, the brain's sungLines index; checked against this service's grouping, soulx.phrase_groups), optional
@@ -48,6 +49,7 @@ import soundfile as sf
 
 from . import chain, formant, levels, tighten, word_check
 from . import render_phrase as rp
+from .music import metre
 from .soulx import phrase_groups, phrases, tail_beats
 
 OUT_SR = 44100
@@ -57,16 +59,18 @@ REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice", "fo
 # A formant shift raises or lowers a voice by at most this many semitones (the cartoon singer: +3).
 MAX_FORMANT_SEMITONES = 12
 # A pickup (song-schema pickup.ts, owner 2026-12-13) is sung up to a bar before its section: a section with one is sung
-# with a lead-in of a bar, its take starting that much before the section ("lead_in_beats" in sing.json).
-PICKUP_BEATS = 4.0
+# with a lead-in of a bar (beats_per_bar beats), its take starting that much before the section ("lead_in_beats" in
+# sing.json).
 
 
-def lead_in_beats(notes) -> float:
-    """The lead-in a section's take is sung with: a bar when a note starts before the section, else none."""
+def lead_in_beats(notes, beats_per_bar: int) -> float:
+    """The lead-in a section's take is sung with: a bar (beats_per_bar beats) when a note starts before the section,
+    else none."""
+    bar = float(beats_per_bar)
     first = min(float(n["start"]) for n in notes)
-    if first < -PICKUP_BEATS - 1e-9:
+    if first < -bar - 1e-9:
         raise ValueError(f"a note at beat {first:g} starts more than a bar before its section")
-    return PICKUP_BEATS if first < -1e-9 else 0.0
+    return bar if first < -1e-9 else 0.0
 
 
 def on_take(notes, lead: float) -> list[dict]:
@@ -136,7 +140,7 @@ def _check_parts(s: dict, only: set, count: int, what: str) -> dict:
     return parts
 
 
-def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple[int, set | None, dict | None, dict]:
+def _check_lines(s: dict, bpm: float, bars: int, beats_per_bar: int, rest_after, what: str) -> tuple[int, set | None, dict | None, dict]:
     """A section's lines: (how many, the lines to sing (None: all), the kept lines {index: (file, start_sample)} (None
     when all are sung), the kept parts of sung lines (_check_parts)). line_of_note must be this service's grouping (soulx.phrase_groups), and every phrase SoulX
     sings must be one line."""
@@ -147,7 +151,7 @@ def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple
     order = sorted(range(len(notes)), key=lambda i: notes[i]["start"])
     position = {id(notes[i]): i for i in order}
     expected = [0] * len(notes)
-    groups = phrase_groups([notes[i] for i in order])
+    groups = phrase_groups([notes[i] for i in order], beats_per_bar=beats_per_bar)
     for k, g in enumerate(groups):
         for x in g:
             expected[position[id(x)]] = k
@@ -155,7 +159,7 @@ def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple
         if not _is_int(got) or got != want:
             raise ValueError(f"{what}: note {i + 1} (beat {notes[i]['start']:g}) is in line {got!r}, but the service sings "
                              f"it in line {want}")
-    for k, ph in enumerate(phrases(notes, bpm, bars * 4, rest_after=rest_after, section=what)):
+    for k, ph in enumerate(phrases(notes, bpm, bars * beats_per_bar, beats_per_bar=beats_per_bar, rest_after=rest_after, section=what)):
         lines = sorted({expected[i] for i in ph["notes"]})
         if lines != [k]:
             raise ValueError(f"{what}: {ph['text']!r} is sung as one phrase across lines {' and '.join(map(str, lines))}: "
@@ -206,6 +210,7 @@ def check_params(params: dict) -> dict:
     bpm = float(params["bpm"])
     if bpm <= 0:
         raise ValueError(f"sing: bpm {bpm} must be positive")
+    bpb, ts = metre(params, "sing")
     backing_db = float(params["backing_db"])
     if backing_db > 0:
         raise ValueError(f"sing: backing_db {backing_db} must not put the backings above the lead")
@@ -233,14 +238,14 @@ def check_params(params: dict) -> dict:
             raise ValueError(f"{what}: section_bars {bars} must be at least 1")
         rest_after = s["rest_after_beats"]
         # Below 0 when the next section starts with a pickup (it is sung before this section ends).
-        if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < -PICKUP_BEATS):
-            raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, -{PICKUP_BEATS:g} or more, or null")
+        if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < -bpb):
+            raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, -{bpb} (a bar) or more, or null")
         _check_notes(s["notes"], SUNG_NOTE_KEYS, what)
-        lead = lead_in_beats(s["notes"])
-        line_count, only, kept, parts = _check_lines(s, bpm, bars, rest_after, what)
+        lead = lead_in_beats(s["notes"], bpb)
+        line_count, only, kept, parts = _check_lines(s, bpm, bars, bpb, rest_after, what)
         # The section's last phrase may be sung past the bar line, into the rest before the next sung note
         # (pipeline.soulx): its takes are kept that much longer.
-        tail = tail_beats(s["notes"], bars * 4, rest_after)
+        tail = tail_beats(s["notes"], bars * bpb, rest_after)
         item = {"segment": seg, "track": LEAD_TRACK, "what": f"the lead of {seg}", "bars": bars, "notes": s["notes"],
                 "lead_beats": lead, "take_notes": on_take(s["notes"], lead),
                 "rest_after": rest_after, "tail_beats": tail, "tag": seg,
@@ -275,7 +280,7 @@ def check_params(params: dict) -> dict:
         path = voice[k]
         if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
             raise ValueError(f"sing: voice {k} {path!r} is not an existing absolute file path")
-    return {"bpm": bpm, "backing_db": backing_db, "tighten": tight, "formant_semitones": float(formant_semis), "leads": leads, "backings": backings, "voice": voice}
+    return {"bpm": bpm, "beats_per_bar": bpb, "time_signature": ts, "backing_db": backing_db, "tighten": tight, "formant_semitones": float(formant_semis), "leads": leads, "backings": backings, "voice": voice}
 
 
 # Backing vocals sit apart from the centred lead (owner, 2026-11-25): Backing vocals 1 left, 2 right, at +-PAN.
@@ -334,7 +339,8 @@ def _versions(p) -> list[str]:
 def run(params: dict, out_dir, job):
     p = check_params(params)
     out = Path(out_dir)
-    bar_s = 4 * 60.0 / p["bpm"]
+    bpb = p["beats_per_bar"]
+    bar_s = bpb * 60.0 / p["bpm"]
     device = _device()
     try:
         sung, lines = _sing(p, out, device, job)
@@ -369,7 +375,7 @@ def run(params: dict, out_dir, job):
     by_tag_tail = {i["tag"]: i["tail_beats"] if i["track"] == LEAD_TRACK else i["lead"]["tail_beats"] for i in p["leads"] + p["backings"]}
     for item in p["leads"] + p["backings"]:
         # Kept to the last phrase's end and its stop (render_phrase.END_RAMP_S).
-        seconds = item["bars"] * bar_s + (item["lead_beats"] + by_tag_tail[item["tag"]]) * bar_s / 4 + rp.END_RAMP_S
+        seconds = item["bars"] * bar_s + (item["lead_beats"] + by_tag_tail[item["tag"]]) * bar_s / bpb + rp.END_RAMP_S
         written = {}
         for v in versions:
             x = chained[item["tag"], v]
@@ -483,7 +489,7 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
             raw, sung_lines = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"],
                                           lead_in=item["lead_beats"], only=item["only"], kept=_kept_lines(item, singer.sr),
-                                          parts=_kept_parts(item, singer.sr))
+                                          parts=_kept_parts(item, singer.sr), beats_per_bar=p["beats_per_bar"])
             lines[item["tag"]] = _line_files(item, sung_lines, singer.sr, out)
             line_names = [x["file"] for x in lines[item["tag"]]]
             checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)
@@ -508,8 +514,8 @@ def _sing(p, out, device, job) -> tuple[dict, dict]:
             # Tightened onto the score (pipeline.tighten); the backing vocals are re-pitched from this take, so they
             # come out tight too.
             # The notes the pitch alone does not find are looked for where the phoneme recogniser hears their vowels.
-            heard = singer.syllables.vowel_starts(raw, singer.sr, item["take_notes"], p["bpm"])
-            audio, anc = tighten.tighten(raw, singer.sr, item["take_notes"], p["bpm"], heard)
+            heard = singer.syllables.vowel_starts(raw, singer.sr, item["take_notes"], p["bpm"], beats_per_bar=p["beats_per_bar"])
+            audio, anc = tighten.tighten(raw, singer.sr, item["take_notes"], p["bpm"], heard, beats_per_bar=p["beats_per_bar"])
             name = f"{item['tag']}_soulx.wav"
             sf.write(out / name, audio, singer.sr)
             sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}

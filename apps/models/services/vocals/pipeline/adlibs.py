@@ -6,6 +6,8 @@ SoulX (seeded: the same take number sings the same), formant-shifted when the si
 chain, and each phrase panned to a side in turn, wider than the backing vocals (owner 2026-12-13: "panning should be
 more spread out"). The brain stores the takes under the lead (-9 dB), as the backings.
 
+params: "bpm", "beats_per_bar" and "time_signature" (the song's metre, music.metre: section_bars are bars of it), "seed",
+"sections", "voice", "formant_semitones".
 Writes adlibs.json: {"takes": [{segment, track: "Ad-libs", kind: "soulx-vocal", file, durationSeconds, variants: {dry}}]}.
 """
 from __future__ import annotations
@@ -20,6 +22,7 @@ import soundfile as sf
 
 from . import chain, formant, levels
 from . import render_phrase as rp
+from .music import metre
 from .sing import KIND, MAX_FORMANT_SEMITONES, OUT_SR, SUNG_NOTE_KEYS, _check_notes, _required, _slug, _stereo
 from .soulx import tail_beats
 
@@ -38,6 +41,7 @@ def check_params(params: dict) -> dict:
     bpm = float(params["bpm"])
     if bpm <= 0:
         raise ValueError(f"adlibs: bpm {bpm} must be positive")
+    bpb, ts = metre(params, "adlibs")
     seed = params["seed"]
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError(f"adlibs: seed must be a whole number (the take's seed), got {seed!r}")
@@ -71,7 +75,7 @@ def check_params(params: dict) -> dict:
         if any(b >= a for a, b in zip(starts[1:], starts)):
             raise ValueError(f"{what}: phrase_starts {starts} must rise")
         sections.append({"segment": seg, "bars": bars, "rest_after": rest_after, "notes": s["notes"], "phrase_starts": starts,
-                         "tail_beats": tail_beats(s["notes"], bars * 4, rest_after), "take": f"take_{seg}_{_slug(TRACK)}.wav"})
+                         "tail_beats": tail_beats(s["notes"], bars * bpb, rest_after), "take": f"take_{seg}_{_slug(TRACK)}.wav"})
     voice = params["voice"]
     if not isinstance(voice, dict) or set(voice) != {"audio", "meta"}:
         raise ValueError(f"adlibs: voice must be {{audio, meta}} (the singer's voice reference and its description), got {voice!r}")
@@ -79,7 +83,7 @@ def check_params(params: dict) -> dict:
         path = voice[k]
         if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
             raise ValueError(f"adlibs: voice {k} {path!r} is not an existing absolute file path")
-    return {"bpm": bpm, "seed": seed, "formant_semitones": float(formant_semis), "sections": sections, "voice": voice}
+    return {"bpm": bpm, "beats_per_bar": bpb, "time_signature": ts, "seed": seed, "formant_semitones": float(formant_semis), "sections": sections, "voice": voice}
 
 
 def phrase_pans(phrase_starts, n_samples: int, sr: int, bpm: float) -> np.ndarray:
@@ -133,7 +137,8 @@ def run(params: dict, out_dir, job):
 
     p = check_params(params)
     out = Path(out_dir)
-    bar_s = 4 * 60.0 / p["bpm"]
+    bpb = p["beats_per_bar"]
+    bar_s = bpb * 60.0 / p["bpm"]
     device = _device()
     _seed(p["seed"])
     sung = {}
@@ -143,7 +148,7 @@ def run(params: dict, out_dir, job):
         for s in p["sections"]:
             job.check_cancelled()
             st = job.step(f"soulx:{s['segment']}", f"SoulX sings the ad-libs of {s['segment']}")
-            raw, _lines = singer.sing(s["notes"], p["bpm"], s["bars"], s["segment"], s["rest_after"])
+            raw, _lines = singer.sing(s["notes"], p["bpm"], s["bars"], s["segment"], s["rest_after"], beats_per_bar=bpb)
             if p["formant_semitones"]:
                 raw = formant.shift(raw, singer.sr, p["formant_semitones"])
             name = f"{s['segment']}_adlibs_soulx.wav"
@@ -169,7 +174,7 @@ def run(params: dict, out_dir, job):
     st = job.step("levels", "Set the levels")
     files, takes = [], []
     for s in p["sections"]:
-        seconds = s["bars"] * bar_s + s["tail_beats"] * bar_s / 4 + rp.END_RAMP_S
+        seconds = s["bars"] * bar_s + s["tail_beats"] * bar_s / bpb + rp.END_RAMP_S
         x = _stereo(chained[s["segment"]], chain.OUT_SR)
         audio, sr = sung[s["segment"]]
         # Dry: as sung, no vocal chain, as loud as the processed take (pipeline.sing).

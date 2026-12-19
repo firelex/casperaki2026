@@ -26,50 +26,22 @@ apps/brain/src/routes/renders.ts:if (audioFormat === 3 && bitsPerSample === 32) 
 apps/brain/src/routes/schools.ts:start: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	the schools' fixed exercise cap, in beats and shown as common-time bars (the schools stay as they are)
 apps/brain/src/routes/schools.ts:length: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	the schools' fixed exercise cap, in beats and shown as common-time bars (the schools stay as they are)
 apps/brain/src/sing/dropChops.ts:buf.writeUInt16LE(2 * channels, 32);	not a bar length: a WAV header field offset
-apps/models/services/_serving/adapters/ace-layer.py:Result file: layer.wav (32-bit float WAV). ACE-Step peak-normalises its output to -1 dBFS, so the part's level says	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/ace-layer.py:bar = 4 * 60 / bpm	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/ace-layer.py:return max(MIN_SECONDS, MIN_WINDOW_BARS * 4 * 60 / bpm)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/ace-layer.py:return end - start < MIN_WINDOW_BARS * 4 * 60 / bpm - 1e-3	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:BEATS_PER_BAR = 4	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:end = total * BEATS_PER_BAR	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:if int(beat // BEATS_PER_BAR) in keep:	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:cuts = sorted({a, b} | {float(x) for x in range(int(a) + 1, int(b) + 1) if x % BEATS_PER_BAR == 0 and a < x < b})	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:a, b = g0 * BEATS_PER_BAR, g1 * BEATS_PER_BAR	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:beat = round(x["beat"] * 4) / 4	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:"duration": min(max(round(x["dur"] * 4) / 4, 0.25), b - beat)})	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:filled = len({int(x["beat"] // BEATS_PER_BAR) for x in new})	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:gen = [n for n in melody if int(n["beat"] // BEATS_PER_BAR) not in keep]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:lo, hi = bar * BEATS_PER_BAR, (bar + width) * BEATS_PER_BAR	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:lo = bar * BEATS_PER_BAR	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:return {(round((x["beat"] - lo) * 4), x["midi"]) for x in notes if lo <= x["beat"] < lo + BEATS_PER_BAR}	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:if not echo_used and (g - BEATS_PER_BAR) in copied:	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:notes = [x for x in melody if int(x["beat"] // BEATS_PER_BAR) == last]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/_serving/adapters/amt.py:filled = len({int(x["beat"] // BEATS_PER_BAR) for x in melody} & set(todo)) / len(todo)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/adlibs.py:"tail_beats": tail_beats(s["notes"], bars * 4, rest_after), "take": f"take_{seg}_{_slug(TRACK)}.wav"})	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/adlibs.py:theta = (pans.astype(np.float64) + 1.0) * np.pi / 4.0	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/adlibs.py:gains = np.stack([np.cos(theta), np.sin(theta)], axis=1) / np.cos(np.pi / 4.0)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/adlibs.py:bar_s = 4 * 60.0 / p["bpm"]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/adlibs.py:seconds = s["bars"] * bar_s + s["tail_beats"] * bar_s / 4 + rp.END_RAMP_S	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/fx.py:times (2 when the first note is under 3/4 of a beat), then the whole word time-compressed (Signalsmith Stretch, one	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/fx.py:hop = STFT_N // 4	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/fx.py:ang = (side + 1) * np.pi / 4	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/fx.py:top = float(np.sqrt(np.mean(np.square(swell[-tail // 4:]))))	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/fx.py:ang = (side + 1) * np.pi / 4	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:for k, ph in enumerate(phrases(notes, bpm, bars * 4, rest_after=rest_after, section=what)):	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:tail = tail_beats(s["notes"], bars * 4, rest_after)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:theta = (pan + 1.0) * np.pi / 4.0	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:gains = np.array([np.cos(theta), np.sin(theta)], dtype=np.float32) / np.float32(np.cos(np.pi / 4.0))	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:bar_s = 4 * 60.0 / p["bpm"]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/sing.py:seconds = item["bars"] * bar_s + (item["lead_beats"] + by_tag_tail[item["tag"]]) * bar_s / 4 + rp.END_RAMP_S	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:block = [int(int(s / 4 + eps) // LINE_BARS) for s in starts]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:ns.append({"bar": int(start // 4), "start": start, "end": start + float(n["duration"]), "beats": float(n["duration"]), "word": str(n.get("word", "")),	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:"""The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:out = np.zeros(pre + int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:by_tempo[sung] = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section, song_bpm=bpm)	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/soulx.py:nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/pipeline/transcribe.py:out.append({"start": q / 4, "duration": (e - q) / 4, "midi": int(snap(sung, pcs) - octave),	TODO(task 15): assumes 4 beats a bar
-apps/models/services/vocals/tools/pick_rap_take.py:Writes the best take's separated vocal over that stretch to "out" (stereo, 44.1 kHz, 32-bit float) and prints one JSON	TODO(task 15): assumes 4 beats a bar
+apps/models/services/_serving/adapters/ace-layer.py:Result file: layer.wav (32-bit float WAV). ACE-Step peak-normalises its output to -1 dBFS, so the part's level says	not a bar length: 32-bit float WAVs
+apps/models/services/vocals/pipeline/adlibs.py:theta = (pans.astype(np.float64) + 1.0) * np.pi / 4.0	not a bar length: equal-power pan angle (pi / 4)
+apps/models/services/vocals/pipeline/adlibs.py:gains = np.stack([np.cos(theta), np.sin(theta)], axis=1) / np.cos(np.pi / 4.0)	not a bar length: equal-power pan gains (pi / 4)
+apps/models/services/vocals/pipeline/fx.py:times (2 when the first note is under 3/4 of a beat), then the whole word time-compressed (Signalsmith Stretch, one	not a bar length: three quarters of a beat
+apps/models/services/vocals/pipeline/fx.py:hop = STFT_N // 4	not a bar length: an STFT hop of a quarter window
+apps/models/services/vocals/pipeline/fx.py:ang = (side + 1) * np.pi / 4	not a bar length: equal-power pan angle (pi / 4)
+apps/models/services/vocals/pipeline/fx.py:top = float(np.sqrt(np.mean(np.square(swell[-tail // 4:]))))	not a bar length: the last quarter of the swell's tail
+apps/models/services/vocals/pipeline/fx.py:ang = (side + 1) * np.pi / 4	not a bar length: equal-power pan angle (pi / 4)
+apps/models/services/vocals/pipeline/sing.py:theta = (pan + 1.0) * np.pi / 4.0	not a bar length: equal-power pan angle (pi / 4)
+apps/models/services/vocals/pipeline/sing.py:gains = np.array([np.cos(theta), np.sin(theta)], dtype=np.float32) / np.float32(np.cos(np.pi / 4.0))	not a bar length: equal-power pan gains (pi / 4)
+apps/models/services/vocals/pipeline/transcribe.py:out.append({"start": q / 4, "duration": (e - q) / 4, "midi": int(snap(sung, pcs) - octave),	not a bar length: sixteenths to quarter-note beats (four a beat in every metre)
+apps/models/services/vocals/tools/pick_rap_take.py:Writes the best take's separated vocal over that stretch to "out" (stereo, 44.1 kHz, 32-bit float) and prints one JSON	not a bar length: 32-bit float WAVs
+apps/models/services/_serving/adapters/ace-layer.py:ACE_TIMESIGNATURE = {"4/4": "4", "3/4": "3", "6/8": "6"}	names the metres: ACE-Step's timesignature for each
+apps/models/services/_serving/adapters/ace-layer.py:"time_signature": {"type": "string", "required": True, "enum": ["4/4", "3/4", "6/8"]},	names the metres: the manifest's allowed time signatures
+apps/models/services/_serving/adapters/amt.py:STRONG_BEATS = {"4/4": (0.0, 2.0), "3/4": (0.0,), "6/8": (0.0, 1.5)}	names the metres: the strong beats of each
+apps/models/services/vocals/pipeline/music.py:METRES = {"4/4": 4, "3/4": 3, "6/8": 3}	names the metres: the beats in a bar of each (adapter_common.METRES the same)
 apps/web/src/api/schools.ts:/** A drum-school exercise (4/4): the engine's drum notes and when they are hit, in beats from its start. */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/audio/fnv1a.ts:/** 32-bit FNV-1a of a string, as hex: a cheap key for the working copy. */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/audio/recorder.ts:v.setUint16(32, 2, true);	TODO(task 18): assumes 4 beats a bar
