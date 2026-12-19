@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { freshGenerateParams, generatorParams, playedMelodyOf } from '@casperaki/arrangement';
+import { aiMelodyOf, freshGenerateParams, generatorParams, playedMelodyOf } from '@casperaki/arrangement';
 
 import { parseAceScore } from '../src/aiSong/aceScore.js';
 import { aceLyricSheet, aiSongFromScore, lyricsForScore } from '../src/aiSong/aiSongBuild.js';
@@ -57,12 +57,13 @@ describe('aiSongFromScore', () => {
     expect(song.key).toBe('C');
     // The AI's chords, beat by beat.
     expect(song.songStructure[1]!.bars.slice(0, 4).map((b) => b.chords)).toEqual([['C', 'C', 'C', 'C'], ['G', 'G', 'G', 'G'], ['Am', 'Am', 'Am', 'Am'], ['F', 'F', 'F', 'F']]);
-    // The AI's melody is the lead, note for note, with words on it.
-    const played = playedMelodyOf(generatorParams(song).params);
+    // The AI's melody is kept note for note; the lead sings the words recut onto it, a note a syllable at its pitches.
+    const params = generatorParams(song).params;
+    const played = playedMelodyOf(params);
     expect(Object.keys(played).sort()).toEqual(['chorus1', 'verse1']);
     const verse = score.sections.find((s) => s.name === 'verse1')!;
-    expect(played['verse1']!.map((n) => [n.start, n.duration, n.midi])).toEqual(verse.vocal.map((n) => [n.start, n.duration, n.midi]));
-    expect(played['verse1']![0]!.word).toBeDefined();
+    expect(aiMelodyOf(params)['verse1']).toEqual({ bars: 8, notes: verse.vocal.map((n) => ({ start: n.start, duration: n.duration, midi: n.midi })) });
+    expect(played['verse1']!.every((n) => n.word !== undefined && verse.vocal.some((v) => v.midi === n.midi))).toBe(true);
     const lead = song.arrangement['verse1']!.overrides['Vocal']!.bars as { notes: Record<string, { note: number }[]> }[];
     expect(lead[0]!.notes['0.0']![0]!.note).toBe(76);
     // The intro is not sung: the AI's notes there are left out.
@@ -83,6 +84,9 @@ describe('real scores of every kind ACE wrote', () => {
     const words = { verse1: ['one two three four five six'], verse2: ['six five four three two one'], preChorus: ['up we go again'], chorus: ['sing it out loud tonight'], bridge: ['far away from here'] };
     const song = aiSongFromScore(freshGenerateParams({ genre, key: s.key, bpm, seed: `real-${genre}` }), s, words);
     expect(song.songStructure.map((x) => x.name)).toEqual(s.sections.map((x) => x.name));
-    expect(Object.keys(playedMelodyOf(generatorParams(song).params)).length).toBeGreaterThan(0);
+    const played = playedMelodyOf(generatorParams(song).params);
+    expect(Object.keys(played).length).toBeGreaterThan(0);
+    // The words are recut onto the AI's rhythm: no sung note goes without a syllable (2026-12-18: rock had ~2 a syllable).
+    for (const notes of Object.values(played)) expect(notes.filter((n) => n.word === undefined)).toEqual([]);
   });
 });

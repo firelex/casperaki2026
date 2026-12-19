@@ -67,7 +67,7 @@ export function keyscaleOf(key: string): string {
 }
 
 /** A whole number seed for the AI from the song's seed. */
-const aceSeed = (seed: string | number): number => createHash('sha256').update(String(seed)).digest().readUInt32BE(0) & 0x7fffffff;
+export const aceSeed = (seed: string | number): number => createHash('sha256').update(String(seed)).digest().readUInt32BE(0) & 0x7fffffff;
 
 /** The lyric parts' names for the lyric writer: "Verse 1", "Verse 2" (one verse: "Verse"), "Chorus". */
 function labelled(parts: readonly { part: string; type: string; lines: number }[]): { type: string; label: string; lines: number }[] {
@@ -79,21 +79,23 @@ function labelled(parts: readonly { part: string; type: string; lines: number }[
   });
 }
 
-export async function runAiSong(
-  deps: AiSongDeps,
-  ownerId: string,
-  options: AiSongOptions,
-  setSteps: (steps: readonly TaskStep[]) => void,
-  signal: AbortSignal,
-  clock: () => string,
-): Promise<{ songId: string }> {
-  const steps: TaskStep[] = AI_SONG_STEPS.map((s) => ({ id: s.id, label: s.label, state: 'waiting' }));
-  const update = (id: StepId, change: Partial<TaskStep>) => {
+/** The seconds a form lasts at `bpm` (four beats a bar), as the AI's service takes a song's length: 10 to 600. */
+export const formSeconds = (bars: number, bpm: number): number => Math.min(600, Math.max(10, Math.round((bars * 4 * 60) / bpm)));
+
+/** The AI's description of the song it writes. */
+export const aceCaption = (genre: NonNullable<Song['genre']>, bpm: number): string => `${genreLabel(genre)} song, catchy lead vocal, ${bpm} BPM`;
+
+/** A task's steps, shown as they go: `step(id, work, text?)` runs one (running, then done with its text, or failed
+ *  with the reason, which is thrown on). */
+export function stepsOf<Id extends string>(defs: readonly { readonly id: Id; readonly label: string }[], setSteps: (steps: readonly TaskStep[]) => void, signal: AbortSignal, clock: () => string) {
+  const steps: TaskStep[] = defs.map((s) => ({ id: s.id, label: s.label, state: 'waiting' }));
+  const update = (id: Id, change: Partial<TaskStep>) => {
     const i = steps.findIndex((s) => s.id === id);
     steps[i] = { ...steps[i]!, ...change };
     setSteps([...steps]);
   };
-  const step = async <T>(id: StepId, work: () => Promise<T>, text?: (result: T) => string): Promise<T> => {
+  setSteps([...steps]);
+  return async <T>(id: Id, work: () => Promise<T>, text?: (result: T) => string): Promise<T> => {
     signal.throwIfAborted();
     update(id, { state: 'running', startedAt: clock() });
     try {
@@ -105,7 +107,17 @@ export async function runAiSong(
       throw err;
     }
   };
-  setSteps([...steps]);
+}
+
+export async function runAiSong(
+  deps: AiSongDeps,
+  ownerId: string,
+  options: AiSongOptions,
+  setSteps: (steps: readonly TaskStep[]) => void,
+  signal: AbortSignal,
+  clock: () => string,
+): Promise<{ songId: string }> {
+  const step = stepsOf<StepId>(AI_SONG_STEPS, setSteps, signal, clock);
 
   const fresh: GenerateParams = freshGenerateParams({ genre: options.genre, key: options.key, bpm: options.bpm, seed: options.seed });
   const title = await step('title', async () => options.title ?? (await deps.titleFor(ownerId, orchestrate(fresh))), (t) => t);
@@ -128,13 +140,13 @@ export async function runAiSong(
     (l) => `${Object.values(l).reduce((n, lines) => n + lines.length, 0)} lines`,
   );
 
-  const seconds = Math.min(600, Math.max(10, Math.round((form.reduce((n, s) => n + s.bars, 0) * 4 * 60) / options.bpm)));
+  const seconds = formSeconds(form.reduce((n, s) => n + s.bars, 0), options.bpm);
   const abc = await step(
     'score',
     () =>
       deps.aceMusic.writeScore(
         {
-          caption: `${genreLabel(options.genre)} song, catchy lead vocal, ${options.bpm} BPM`,
+          caption: aceCaption(options.genre, options.bpm),
           lyrics: aceLyricSheet(form, lyrics),
           bpm: options.bpm,
           keyscale: keyscaleOf(options.key),

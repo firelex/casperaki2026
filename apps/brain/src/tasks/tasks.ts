@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneBounds, generatorContext, generatorParams, hasPhrasing, isChildren, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TUNE_LINE_SLACK, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AiMelodyResultSchema, applyAiMelody, type LyricsByType, AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneBounds, generatorContext, generatorParams, hasPhrasing, isChildren, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TUNE_LINE_SLACK, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -32,6 +32,7 @@ import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionL
 import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
+import { AiMelodyOptionsSchema, runAiMelody } from '../aiSong/aiMelodyTask.js';
 import { AiSongOptionsSchema, runAiSong, type AiSongDeps } from '../aiSong/aiSongTask.js';
 import { lyricsStyleOf } from '../lyrics/lyricsStyle.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../lyrics/lyricsFirst.js';
@@ -206,7 +207,8 @@ export type JobRequest =
   | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place']; readonly afterResing?: VocalFxOptions['afterResing']; readonly within?: VocalFxOptions['within'] }
   | { readonly kind: 'adlibs' }
   | ({ readonly kind: 'cleanTrack' } & CleanTrackOptions)
-  | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>);
+  | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>)
+  | { readonly kind: 'aiMelody'; readonly types: readonly string[] };
 
 export interface BackgroundTasksDeps {
   readonly store: SongsStore;
@@ -609,6 +611,11 @@ export class BackgroundTasks {
     return this.startJob(ownerId, songId, song, { kind: 'transcribeTrack', track });
   }
 
+  /** Starts Write melody with the AI for these section kinds (docs/superpowers/specs/2026-12-19-write-melody-three-ways-design.md). */
+  startAiMelody(ownerId: string, songId: string, song: Song, types: readonly string[]): TaskRow {
+    return this.startJob(ownerId, songId, song, { kind: 'aiMelody', types });
+  }
+
   /** Starts Write lyrics for these section kinds only (the others keep their words). */
   startWriteLyrics(ownerId: string, songId: string, song: Song, types: readonly string[] | undefined, about?: string): TaskRow {
     return this.startJob(ownerId, songId, song, { kind: 'writeLyrics', ...(types ? { types } : {}), ...(about !== undefined ? { about } : {}) });
@@ -752,6 +759,15 @@ export class BackgroundTasks {
         const options = parse(SingOptionsSchema, { singerId: job.singerId, ...(job.sections ? { sections: [...job.sections] } : {}), ...(job.lines !== undefined ? { lines: job.lines } : {}) });
         this.checkCanStart(ownerId, songId, 'sing', song, { sing: options });
         return { kind: 'sing', options };
+      }
+      case 'aiMelody': {
+        if (!this.deps.aiSong || !this.deps.lyricModel) throw new TaskError(503, 'no_ai_songwriter', AI_SONG_NOT_SET_UP);
+        const options = parse(AiMelodyOptionsSchema, { types: [...job.types] });
+        if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
+        if (this.deps.store.runningTask(ownerId, songId, 'aiMelody')) throw new TaskError(409, 'already_writing_melody', 'The AI is already writing a melody for this song.');
+        if (this.deps.store.runningTask(ownerId, songId, 'writeLyrics')) throw new TaskError(409, 'already_writing_lyrics', ALREADY_WRITING_LYRICS);
+        for (const t of options.types) if (!song.songStructure.some((s) => segmentType(s.name) === t)) throw new TaskError(400, 'not_sung', `The song has no ${t} section.`);
+        return { kind: 'aiMelody', options };
       }
       case 'writeRapLyrics': {
         const options = parse(WriteRapLyricsOptionsSchema, { style: job.style, sections: [...job.sections] });
@@ -2005,6 +2021,67 @@ export class BackgroundTasks {
     };
   }
 
+  /** Write lyrics' words for `input` (lyrics first: the parts' lines, the kinds in `lyricOptions` only when given),
+   *  written for the task's song (its drafts shown as they come). */
+  private async lyricsFirstOf(task: TaskRow, input: Song, lyricOptions: WriteLyricsOptions | undefined): Promise<{ lyricsFirst: LyricsByType; reasoning: unknown }> {
+    const model = this.deps.lyricModel;
+    if (!model) throw new Error('the brain has no language model to write lyrics with (ASSISTANT_LLM_URL)');
+    // Lyrics first (docs/superpowers/specs/2026-11-27-lyrics-first-singing-design.md): the words come before the
+    // notes; applying them bends a rhythm to them (applyLyricsFirst). Per part (each verse, every other sung
+    // type once: lyricsFirstParts), one line per two bars of the melody the generator chose, in song order.
+    const params = generatorParams(input);
+    const chosen = lyricOptions?.types;
+    const all = lyricsFirstParts(params);
+    // Some kinds, or single verses ("verse2", owner 2026-12-12: chosen like Sing's sections), only: the others keep
+    // their words, which the writer is shown (kept).
+    const parts = chosen ? all.filter((p) => chosen.includes(p.type) || chosen.includes(p.part)) : all;
+    // Every verse its own words: "Verse 1", "Verse 2" (a song with one verse: "Verse"), numbered in the whole song.
+    const label = (part: string, type: string) => {
+      const base = TYPE_LABELS[type];
+      if (!base) throw new Error(`lyrics first: no name for the section type "${type}" to give the lyric writer`);
+      const same = all.filter((p) => p.type === type);
+      return same.length > 1 ? `${base} ${same.findIndex((p) => p.part === part) + 1}` : base;
+    };
+    const types = parts.map(({ part, type, lines }) => ({ type: part, label: label(part, type), lines }));
+    if (types.length === 0) throw new Error('the song has no sung section to write lyrics for');
+    const songId = songIdOf(task);
+    const project = { title: await this.namedTitle(task.ownerId, songId, params) };
+    const sung = sungSections(input);
+    const kept = all
+      .filter((p) => !parts.includes(p))
+      .flatMap((p) => {
+        const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
+        return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
+      });
+    // The verses of a written type that were not chosen go in with their words and sub-phrase marks as they are (the
+    // words of a type are put in together: applyLyricsFirst).
+    const stored = subPhrasesOf(params.params);
+    const siblings = all.filter((p) => p.part !== p.type && !parts.includes(p) && parts.some((x) => x.type === p.type));
+    const unchanged = Object.fromEntries(
+      siblings.map((p) => {
+        const k = kept.find((x) => x.type === p.part);
+        if (!k) throw new Error(`${label(p.part, p.type)} has no words yet: write its lyrics too`);
+        const marks = marksOf(stored, p.part, k.lines);
+        return [p.part, k.lines.map((l, i) => withMarks(l, marks[i]!))];
+      }),
+    );
+    const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
+    const written = await writeLyricsFirst(model, {
+      onDraft: draft.publish,
+      types,
+      ...(chosen ? { kept } : {}),
+      title: project.title,
+      genre: params.genre,
+      recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
+      // What the user said the song is about replaces the drawn situation; the artist is still drawn.
+      inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
+      ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
+      ...lyricsStyleOf(params, types.map((t) => t.type)),
+      ...(isChildren(params.genre) ? childrenLyrics(input, types, unchanged, lyricOptions?.about) : {}),
+    }).finally(draft.flush);
+    return { lyricsFirst: { ...unchanged, ...written.lyrics }, reasoning: written.reasoning };
+  }
+
   /** The task's result. */
   private async work(task: TaskRow, signal: AbortSignal): Promise<unknown> {
     if (task.kind === 'aiSong') {
@@ -2027,64 +2104,25 @@ export class BackgroundTasks {
       );
     }
     if (task.kind === 'writeLyrics') {
-      const model = this.deps.lyricModel;
-      if (!model) throw new Error('the brain has no language model to write lyrics with (ASSISTANT_LLM_URL)');
-      const input = parseSong(JSON.parse(task.input));
-      // Lyrics first (docs/superpowers/specs/2026-11-27-lyrics-first-singing-design.md): the words come before the
-      // notes; applying them bends a rhythm to them (applyLyricsFirst). Per part (each verse, every other sung
-      // type once: lyricsFirstParts), one line per two bars of the melody the generator chose, in song order.
-      const params = generatorParams(input);
-      const lyricOptions = task.options ? WriteLyricsOptionsSchema.parse(task.options) : undefined;
-      const chosen = lyricOptions?.types;
-      const all = lyricsFirstParts(params);
-      // Some kinds, or single verses ("verse2", owner 2026-12-12: chosen like Sing's sections), only: the others keep
-      // their words, which the writer is shown (kept).
-      const parts = chosen ? all.filter((p) => chosen.includes(p.type) || chosen.includes(p.part)) : all;
-      // Every verse its own words: "Verse 1", "Verse 2" (a song with one verse: "Verse"), numbered in the whole song.
-      const label = (part: string, type: string) => {
-        const base = TYPE_LABELS[type];
-        if (!base) throw new Error(`lyrics first: no name for the section type "${type}" to give the lyric writer`);
-        const same = all.filter((p) => p.type === type);
-        return same.length > 1 ? `${base} ${same.findIndex((p) => p.part === part) + 1}` : base;
-      };
-      const types = parts.map(({ part, type, lines }) => ({ type: part, label: label(part, type), lines }));
-      if (types.length === 0) throw new Error('the song has no sung section to write lyrics for');
-      const songId = songIdOf(task);
-      const project = { title: await this.namedTitle(task.ownerId, songId, params) };
-      const sung = sungSections(input);
-      const kept = all
-        .filter((p) => !parts.includes(p))
-        .flatMap((p) => {
-          const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
-          return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
-        });
-      // The verses of a written type that were not chosen go in with their words and sub-phrase marks as they are (the
-      // words of a type are put in together: applyLyricsFirst).
-      const stored = subPhrasesOf(params.params);
-      const siblings = all.filter((p) => p.part !== p.type && !parts.includes(p) && parts.some((x) => x.type === p.type));
-      const unchanged = Object.fromEntries(
-        siblings.map((p) => {
-          const k = kept.find((x) => x.type === p.part);
-          if (!k) throw new Error(`${label(p.part, p.type)} has no words yet: write its lyrics too`);
-          const marks = marksOf(stored, p.part, k.lines);
-          return [p.part, k.lines.map((l, i) => withMarks(l, marks[i]!))];
-        }),
+      return await this.lyricsFirstOf(task, parseSong(JSON.parse(task.input)), task.options ? WriteLyricsOptionsSchema.parse(task.options) : undefined);
+    }
+    if (task.kind === 'aiMelody') {
+      const ace = this.deps.aiSong?.aceMusic;
+      if (!ace || !this.deps.lyricModel) throw new Error(AI_SONG_NOT_SET_UP);
+      const { store, events, clock } = this.deps;
+      return await runAiMelody(
+        { aceMusic: ace, writeLyrics: async (song, types) => (await this.lyricsFirstOf(task, song, { types: [...types] })).lyricsFirst },
+        parseSong(JSON.parse(task.input)),
+        AiMelodyOptionsSchema.parse(task.options),
+        (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
+        },
+        signal,
+        clock,
       );
-      const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
-      const written = await writeLyricsFirst(model, {
-        onDraft: draft.publish,
-        types,
-        ...(chosen ? { kept } : {}),
-        title: project.title,
-        genre: params.genre,
-        recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
-        // What the user said the song is about replaces the drawn situation; the artist is still drawn.
-        inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
-        ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
-        ...lyricsStyleOf(params, types.map((t) => t.type)),
-        ...(isChildren(params.genre) ? childrenLyrics(input, types, unchanged, lyricOptions?.about) : {}),
-      }).finally(draft.flush);
-      return { lyricsFirst: { ...unchanged, ...written.lyrics }, reasoning: written.reasoning };
     }
     if (task.kind === 'writeRapLyrics') {
       const model = this.deps.lyricModel;
@@ -2777,6 +2815,9 @@ export function childrenLyrics(
   };
 }
 
+/** An aiMelody task's result (aiSong/aiMelodyTask.ts). */
+const AiMelodyTaskResultSchema = z.object({ lyricsFirst: z.record(z.string(), z.array(z.string())).optional(), ai: AiMelodyResultSchema }).strict();
+
 /** The song a task is on (an error for a task on no song: a bug). */
 function songIdOf(task: TaskRow): string {
   if (task.songId === null) throw new Error(`task ${task.id} (${task.kind}) is on no song`);
@@ -2785,6 +2826,10 @@ function songIdOf(task: TaskRow): string {
 
 /** The song with the task's result in it. */
 function resultInto(task: TaskRow, song: Song): Song {
+  if (task.kind === 'aiMelody') {
+    const r = AiMelodyTaskResultSchema.parse(task.result);
+    return applyAiMelody(r.lyricsFirst ? applyLyricsFirst(song, r.lyricsFirst) : song, r.ai);
+  }
   if (task.kind === 'writeLyrics') {
     // Lyrics first ({ lyricsFirst }), or words written to a melody (section → lines: tasks before 2026-11-27).
     const first = LyricsFirstResultSchema.safeParse(task.result);

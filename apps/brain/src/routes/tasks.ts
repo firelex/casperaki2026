@@ -29,7 +29,7 @@
 //   GET  /api/tasks/:id/files/:stage/:name -> a file a step of the task made (step.files lists "<stage>/<name>")
 //
 // TaskJson: { id, kind, songId (null for a task on no song), title, state, message?, startedAt, finishedAt?,
-// steps: TaskStep[], singerId? } (TaskStep: src/store.ts; kinds: writeLyrics, writeRapLyrics, sing, transcribe, aceLayer, speakingVoice (a singer's speaking voice, on no song,
+// steps: TaskStep[], singerId? } (TaskStep: src/store.ts; kinds: writeLyrics, aiMelody (Write melody with the AI: types), writeRapLyrics, sing, transcribe, aceLayer, speakingVoice (a singer's speaking voice, on no song,
 // titled "<singer>: speaking voice"), addSinger:
 // started by POST /api/singers, src/routes/singers.ts, titled with the singer's name; done when the singer is stored).
 
@@ -72,6 +72,7 @@ const StartBody = z.union([
   z.object({ kind: z.literal('vocalFx'), songId: z.string().min(1), song: z.unknown(), place: z.array(VocalFxPlaceSchema).min(1).optional() }).strict(),
   // Sing ad-libs: the song's Ad-libs lane sung by the singer its ad-libs settings name.
   z.object({ kind: z.literal('adlibs'), songId: z.string().min(1), song: z.unknown() }).strict(),
+  z.object({ kind: z.literal('aiMelody'), songId: z.string().min(1), song: z.unknown(), types: z.array(z.string().min(1)).min(1) }).strict(),
   z.object({ kind: z.literal('cleanTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1), separate: z.boolean(), dereverb: z.boolean(), chain: z.boolean() }).strict(),
   // The ACE layer's own options (instrument, words, range) are checked by the task (AceLayerOptionsSchema).
   z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional(), hears: z.unknown().optional(), hearsTracks: z.unknown().optional() }).strict(),
@@ -139,6 +140,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
         res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song, { segment: b.segment, recording, hasBacking: b.hasBacking })) }),
       );
     }
+    if (b.kind === 'aiMelody') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startAiMelody(owner, b.songId, song, b.types)) }));
     if (b.kind === 'adlibs') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startAdlibs(owner, b.songId, song)) }));
     if (b.kind === 'cleanTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startCleanTrack(owner, b.songId, song, { track: b.track, separate: b.separate, dereverb: b.dereverb, chain: b.chain })) }));
     if (b.kind === 'vocalFx') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startVocalFx(owner, b.songId, song, b.place !== undefined ? { place: b.place } : undefined)) }));
