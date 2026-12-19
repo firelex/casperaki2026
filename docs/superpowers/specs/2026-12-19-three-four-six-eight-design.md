@@ -1,6 +1,6 @@
 # 3/4 and 6/8 across the platform — design
 
-Status: draft for approval, 2026-12-19 (builder check answered). Owner's decisions marked (owner); my calls marked (my call).
+Status: approved by the owner 2026-12-19 ("go ahead with your design and implement autonomously"). Owner's decisions marked (owner); my calls marked (my call).
 
 ## Why
 
@@ -89,6 +89,12 @@ so the bars must be shown and exported correctly, not only sound right.
   Baby, Lavender's Blue, Happy Birthday, Brahms' Lullaby, Clementine; Row Row Row Your Boat, Hickory Dickory Dock,
   Humpty Dumpty, Pop Goes the Weasel, Itsy Bitsy Spider), then waltzes and 6/8 ballads per genre. The converter
   learns 3/4 and 6/8.
+- The owner's first delivery (2026-12-19) is in `packages/arrangement/data/vocals/transcriptions/children/non-4-4/`
+  and `christmas/non-4-4/`: 3/4 Rock-a-bye Baby, Lavender's Blue, Happy Birthday, Clementine, My Bonnie, O Christmas
+  Tree, Silent Night (Brahms' Lullaby is form only); 6/8 Row Row Row Your Boat, Hickory Dickory Dock (piano solo, no
+  words), Pop Goes the Weasel, Itsy Bitsy Spider, If You're Happy, The Ants Go Marching. In 6/8 files note times and
+  lengths count **eighth notes** (the converter halves them to quarter beats); 3/4 files count quarters. Notes may be
+  tied over the bar line (length past the bar's end). Do-Re-Mi and Twinkle are 2/4 and stay out (non-goal).
 - A lyric line is about 4 bars in 3/4 (12 beats) and 2 bars in 6/8 (6 beats) by default, then whatever the real-song
   profile measures (my call).
 
