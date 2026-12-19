@@ -1,0 +1,271 @@
+{
+  "title": "Happy Birthday to You",
+  "artist": "Mildred J. Hill and Patty S. Hill",
+  "arrangement": "Super Easy Piano",
+  "productId": "179076",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "The opening two eighth notes are an anacrusis."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written pass of the same melody. Its pickup occupies the last beat of the preceding bar."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Hap"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "py"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "birth"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "day"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Hap"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "py"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "birth"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "day"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Hap"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "py"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "birth"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "day"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "dear"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "(name)"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Hap"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "py"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "birth"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "day"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Brightly, with no numerical tempo. The first-pass sample leaves the second pass pickup out of its last bar."
+}

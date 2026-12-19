@@ -1,0 +1,284 @@
+{
+  "title": "Hickory Dickory Dock",
+  "artist": "Traditional",
+  "arrangement": "Piano Solo (arr. Noel Adams)",
+  "productId": "1340617",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano clock-motif introduction."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "First presentation of the tune, carried in the upper piano voice."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 12,
+      "notes": "Written continuation and variation through the final double bar."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Instrumental",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "B4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "C#5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "B4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "C#5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2.0,
+              "syllable": null
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": null
+            },
+            {
+              "pitch": "C#5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": null
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "F#4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": null
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": null
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "Piano solo with no vocal words or chord symbols under the tune. Moderato has no numerical tempo. Note times and lengths count eighth notes."
+}
