@@ -5,6 +5,8 @@
 //
 // Grades and rhythms use the old marks: '+' stressed, '-' unstressed, '0' either.
 
+import { beatStrength, FOUR_FOUR, parseTimeSignature, type TimeSignature } from './time-signature.js';
+
 export type Stress = '+' | '-' | '0';
 
 /**
@@ -101,9 +103,42 @@ export function heardStress(beat: number, duration: number, prev: number | undef
   return '0';
 }
 
-/** The grades of one bar's sung notes, in the order given (by beat). */
+/** The grades of one common-time bar's sung notes, in the order given (by beat). */
 export function gradeBar(notes: readonly BarNote[]): Stress[] {
   return notes.map((n, i) => gradeNote(n.beat, n.duration, notes[i - 1]?.duration, notes[i + 1]?.duration));
+}
+
+/** Three-four and six-eight (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md): the old switch knows only
+ *  common-time bars, so a note's grade there is read from the metre's strong beats (beatStrength): a note of two beats or
+ *  more is either ('0', as the old code had every half note), a shorter one on the bar's strong or medium beat (three-four
+ *  beat 1; six-eight eighths 1 and 4) stressed, anywhere else unstressed. */
+const METRE_LONG = 2;
+function metreGrade(ts: TimeSignature, beat: number, duration: number): Stress {
+  if (!(duration > 0)) throw new Error(`gradeNoteIn: a note of length ${duration}`);
+  if (duration >= METRE_LONG) return '0';
+  return beatStrength(ts, beat) === 'weak' ? '-' : '+';
+}
+
+/** gradeNote in the metre `ts`: common time's old switch, the metre's strong beats in three-four and six-eight. */
+export function gradeNoteIn(ts: TimeSignature, beat: number, duration: number, prev: number | undefined, next: number | undefined): Stress {
+  return parseTimeSignature(ts) === FOUR_FOUR ? gradeNote(beat, duration, prev, next) : metreGrade(ts, beat, duration);
+}
+
+/** heardStress in the metre `ts`: in three-four and six-eight a note graded either is heard stressed on a strong or medium
+ *  beat no shorter than the note before it, unstressed elsewhere no longer than it (as common time hears its beats). */
+export function heardStressIn(ts: TimeSignature, beat: number, duration: number, prev: number | undefined, next: number | undefined): Stress {
+  if (parseTimeSignature(ts) === FOUR_FOUR) return heardStress(beat, duration, prev, next);
+  const g = metreGrade(ts, beat, duration);
+  if (g !== '0') return g;
+  const strong = beatStrength(ts, beat) !== 'weak';
+  if (strong && (prev === undefined || duration >= prev)) return '+';
+  if (!strong && (prev === undefined || duration <= prev)) return '-';
+  return '0';
+}
+
+/** The grades of one bar's sung notes in the metre `ts`, in the order given (by beat). */
+export function gradeBarIn(ts: TimeSignature, notes: readonly BarNote[]): Stress[] {
+  return notes.map((n, i) => gradeNoteIn(ts, n.beat, n.duration, notes[i - 1]?.duration, notes[i + 1]?.duration));
 }
 
 /** One-syllable words sung unstressed (the old `_getSyllables` list); every other one-syllable word may go on any

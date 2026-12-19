@@ -10,7 +10,7 @@
 // notes). Each note is a syllable slot with the old lyric writer's grade (stress.ts): '+' a note for a stressed
 // syllable, '-' one for an unstressed syllable, '0' either.
 
-import { gradeBar, type Stress } from './stress.js';
+import { gradeBarIn, type Stress } from './stress.js';
 import { beatsPerBar, lineBeats, type TimeSignature } from './time-signature.js';
 
 const EPS = 1e-6;
@@ -31,6 +31,8 @@ export interface LyricSlot {
   readonly duration: number;
   /** Beats from the section start. */
   readonly start: number;
+  /** The song's metre, the bar `beat` is counted in (a note split or held for a line is graded again in it). */
+  readonly timeSignature: TimeSignature;
   /** The old grade of the note as written (stress.ts gradeNote, from its length, place in the bar and neighbours). */
   readonly grade: Stress;
   /** Lengths of the notes just before and after it in its bar (undefined at the bar's start or end): the neighbours
@@ -66,13 +68,14 @@ export function lyricSlots(bars: VocalBarsLike, ts: TimeSignature): LyricSlot[] 
       }
     }
     notes.sort((a, b) => a.beat - b.beat);
-    const grades = gradeBar(notes);
+    const grades = gradeBarIn(ts, notes);
     notes.forEach((n, i) =>
       slots.push({
         barIndex,
         beat: n.beat,
         duration: n.duration,
         start: barIndex * per + n.beat,
+        timeSignature: ts,
         grade: grades[i]!,
         prevInBar: notes[i - 1]?.duration,
         nextInBar: notes[i + 1]?.duration,
