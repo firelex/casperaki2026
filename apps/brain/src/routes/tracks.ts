@@ -114,12 +114,12 @@ import {
   TrackEditRequestSchema,
   trackOptions,
 } from '@casperaki/arrangement';
-import { AiMelodyResultSchema, applyAiMelody, applyHummedMelody, AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AiMelodyResultSchema, aiMelodyResultSchema, applyAiMelody, applyHummedMelody, AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, pulsesPerBar, timeSignatureOf, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
-import { leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
+import { checkChordFitMetre, leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
 
@@ -307,7 +307,16 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
     if (op.kind === 'newRhythm') return run(res, () => ({ song: newRhythm(song, segmentType(op.section)), track: 'Vocal' }));
     if (op.kind === 'applyLyricsFirst') return run(res, () => ({ song: applyLyricsFirst(song, op.lyrics), track: 'Vocal' }));
-    if (op.kind === 'applyAiMelody') return run(res, () => ({ song: applyAiMelody(op.lyricsFirst ? applyLyricsFirst(song, op.lyricsFirst) : song, op.ai), track: 'Vocal' }));
+    if (op.kind === 'applyAiMelody') {
+      // The AI's chords are a chord a pulse of the song's metre (4 a bar in common time, 3 in three-four, 2 in six-eight): checked here, before
+      // any words are written in, so a wrong count is refused as what it is.
+      const ts = timeSignatureOf(song);
+      const fits = aiMelodyResultSchema(ts).safeParse(op.ai);
+      if (!fits.success) {
+        return res.status(400).json({ error: 'bad_ai_section', message: `The AI's melody does not fit this ${ts} song (each bar takes ${pulsesPerBar(ts)} chords): ${fits.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}` });
+      }
+      return run(res, () => ({ song: applyAiMelody(op.lyricsFirst ? applyLyricsFirst(song, op.lyricsFirst) : song, op.ai), track: 'Vocal' }));
+    }
     if (op.kind === 'applyHummedMelody') return run(res, () => ({ song: applyHummedMelody(song, op.type, { bars: op.bars, notes: op.notes }), track: 'Vocal' }));
     if (op.kind === 'writeMelody') return run(res, () => ({ song: writeMelody(song, op.types), track: 'Vocal' }));
     if (op.kind === 'applyAceLayer') return run(res, () => ({ song: applyAceLayer(song, op.result), track: op.result.track }));
@@ -387,7 +396,9 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
       const seg = song.songStructure.find((s) => s.name === section);
       if (!seg) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
       // Sections carry no key of their own: the song's key is every section's.
-      return { bars: sectionChords(leadMelodyOf(song, section), seg.bars.length, song.key) };
+      const ts = timeSignatureOf(song);
+      checkChordFitMetre(ts);
+      return { bars: sectionChords(ts, leadMelodyOf(song, section), seg.bars.length, song.key) };
     });
   });
 

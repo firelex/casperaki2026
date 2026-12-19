@@ -6,6 +6,7 @@
 
 import { ACTING, checkShotList, ROLES, SHOT_VOCABULARY, ShotListSchema, type RoleId, type ShotList } from '@casperaki/video';
 import { z } from 'zod';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import type { MusicVideoFacts, MusicVideoSection } from './facts.js';
@@ -42,7 +43,7 @@ function songText(facts: MusicVideoFacts): string {
     const rap = s.rapLines.length ? `\n  Rapped lines:\n${s.rapLines.map((l) => `    "${l}"`).join('\n')}` : '';
     return `- ${s.name} (${s.bars} bars, ${s.seconds} seconds)\n  Sung lines:\n${sung}${rap}`;
   });
-  return `The song "${facts.title}" (${facts.genre ? `${facts.genre}, ` : ''}${facts.bpm} beats per minute, ${facts.beatsPerBar} beats in a bar). Its sections, in order:\n${parts.join('\n')}`;
+  return `The song "${facts.title}" (${facts.genre ? `${facts.genre}, ` : ''}${facts.bpm} beats per minute, ${facts.beatsPerBar} beats in a bar${facts.timeSignature === FOUR_FOUR ? '' : `, in ${facts.timeSignature} time`}). Its sections, in order:\n${parts.join('\n')}`;
 }
 
 const TREATMENT_SYSTEM = [

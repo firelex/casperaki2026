@@ -5,12 +5,11 @@
 import { LEAD_VOCAL_TRACK } from '@casperaki/arrangement';
 import { computeSignalProcessor } from '@casperaki/engine-adapter';
 import { parseChord, parseNoteString, scalePitchClasses } from '@casperaki/music-theory';
-import { timeSignatureOf, userAudioTracks, userAudioWindow, VOCAL_FX_KIND, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, userAudioTracks, userAudioWindow, VOCAL_FX_KIND, type Song, type TimeSignature } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { spellingOf, type KeySpelling } from './spelling.js';
 
-const BEATS_PER_BAR = 4;
 
 export const LevelsSchema = z.array(
   z.object({ track: z.string(), sections: z.array(z.object({ section: z.string(), rmsDb: z.number().nullable(), peakDb: z.number().nullable() })) }),
@@ -107,13 +106,14 @@ interface SungNote {
 /** The notes sung in a section (a shortened section keeps the rest of its melody, which does not play). */
 function sungNotes(song: Song, section: string): SungNote[] {
   const seg = song.songStructure.find((s) => s.name === section)!;
+  const per = beatsPerBar(timeSignatureOf(song));
   return (song.arrangement[section]?.overrides[LEAD_VOCAL_TRACK]?.bars ?? [])
     .flatMap((bar, b) =>
       Object.entries(bar.notes ?? {}).flatMap(([beat, events]) =>
         (events ?? []).flatMap((e) =>
           e.type === 'vocalNote'
             ? [{
-                start: b * BEATS_PER_BAR + Number(beat),
+                start: b * per + Number(beat),
                 length: e.duration ?? 0,
                 midi: typeof e.note === 'number' ? e.note : parseNoteString(e.note).midi,
                 word: e.fullWord ?? '',
@@ -123,7 +123,7 @@ function sungNotes(song: Song, section: string): SungNote[] {
         ),
       ),
     )
-    .filter((n) => n.start < barsOf(seg) * BEATS_PER_BAR)
+    .filter((n) => n.start < barsOf(seg) * per)
     .sort((a, b) => a.start - b.start);
 }
 
@@ -138,8 +138,9 @@ function linesOf(notes: readonly SungNote[]): SungNote[][] {
   return lines;
 }
 
-const beatOf = (start: number) => String(Number(((start % BEATS_PER_BAR) + 1).toFixed(2)));
-const place = (start: number) => `bar ${Math.floor(start / BEATS_PER_BAR) + 1} beat ${beatOf(start)}`;
+/** A beat's place in its bar, counted from 1 in quarter notes (`per` beats a bar: 4, or 3 in three-four and six-eight). */
+const beatOf = (per: number, start: number) => String(Number(((start % per) + 1).toFixed(2)));
+const placeIn = (per: number, start: number) => `bar ${Math.floor(start / per) + 1} beat ${beatOf(per, start)}`;
 const range = (notes: readonly SungNote[]) => {
   const pitches = notes.map((n) => n.midi);
   return { low: Math.min(...pitches), high: Math.max(...pitches) };
@@ -160,15 +161,18 @@ export function explainMelody(song: Song, section?: string): string {
   const notes = sungNotes(song, section);
   if (!notes.length) return `${section} has no sung melody.`;
   const seg = song.songStructure.find((s) => s.name === section)!;
+  const per = beatsPerBar(timeSignatureOf(song));
+  const place = (start: number) => placeIn(per, start);
+  // a bar's chords spread evenly over it (a chord a pulse of the metre, or fewer in common time)
   const chordAt = (start: number) => {
-    const bar = seg.bars[Math.floor(start / BEATS_PER_BAR)];
-    const chord = bar?.chords[Math.min(bar.chords.length - 1, Math.floor(((start % BEATS_PER_BAR) / BEATS_PER_BAR) * bar.chords.length))];
+    const bar = seg.bars[Math.floor(start / per)];
+    const chord = bar?.chords[Math.min(bar.chords.length - 1, Math.floor(((start % per) / per) * bar.chords.length))];
     if (chord === undefined) throw new Error(`${section} has no chord under its melody at ${place(start)}`);
     return keyedChord(String(chord), spelling);
   };
   const lines = linesOf(notes);
   const tune = (l: readonly SungNote[]) => l.map((n) => n.midi).join();
-  const rhythm = (l: readonly SungNote[]) => l.map((n) => `${(n.start % BEATS_PER_BAR) + (Math.floor(n.start / BEATS_PER_BAR) - Math.floor(l[0]!.start / BEATS_PER_BAR)) * BEATS_PER_BAR}`).join();
+  const rhythm = (l: readonly SungNote[]) => l.map((n) => `${(n.start % per) + (Math.floor(n.start / per) - Math.floor(l[0]!.start / per)) * per}`).join();
   const text = lines.map((l, i) => {
     const same = lines.findIndex((m) => tune(m) === tune(l));
     const beat = lines.findIndex((m) => rhythm(m) === rhythm(l));
@@ -205,7 +209,8 @@ function movement(block: Record<string, unknown>, bars: number, bpm: number, ts:
   const volume = curve('volume').map((p) => p.value);
   if (volume.length) {
     const [least, most] = [Math.min(...volume), Math.max(...volume)];
-    if (volume.length >= bars * BEATS_PER_BAR * 4) out.push(`it ducks by up to ${Math.round(most - least)} dB on the beat and swells back (a pump that makes room for the kick)`);
+    const POINTS_A_BEAT = 4; // a pump's volume curve has a point every sixteenth
+    if (volume.length >= bars * beatsPerBar(ts) * POINTS_A_BEAT) out.push(`it ducks by up to ${Math.round(most - least)} dB on the beat and swells back (a pump that makes room for the kick)`);
     else if (least === most) out.push(`it plays ${Math.abs(Math.round(least))} dB ${least < 0 ? 'quieter' : 'louder'} here`);
     else out.push(`its volume moves from ${Math.round(volume[0]!)} to ${Math.round(volume.at(-1)!)} dB against its fader`);
   }
@@ -260,9 +265,10 @@ export function explainSection(song: Song, section: string): string {
 
 /** Where a section starts and ends, in beats from the song start. */
 function span(song: Song, section: string): { from: number; to: number } {
+  const per = beatsPerBar(timeSignatureOf(song));
   let from = 0;
   for (const s of song.songStructure) {
-    const to = from + barsOf(s) * BEATS_PER_BAR;
+    const to = from + barsOf(s) * per;
     if (s.name === section) return { from, to };
     from = to;
   }
@@ -281,16 +287,17 @@ function onGrid(start: number): number {
 
 export function partText(song: Song, parts: Parts, track: string, section: string, bars: number): string {
   const { from, to } = span(song, section);
+  const per = beatsPerBar(timeSignatureOf(song));
   const spelling = spellingOf(song.key);
   const part = parts.find((p) => p.track === track);
   const inside = (start: number) => start >= from && start < to;
   const notes = (part?.notes ?? []).map(([start, length, midi]) => [onGrid(start), length, midi] as const).filter(([start]) => inside(start));
   const hits = part?.hits.filter(([, start]) => inside(start)) ?? [];
   if (!notes.length && !hits.length) return `${track} plays nothing in ${section} that is written as notes (it is silent there, or plays a recording).`;
-  const total = (to - from) / BEATS_PER_BAR;
+  const total = (to - from) / per;
   const lines: string[] = [];
   for (let b = 0; b < Math.min(bars, total); b++) {
-    const here = (start: number) => Math.floor((start - from) / BEATS_PER_BAR) === b;
+    const here = (start: number) => Math.floor((start - from) / per) === b;
     const chords = new Map<number, { pitches: string[]; length: number }>();
     for (const [start, length, midi] of notes) {
       if (!here(start)) continue;
@@ -299,9 +306,9 @@ export function partText(song: Song, parts: Parts, track: string, section: strin
       chords.set(start, c);
     }
     const drums = new Map<string, string[]>();
-    for (const [drum, start] of hits) if (here(start)) drums.set(drum, [...(drums.get(drum) ?? []), beatOf(start - from)]);
+    for (const [drum, start] of hits) if (here(start)) drums.set(drum, [...(drums.get(drum) ?? []), beatOf(per, start - from)]);
     const played = [
-      ...[...chords].map(([start, c]) => `beat ${beatOf(start - from)} ${c.pitches.join('+')} (${count(Number(c.length.toFixed(2)), 'beat')})`),
+      ...[...chords].map(([start, c]) => `beat ${beatOf(per, start - from)} ${c.pitches.join('+')} (${count(Number(c.length.toFixed(2)), 'beat')})`),
       ...[...drums].map(([drum, beats]) => `${drum} on ${beats.join(', ')}`),
     ];
     lines.push(`bar ${b + 1}: ${played.join('; ') || 'rests'}`);

@@ -3,16 +3,16 @@
 // singer and the dancers as roles, and the shots of the written list that lie inside the span.
 
 import { AvatarVideoInputSchema, type AvatarVideoInput, type ShotList } from '@casperaki/video';
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { engineAvatarId, songToAvatarInput, type VideoAvatar } from '../video/videoInput.js';
 import { sultryOutfit } from './costume.js';
 
 const LEAD_VOCAL = 'Vocal';
-const BEATS_PER_BAR = 4;
 
 /** The lead vocal's note starts (seconds), in order: every sung note of the song's melody. */
 export function leadNoteStarts(song: Song): number[] {
+  const per = beatsPerBar(timeSignatureOf(song));
   const secPerBeat = 60 / song.bpm;
   const out: number[] = [];
   let bar = 0;
@@ -20,7 +20,7 @@ export function leadNoteStarts(song: Song): number[] {
     const bars = seg.lengthInBars ?? seg.bars.length;
     (song.arrangement[seg.name]?.overrides?.[LEAD_VOCAL]?.bars ?? []).slice(0, bars).forEach((b, i) => {
       for (const [beat, evs] of Object.entries(b.notes ?? {})) {
-        if ((evs ?? []).some((e) => (e as { type?: string }).type === 'vocalNote')) out.push(Math.round(((bar + i) * BEATS_PER_BAR + Number.parseFloat(beat)) * secPerBeat * 1000) / 1000);
+        if ((evs ?? []).some((e) => (e as { type?: string }).type === 'vocalNote')) out.push(Math.round(((bar + i) * per + Number.parseFloat(beat)) * secPerBeat * 1000) / 1000);
       }
     });
     bar += bars;

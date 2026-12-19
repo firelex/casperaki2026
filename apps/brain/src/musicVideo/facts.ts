@@ -3,11 +3,9 @@
 // and beat it starts on, counted from the section's start) and its rap lines.
 
 import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { lyricLinesWithWords } from '../video/videoInput.js';
-
-const BEATS_PER_BAR = 4;
 
 export interface MusicVideoSection {
   /** The song's own section name (e.g. "chorus1"). */
@@ -28,11 +26,15 @@ export interface MusicVideoFacts {
   readonly title: string;
   readonly genre?: string;
   readonly bpm: number;
+  /** Quarter-note beats in a bar: 4, or 3 in three-four and six-eight. */
   readonly beatsPerBar: number;
+  readonly timeSignature: TimeSignature;
   readonly sections: readonly MusicVideoSection[];
 }
 
 export function musicVideoFacts(song: Song, title: string): MusicVideoFacts {
+  const ts = timeSignatureOf(song);
+  const per = beatsPerBar(ts);
   const secPerBeat = 60 / song.bpm;
   const lines = lyricLinesWithWords(song);
   const rap = rapLyricsOf(song);
@@ -43,14 +45,15 @@ export function musicVideoFacts(song: Song, title: string): MusicVideoFacts {
     const fromBar = bar;
     bar += bars;
     const inside = lines
-      .map((l) => ({ text: l.text, beats: l.startSeconds / secPerBeat - fromBar * BEATS_PER_BAR }))
-      .filter((l) => l.beats >= -1e-6 && l.beats < bars * BEATS_PER_BAR - 1e-6)
+      .map((l) => ({ text: l.text, beats: l.startSeconds / secPerBeat - fromBar * per }))
+      .filter((l) => l.beats >= -1e-6 && l.beats < bars * per - 1e-6)
       .map((l) => {
         // Down to a sixteenth (a quarter of a beat): where a cut may go.
-        const q = Math.floor(Math.max(0, l.beats) * 4 + 1e-6) / 4;
-        return { text: l.text, bar: Math.floor(q / BEATS_PER_BAR), beat: q % BEATS_PER_BAR };
+        const SIXTEENTHS_A_BEAT = 4;
+        const q = Math.floor(Math.max(0, l.beats) * SIXTEENTHS_A_BEAT + 1e-6) / SIXTEENTHS_A_BEAT;
+        return { text: l.text, bar: Math.floor(q / per), beat: q % per };
       });
-    return { name: seg.name, fromBar, toBar: fromBar + bars, bars, seconds: Math.round(bars * BEATS_PER_BAR * secPerBeat * 10) / 10, lines: inside, rapLines: rap[seg.name] ?? [], rapped: rapped.has(seg.name) };
+    return { name: seg.name, fromBar, toBar: fromBar + bars, bars, seconds: Math.round(bars * per * secPerBeat * 10) / 10, lines: inside, rapLines: rap[seg.name] ?? [], rapped: rapped.has(seg.name) };
   });
-  return { title, ...(song.genre ? { genre: song.genre } : {}), bpm: song.bpm, beatsPerBar: BEATS_PER_BAR, sections };
+  return { title, ...(song.genre ? { genre: song.genre } : {}), bpm: song.bpm, beatsPerBar: per, timeSignature: ts, sections };
 }

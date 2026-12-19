@@ -80,7 +80,7 @@ describe('re-singing a lyric line of a sung line', () => {
     ]);
     expect(plan.resung.filter((r) => r.segment === SEG)).toEqual([{ segment: SEG, startBeat: lyric2, endBeat: parts[k]!.endBeat }]);
     // what the take records: the line with both parts, the kept one with the room it was sung with
-    const recorded = sungLinesOf(plan.sections.find((s) => s.segment === SEG)!, lyricLineStartsOf(song, SEG))[line]!;
+    const recorded = sungLinesOf('4/4', plan.sections.find((s) => s.segment === SEG)!, lyricLineStartsOf(song, SEG))[line]!;
     expect(recorded.parts.map((p) => [p.startBeat, p.endBeat])).toEqual([[first.startBeat, first.endBeat], [lyric2, parts[k]!.endBeat]]);
   });
 

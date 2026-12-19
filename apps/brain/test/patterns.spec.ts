@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { laneFamilyOf, loadLabPatterns, loadPatternProposals } from '@casperaki/arrangement';
+import { genreTempoRange } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -191,6 +192,20 @@ describe('pattern lab', () => {
     const drums = loadPatternProposals().find((x) => x.family === 'drums')!;
     const d = await post(`${h.url}/api/patterns/${drums.id}/preview`, { genre: drums.genres[0], variant: 'proposal', soundId: other.id });
     expect(d.status).toBe(400);
+  });
+
+  // Metre (task 14): a three-four proposal plays in a three-four song; its sections are bars of three beats long.
+  it('previews a three-four keys proposal with its sections at bars of three beats', async () => {
+    const list = (await (await fetch(`${h.url}/api/patterns`)).json()) as { proposals: Array<{ id: string; family: string; genres: string[]; timeSignature?: string }> };
+    const p = list.proposals.find((x) => x.timeSignature === '3/4' && x.family === 'keys');
+    if (!p) throw new Error('no three-four keys proposal');
+    const res = await post(`${h.url}/api/patterns/${p.id}/preview`, { genre: p.genres[0], variant: 'proposal' });
+    const body = (await res.json()) as { message?: string; sections?: { start: number; end: number }[] };
+    expect(res.status, body.message ?? '').toBe(200);
+    const beat = 60 / genreTempoRange(p.genres[0] as Parameters<typeof genreTempoRange>[0]).defaultBpm;
+    const beats = body.sections!.map((x) => Math.round((x.end - x.start) / beat));
+    for (const b of beats) expect(b % 3).toBe(0);
+    expect(beats.some((b) => b % 4 !== 0)).toBe(true);
   });
 });
 

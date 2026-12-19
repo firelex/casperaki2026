@@ -16,7 +16,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 
 import type { InstrumentFamily } from '@casperaki/arrangement';
-import { baseGenre, canonicalStringifySong, GenreSchema, type Song, SongGenreSchema } from '@casperaki/song-schema';
+import { baseGenre, canonicalStringifySong, FOUR_FOUR, GenreSchema, type Song, SongGenreSchema } from '@casperaki/song-schema';
 
 import type { PlaybackService } from '../render/playbackService.js';
 import { diskPathOf, searchSounds, soundCatalog, soundFamilies, soundTransitions, SoundError, type SoundItem } from '../sounds/soundCatalog.js';
@@ -162,7 +162,8 @@ export function createSoundsRouter(deps: {
           console.error(`[sounds] preview of ${item.id}: ${err instanceof Error ? err.message : String(err)}`);
           throw new SoundError(404, 'audio_missing', `The audio file for ${item.name} is missing from the library.`);
         }
-        const bars = barsFor(seconds, plan.bpm, 1);
+        // the carrier song (samplePreviewSong) is a common-time song: its bars are of four beats
+        const bars = barsFor(FOUR_FOUR, seconds, plan.bpm, 1);
         const song = samplePreviewSong(entry, plan, bars, item.name);
         const loop = plan.kind === 'loop' ? true : plan.loop;
         return await send(song, { bpm: plan.bpm, bars, genre: SAMPLE_PREVIEW_GENRE, genres: [], variant: 0, kept: false, writer: item.id, loop });

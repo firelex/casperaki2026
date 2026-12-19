@@ -6,7 +6,7 @@ import { mp3EncodeArgs } from '../src/render/renderService.js';
 
 const CREDIT = 'Vocals sung with YuE2 (m-a-p/YuE2-3B, https://huggingface.co/m-a-p/YuE2-3B), CC BY-NC 4.0';
 const song = (kinds: string[]) => JSON.stringify({ aiArtifacts: kinds.map((kind, i) => ({ id: `a${i}`, kind })) });
-const dawSong = (kinds: string[]) => ({ songId: 's', canonical: song(kinds), title: 'T', bpm: 100, sections: [] });
+const dawSong = (kinds: string[]) => ({ songId: 's', canonical: song(kinds), title: 'T', bpm: 100, timeSignature: '4/4' as const, sections: [] });
 
 describe('YuE2 credit in exports', () => {
   it('uses the exact credit text', () => expect(VOCALS_CREDIT).toBe(CREDIT));

@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { orchestrate } from '@casperaki/arrangement';
+import { freshGenerateParams, orchestrate } from '@casperaki/arrangement';
 import type { CastingRenderRequest } from '@casperaki/video';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 import express from 'express';
@@ -344,6 +344,21 @@ describe("the voices from the song's own takes", () => {
       expect(lead[60]).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// Metre (task 14): the video engines get the waltz's three beats a bar and its sections at bars of three beats.
+describe('songTiming of a waltz', () => {
+  it('beatsPerBar 3 and the sections in seconds of bars of three quarter notes', () => {
+    const waltz = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 90, seed: 'timing-waltz', timeSignature: '3/4', allowAnyMetre: true }));
+    const t = songTiming(waltz);
+    expect(t.beatsPerBar).toBe(3);
+    let bar = 0;
+    for (const [i, seg] of waltz.songStructure.entries()) {
+      expect(t.sections[i]!.startSeconds).toBeCloseTo(bar * 2, 3);
+      bar += seg.bars.length;
+      expect(t.sections[i]!.endSeconds).toBeCloseTo(bar * 2, 3);
     }
   });
 });

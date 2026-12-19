@@ -11,11 +11,11 @@ import type { TaskStep } from '../src/store.js';
 const SCORE = readFileSync(new URL('./fixtures/ace-scores/bright-pop-c.abc', import.meta.url), 'utf8');
 const clock = () => '2026-12-19T12:00:00Z';
 
-function fakeAce(sent: ScoreRequest[]): AceMusicClient {
+function fakeAce(sent: ScoreRequest[], score = SCORE): AceMusicClient {
   return {
     async writeScore(r) {
       sent.push(r);
-      return SCORE;
+      return score;
     },
   };
 }
@@ -77,5 +77,32 @@ describe('runAiMelody', () => {
     let steps: readonly TaskStep[] = [];
     await expect(runAiMelody({ aceMusic: fakeAce([]), writeLyrics: () => Promise.reject(new Error('no')) }, input, { types: ['chorus'] }, (s) => (steps = s), new AbortController().signal, clock)).rejects.toThrow(/the AI wrote in C, but the song is in D/u);
     expect(steps.at(-1)!.state).toBe('failed');
+  });
+});
+
+// Metre (task 14): Write melody with the AI on a waltz asks ACE for 3/4 and reads its score in 3/4.
+describe('runAiMelody on a waltz', () => {
+  const WALTZ = 'X:1\nM:3/4\nL:1/8\nQ:1/4=96\nV: Vocal\nK:C\n% chorus\nV: Vocal\n"F"f2 a2 c\'2|"C"g6|"G"d2 "G7"f2 g2|"C"c6|\n';
+  const waltz = () => writeMelody(orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 96, seed: 'ai-melody-waltz', timeSignature: '3/4', allowAnyMetre: true })));
+
+  it("sends the song's metre and a length of three-beat bars; the chorus takes three chords a bar", async () => {
+    const base = waltz();
+    const input = applyLyricsFirst(base, linesFor(base, ['chorus']));
+    const sent: ScoreRequest[] = [];
+    const r = await runAiMelody({ aceMusic: fakeAce(sent, WALTZ), writeLyrics: () => Promise.reject(new Error('no words needed')) }, input, { types: ['chorus'] }, () => undefined, new AbortController().signal, clock);
+    expect(sent[0]!.timeSignature).toBe('3/4');
+    const bars = input.songStructure.reduce((n, s) => n + s.bars.length, 0);
+    expect(sent[0]!.duration).toBe(Math.min(600, Math.max(10, Math.round((bars * 3 * 60) / 96))));
+    expect(r.ai.sections['chorus']!.chords).toEqual([['F', 'F', 'F'], ['C', 'C', 'C'], ['G', 'G7', 'G7'], ['C', 'C', 'C']]);
+    const out = applyAiMelody(input, r.ai);
+    expect(out.timeSignature).toBe('3/4');
+    const chorus = out.songStructure.find((s) => s.name.startsWith('chorus'))!;
+    expect(chorus.bars[0]!.chords).toEqual(['F', 'F', 'F']);
+  });
+
+  it('fails on reading when the AI wrote in 4/4, naming both metres', async () => {
+    const base = waltz();
+    const input = applyLyricsFirst(base, linesFor(base, ['chorus']));
+    await expect(runAiMelody({ aceMusic: fakeAce([]), writeLyrics: () => Promise.reject(new Error('no')) }, input, { types: ['chorus'] }, () => undefined, new AbortController().signal, clock)).rejects.toThrow("the AI's score is in 4/4; this song is in 3/4");
   });
 });

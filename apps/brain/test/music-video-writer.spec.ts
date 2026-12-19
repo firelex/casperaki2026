@@ -2,12 +2,13 @@
 // story (a treatment for every section), then the shots of each chorus, from the closed lists of what the engine can
 // film; nothing is repaired. Against a scripted fake language model.
 
-import { orchestrate } from '@casperaki/arrangement';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, vocalMelodyShown, writeMelody } from '@casperaki/arrangement';
 import { SHOT_VOCABULARY } from '@casperaki/video';
 import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { musicVideoFacts, type MusicVideoFacts } from '../src/musicVideo/facts.js';
+import { leadNoteStarts } from '../src/musicVideo/input.js';
 import { MusicVideoWriterError, writeShotList } from '../src/musicVideo/writer.js';
 
 const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'music-video-1' });
@@ -317,5 +318,42 @@ describe('the memory scenes (2026-11-29 design: verses are memories, acted, inte
     await expect(writeAll(model((_n, bars) => memShots(bars, { who: 'dancer1' })).chat)).rejects.toThrow(/memory.*dancer1/);
     await expect(writeAll(model((_n, bars) => memShots(bars, { action: 'sit' })).chat)).rejects.toThrow(/sit.*living room/);
     await expect(writeAll(model((_n, bars) => memShots(bars, { action: 'lie', mark: 'besideRight', set: 'bedroom' })).chat)).rejects.toThrow(/lie.*front/);
+  });
+});
+
+// Metre (task 14 of docs/superpowers/plans/2026-12-19-three-four-six-eight): the writer is told the jig's bars of three
+// beats and its metre; lines are placed at bar and beat of those bars.
+describe('the music video facts of a jig', () => {
+  const WORDS = ['sing it out tonight', 'under city lights', 'hold me till the end', 'here we go again'];
+  const generated = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 120, seed: 'video-jig', timeSignature: '6/8', allowAnyMetre: true }));
+  const melodied = vocalMelodyShown(generated) ? generated : writeMelody(generated);
+  const jig = applyLyricsFirst(melodied, Object.fromEntries(lyricsFirstParts(generatorParams(melodied)).map((p) => [p.part, Array.from({ length: p.lines }, (_, i) => WORDS[i % WORDS.length]!)])));
+
+  it('three beats a bar and 6/8; sections as long as their bars of three quarter notes; lines inside their bars', () => {
+    const f = musicVideoFacts(jig, 'Jig');
+    expect(f.beatsPerBar).toBe(3);
+    expect(f.timeSignature).toBe('6/8');
+    for (const s of f.sections) {
+      expect(s.seconds).toBe(Math.round(s.bars * 1.5 * 10) / 10);
+      for (const l of s.lines) {
+        expect(l.beat).toBeLessThan(3);
+        expect(l.bar).toBeLessThan(s.bars);
+      }
+    }
+    expect(f.sections.some((s) => s.lines.length > 0)).toBe(true);
+  });
+
+  it("the lead's note starts are the notes' places in bars of three beats", () => {
+    const starts = leadNoteStarts(jig);
+    let bar = 0;
+    const expected: number[] = [];
+    for (const seg of jig.songStructure) {
+      (jig.arrangement[seg.name]?.overrides?.['Vocal']?.bars ?? []).forEach((b, i) => {
+        for (const [beat, evs] of Object.entries(b.notes ?? {})) if ((evs ?? []).some((e) => (e as { type?: string }).type === 'vocalNote')) expected.push(Math.round(((bar + i) * 3 + Number.parseFloat(beat)) * 0.5 * 1000) / 1000);
+      });
+      bar += seg.bars.length;
+    }
+    expect(starts).toEqual([...new Set(expected)].sort((x, y) => x - y));
+    expect(starts.length).toBeGreaterThan(0);
   });
 });

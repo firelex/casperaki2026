@@ -2,7 +2,7 @@
 // assistant's system prompt (rebuilt after every edit). Public names only.
 
 import { trackOptions } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, pulsesPerBar, shownTempo, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { drumKitView, transitionState } from '../routes/tracks.js';
 import { soundCatalog } from '../sounds/soundCatalog.js';
@@ -16,10 +16,23 @@ function chordLine(bars: Song['songStructure'][number]['bars']): string {
     .join(' | ');
 }
 
+/** The song's metre in plain words, for the assistant (beats are quarter notes in every metre, as the tempo counts them). */
+export function metreText(ts: TimeSignature, bpm: number): string {
+  // by its pulses: 4 quarters (common time), 3 quarters (three-four), 2 dotted quarters (six-eight)
+  switch (pulsesPerBar(ts)) {
+    case 4:
+      return `${beatsPerBar(ts)} beats per bar.`;
+    case 3:
+      return `Time signature ${ts}: ${beatsPerBar(ts)} beats per bar, a waltz feel.`;
+    case 2:
+      return `Time signature ${ts}: two dotted-quarter pulses per bar (six eighth notes, ${beatsPerBar(ts)} beats of the tempo), a lilting jig feel; counted in dotted quarters the tempo is ${shownTempo(ts, bpm).value} a minute.`;
+  }
+}
+
 export function songSummary(song: Song, title: string): string {
   const lines: string[] = [];
-  lines.push(`Title: ${title}. Style: ${song.genre ?? 'none'}. Key: ${song.key}. Tempo: ${song.bpm} BPM. 4 beats per bar.`);
-  lines.push('Sections in order (name, bars, chords per bar):');
+  lines.push(`Title: ${title}. Style: ${song.genre ?? 'none'}. Key: ${song.key}. Tempo: ${song.bpm} BPM. ${metreText(timeSignatureOf(song), song.bpm)}`);
+  lines.push(`Sections in order (name, bars, chords per bar${beatsPerPulse(timeSignatureOf(song)) === 1 ? '' : ', a chord a dotted quarter'}):`);
   for (const seg of song.songStructure) lines.push(`- ${seg.name} (${seg.lengthInBars ?? seg.bars.length} bars): ${chordLine(seg.bars)}`);
 
   const options = trackOptions(song);

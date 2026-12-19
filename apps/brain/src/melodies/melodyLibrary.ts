@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { checkPrecedentEntry, precedentEntryFromNotes, type Precedent } from '@casperaki/arrangement';
+import { beatsPerBar, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema';
 
 import { editKey, type MelodyEdits, type StoredEdit } from './melodyEdits.js';
 
@@ -195,15 +196,36 @@ function notesOf(e: Pick<RawEntry, 'melody'>): { beat: number; midi: number; dur
     .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
 }
 
-/** The chord at the start of every half bar; none for an entry without chords (the rhythmic banks). */
-function halfBarChords(where: string, e: Pick<RawEntry, 'chords'>, bars: number): string[] {
+/** The beats a chord slot of the Melodies page lasts in the metre `ts`: half a bar in common time; a whole bar in
+ *  three-four and six-eight (a bar of three beats has no clean half). */
+export function chordSlotBeats(ts: TimeSignature): number {
+  return ts === FOUR_FOUR ? 2 : beatsPerBar(ts);
+}
+
+/** The chord at the start of every chord slot (chordSlotBeats) of `bars` bars of the metre `ts`; none for an entry
+ *  without chords (the rhythmic banks). */
+export function slotChords(ts: TimeSignature, where: string, e: Pick<RawEntry, 'chords'>, bars: number): string[] {
   if (Object.keys(e.chords).length === 0) return [];
+  const slot = chordSlotBeats(ts);
   const chordAt = new Map(Object.entries(e.chords).map(([beat, c]) => [Number(beat), c.chord]));
-  return Array.from({ length: bars * 2 }, (_, s) => {
-    const c = chordAt.get(s * 2);
-    if (c === undefined) throw new Error(`melody library: ${where} has no chord at beat ${s * 2} (half bar ${s + 1})`);
+  return Array.from({ length: (bars * beatsPerBar(ts)) / slot }, (_, s) => {
+    const c = chordAt.get(s * slot);
+    if (c === undefined) throw new Error(`melody library: ${where} has no chord at beat ${s * slot} (${slot === 2 ? 'half bar' : 'bar'} ${s + 1})`);
     return c;
   });
+}
+
+/** The library's banks (bank-index.json) are common time: the metre banks (precedents/metre/) are not listed, and an
+ *  entry marked with another metre is an error, so the page's half-bar chords are right for every entry it shows. */
+const LIBRARY_METRE = FOUR_FOUR;
+function checkLibraryMetre(where: string, e: Pick<RawEntry, 'properties'>): void {
+  const marked = (e.properties as { timeSignature?: unknown }).timeSignature;
+  if (marked !== undefined && marked !== LIBRARY_METRE) throw new Error(`melody library: ${where} is in ${String(marked)}; the Melodies page shows ${LIBRARY_METRE} banks only`);
+}
+
+/** The chord at the start of every half bar of a library entry. */
+function halfBarChords(where: string, e: Pick<RawEntry, 'chords'>, bars: number): string[] {
+  return slotChords(LIBRARY_METRE, where, e, bars);
 }
 
 const uniq = (xs: Iterable<string>) => [...new Set(xs)];
@@ -251,6 +273,7 @@ export class MelodyLibrary {
       if (id === HOOKS_BANK && (e.properties.kind !== 'hook' || e.properties.tempoMin === undefined || e.properties.tempoMax === undefined || e.properties.feel === undefined)) {
         throw new Error(`melody library: hook ${key} lacks kind "hook", tempoMin, tempoMax or feel`);
       }
+      checkLibraryMetre(`${id}/${key}`, e);
       entries.set(key, e);
     }
     const bank: Bank = { id, entries };
@@ -389,7 +412,7 @@ export class MelodyLibrary {
     const raw = this.stored(bankId, id);
     const bars = raw.properties.end;
     const storedHalfBars = halfBarChords(editKey(bankId, id), raw, bars);
-    const want = storedHalfBars.length === 0 ? 0 : bars * 2;
+    const want = storedHalfBars.length === 0 ? 0 : (bars * beatsPerBar(LIBRARY_METRE)) / chordSlotBeats(LIBRARY_METRE);
     if (input.chords.length !== want) {
       throw new MelodyLibraryError(
         400,
@@ -405,7 +428,7 @@ export class MelodyLibrary {
     const built = buildEntry(raw, notes, [...input.chords]);
     const chords: Record<string, { chord: string }> = { ...(built.chords as Record<string, { chord: string }>) };
     for (const [beat, c] of Object.entries(raw.chords)) {
-      const slot = Math.floor(Number(beat) / 2);
+      const slot = Math.floor(Number(beat) / chordSlotBeats(LIBRARY_METRE));
       if (input.chords[slot] === storedHalfBars[slot]) chords[beat] = { chord: c.chord };
     }
     const artist = input.artist.trim();

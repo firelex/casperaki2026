@@ -25,7 +25,7 @@ import { z } from 'zod';
 
 import { generatorParams, laneWordsOn, type SungNote } from '@casperaki/arrangement';
 import { parseKey, scalePitchClasses } from '@casperaki/music-theory';
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import type { TaskJobs, TaskStep } from '../store.js';
 import { laneNotes, lanePitches } from './plan.js';
@@ -69,7 +69,6 @@ export const MAX_RECORDING_BYTES = 10 * 1024 * 1024;
 export const TRANSCRIBE_CHANGED = 'The song changed while the recording was being transcribed: transcribe again';
 
 const LEAD_TRACK = 'Vocal';
-const BEATS_PER_BAR = 4;
 
 /** What a transcribe task needs besides the song (kept on the task: its `options`). */
 export const TranscribeOptionsSchema = z
@@ -189,10 +188,11 @@ export function decodeToWav(ffmpegBin: string, src: string, dest: string, channe
   });
 }
 
-function sectionBeats(song: Song, segment: string): number {
+/** A section's length in beats (quarter notes): its bars of the song's metre. */
+export function sectionBeats(song: Song, segment: string): number {
   const s = song.songStructure.find((x) => x.name === segment);
   if (!s) throw new Error(`the song has no section "${segment}"`);
-  return s.bars.length * BEATS_PER_BAR;
+  return s.bars.length * beatsPerBar(timeSignatureOf(song));
 }
 
 /**
@@ -208,7 +208,8 @@ export function humNotesOnGrid(
   key: string,
   segment: string,
 ): { start: number; duration: number; midi: number }[] {
-  const q = (sec: number) => Math.round((sec * bpm * 4) / 60) / 4;
+  const SIXTEENTHS_A_BEAT = 4;
+  const q = (sec: number) => Math.round((sec * bpm * SIXTEENTHS_A_BEAT) / 60) / SIXTEENTHS_A_BEAT;
   const on = notes
     .map((n) => ({ start: q(n.onsetSec), end: q(n.offsetSec), midi: snapToKey(Math.round(n.midi), key) }))
     .map((n) => ({ ...n, duration: Math.max(0.25, n.end - n.start) }))
@@ -239,6 +240,8 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
   const inputDir = join(ctx.filesDir, 'input');
   if (ctx.jobs === null) rmSync(join(ctx.filesDir, 'transcribe'), { recursive: true, force: true });
   const beats = sectionBeats(input, segment);
+  // The song's metre, sent to both services explicitly (beats are quarter notes in every metre).
+  const ts = timeSignatureOf(input);
   // With lyrics the found notes take the lane's words; without, only its pitches count (its register), and the lane
   // has no words until lyrics are written (owner 2026-11-28).
   const laneWords = needs.hum ? undefined : laneNotes(input, segment, LEAD_TRACK);
@@ -271,6 +274,8 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
         section_beats: beats,
         count: needs.hum ? null : lane.length,
         has_backing: options.hasBacking,
+        beatsPerBar: beatsPerBar(ts),
+        timeSignature: ts,
         audio: wav.data.toString('base64'),
       });
       ctx.setJobs({ transcribe: job });
@@ -299,6 +304,8 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
       form.append('mode', 'click');
       form.append('bpm', String(input.bpm));
       form.append('firstBeatSec', '0');
+      form.append('beatsPerBar', String(beatsPerBar(ts)));
+      form.append('timeSignature', ts);
       const res = await fetch(`${url.replace(/\/+$/u, '')}/transcribe`, { method: 'POST', body: form, signal: ctx.signal });
       if (!res.ok) throw new Error(`the hum service answered ${res.status}: ${await res.text()}`);
       const answer = HumAnswerSchema.parse(await res.json());

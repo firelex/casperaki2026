@@ -15,7 +15,7 @@
 //                (never used in songs yet) once per bar, looped.
 
 import { drumRolesForFamily, editTrack, orchestrate, PREVIEW_ONLY_TRANSITION_TAGS, TRANSITION_SOUND_LANES, type DrumRole, type ValidatedCatalogEntry } from '@casperaki/arrangement';
-import { DEFAULT_BPM_BY_GENRE, GenreSchema, parseSong, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, DEFAULT_BPM_BY_GENRE, GenreSchema, parseSong, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 /** Drum note per kit position, as the engine adapter maps them (the pedal hi-hat is not played). */
 const DRUM_PITCH: Readonly<Partial<Record<DrumRole, number>>> = {
@@ -133,10 +133,10 @@ export function samplePlanFor(e: ValidatedCatalogEntry): SamplePlan | string {
   return { kind: 'oneShot', tag, placement, bpm: ONE_SHOT_BPM, loop: isPerc };
 }
 
-/** Bars that hold `seconds` at `bpm` (4/4), at least `min`. */
-export function barsFor(seconds: number, bpm: number, min: number): number {
+/** Bars of the metre `ts` that hold `seconds` at `bpm`, at least `min`. */
+export function barsFor(ts: TimeSignature, seconds: number, bpm: number, min: number): number {
   if (!(seconds > 0)) throw new Error(`sample preview: bad duration ${seconds}`);
-  return Math.max(min, Math.ceil((seconds * bpm) / 240 - 1e-6));
+  return Math.max(min, Math.ceil((seconds * bpm) / (beatsPerBar(ts) * 60) - 1e-6));
 }
 
 const SECTION = 'verse1';

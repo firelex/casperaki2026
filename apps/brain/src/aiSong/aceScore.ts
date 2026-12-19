@@ -1,16 +1,21 @@
 // Reads the score ACE Music Flash writes (ABC notation; the AI songwriting journey,
 // docs/superpowers/specs/2026-12-18-ai-songwriting-design.md) into what a Casperaki song needs: its tempo and key, and
-// its sections in order, each with its bars' chords (one per beat) and the vocal melody (beats from the section start).
+// its sections in order, each with its bars' chords (one per pulse of the song's metre: a chord a beat in common time
+// and three-four, one a dotted quarter in six-eight) and the vocal melody (beats, quarter notes, from the section start).
+//
+// The song's metre is asked of ACE (aceMusicClient) and the score must be in it (METRES): a common-time song reads
+// common time or two-four, a waltz three-four, a jig six-eight. A beat is a quarter note in every metre
+// (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md): a three-four and a six-eight bar both hold three.
 //
 // ACE's scores look like this: a header (M:4/4, L:1/16 or 1/32, Q:1/4=120, two voices "Vocal" and "Ins", K:C), then
 // sections, each opened by a comment naming it ("% verse") and holding blocks of bars per voice ("V: Vocal" then its
 // bars, "V: Ins" then its bars). Chord names sit in quotes over the vocal line ("C"e2g2...). The instrument line ("Ins")
 // is not used: the genre's own arrangement plays around the vocal (owner 2026-12-18).
 //
-// Anything the reader does not know (a metre other than 4/4 or 2/4, a key change, a tuplet other than a triplet, a bar of the wrong
-// length) is an error naming it: a score read wrongly would give a song with a wrong melody and nobody would know why.
+// Anything the reader does not know (a metre other than the song's, a key change, a tuplet other than a triplet, a bar of
+// the wrong length) is an error naming it: a score read wrongly would give a song with a wrong melody and nobody would know why.
 
-import { ChordSymbolSchema } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, ChordSymbolSchema, parseTimeSignature, pulsesPerBar, type TimeSignature } from '@casperaki/song-schema';
 
 /** The section kinds a Casperaki song has (packages/arrangement structure/index.ts SECTION_TYPES). */
 export type SectionType = 'intro' | 'verse' | 'preChorus' | 'chorus' | 'bridge' | 'break' | 'outro';
@@ -28,23 +33,26 @@ export interface ScoreSection {
   readonly type: SectionType;
   /** The Casperaki section name: its type and its number among the sections of that type ("verse2"). */
   readonly name: string;
-  /** One list per bar, one chord per beat. */
+  /** One list per bar, one chord per pulse of the song's metre. */
   readonly chords: readonly (readonly string[])[];
   /** The vocal melody, in order, without overlaps. */
   readonly vocal: readonly ScoreNote[];
 }
 
 export interface AceScore {
+  /** The song's metre, which the score is in. */
+  readonly timeSignature: TimeSignature;
+  /** Quarter notes a minute. */
   readonly bpm: number;
   /** A Casperaki key: "C", "Eb", "F#m". */
   readonly key: string;
   readonly sections: readonly ScoreSection[];
 }
 
-const BEATS_PER_BAR = 4;
-/** The score's metres Casperaki reads, as beats (quarter notes) per bar: 4/4, and 2/4 (two of its bars make a 4/4 bar;
- *  ACE writes slow songs in 2/4 even when asked for four beats a bar). */
-const METRES: Readonly<Record<string, number>> = { '4/4': 4, C: 4, '2/4': 2 };
+/** The score metres a song of each metre reads, as beats (quarter notes) in a score bar: a common-time song reads
+ *  common time, and two-four (two of its bars make a common-time bar; ACE writes slow songs in two-four even when asked
+ *  for four beats a bar); a waltz reads three-four and a jig six-eight, one score bar a song bar. */
+const METRES: Readonly<Record<TimeSignature, Readonly<Record<string, number>>>> = { '4/4': { '4/4': 4, C: 4, '2/4': 2 }, '3/4': { '3/4': 3 }, '6/8': { '6/8': 3 } };
 const EPS = 1e-6;
 const TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
 const LETTER_PC: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -173,7 +181,7 @@ function readLength(s: string, i: number): { factor: number; next: number } {
   return { factor, next: i + m[0].length };
 }
 
-/** One section's vocal line: its bars (each checked to be a whole 4/4 bar), chords and notes, from `start` beats. */
+/** One section's vocal line: its score bars (each checked to be `barBeats` long), chords and notes, from `start` beats. */
 function readVoice(text: string, label: string, unitBeats: number, barBeats: number, signature: Readonly<Record<string, number>>, start: number): { bars: number; chords: ChordEvent[]; notes: NoteEvent[] } {
   const chords: ChordEvent[] = [];
   const notes: NoteEvent[] = [];
@@ -278,12 +286,15 @@ function joinTies(notes: readonly NoteEvent[]): NoteEvent[] {
   return out;
 }
 
-export function parseAceScore(abc: string): AceScore {
+/** The score `abc`, read for a song in the metre `ts` (the metre ACE was asked for). */
+export function parseAceScore(abc: string, ts: TimeSignature): AceScore {
+  const songMetre = parseTimeSignature(ts);
+  const songBar = beatsPerBar(songMetre);
   const { fields, sections: raw } = split(abc);
   const metre = fields.get('M');
   if (metre === undefined) throw new Error("the AI's score has no metre (M:)");
-  const barBeats = METRES[metre.trim()];
-  if (barBeats === undefined) throw new Error(`the AI's score is in ${metre.trim()}; Casperaki songs are in 4/4`);
+  const barBeats = METRES[songMetre][metre.trim()];
+  if (barBeats === undefined) throw new Error(`the AI's score is in ${metre.trim()}; this song is in ${songMetre}`);
   const unit = fields.get('L');
   if (unit === undefined) throw new Error("the AI's score has no note unit (L:)");
   const unitBeats = readFraction(unit, 'the note unit') * 4;
@@ -300,13 +311,13 @@ export function parseAceScore(abc: string): AceScore {
     if (!s.hasVocal) throw new Error(`the AI's score has no vocal line in ${s.label}`);
     // A 2/4 song that opens with an odd bar (a pickup bar) starts half a 4/4 bar later: a rest before it keeps every
     // later downbeat on a 4/4 downbeat. An odd number of 2/4 bars later in the song is an error (padding there would put
-    // a gap into the music).
+    // a gap into the music). A three-four or six-eight score bar is a song bar, so this never pads.
     const first = readVoice(s.vocal, s.label, unitBeats, barBeats, signature, at);
-    const padded = at === 0 && (first.bars * barBeats) % BEATS_PER_BAR !== 0 ? readVoice(`z${(BEATS_PER_BAR - ((first.bars * barBeats) % BEATS_PER_BAR)) / unitBeats}| ${s.vocal}`, s.label, unitBeats, barBeats, signature, at) : undefined;
+    const padded = at === 0 && (first.bars * barBeats) % songBar !== 0 ? readVoice(`z${(songBar - ((first.bars * barBeats) % songBar)) / unitBeats}| ${s.vocal}`, s.label, unitBeats, barBeats, signature, at) : undefined;
     const voice = padded ?? first;
     const beats = voice.bars * barBeats;
-    if (beats % BEATS_PER_BAR !== 0) throw new Error(`the AI's score has ${voice.bars} bars of ${metre.trim()} in ${s.label}, which do not make whole 4/4 bars`);
-    const r = { ...voice, bars: beats / BEATS_PER_BAR };
+    if (beats % songBar !== 0) throw new Error(`the AI's score has ${voice.bars} bars of ${metre.trim()} in ${s.label}, which do not make whole ${songMetre} bars`);
+    const r = { ...voice, bars: beats / songBar };
     if (r.bars === 0) throw new Error(`the AI's score has no bars in ${s.label}`);
     if (r.bars > 64) throw new Error(`the AI's score has ${r.bars} bars in ${s.label}; a Casperaki section has at most 64`);
     const from = at;
@@ -330,7 +341,7 @@ export function parseAceScore(abc: string): AceScore {
     const type = sectionTypeOf(r.label);
     const n = (counts.get(type) ?? 0) + 1;
     counts.set(type, n);
-    const end = r.from + r.bars * BEATS_PER_BAR;
+    const end = r.from + r.bars * songBar;
     const vocal = joinTies(r.notes).map((note) => ({
       start: note.at - r.from,
       duration: Math.min(note.duration, end - note.at),
@@ -340,9 +351,9 @@ export function parseAceScore(abc: string): AceScore {
       label: r.label,
       type,
       name: `${type}${n}`,
-      chords: Array.from({ length: r.bars }, (_, bar) => Array.from({ length: BEATS_PER_BAR }, (_, beat) => chordAt(r.from + bar * BEATS_PER_BAR + beat))),
+      chords: Array.from({ length: r.bars }, (_, bar) => Array.from({ length: pulsesPerBar(songMetre) }, (_, pulse) => chordAt(r.from + bar * songBar + pulse * beatsPerPulse(songMetre)))),
       vocal,
     };
   });
-  return { bpm: readTempo(tempo), key, sections };
+  return { timeSignature: songMetre, bpm: readTempo(tempo), key, sections };
 }

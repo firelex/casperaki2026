@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import type { SungTake } from '@casperaki/arrangement';
-import { ADLIBS_TRACK, adlibsOf, laneSungNotes, type Song } from '@casperaki/song-schema';
+import { ADLIBS_TRACK, adlibsOf, beatsPerBar, laneSungNotes, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import type { SingerVoiceFiles } from '../routes/singers.js';
@@ -67,9 +67,10 @@ export interface AdlibsContext {
  *  that ends a phrase. */
 export function adlibPhraseStarts(song: Song, segment: string): number[] {
   type Ev = { type?: string; endOfPhrase?: boolean };
+  const per = beatsPerBar(timeSignatureOf(song));
   const bars = (song.arrangement[segment]?.overrides?.[ADLIBS_TRACK] as { bars?: { notes?: Record<string, Ev[]> }[] } | undefined)?.bars ?? [];
   const events = bars
-    .flatMap((bar, i) => Object.entries(bar.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => e.type === 'vocalNote').map((e) => ({ at: i * 4 + Number.parseFloat(beat), end: e.endOfPhrase === true }))))
+    .flatMap((bar, i) => Object.entries(bar.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => e.type === 'vocalNote').map((e) => ({ at: i * per + Number.parseFloat(beat), end: e.endOfPhrase === true }))))
     .sort((a, b) => a.at - b.at);
   return events.filter((_, k) => k === 0 || events[k - 1]!.end).map((e) => e.at);
 }
@@ -84,12 +85,15 @@ export function adlibSections(song: Song): string[] {
   return sections;
 }
 
-/** The adlibs stage's params. */
+/** The adlibs stage's params; the song's metre explicitly (`beatsPerBar`, `timeSignature`), as for Sing. */
 export function adlibsParams(song: Song, voice: SingerVoiceFiles): Record<string, unknown> {
   const settings = adlibsOf(song)!;
+  const ts = timeSignatureOf(song);
   return {
     stage: ADLIBS_STAGE,
     bpm: song.bpm,
+    beatsPerBar: beatsPerBar(ts),
+    timeSignature: ts,
     seed: settings.take,
     voice: { audio: voice.audio, meta: voice.meta },
     formant_semitones: voice.formantSemitones,

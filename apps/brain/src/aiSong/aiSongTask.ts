@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto';
 
 import { freshGenerateParams, generatedSections, lyricsFirstParts, orchestrate, type GenerateParams, type LyricsByType } from '@casperaki/arrangement';
-import { aiSongOffered, genreLabel, isBpmInGenreTempoRange, formatGenreTempoRange, SongGenreSchema, type Song } from '@casperaki/song-schema';
+import { aiSongOffered, genreLabel, isBpmInGenreTempoRange, formatGenreTempoRange, beatsPerBar, SongGenreSchema, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { drawInspiration } from '../lyrics/inspiration.js';
@@ -79,8 +79,8 @@ function labelled(parts: readonly { part: string; type: string; lines: number }[
   });
 }
 
-/** The seconds a form lasts at `bpm` (four beats a bar), as the AI's service takes a song's length: 10 to 600. */
-export const formSeconds = (bars: number, bpm: number): number => Math.min(600, Math.max(10, Math.round((bars * 4 * 60) / bpm)));
+/** The seconds a form of `bars` bars of the metre `ts` lasts at `bpm`, as the AI's service takes a song's length: 10 to 600. */
+export const formSeconds = (ts: TimeSignature, bars: number, bpm: number): number => Math.min(600, Math.max(10, Math.round((bars * beatsPerBar(ts) * 60) / bpm)));
 
 /** The AI's description of the song it writes. */
 export const aceCaption = (genre: NonNullable<Song['genre']>, bpm: number): string => `${genreLabel(genre)} song, catchy lead vocal, ${bpm} BPM`;
@@ -140,7 +140,9 @@ export async function runAiSong(
     (l) => `${Object.values(l).reduce((n, lines) => n + lines.length, 0)} lines`,
   );
 
-  const seconds = formSeconds(form.reduce((n, s) => n + s.bars, 0), options.bpm);
+  // The genre draws the song's metre (its recipe's metres): the AI writes in it.
+  const ts = timeSignatureOf(fresh);
+  const seconds = formSeconds(ts, form.reduce((n, s) => n + s.bars, 0), options.bpm);
   const abc = await step(
     'score',
     () =>
@@ -152,6 +154,7 @@ export async function runAiSong(
           keyscale: keyscaleOf(options.key),
           duration: seconds,
           seed: aceSeed(options.seed),
+          timeSignature: ts,
         },
         signal,
       ),
@@ -159,7 +162,7 @@ export async function runAiSong(
 
   const score = await step(
     'read',
-    async () => parseAceScore(abc),
+    async () => parseAceScore(abc, ts),
     (s) => `${s.sections.map((x) => `${x.name} (${x.chords.length} bars)`).join(', ')}; ${s.key}`,
   );
 

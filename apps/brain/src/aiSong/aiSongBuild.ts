@@ -2,7 +2,7 @@
 // Flash) wrote the form, the chords and the vocal melody; the genre's generator makes everything else around them.
 //
 // - The AI's sections are the song's form (generator param `structure`) and its chords the sections' chords (`chords`,
-//   one per beat). Both are applied after every draw, so the genre's arrangement is drawn as for any song.
+//   one per pulse of the song's metre). Both are applied after every draw, so the genre's arrangement is drawn as for any song.
 // - The vocal melody is each sung section's lead, as if played in from a keyboard (`playedMelody`): the generator never
 //   changes those notes, and the parts that follow the melody (backing vocals, strings, brass) follow it.
 // - The lyrics written before the AI's melody (they shaped it) are recut onto its rhythm, one note a syllable at the
@@ -12,7 +12,7 @@
 // - The AI's instrument line is not used (owner 2026-12-18).
 
 import { AI_MELODY_PARAM, aiLinesFor, orchestrate, PLAYED_MELODY_PARAM, refitLyrics, wordsOnAiMelody, WRITTEN_LYRICS_PARAM, type GenerateParams, type LyricsByType } from '@casperaki/arrangement';
-import { FOUR_FOUR, parseSong, type Song } from '@casperaki/song-schema';
+import { parseSong, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import type { AceScore, ScoreSection, SectionType } from './aceScore.js';
 
@@ -48,9 +48,6 @@ export function aceLyricSheet(form: readonly { readonly name: string }[], lyrics
     .join('\n\n');
 }
 
-/** The AI songwriter's score is in common time: its sections' chords are one a four-beat bar. */
-const AI_SCORE_METRE = FOUR_FOUR;
-
 /**
  * The words for each of the AI's sections. A verse takes the words of the verse with its number; a later verse than the
  * lyrics have (the AI sang a third verse to two) takes the verses' words again in turn, as a song repeats a verse. Other
@@ -58,13 +55,13 @@ const AI_SCORE_METRE = FOUR_FOUR;
  * is longer than its words (a 24-bar chorus to 4 lines: the AI sings them again), its first lines where it is shorter.
  * Sections without words in the lyrics, or too short for a line, are left out.
  */
-export function lyricsForScore(sections: readonly ScoreSection[], lyrics: LyricsByType): Record<string, readonly string[]> {
+export function lyricsForScore(ts: TimeSignature, sections: readonly ScoreSection[], lyrics: LyricsByType): Record<string, readonly string[]> {
   const verses = Object.keys(lyrics).filter((k) => /^verse\d*$/u.test(k)).sort((a, b) => Number(a.slice(5) || 1) - Number(b.slice(5) || 1));
-  const filled = (words: readonly string[], bars: number) => Array.from({ length: aiLinesFor(AI_SCORE_METRE, bars) }, (_, i) => words[i % words.length]!);
+  const filled = (words: readonly string[], bars: number) => Array.from({ length: aiLinesFor(ts, bars) }, (_, i) => words[i % words.length]!);
   const out: Record<string, readonly string[]> = {};
   let verse = 0;
   for (const s of sections) {
-    if (aiLinesFor(AI_SCORE_METRE, s.chords.length) === 0) continue;
+    if (aiLinesFor(ts, s.chords.length) === 0) continue;
     if (s.type === 'verse') {
       if (verses.length === 0) continue;
       out[s.name] = filled(lyrics[verses[verse % verses.length]!]!, s.chords.length);
@@ -89,6 +86,8 @@ function sungIn(song: Song): Set<string> {
  * `lyrics` fitted onto the melody. The song is in the score's key: its notes and chords are.
  */
 export function aiSongFromScore(fresh: GenerateParams, score: AceScore, lyrics: LyricsByType): Song {
+  const ts = timeSignatureOf(fresh);
+  if (score.timeSignature !== ts) throw new Error(`the AI's score is in ${score.timeSignature}, but the song is in ${ts}`);
   const formed = withInner(
     { ...fresh, key: score.key },
     {
@@ -100,12 +99,12 @@ export function aiSongFromScore(fresh: GenerateParams, score: AceScore, lyrics: 
   const sung = sungIn(orchestrate(formed));
   const played = score.sections.filter((s) => sung.has(s.name) && s.vocal.length > 0);
   if (played.length === 0) throw new Error("the AI's score has no singing in any section the genre sings");
-  const words = lyricsForScore(played, lyrics);
+  const words = lyricsForScore(ts, played, lyrics);
   const aiNotes = (s: ScoreSection) => ({ bars: s.chords.length, notes: s.vocal.map((n) => ({ start: n.start, duration: n.duration, midi: n.midi })) });
   const params = withInner(formed, {
     [AI_MELODY_PARAM]: Object.fromEntries(played.map((s) => [s.name, aiNotes(s)])),
     // A section with words sings them recut onto the AI's rhythm; one without (no words written for its kind) the AI's notes.
-    [PLAYED_MELODY_PARAM]: Object.fromEntries(played.map((s) => [s.name, words[s.name] ? wordsOnAiMelody(AI_SCORE_METRE, aiNotes(s), words[s.name]!, { bpm: fresh.bpm }) : aiNotes(s).notes])),
+    [PLAYED_MELODY_PARAM]: Object.fromEntries(played.map((s) => [s.name, words[s.name] ? wordsOnAiMelody(ts, aiNotes(s), words[s.name]!, { bpm: fresh.bpm }) : aiNotes(s).notes])),
     ...(Object.keys(words).length > 0 ? { [WRITTEN_LYRICS_PARAM]: words } : {}),
   });
   const generated = orchestrate(params);

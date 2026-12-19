@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { applyAceLayer, orchestrate } from '@casperaki/arrangement';
+import { applyAceLayer, freshGenerateParams, orchestrate } from '@casperaki/arrangement';
 import { ACE_ADLIB_VOICES, finalChoruses, rapLineCount, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 
@@ -88,7 +88,7 @@ describe('the ACE layer task', () => {
     const options: AceLayerOptions = { instrument: 'guitar', words: 'bright, funky', seed: 5 };
     const { result, submitted, steps, jobs } = await run(options);
     expect(submitted).toEqual([
-      { src_wav: join(dir, 'render.wav'), track: 'guitar', caption: aceCaption(SONG, options), bpm: 120, key_scale: 'A minor', seed: 5 },
+      { src_wav: join(dir, 'render.wav'), track: 'guitar', caption: aceCaption(SONG, options), bpm: 120, key_scale: 'A minor', seed: 5, beatsPerBar: 4, timeSignature: '4/4' },
     ]);
     expect(aceCaption(SONG, options)).toMatch(/bright, funky, 120 bpm, A minor$/u);
     expect(jobs).toEqual({ ace: 'job1' });
@@ -296,5 +296,17 @@ describe('rap (ACE layer)', () => {
     // every section needs its words, and rap needs its style
     expect(AceLayerOptionsSchema.safeParse({ instrument: 'rap', words: 'rap', sections: [v, w], rapWords: { [v]: 'x' }, seed: 1 }).success).toBe(false);
     expect(AceLayerOptionsSchema.safeParse({ instrument: 'rap', sections: [v], rapWords: { [v]: 'x' }, seed: 1 }).success).toBe(false);
+  });
+});
+
+// Metre (task 14): the layer of a waltz is asked for with its metre, and its clips are bars of three beats long.
+describe('the ACE layer task on a waltz', () => {
+  it('sends beatsPerBar 3 and 3/4, and cuts each section at its bars of three beats', async () => {
+    const waltz = orchestrate(freshGenerateParams({ genre: 'brightPop', key: 'Am', bpm: 120, seed: 'ace-layer-waltz', timeSignature: '3/4', allowAnyMetre: true }));
+    expect(waltz.songStructure.reduce((n, s) => n + s.bars.length, 0) * 1.5).toBeLessThanOrEqual(songSeconds);
+    const options: AceLayerOptions = { instrument: 'guitar', words: 'bright, funky', seed: 5 };
+    const { result, submitted } = await run(options, { input: waltz });
+    expect(submitted[0]).toMatchObject({ bpm: 120, beatsPerBar: 3, timeSignature: '3/4' });
+    for (const t of result.takes) expect(t.durationSeconds).toBe(waltz.songStructure.find((s) => s.name === t.segment)!.bars.length * 1.5);
   });
 });

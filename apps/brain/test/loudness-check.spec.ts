@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { orchestrate } from '@casperaki/arrangement';
+import { freshGenerateParams, orchestrate } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
 import { runTool, type ToolContext } from '../src/assistant/tools.js';
@@ -150,5 +150,18 @@ describe('bands: how bright and how full each section is (owner 2026-12-13)', ()
     expect(rows.map((r) => [r.section, r.levelDb])).toEqual([['intro1', -2], ['verse1', 0], ['chorus1', 2.5], ['break1', null]]);
     expect(rows[2]!.brightDb).toBeGreaterThan(2.5);
     expect(rows[3]!.brightDb).toBeNull();
+  });
+});
+
+// Metre (task 14): each section's window ends after its bars of three beats.
+describe('sectionWindows of a jig', () => {
+  it('a section of n bars lasts n x 1.5 s at 120 bpm', () => {
+    const jig = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 120, seed: 'windows-jig', timeSignature: '6/8', allowAnyMetre: true }));
+    let at = 0;
+    for (const [i, w] of sectionWindows(jig).entries()) {
+      expect(w.startSec).toBeCloseTo(at, 6);
+      at += jig.songStructure[i]!.bars.length * 1.5;
+      expect(w.endSec).toBeCloseTo(at, 6);
+    }
   });
 });

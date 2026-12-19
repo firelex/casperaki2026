@@ -10,7 +10,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 
 import type { DawExportService } from '../export/dawExportService.js';
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { parseSong, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import type { SongsStore } from '../store.js';
 import { canonicalStringifySong } from '@casperaki/song-schema';
@@ -58,6 +58,7 @@ export function createDawExportRouter(deps: {
         canonical,
         title: project.title,
         bpm: stored.song.bpm,
+        timeSignature: timeSignatureOf(stored.song),
         sections: stored.song.songStructure.map((s) => ({ name: s.name, bars: s.lengthInBars ?? s.bars.length })),
       },
       body.data,

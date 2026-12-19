@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '@casperaki/music-theory';
 import { leadSungNotes, sectionStartSec } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
-import { applyLyricsFirst, orchestrate, SUNG_MELODY_PARAM } from '@casperaki/arrangement';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, SUNG_MELODY_PARAM, writeMelody } from '@casperaki/arrangement';
 
-import { CHOP_POST_SEC, CHOP_PRE_SEC, consonantLeadSec, withConsonants, chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
+import { CHOP_POST_SEC, CHOP_PRE_SEC, consonantLeadSec, riffInMetre, withConsonants, chopPreset, chopSyllables, gate, heldSyllables, chopsLowpass, lowpass, nearestChordNote, pingPong, renderChops, riffNotes, type ChopOptions } from '../src/sing/dropChops.js';
 
 describe('drop chops', () => {
   it('the riff takes four neighbouring notes of the song\'s scale around the sung pitch', () => {
@@ -321,5 +321,54 @@ describe("a chop's consonants never reach into the next or last sung word (owner
       if (h.prevEndSec !== undefined) expect(h.prevEndSec).toBeLessThanOrEqual(h.fromSec + 1e-9);
     }
     expect(held.filter((h) => h.nextStartSec !== undefined).length).toBeGreaterThan(held.length / 2);
+  });
+});
+
+// Metre (task 14 of docs/superpowers/plans/2026-12-19-three-four-six-eight): a bar of 3/4 or 6/8 holds 12 sixteenths;
+// the riff keeps the onsets that fall inside it, bar by bar, so no chop lands past its bar.
+describe('chops on the waltz stay inside bars', () => {
+  it('the riff in a bar of 12 sixteenths keeps its onsets inside each bar; in 4/4 it is as it was', () => {
+    expect(riffInMetre(12, [2, 10, 14, 18, 26, 30])).toEqual([2, 10, 14, 22]);
+    expect(riffInMetre(12, [0, 4, 8, 12, 16, 20, 24, 28])).toEqual([0, 4, 8, 12, 16, 20]);
+    expect(riffInMetre(16, [2, 3, 10, 14, 18, 26, 28, 30])).toEqual([2, 3, 10, 14, 18, 26, 28, 30]);
+  });
+
+  const melodied = writeMelody(orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 96, seed: 'chops-waltz', timeSignature: '3/4', allowAnyMetre: true })));
+  const chorusName = melodied.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+  const WORDS = ['You gotta feel it now', 'Take me home tonight', 'Maybe I was wrong', 'Hold me till the light'];
+  const written = applyLyricsFirst(melodied, Object.fromEntries(lyricsFirstParts(generatorParams(melodied)).map((p) => [p.part, Array.from({ length: p.lines }, (_, i) => WORDS[i % WORDS.length]!)])));
+  const chorus = written.songStructure.find((s) => s.name === chorusName)!;
+  const gen = written.generator as unknown as { params: { params: Record<string, unknown> } };
+  const song = { ...written, generator: { ...gen, params: { ...gen.params, params: { ...gen.params.params, [SUNG_MELODY_PARAM]: { [chorus.name]: leadSungNotes(written, chorus.name).notes } } } } } as unknown as typeof written;
+  const held = heldSyllables(song, chorus.name);
+
+  it('every beat of a waltz bar takes a chop, three a bar, and each word starts on its beat inside the bar', () => {
+    const bursts = new Float32Array(44100 * 240);
+    for (const h of held) for (let i = 0; i < 0.03 * 44100; i++) bursts[Math.round(h.fromSec * 44100) + i] = 0.5 * Math.sin((2 * Math.PI * 440 * i) / 44100);
+    const r = renderChops(song, bursts, chorus.name, [chorus], createRng('t'), { pick: chopPreset(song, held, 'line'), variation: 0, stutter: false, blips: 'none', lowpassHz: null, delay: null, gapsOnly: false, rhythm: 'beats', overlap: false });
+    if (typeof r === 'string') throw new Error(r);
+    const beat = 60 / song.bpm;
+    expect(r.frames / 44100).toBeCloseTo((chorus.bars.length * 3 * 60) / song.bpm, 3);
+    // a chop a beat: three a bar over the riff's bars (every two bars)
+    expect(r.chops.length).toBe(Math.floor(chorus.bars.length / 2) * 6);
+    for (const c of r.chops) {
+      const onset = Math.round((c.atSec + 0.2) / beat - 0.2 / beat);
+      const [, bar, i] = c.key.split(':').map(Number) as [number, number, number];
+      expect(Math.floor(i / 3), c.key).toBeLessThan(2);
+      expect(c.atSec, c.key).toBeLessThan((bar + 2) * 3 * beat);
+      expect(onset, c.key).toBeGreaterThanOrEqual(bar * 3 - 1);
+    }
+  });
+
+  it('the syncopated riff: no chop starts past the two bars it plays in', () => {
+    const take = new Float32Array(44100 * 240).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / 44100));
+    const r = renderChops(song, take, chorus.name, [chorus], createRng('t'), { pick: chopPreset(song, held, 'line'), variation: 0, stutter: true, blips: 'none', lowpassHz: null, delay: null, gapsOnly: false, rhythm: 'riff' });
+    if (typeof r === 'string') throw new Error(r);
+    const beat = 60 / song.bpm;
+    for (const c of r.chops) {
+      const bar = Number(c.key.split(':')[1]);
+      expect(c.atSec, c.key).toBeLessThan((bar + 2) * 3 * beat);
+      expect(c.atSec + c.lengthSec, c.key).toBeLessThanOrEqual((bar + 2) * 3 * beat + 0.2);
+    }
   });
 });

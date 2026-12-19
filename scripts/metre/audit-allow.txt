@@ -1,95 +1,31 @@
 # Metre audit allow list: every line that still assumes 4 beats a bar. Format: path:trimmed line text<TAB>reason.
 # Each task deletes the lines it fixes (TODO(task N) names the owner, per the code map). Task 21: this file is empty.
-apps/brain/src/ace/aceLayerTask.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/ace/aceLayerTask.ts:const secPerBar = (BEATS_PER_BAR * 60) / input.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:// ACE's scores look like this: a header (M:4/4, L:1/16 or 1/32, Q:1/4=120, two voices "Vocal" and "Ins", K:C), then	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:// Anything the reader does not know (a metre other than 4/4 or 2/4, a key change, a tuplet other than a triplet, a bar of the wrong	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:/** The score's metres Casperaki reads, as beats (quarter notes) per bar: 4/4, and 2/4 (two of its bars make a 4/4 bar;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:*  ACE writes slow songs in 2/4 even when asked for four beats a bar). */	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:const METRES: Readonly<Record<string, number>> = { '4/4': 4, C: 4, '2/4': 2 };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:/** The beats per minute of a Q: field ("1/4=120"; another beat unit is counted in quarter notes). */	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:/** One section's vocal line: its bars (each checked to be a whole 4/4 bar), chords and notes, from `start` beats. */	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:if (barBeats === undefined) throw new Error(`the AI's score is in ${metre.trim()}; Casperaki songs are in 4/4`);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:// A 2/4 song that opens with an odd bar (a pickup bar) starts half a 4/4 bar later: a rest before it keeps every	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:// later downbeat on a 4/4 downbeat. An odd number of 2/4 bars later in the song is an error (padding there would put	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:const padded = at === 0 && (first.bars * barBeats) % BEATS_PER_BAR !== 0 ? readVoice(`z${(BEATS_PER_BAR - ((first.bars * barBeats) % BEATS_PER_BAR)) / unitBeats}| ${s.vocal}`, s.label, unitBeats, barBeats, signature, at) : undefined;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:if (beats % BEATS_PER_BAR !== 0) throw new Error(`the AI's score has ${voice.bars} bars of ${metre.trim()} in ${s.label}, which do not make whole 4/4 bars`);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:const r = { ...voice, bars: beats / BEATS_PER_BAR };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:const end = r.from + r.bars * BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aceScore.ts:chords: Array.from({ length: r.bars }, (_, bar) => Array.from({ length: BEATS_PER_BAR }, (_, beat) => chordAt(r.from + bar * BEATS_PER_BAR + beat))),	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/aiSong/aiSongTask.ts:export const formSeconds = (bars: number, bpm: number): number => Math.min(600, Math.max(10, Math.round((bars * 4 * 60) / bpm)));	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:start: b * BEATS_PER_BAR + Number(beat),	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:.filter((n) => n.start < barsOf(seg) * BEATS_PER_BAR)	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const beatOf = (start: number) => String(Number(((start % BEATS_PER_BAR) + 1).toFixed(2)));	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const place = (start: number) => `bar ${Math.floor(start / BEATS_PER_BAR) + 1} beat ${beatOf(start)}`;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const bar = seg.bars[Math.floor(start / BEATS_PER_BAR)];	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const chord = bar?.chords[Math.min(bar.chords.length - 1, Math.floor(((start % BEATS_PER_BAR) / BEATS_PER_BAR) * bar.chords.length))];	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const rhythm = (l: readonly SungNote[]) => l.map((n) => `${(n.start % BEATS_PER_BAR) + (Math.floor(n.start / BEATS_PER_BAR) - Math.floor(l[0]!.start / BEATS_PER_BAR)) * BEATS_PER_BAR}`).join();	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:if (volume.length >= bars * BEATS_PER_BAR * 4) out.push(`it ducks by up to ${Math.round(most - least)} dB on the beat and swells back (a pump that makes room for the kick)`);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const to = from + barsOf(s) * BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const total = (to - from) / BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/assistant/explain.ts:const here = (start: number) => Math.floor((start - from) / BEATS_PER_BAR) === b;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/audio/browserMp3.ts:// newer. Steps write 32-bit float WAVs for the next step, which some players refuse, and WAVs are large.	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/auth/SessionBundleRepo.ts:this.key = scryptSync(secret, 'casperaki-session-bundle', 32);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/auth/SessionBundleRepo.ts:const sessionId = randomBytes(32).toString('base64url');	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/auth/middleware.ts:export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/avatars/avatarBuildTask.ts:export const BUILD_KEEP_MS = 24 * 60 * 60 * 1000;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/bootstrap.ts:const secret = randomBytes(32).toString('hex');	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/casting/browserFiles.ts:const pad4 = (b: Buffer, fill: number) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, fill)]);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/casting/hash.ts:/** A stable 32-bit hash of a string (FNV-1a): picks that must be the same on every run of the same song. */	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/casting/video.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/casting/video.ts:const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/casting/video.ts:const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/export/dawExportService.ts:const secPerBar = (4 * 60) / song.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/export/dawExportService.ts:`Tempo ${song.bpm} BPM, 4/4. Length ${lengthSec.toFixed(1)} s (the last seconds are the effects' tail).`,	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/fit.ts:votes[best % 4]!++;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/fit.ts:let barStart = Math.floor(first / 4) * 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/fit.ts:const barsUsed = Math.max(1, Math.ceil(lastEnd / 4 - 1e-9));	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/fit.ts:const barOf = (n: BeatNote) => Math.floor(n.beat / 4);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/sectionChords.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/sectionChords.ts:const start = first * BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/sectionChords.ts:const end = start + windowBars * BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/hum/sectionChords.ts:return { beat: i * BEATS_PER_BAR + Number.parseFloat(at), midi: n.note, duration: n.duration };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/lyrics/genreHabits.ts:const r = createHash('sha256').update(`chorus form ${seed}`).digest().readUInt32BE() / 2 ** 32;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/lyrics/genreHabits.ts:const comesBack = !style || form.split(form[i % 4]!).length > 2;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/lyrics/genreHabits.ts:const group = i - (i % 4);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/lyrics/genreHabits.ts:const like = group + form.indexOf(form[i % 4]!);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:.map((l) => ({ text: l.text, beats: l.startSeconds / secPerBeat - fromBar * BEATS_PER_BAR }))	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:.filter((l) => l.beats >= -1e-6 && l.beats < bars * BEATS_PER_BAR - 1e-6)	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:const q = Math.floor(Math.max(0, l.beats) * 4 + 1e-6) / 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:return { text: l.text, bar: Math.floor(q / BEATS_PER_BAR), beat: q % BEATS_PER_BAR };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:return { name: seg.name, fromBar, toBar: fromBar + bars, bars, seconds: Math.round(bars * BEATS_PER_BAR * secPerBeat * 10) / 10, lines: inside, rapLines: rap[seg.name] ?? [], rapped: rapped.has(seg.name) };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/facts.ts:return { title, ...(song.genre ? { genre: song.genre } : {}), bpm: song.bpm, beatsPerBar: BEATS_PER_BAR, sections };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/input.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/musicVideo/input.ts:if ((evs ?? []).some((e) => (e as { type?: string }).type === 'vocalNote')) out.push(Math.round(((bar + i) * BEATS_PER_BAR + Number.parseFloat(beat)) * secPerBeat * 1000) / 1000);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/render/loudnessCheck.ts:return { section: s.name, startSec, endSec: startSec + (s.bars.length * 4 * 60) / song.bpm };	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/hum.ts:if (!edit.melody.some((n) => keepBars.includes(Math.floor(n.beat / 4)))) {	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/patterns.ts:const secPerBar = (4 * 60) / song.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/renders.ts:if (audioFormat === 1 && bitsPerSample === 32) {	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/renders.ts:if (audioFormat === 3 && bitsPerSample === 32) {	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/schools.ts:start: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/routes/schools.ts:length: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/adlibsTask.ts:.flatMap((bar, i) => Object.entries(bar.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => e.type === 'vocalNote').map((e) => ({ at: i * 4 + Number.parseFloat(beat), end: e.endOfPhrase === true }))))	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:buf.writeUInt16LE(2 * channels, 32);	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const step = spb / 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const endSec = sectionStartSec(song, last.name) + last.bars.length * BEATS_PER_BAR * spb;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const at = dropStart + bar * BEATS_PER_BAR * spb;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const chord = d.bars[barOf]?.chords[Math.floor((o % STEPS_PER_BAR) / 4)];	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/dropChops.ts:const onChord = notes_ === 'chord' || o % 4 === 0;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/singTask.ts:sungLines(notes, '4/4').forEach((group, k) => group.forEach((i) => (out[i] = k)));	TODO(task 14): passes 4/4 for the song's metre
-apps/brain/src/sing/singTask.ts:return sungLines(notes, '4/4').map((group, g, all) => {	TODO(task 14): passes 4/4 for the song's metre
-apps/brain/src/sing/transcribeTask.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/transcribeTask.ts:return s.bars.length * BEATS_PER_BAR;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sing/transcribeTask.ts:const q = (sec: number) => Math.round((sec * bpm * 4) / 60) / 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/sounds/enginePreview.ts:/** Bars that hold `seconds` at `bpm` (4/4), at least `min`. */	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/video/videoInput.ts:const BEATS_PER_BAR = 4;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/video/videoInput.ts:const startBeat = (barStart + barIdx) * BEATS_PER_BAR + beat;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/video/videoInput.ts:const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;	TODO(task 14): assumes 4 beats a bar
-apps/brain/src/video/videoInput.ts:return { bpm: song.bpm, firstBeatSeconds: 0, beatsPerBar: BEATS_PER_BAR, sections };	TODO(task 14): assumes 4 beats a bar
+apps/brain/src/aiSong/aceScore.ts:// ACE's scores look like this: a header (M:4/4, L:1/16 or 1/32, Q:1/4=120, two voices "Vocal" and "Ins", K:C), then	not a bar length: the ABC score's header fields as ACE writes them (metre, note unit, tempo)
+apps/brain/src/aiSong/aceScore.ts:/** The beats per minute of a Q: field ("1/4=120"; another beat unit is counted in quarter notes). */	not a bar length: the ABC tempo field counted in quarter notes
+apps/brain/src/aiSong/aceScore.ts:// A 2/4 song that opens with an odd bar (a pickup bar) starts half a 4/4 bar later: a rest before it keeps every	common time only: two-four scores pair into common-time bars; three-four and six-eight scores are read bar for bar (METRES)
+apps/brain/src/aiSong/aceScore.ts:// later downbeat on a 4/4 downbeat. An odd number of 2/4 bars later in the song is an error (padding there would put	common time only: two-four scores pair into common-time bars; three-four and six-eight scores are read bar for bar (METRES)
+apps/brain/src/audio/browserMp3.ts:// newer. Steps write 32-bit float WAVs for the next step, which some players refuse, and WAVs are large.	not a bar length: 32-bit float WAVs
+apps/brain/src/auth/SessionBundleRepo.ts:this.key = scryptSync(secret, 'casperaki-session-bundle', 32);	not a bar length: key and id sizes in bytes
+apps/brain/src/auth/SessionBundleRepo.ts:const sessionId = randomBytes(32).toString('base64url');	not a bar length: key and id sizes in bytes
+apps/brain/src/auth/middleware.ts:export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;	not a bar length: a session lasts 30 days
+apps/brain/src/avatars/avatarBuildTask.ts:export const BUILD_KEEP_MS = 24 * 60 * 60 * 1000;	not a bar length: a build is kept a day
+apps/brain/src/bootstrap.ts:const secret = randomBytes(32).toString('hex');	not a bar length: a secret of 32 bytes
+apps/brain/src/casting/browserFiles.ts:const pad4 = (b: Buffer, fill: number) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, fill)]);	not a bar length: padding to 4-byte words
+apps/brain/src/casting/hash.ts:/** A stable 32-bit hash of a string (FNV-1a): picks that must be the same on every run of the same song. */	not a bar length: a 32-bit hash
+apps/brain/src/hum/fit.ts:votes[best % 4]!++;	common time only: the hum is common time (the hum service counts four-beat bars); a hummed chorus is refused in three-four and six-eight songs (routes/hum.ts)
+apps/brain/src/hum/fit.ts:let barStart = Math.floor(first / 4) * 4;	common time only: the hum is common time (the hum service counts four-beat bars); a hummed chorus is refused in three-four and six-eight songs (routes/hum.ts)
+apps/brain/src/hum/fit.ts:const barsUsed = Math.max(1, Math.ceil(lastEnd / 4 - 1e-9));	common time only: the hum is common time (the hum service counts four-beat bars); a hummed chorus is refused in three-four and six-eight songs (routes/hum.ts)
+apps/brain/src/hum/fit.ts:const barOf = (n: BeatNote) => Math.floor(n.beat / 4);	common time only: the hum is common time (the hum service counts four-beat bars); a hummed chorus is refused in three-four and six-eight songs (routes/hum.ts)
+apps/brain/src/lyrics/genreHabits.ts:const r = createHash('sha256').update(`chorus form ${seed}`).digest().readUInt32BE() / 2 ** 32;	not a bar length: chorus line-form letters, four lines a form, and a 32-bit hash
+apps/brain/src/lyrics/genreHabits.ts:const comesBack = !style || form.split(form[i % 4]!).length > 2;	not a bar length: chorus line-form letters, four lines a form, and a 32-bit hash
+apps/brain/src/lyrics/genreHabits.ts:const group = i - (i % 4);	not a bar length: chorus line-form letters, four lines a form, and a 32-bit hash
+apps/brain/src/lyrics/genreHabits.ts:const like = group + form.indexOf(form[i % 4]!);	not a bar length: chorus line-form letters, four lines a form, and a 32-bit hash
+apps/brain/src/routes/hum.ts:if (!edit.melody.some((n) => keepBars.includes(Math.floor(n.beat / 4)))) {	common time only: the hum is common time (the hum service counts four-beat bars); a hummed chorus is refused in three-four and six-eight songs (routes/hum.ts)
+apps/brain/src/routes/renders.ts:if (audioFormat === 1 && bitsPerSample === 32) {	not a bar length: WAV sample bit depths
+apps/brain/src/routes/renders.ts:if (audioFormat === 3 && bitsPerSample === 32) {	not a bar length: WAV sample bit depths
+apps/brain/src/routes/schools.ts:start: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	the schools' fixed exercise cap, in beats and shown as common-time bars (the schools stay as they are)
+apps/brain/src/routes/schools.ts:length: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),	the schools' fixed exercise cap, in beats and shown as common-time bars (the schools stay as they are)
+apps/brain/src/sing/dropChops.ts:buf.writeUInt16LE(2 * channels, 32);	not a bar length: a WAV header field offset
 apps/models/services/_serving/adapters/ace-layer.py:Result file: layer.wav (32-bit float WAV). ACE-Step peak-normalises its output to -1 dBFS, so the part's level says	TODO(task 15): assumes 4 beats a bar
 apps/models/services/_serving/adapters/ace-layer.py:bar = 4 * 60 / bpm	TODO(task 15): assumes 4 beats a bar
 apps/models/services/_serving/adapters/ace-layer.py:return max(MIN_SECONDS, MIN_WINDOW_BARS * 4 * 60 / bpm)	TODO(task 15): assumes 4 beats a bar
@@ -360,8 +296,8 @@ packages/arrangement/src/catalog/alias.ts:// 32-bit FNV-1a hash of the sound ide
 packages/arrangement/src/catalog/alias.ts:// h *= 16777619, kept in 32-bit unsigned range without BigInt.	not a bar length: a 32-bit hash
 packages/arrangement/src/catalog/xlsx-roundtrip.ts:/** Max chars per envelope chunk cell — comfortably under Excel's 32,767. */	not a bar length: Excel's cell size limit
 packages/arrangement/src/catalog/xlsx-roundtrip.ts:// Excel caps a cell at 32,767 chars; chunk the envelope JSON so the file	not a bar length: Excel's cell size limit
-packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
-packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
+packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	common time only: the hum harmonizer fits common-time hums; Detect chords and a hummed chorus are refused in three-four and six-eight songs (routes/tracks.ts chord-fit, routes/hum.ts, user-chorus.ts)
+packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	common time only: the hum harmonizer fits common-time hums; Detect chords and a hummed chorus are refused in three-four and six-eight songs (routes/tracks.ts chord-fit, routes/hum.ts, user-chorus.ts)
 packages/arrangement/src/patterns/bass-bank.ts:// triples covering two 4/4 bars (positions 0 .. 7.999), where:	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/bass-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/bass-bank.ts:return Math.max(1, Math.ceil(lastBeatEnd / BEATS_PER_BAR_LEGACY));	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
@@ -483,3 +419,4 @@ apps/web/src/editor/sequencer/transitionTypes.ts:// The transitions a song can t
 apps/web/src/editor/sequencer/transitionTypes.ts:// 3/4 or 6/8 song cannot take (the brain refuses them: "This loop is in 4/4; this song is in 3/4."), so the transitions	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
 apps/web/src/editor/sequencer/transitionTypes.ts:/** The transition types that play 4/4 loop audio. */	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
 apps/web/src/editor/sequencer/transitionTypes.ts:return songMetre === '4/4' ? [...types] : types.filter((t) => !FOUR_FOUR_LOOP_TRANSITIONS.has(t.type));	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
+apps/brain/src/aiSong/aceScore.ts:const METRES: Readonly<Record<TimeSignature, Readonly<Record<string, number>>>> = { '4/4': { '4/4': 4, C: 4, '2/4': 2 }, '3/4': { '3/4': 3 }, '6/8': { '6/8': 3 } };	names the metres: the score metres (the M: field) each song metre reads

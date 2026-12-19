@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applyVocalFx, generatorParams, hasChorusLift, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { FX_XFADE_SEC, isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { beatsPerBar, FX_XFADE_SEC, isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, timeSignatureOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -711,7 +711,9 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
-    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
+    // the song's metre, explicitly, as with every request to the vocals service
+    const ts = timeSignatureOf(ctx.input);
+    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, beatsPerBar: beatsPerBar(ts), timeSignature: ts, sections });
     ctx.setJobs({ fx: job });
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);

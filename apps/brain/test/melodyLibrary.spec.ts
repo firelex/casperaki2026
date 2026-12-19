@@ -12,7 +12,7 @@ import { loadPrecedentBank } from '@casperaki/arrangement';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
-import { PRECEDENTS_DIR } from '../src/melodies/melodyLibrary.js';
+import { chordSlotBeats, PRECEDENTS_DIR, slotChords } from '../src/melodies/melodyLibrary.js';
 import { openSongsStore } from '../src/store.js';
 
 interface Harness { url: string; stop: () => Promise<void> }
@@ -263,5 +263,19 @@ describe('melody library: edits', () => {
     expect((await req('/api/melody-library/rhythmic-dance/7/edit', { method: 'DELETE' })).status).toBe(404);
     expect(Object.keys(JSON.parse(readFileSync(editsPath, 'utf8')))).toEqual(['drLuke/18']);
     expect(existsSync(`${editsPath}.tmp`)).toBe(false);
+  });
+});
+
+// Metre (task 14): a bar of three beats has no clean half: its chord slots are whole bars.
+describe('chord slots in 3/4 and 6/8', () => {
+  const chords = (beats: number[]) => ({ chords: Object.fromEntries(beats.map((b) => [`${b}.0`, { chord: `C${b}` }])) });
+  it('half bars in 4/4, whole bars in 3/4 and 6/8', () => {
+    expect(chordSlotBeats('4/4')).toBe(2);
+    expect(chordSlotBeats('3/4')).toBe(3);
+    expect(chordSlotBeats('6/8')).toBe(3);
+    expect(slotChords('4/4', 't', chords([0, 1, 2, 3, 4, 5, 6, 7]), 2)).toEqual(['C0', 'C2', 'C4', 'C6']);
+    expect(slotChords('3/4', 't', chords([0, 1, 2, 3, 4, 5]), 2)).toEqual(['C0', 'C3']);
+    expect(slotChords('6/8', 't', chords([0, 3]), 2)).toEqual(['C0', 'C3']);
+    expect(() => slotChords('3/4', 't', chords([0, 1, 2]), 2)).toThrow('melody library: t has no chord at beat 3 (bar 2)');
   });
 });

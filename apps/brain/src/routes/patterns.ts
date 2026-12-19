@@ -50,7 +50,7 @@ import {
   type PatternProposal,
 } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
-import { baseGenre, canonicalStringifySong, genreTempoRange, SongGenreSchema, type SongGenre } from '@casperaki/song-schema';
+import { baseGenre, beatsPerBar, canonicalStringifySong, genreTempoRange, SongGenreSchema, timeSignatureOf, type SongGenre } from '@casperaki/song-schema';
 
 import type { PlaybackService } from '../render/playbackService.js';
 import type { SongsStore, SuggestionComment } from '../store.js';
@@ -303,7 +303,7 @@ export function createPatternsRouter({ store, playback, isAdminRequest, reviewer
       const sounds = soundsFor(proposal, genre);
       const playing = song.instrumentDefinitions.find((d) => d.name === lanes[0])?.id;
       // Where each section plays (the lab starts a verse or chorus pattern at its section).
-      const secPerBar = (4 * 60) / song.bpm;
+      const secPerBar = (beatsPerBar(timeSignatureOf(song)) * 60) / song.bpm;
       let bar = 0;
       const sections = song.songStructure.map((seg) => {
         const bars = seg.lengthInBars ?? seg.bars.length;

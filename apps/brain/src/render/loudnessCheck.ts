@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { canonicalStringifySong, sectionStartSec, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, canonicalStringifySong, sectionStartSec, timeSignatureOf, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { parseWavHeader, readerFor } from '../routes/renders.js';
 import type { RenderService } from './renderService.js';
@@ -89,9 +89,10 @@ export interface CheckResult {
 
 /** Where each section lies in the render (seconds), from the song's structure and tempo. */
 export function sectionWindows(song: Song): { section: string; startSec: number; endSec: number }[] {
+  const per = beatsPerBar(timeSignatureOf(song));
   return song.songStructure.map((s) => {
     const startSec = sectionStartSec(song, s.name);
-    return { section: s.name, startSec, endSec: startSec + (s.bars.length * 4 * 60) / song.bpm };
+    return { section: s.name, startSec, endSec: startSec + (s.bars.length * per * 60) / song.bpm };
   });
 }
 

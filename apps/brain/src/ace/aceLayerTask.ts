@@ -22,6 +22,9 @@ import {
   rapLineCount,
   trackOfLane,
   TRANSITION_EFFECTS_TRACK,
+  beatsPerBar,
+  secondsPerBar,
+  timeSignatureOf,
   vocalTakeFingerprint,
   type Song,
 } from '@casperaki/song-schema';
@@ -76,7 +79,6 @@ export const AceLayerOptionsSchema = z
   .refine((o) => (o.instrument === 'adlibs') === (o.voice !== undefined), 'ad-libs need a voice, and only ad-libs take one');
 export type AceLayerOptions = z.infer<typeof AceLayerOptionsSchema>;
 
-const BEATS_PER_BAR = 4;
 
 /** The transitions that are drums (rolls, crashes, percussion fills); the effects (risers, impacts, sweeps) go. */
 const DRUM_TRANSITIONS: ReadonlySet<string> = new Set(['edmSnareDrumRoll', 'cymbalsCrashHit', 'percussionBreaksFills']);
@@ -330,7 +332,8 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
   mkdirSync(ctx.filesDir, { recursive: true });
   const track = rap ? RAP_TRACK : aceTrackName(options.instrument, trackNames(input));
   const caption = aceCaption(input, options);
-  const secPerBar = (BEATS_PER_BAR * 60) / input.bpm;
+  const ts = timeSignatureOf(input);
+  const secPerBar = secondsPerBar(ts, input.bpm);
   // A rap raps on past its section's end, RAP_TAIL_SEC into the next one, unless that one is rapped too (its own rap
   // starts there), and never past the song's end: a last word can finish (owner 2026-11-28: "The rap got cut off (last
   // word) because it reached into the chorus"). Every other part keeps to its sections.
@@ -375,6 +378,9 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
         bpm: input.bpm,
         key_scale: keyScale(input.key),
         seed: options.seed,
+        // the song's metre, explicitly (the service's rap windows count its bars)
+        beatsPerBar: beatsPerBar(ts),
+        timeSignature: ts,
         ...(options.lyrics !== undefined ? { lyrics: aceLyrics(input, options.lyrics) } : {}),
         ...(rapWords
           ? {

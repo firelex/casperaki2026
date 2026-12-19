@@ -11,10 +11,11 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { sungSections } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, sungSections, writeMelody } from '@casperaki/arrangement';
+import { sungLines, type Song } from '@casperaki/song-schema';
 
 import { backingShift, laneNotes, planSinging, SingError, sungNotesOf } from '../src/sing/plan.js';
+import { singParams } from '../src/sing/singTask.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RAW = readFileSync(join(HERE, 'fixtures', 'sing-a31c5ba0.json'), 'utf8');
@@ -266,5 +267,39 @@ describe('phrasing for the singer: the stressed syllable gets the length (owner 
     const song = speakers(withLyrics(fresh()), false);
     const name = sungSections(song)[0]!.name;
     expect(timing(planSinging(song, [name]).sections[0]!.notes)).toBe('2.5:1 3.5:0.5 4:0.5 4.5:0.5 5:1.5');
+  });
+});
+
+// Metre (task 14 of docs/superpowers/plans/2026-12-19-three-four-six-eight): the vocals service is told the song's
+// metre with every Sing request, so it counts the waltz's bars of three beats.
+describe('the Sing request for a waltz and a jig', () => {
+  const voice = { audio: '/v.wav', meta: '/v.json', formantSemitones: 0 };
+  const WORDS = ['sing it out tonight', 'under city lights', 'hold me till the end', 'here we go again'];
+  const worded = (ts: '3/4' | '6/8'): Song => {
+    const melodied = writeMelody(orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 96, seed: `sing-plan-${ts}`, timeSignature: ts, allowAnyMetre: true })));
+    const lyrics = Object.fromEntries(lyricsFirstParts(generatorParams(melodied)).map((p) => [p.part, Array.from({ length: p.lines }, (_, i) => WORDS[i % WORDS.length]!)]));
+    return applyLyricsFirst(melodied, lyrics);
+  };
+
+  it.each([['3/4', 3], ['6/8', 3]] as const)('a %s song: beatsPerBar %d and the time signature, its notes grouped into the metre\'s lines', (ts, per) => {
+    const song = worded(ts);
+    const plan = planSinging(song);
+    const p = singParams(song, plan, voice);
+    expect(p.beatsPerBar).toBe(per);
+    expect(p.timeSignature).toBe(ts);
+    const sections = p.sections as { section_bars: number; notes: { start: number }[]; line_of_note: number[] }[];
+    expect(sections.length).toBeGreaterThan(0);
+    for (const [i, s] of sections.entries()) {
+      expect(s.section_bars).toBe(plan.sections[i]!.sectionBars);
+      const lines = sungLines(plan.sections[i]!.notes, ts);
+      expect(s.line_of_note).toEqual(plan.sections[i]!.notes.map((_, n) => lines.findIndex((g) => g.includes(n))));
+      for (const n of s.notes) expect(n.start).toBeLessThan(s.section_bars * per);
+    }
+  });
+
+  it('a 4/4 song: beatsPerBar 4 and 4/4', () => {
+    const p = singParams({ bpm: 120, genre: 'ballad' } as Song, { sections: [], backings: [], reuses: [] }, voice);
+    expect(p.beatsPerBar).toBe(4);
+    expect(p.timeSignature).toBe('4/4');
   });
 });

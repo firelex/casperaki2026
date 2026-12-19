@@ -13,6 +13,7 @@ import { ADLIBS_TRACK, isTakeFresh, laneSungNotes, type Song } from '@casperaki/
 import { createApp } from '../src/bootstrap.js';
 import { integratedLoudnessOf } from '../src/audio/loudness.js';
 import { LEAD_TAKE_LUFS } from '../src/sing/singTask.js';
+import { adlibPhraseStarts } from '../src/sing/adlibsTask.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
@@ -121,5 +122,15 @@ describe('Sing ad-libs', { timeout: 30_000 }, () => {
     const r = await send('POST', `${url}/api/tasks`, { kind: 'adlibs', songId: made.body.id, song: made.body.song });
     expect(r.status).toBe(400);
     expect(String(r.body.message)).toMatch(/ad-libs/iu);
+  });
+});
+
+// Metre (task 14): the ad-libs' phrase starts count the waltz's bars of three beats.
+describe('adlibPhraseStarts in 3/4', () => {
+  it('bar 2 beat 2 of a waltz is beat 4 of the section', () => {
+    const bars = [{ notes: {} }, { notes: { '1.0': [{ type: 'vocalNote', endOfPhrase: true }] } }, { notes: { '0.0': [{ type: 'vocalNote' }] } }];
+    const song = (timeSignature?: '3/4') => ({ ...(timeSignature ? { timeSignature } : {}), arrangement: { verse1: { overrides: { [ADLIBS_TRACK]: { bars } } } } }) as unknown as Song;
+    expect(adlibPhraseStarts(song('3/4'), 'verse1')).toEqual([4, 6]);
+    expect(adlibPhraseStarts(song(), 'verse1')).toEqual([5, 8]);
   });
 });

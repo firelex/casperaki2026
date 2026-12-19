@@ -3,7 +3,7 @@
 // written lyrics, the vocals service's transcribe stage finds the lane's note count (stubbed here); without, the hum
 // service's pitch-only notes take the lane's words. Other sections keep their sung melody and takes.
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -17,7 +17,7 @@ import { sungMelodyOfSong, sungNotesOfSong } from '@casperaki/song-schema/sung-m
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { lanePitches, laneNotes } from '../src/sing/plan.js';
-import { humNotesOnGrid, laneOctaveShift } from '../src/sing/transcribeTask.js';
+import { humNotesOnGrid, laneOctaveShift, sectionBeats as sectionBeatsOf } from '../src/sing/transcribeTask.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
@@ -168,7 +168,7 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     const job = svc.jobs.at(-1)!;
     expect(job.stage).toBe('transcribe');
     expect(job.params).toMatchObject({
-      section: verse, bpm: 110, key: song.key, octave: 0, section_beats: sectionBeats(song, verse), count: before.length, has_backing: false,
+      section: verse, bpm: 110, key: song.key, octave: 0, section_beats: sectionBeats(song, verse), count: before.length, has_backing: false, beatsPerBar: 4, timeSignature: '4/4',
     });
     expect(Buffer.from(job.params['audio'] as string, 'base64').toString('ascii', 0, 4)).toBe('RIFF');
     expect((await fetch(`${h.url}/api/tasks/${taskId}/files/transcribe/${verse}_melody.json`)).status).toBe(200);
@@ -210,7 +210,7 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     expect(task).toMatchObject({ state: 'ready' });
     expect(task.steps.map((s) => s.id)).toEqual(['recording', 'hum', 'words']);
     expect(svc.jobs).toHaveLength(0); // a clean recording without lyrics needs no vocals service
-    expect(hum.forms).toEqual([{ mode: 'click', bpm: '110', firstBeatSec: '0' }]);
+    expect(hum.forms).toEqual([{ mode: 'click', bpm: '110', firstBeatSec: '0', beatsPerBar: '4', timeSignature: '4/4' }]);
     expect(hum.audioBytes[0]).toBeGreaterThan(44);
 
     const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
@@ -346,5 +346,15 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     await send('PUT', `${h.url}/api/songs/${projectId}`, { song: changed });
     const applied = await send('POST', `${h.url}/api/tasks/${t.id}/apply`);
     expect(applied).toMatchObject({ status: 409, body: { message: 'The song changed while the recording was being transcribed: transcribe again' } });
+  });
+});
+
+// Metre (task 14): a waltz's section is three beats a bar long.
+describe('sectionBeats in 3/4 and 6/8', () => {
+  it('counts bars of three quarter notes in the waltz and the jig, four in common time', () => {
+    const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../../packages/song-schema/test/fixtures/metre/${name}.json`, import.meta.url), 'utf8')) as Song;
+    expect(sectionBeatsOf(fixture('waltz-3-4'), 'verse1')).toBe(12);
+    expect(sectionBeatsOf(fixture('jig-6-8'), 'verse1')).toBe(12);
+    expect(sectionBeatsOf(fixture('ballad-4-4'), fixture('ballad-4-4').songStructure[0]!.name)).toBe(fixture('ballad-4-4').songStructure[0]!.bars.length * 4);
   });
 });

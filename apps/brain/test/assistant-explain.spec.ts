@@ -1,9 +1,11 @@
 // The song assistant's reading tools: chords, melody, sections, parts, levels and the mix, explained in plain text.
 
+import { freshGenerateParams, orchestrate } from '@casperaki/arrangement';
 import { parseSong, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { romanNumeral } from '../src/assistant/explain.js';
+import { songSummary } from '../src/assistant/summary.js';
 import { runTool, toolSpecs, type ToolContext } from '../src/assistant/tools.js';
 
 const bar = (...chords: string[]) => ({ chords: chords.length === 1 ? Array<string>(4).fill(chords[0]!) : chords });
@@ -203,5 +205,41 @@ describe('the mix without Pro mode', () => {
     await expect(ask('set_track_mix', { track: 'Pad', changeLevelDb: -2 }, ctx({ mix: mix() }))).rejects.toThrow(/Pro mode is off/u);
     expect(toolSpecs(false).map((t) => t.function.name)).toContain('get_mix');
     expect(toolSpecs(false).map((t) => t.function.name)).not.toContain('set_track_mix');
+  });
+});
+
+// Metre (task 14 of docs/superpowers/plans/2026-12-19-three-four-six-eight): the assistant counts the waltz's bars of
+// three beats and says the song's metre in plain words.
+describe('the assistant on a waltz and a jig', () => {
+  const waltz: Song = parseSong({
+    key: 'C',
+    bpm: 96,
+    timeSignature: '3/4',
+    genre: 'ballad',
+    songStructure: [{ name: 'chorus1', bars: [{ chords: ['C', 'C', 'C'] }, { chords: ['F', 'F', 'G'] }] }],
+    arrangement: {
+      chorus1: {
+        instruments: { Vocal: true },
+        overrides: { Vocal: { bars: [sing([['0.0', 67, 1, 'Hold'], ['1.0', 67, 1, 'me']]), sing([['0.0', 69, 1, 'now'], ['2.0', 67, 1, 'close']])] } },
+      },
+    },
+    instrumentDefinitions: ['Vocal'].map((name) => ({ id: name, name, type: name.toLowerCase() })),
+  });
+
+  it('places a note of the second bar in bar 2 and sets it against that beat\'s chord', async () => {
+    const text = await ask('explain_melody', { section: 'chorus1' }, ctx({ song: waltz }));
+    expect(text).toContain('now A4 (6 of the key, in the chord)');
+    expect(text).toContain('close G4 (5 of the key, in the chord)');
+    expect(text).toContain('the highest note first comes at bar 2 beat 1 on "now"');
+  });
+
+  it('the summary says 3/4 with three beats a bar for the waltz, 6/8 for the jig, 4 beats per bar in common time', () => {
+    const made = (ts: '3/4' | '6/8', bpm: number) => orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm, seed: `summary-${ts}`, timeSignature: ts, allowAnyMetre: true }));
+    expect(songSummary(made('3/4', 96), 'Waltz')).toContain('Tempo: 96 BPM. Time signature 3/4: 3 beats per bar, a waltz feel.');
+    const jig = made('6/8', 120);
+    expect(songSummary(jig, 'Jig')).toContain('Sections in order (name, bars, chords per bar, a chord a dotted quarter):');
+    expect(songSummary(jig, 'Jig')).toContain('Tempo: 120 BPM. Time signature 6/8: two dotted-quarter pulses per bar (six eighth notes, 3 beats of the tempo), a lilting jig feel; counted in dotted quarters the tempo is 80 a minute.');
+    const common = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 96, seed: 'summary-4-4' }));
+    expect(songSummary(common, 'Ballad')).toContain('Tempo: 96 BPM. 4 beats per bar.\nSections in order (name, bars, chords per bar):');
   });
 });

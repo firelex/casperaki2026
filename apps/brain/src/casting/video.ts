@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
 import { CastingVideoInputSchema, JUDGE_IDS, type CastingVideoInput } from '@casperaki/video';
-import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, secondsPerBar, SUNG_TAKE_KINDS, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { takeShaOf } from '../takeUri.js';
 import { wavLevels } from '../routes/renders.js';
@@ -49,7 +49,6 @@ export function performanceLevels(soundtrackLevels: readonly number[], timeline:
   return soundtrackLevels.slice(from, from + count);
 }
 
-const BEATS_PER_BAR = 4;
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
 /** The song's rapped sections (song structure names), for the performance cut. */
@@ -60,7 +59,7 @@ export const rappedSections = (song: Song): string[] => rapSections(song);
 export function rapParts(song: Song, toSeconds: number): { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] {
   const rapped = new Set(rapSections(song));
   const words = rapLyricsOf(song);
-  const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
+  const secPerBar = secondsPerBar(timeSignatureOf(song), song.bpm);
   const out: { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] = [];
   let bar = 0;
   for (const seg of song.songStructure) {
@@ -110,7 +109,7 @@ export const isRapTake = (a: Take): boolean => a.kind === ACE_LAYER_KIND && aceI
  */
 export function takeLevels(song: Song, isVoice: (a: Take) => boolean, o: { takesDir: string; ffmpegBin: string; binSeconds: number; toSeconds: number }): number[] {
   const out = new Array<number>(Math.max(1, Math.ceil(o.toSeconds / o.binSeconds))).fill(0);
-  const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
+  const secPerBar = secondsPerBar(timeSignatureOf(song), song.bpm);
   const starts = new Map<string, number>();
   let bar = 0;
   for (const seg of song.songStructure) {

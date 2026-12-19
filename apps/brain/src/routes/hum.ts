@@ -23,8 +23,8 @@ import { join } from 'node:path';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { hum } from '@casperaki/arrangement';
-import { formatGenreTempoRange, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema } from '@casperaki/song-schema';
+import { freshGenerateParams, hum, type GenerateParams } from '@casperaki/arrangement';
+import { formatGenreTempoRange, FOUR_FOUR, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema, timeSignatureOf } from '@casperaki/song-schema';
 
 import {
   amtChords,
@@ -404,12 +404,23 @@ export function createHumRouter(deps: HumRouterDeps): Router {
         if (!edit) return;
         chorus = edit;
       }
+      const params: GenerateParams = { genre, key: a.songKey, bpm: a.bpm, seed: `hum-${a.id}-${alternative}`, params: { userChorus: { melody: chorus.melody, chords: chorus.chords } } };
+      // The hum is common time (the hum service counts four-beat bars, the chord fitter fits them): a genre that draws a
+      // three-four or six-eight song for these params cannot sing it, refused before anything is stored.
+      const metre = timeSignatureOf(freshGenerateParams(params));
+      if (metre !== FOUR_FOUR) {
+        return res.status(400).json({
+          error: 'hum_metre',
+          step: 'building the song',
+          message: `A hummed melody is in ${FOUR_FOUR} (8 bars of four beats), but this ${genreLabel(genre)} song would be in ${metre}. Pick another style.`,
+        });
+      }
       let made;
       try {
         made = await generateProject(
           { store: deps.store, clock, ...(deps.onPlaceholderTitle ? { onPlaceholderTitle: deps.onPlaceholderTitle } : {}), ...(deps.artwork ? { artwork: deps.artwork } : {}) },
           ownerOf(req),
-          { genre, key: a.songKey, bpm: a.bpm, seed: `hum-${a.id}-${alternative}`, params: { userChorus: { melody: chorus.melody, chords: chorus.chords } } },
+          params,
           body.data.title,
         );
       } catch (err) {

@@ -3,7 +3,7 @@
 
 import { AvatarVideoInputSchema, type AvatarVideoInput } from '@casperaki/video';
 import { z } from 'zod';
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, secondsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 export class VideoInputError extends Error {
   constructor(
@@ -15,7 +15,6 @@ export class VideoInputError extends Error {
   }
 }
 
-const BEATS_PER_BAR = 4;
 /** The lead vocal track (backing vocals sing the same words). */
 /** Bars per lyric line: the lyric bank writes one rhyme line per 4 bars (vocals/scaffolding.ts). */
 const LINE_BARS = 4;
@@ -49,6 +48,7 @@ export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
 
 /** lyricLines with each line's word starts (seconds; a word starts with its first sung syllable). */
 export function lyricLinesWithWords(song: Song): (AvatarVideoInput['lyrics'][number] & { words: number[] })[] {
+  const per = beatsPerBar(timeSignatureOf(song));
   const secPerBeat = 60 / song.bpm;
   // Sung syllables in order, each tagged with its line: 4-bar blocks from each
   // section's start, the lyric bank's rhyme lines.
@@ -63,7 +63,7 @@ export function lyricLinesWithWords(song: Song): (AvatarVideoInput['lyrics'][num
         .filter(({ e }) => e.type === 'vocalNote' && typeof e.fullWord === 'string' && e.fullWord.length > 0)
         .sort((x, y) => x.beat - y.beat);
       for (const { beat, e } of events) {
-        const startBeat = (barStart + barIdx) * BEATS_PER_BAR + beat;
+        const startBeat = (barStart + barIdx) * per + beat;
         notes.push({
           start: startBeat * secPerBeat,
           end: (startBeat + (e.duration ?? 0)) * secPerBeat,
@@ -129,7 +129,8 @@ export interface VideoAudio {
 
 /** The song's timing as the video engines see it: tempo, bars and sections in seconds. */
 export function songTiming(song: Song): Pick<AvatarVideoInput, 'bpm' | 'firstBeatSeconds' | 'beatsPerBar' | 'sections'> {
-  const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
+  const ts = timeSignatureOf(song);
+  const secPerBar = secondsPerBar(ts, song.bpm);
   let bar = 0;
   const sections = song.songStructure.map((seg) => {
     const bars = seg.lengthInBars ?? seg.bars.length;
@@ -137,7 +138,7 @@ export function songTiming(song: Song): Pick<AvatarVideoInput, 'bpm' | 'firstBea
     bar += bars;
     return s;
   });
-  return { bpm: song.bpm, firstBeatSeconds: 0, beatsPerBar: BEATS_PER_BAR, sections };
+  return { bpm: song.bpm, firstBeatSeconds: 0, beatsPerBar: beatsPerBar(ts), sections };
 }
 
 /** The levels the browser measured for one version of the song (src/editor/trackLevels.ts): the master's and each

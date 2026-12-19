@@ -8,7 +8,7 @@
 // chosen kinds take the AI's chords and melody, fitted to their lengths, the words recut onto the AI's rhythm.
 
 import { applyLyricsFirst, generatorParams, segmentType, vocalMelodyShown, writeMelody, writtenLyricsOf, type AiMelodyResult, type LyricsByType } from '@casperaki/arrangement';
-import { aiSongOffered, genreLabel, type Song } from '@casperaki/song-schema';
+import { aiSongOffered, genreLabel, timeSignatureOf, type Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import type { TaskStep } from '../store.js';
@@ -71,6 +71,7 @@ export async function runAiMelody(deps: AiMelodyDeps, given: Song, options: AiMe
   }
 
   const words = writtenLyricsOf(generatorParams(worded).params);
+  const ts = timeSignatureOf(input);
   const abc = await step('score', () =>
     deps.aceMusic.writeScore(
       {
@@ -78,14 +79,15 @@ export async function runAiMelody(deps: AiMelodyDeps, given: Song, options: AiMe
         lyrics: aceLyricSheet(worded.songStructure, words),
         bpm: input.bpm,
         keyscale: keyscaleOf(keyOf(input)),
-        duration: formSeconds(worded.songStructure.reduce((n, s) => n + s.bars.length, 0), input.bpm),
+        duration: formSeconds(ts, worded.songStructure.reduce((n, s) => n + s.bars.length, 0), input.bpm),
         seed: aceSeed(`${String(generatorParams(input).seed)}/aiMelody/${options.types.join(',')}`),
+        timeSignature: ts,
       },
       signal,
     ),
   );
 
-  const score = await step('read', async () => parseAceScore(abc), (s) => `${s.sections.map((x) => `${x.name} (${x.chords.length} bars)`).join(', ')}; ${s.key}`);
+  const score = await step('read', async () => parseAceScore(abc, ts), (s) => `${s.sections.map((x) => `${x.name} (${x.chords.length} bars)`).join(', ')}; ${s.key}`);
 
   const ai = await step(
     'fit',

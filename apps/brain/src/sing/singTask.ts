@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applySungVocals, SungMelodySchema, type SungMelody, type SungTake } from '@casperaki/arrangement';
-import { canonicalStringifySong, lineFingerprint, linePartsOf, lyricLineStartsOf, sungLines, SUNG_TAKE_KINDS, TakeLineSchema, tightenedVocals, vocalTakeFingerprint, type Song, type TakeLine, type TakeLinePart } from '@casperaki/song-schema';
+import { beatsPerBar, canonicalStringifySong, lineFingerprint, linePartsOf, lyricLineStartsOf, sungLines, SUNG_TAKE_KINDS, TakeLineSchema, tightenedVocals, timeSignatureOf, vocalTakeFingerprint, type Song, type TakeLine, type TakeLinePart, type TimeSignature } from '@casperaki/song-schema';
 import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
@@ -367,7 +367,9 @@ function describePlan(plan: SingPlan): { text: string; numbers: Record<string, n
 }
 
 /** The sing stage's params (pipeline/sing.py). A lines re-sing's section names the lines it sings and the recordings
- *  it keeps of the others (their stored WAVs, absolute paths in `takesDir`). */
+ *  it keeps of the others (their stored WAVs, absolute paths in `takesDir`). The song's metre goes with it, explicitly
+ *  (`beatsPerBar`: quarter-note beats in a bar, 3 in three-four and six-eight; `timeSignature`), so the service counts
+ *  its bars. */
 export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, takesDir?: string): Record<string, unknown> {
   const keptFile = (line: TakeLine): string => {
     if (takesDir === undefined) throw new Error('singParams: a lines re-sing needs the takes folder to send its kept lines from');
@@ -377,9 +379,12 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
     if (!existsSync(path)) throw new Error(`singParams: the recording of a kept line (${path}) is missing from the takes`);
     return path;
   };
+  const ts = timeSignatureOf(song);
   return {
     stage: SING_STAGE,
     bpm: song.bpm,
+    beatsPerBar: beatsPerBar(ts),
+    timeSignature: ts,
     backing_db: BACKING_DB,
     // SoulX's takes are put on the beat only in the tightened-vocal genres (EDM, Bright Pop, Latin since 2026-12-05,
     // Schlager since 2026-12-11)
@@ -389,7 +394,7 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
       section_bars: s.sectionBars,
       rest_after_beats: s.restAfter,
       notes: s.notes,
-      line_of_note: lineOfNote(s.segment, s.notes),
+      line_of_note: lineOfNote(ts, s.segment, s.notes),
       ...(s.lines !== undefined
         ? {
             sing_lines: s.lines.sing,
@@ -407,12 +412,12 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
 
 /** Each note's sung line (song-schema sungLines, the rule the vocals service checks it against), for notes in time
  *  order (the service's order). */
-export function lineOfNote(segment: string, notes: readonly SungNote[]): number[] {
+export function lineOfNote(ts: TimeSignature, segment: string, notes: readonly SungNote[]): number[] {
   notes.forEach((n, i) => {
     if (i > 0 && n.start < notes[i - 1]!.start) throw new Error(`lineOfNote: the notes of ${segment} are not in time order (note ${i + 1} at beat ${n.start})`);
   });
   const out = new Array<number>(notes.length);
-  sungLines(notes, '4/4').forEach((group, k) => group.forEach((i) => (out[i] = k)));
+  sungLines(notes, ts).forEach((group, k) => group.forEach((i) => (out[i] = k)));
   return out;
 }
 
@@ -420,10 +425,10 @@ export function lineOfNote(segment: string, notes: readonly SungNote[]): number[
  *  (lineFingerprint over the line's notes) and what each is fitted against (`fitTo`: the next line's first note, or for
  *  the last line the next sung note after the section, `restAfter`). A kept line of a lines re-sing keeps what it was
  *  fitted against when it was sung (its recording is that one). */
-export function sungLinesOf(section: SingPlan['sections'][number], lyricStarts: readonly number[]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null; parts: TakeLinePart[] }[] {
+export function sungLinesOf(ts: TimeSignature, section: SingPlan['sections'][number], lyricStarts: readonly number[]): { startBeat: number; endBeat: number; fingerprint: string; fitTo: number | null; parts: TakeLinePart[] }[] {
   const { notes } = section;
-  const after = section.restAfter === null ? null : section.sectionBars * 4 + section.restAfter;
-  return sungLines(notes, '4/4').map((group, g, all) => {
+  const after = section.restAfter === null ? null : section.sectionBars * beatsPerBar(ts) + section.restAfter;
+  return sungLines(notes, ts).map((group, g, all) => {
     const own = group.map((i) => notes[i]!);
     const next = all[g + 1];
     const last = own.at(-1)!;
@@ -565,7 +570,7 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
     const section = plan.sections.find((s) => s.segment === t.segment);
     if (section === undefined) throw new Error(`the vocal service's sing.json has a lead take for ${t.segment}, which was not sung`);
     if (t.lines === undefined) throw new Error(`the vocal service's lead take of ${t.segment} has no lines`);
-    const sungAs = sungLinesOf(section, lyricLineStartsOf(ctx.input, section.segment));
+    const sungAs = sungLinesOf(timeSignatureOf(ctx.input), section, lyricLineStartsOf(ctx.input, section.segment));
     const indexes = t.lines.map((l) => l.index);
     if (indexes.join(',') !== sungAs.map((_, k) => k).join(',')) {
       throw new Error(`the vocal service's lead take of ${t.segment} has lines ${indexes.join(', ')}, but ${t.segment} is sung in ${sungAs.length} lines (0 to ${sungAs.length - 1})`);

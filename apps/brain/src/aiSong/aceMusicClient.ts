@@ -5,6 +5,12 @@
 // API: POST /api/sessions starts a song; GET /api/sessions/{id} gives its status (created, queued, running, complete,
 // failed, stopped); GET /api/sessions/{id}/events?since=N lists what happened since event N (its errors, the score's
 // progress); POST /api/sessions/{id}/score gives the finished score.
+//
+// The song's metre goes as ACE's `timesignature` (the session API's name for ACE-Step's time_signature parameter: the
+// beats it counts in a bar, 4 in common time, 3 in three-four, 6 eighths in six-eight), so a waltz is written in
+// three-four and a jig in six-eight.
+
+import { beatsPerBar, beatsPerPulse, parseTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 export interface ScoreRequest {
   /** What the song should sound like (style, voice, tempo). */
@@ -17,7 +23,13 @@ export interface ScoreRequest {
   /** Seconds. */
   readonly duration: number;
   readonly seed: number;
+  /** The song's metre: the score is written in it. */
+  readonly timeSignature: TimeSignature;
 }
+
+/** ACE-Step's time signature for a metre: the beats it counts in a bar (quarter notes, or the six eighths of a bar
+ *  that pulses in dotted quarters). */
+const aceTimeSignature = (ts: TimeSignature): number => (beatsPerPulse(ts) === 1 ? beatsPerBar(ts) : beatsPerBar(ts) * 2);
 
 export interface AceMusicClient {
   /** The finished score. `onTokens`: how many score tokens are written so far. */
@@ -52,9 +64,10 @@ export function aceMusicClient(baseUrl: string, opts: { readonly fetchImpl?: typ
   return {
     async writeScore(request, signal, onTokens) {
       const deadline = Date.now() + timeoutMs;
+      const { timeSignature, ...asked } = request;
       const started = await call<{ id?: unknown }>(
         '/api/sessions',
-        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...request, timesignature: 4, abc: true, music: false }) },
+        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...asked, timesignature: aceTimeSignature(parseTimeSignature(timeSignature)), abc: true, music: false }) },
         signal,
       );
       if (typeof started.id !== 'string') throw new Error(`The AI songwriter started a song without an id: ${JSON.stringify(started).slice(0, 200)}`);

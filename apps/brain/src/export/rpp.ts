@@ -1,10 +1,18 @@
 // A REAPER project (.RPP, plain text) for a Casperaki song: one track per
 // instrument with its rendered stem from bar 1, the sections as regions, the
-// tempo, and (in a muted folder) each instrument's MIDI. Pure: tested.
+// tempo and time signature, and (in a muted folder) each instrument's MIDI. Pure: tested.
+//
+// REAPER's tempo counts quarter notes a minute in every time signature (its BPM is quarter notes per minute, the
+// denominator only says how the bar is counted): `TEMPO 120 6 8` is a 6/8 bar of six eighths, three quarter notes,
+// 1.5 s long, which is the song's own bar (secondsPerBar). So the song's bpm (quarter notes) goes in as it is.
+
+import { parseTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 export interface RppInput {
   readonly title: string;
+  /** Quarter notes a minute, in every metre (as REAPER counts its tempo). */
   readonly bpm: number;
+  readonly timeSignature: TimeSignature;
   /** Stem length in seconds (all stems are the same length, from 0). */
   readonly lengthSec: number;
   readonly sections: readonly { readonly name: string; readonly startSec: number; readonly endSec: number }[];
@@ -34,7 +42,8 @@ export function buildRpp(input: RppInput): string {
   const out: string[] = [];
   out.push('<REAPER_PROJECT 0.1 "7.0" 0');
   out.push(`  TITLE ${q(input.title)}`);
-  out.push(`  TEMPO ${n(input.bpm)} 4 4`);
+  const [num, den] = parseTimeSignature(input.timeSignature).split('/');
+  out.push(`  TEMPO ${n(input.bpm)} ${num} ${den}`);
   out.push('  SAMPLERATE 44100 0 0');
   // Sections as regions: start and end lines share the region's number.
   input.sections.forEach((s, i) => {

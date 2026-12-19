@@ -18,6 +18,8 @@ import { join, resolve } from 'node:path';
 import { cpus } from 'node:os';
 import yazl from 'yazl';
 
+import { FOUR_FOUR, secondsPerBar, shownTempo, type TimeSignature } from '@casperaki/song-schema';
+
 import { runLogged } from '../render/renderService.js';
 import { buildRpp } from './rpp.js';
 import { stemPlan, sumWavFiles } from './stems.js';
@@ -39,7 +41,9 @@ export interface DawExportSong {
   readonly songId: string;
   readonly canonical: string;
   readonly title: string;
+  /** Quarter notes a minute. */
   readonly bpm: number;
+  readonly timeSignature: TimeSignature;
   /** Sections in order with their length in bars. */
   readonly sections: readonly { readonly name: string; readonly bars: number }[];
 }
@@ -219,17 +223,12 @@ export class DawExportService {
       for (const [name, b64] of midiTracks) zip.addBuffer(Buffer.from(b64, 'base64'), `${root}MIDI/${safeFile(name)}.mid`);
 
       const lengthSec = report.frames / report.sampleRate;
-      const secPerBar = (4 * 60) / song.bpm;
-      let bar = 0;
-      const sections = song.sections.map((s) => {
-        const startSec = bar * secPerBar;
-        bar += s.bars;
-        return { name: s.name, startSec, endSec: bar * secPerBar };
-      });
+      const sections = sectionTimes(song);
       if (request.format === 'reaper') {
         const rpp = buildRpp({
           title: song.title,
           bpm: song.bpm,
+          timeSignature: song.timeSignature,
           lengthSec,
           sections,
           stems: lanes.map((l) => ({ name: l, file: `Audio/${stemFile(l)}`, ...(request.colors?.[l] ? { color: request.colors[l] } : {}) })),
@@ -253,6 +252,24 @@ export class DawExportService {
   }
 }
 
+/** Where each section starts and ends in the stems (seconds), from the song's bars, metre and tempo. */
+export function sectionTimes(song: Pick<DawExportSong, 'bpm' | 'timeSignature' | 'sections'>): { name: string; startSec: number; endSec: number }[] {
+  const secPerBar = secondsPerBar(song.timeSignature, song.bpm);
+  let bar = 0;
+  return song.sections.map((s) => {
+    const startSec = bar * secPerBar;
+    bar += s.bars;
+    return { name: s.name, startSec, endSec: bar * secPerBar };
+  });
+}
+
+/** The tempo and metre in the README ("120 BPM" and the time signature); six-eight also as a musician counts it, in
+ *  dotted quarters. */
+function tempoText(song: Pick<DawExportSong, 'bpm' | 'timeSignature'>): string {
+  const shown = shownTempo(song.timeSignature, song.bpm);
+  return `${song.bpm} BPM, ${song.timeSignature}${shown.unit === 'dotted quarter' ? ` (${shown.value} dotted-quarter beats a minute)` : ''}`;
+}
+
 /** A file name from a title or track name (letters, digits, spaces, - and _ kept). */
 export function safeFile(name: string): string {
   const s = name.replace(/[^\p{L}\p{N} _-]+/gu, '-').replace(/\s+/gu, ' ').trim();
@@ -270,7 +287,7 @@ export function readme(
   const lines = [
     `${song.title} — exported from Casperaki`,
     '',
-    `Tempo ${song.bpm} BPM, 4/4. Length ${lengthSec.toFixed(1)} s (the last seconds are the effects' tail).`,
+    `Tempo ${tempoText(song)}. Length ${lengthSec.toFixed(1)} s (the last seconds are the effects' tail).`,
     '',
     'Audio/: one 24-bit WAV per track, each the full song from bar 1, with Casperaki\'s',
     'effects and mix level (the stems add up to the reference mix, also included).',
@@ -281,7 +298,9 @@ export function readme(
   if (format === 'logic')
     lines.push(
       'In Logic Pro:',
-      `  1. New empty project; set the tempo to ${song.bpm} BPM and the sample rate to 44.1 kHz.`,
+      song.timeSignature === FOUR_FOUR
+        ? `  1. New empty project; set the tempo to ${song.bpm} BPM and the sample rate to 44.1 kHz.`
+        : `  1. New empty project; set the tempo to ${song.bpm} BPM (quarter notes), the time signature to ${song.timeSignature} and the sample rate to 44.1 kHz.`,
       '  2. Drag the .mid file onto the start of the timeline (bar 1): it brings the parts as MIDI',
       '     and the sections as markers. Replace the instruments as you like.',
       '  3. Select all files in Audio/ and drag them in at bar 1, "Create new tracks".',

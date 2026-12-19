@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
 import { createRng, parseChord, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
-import { CHOP_ECHO_BEATS, chopOverlaps, ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, CHOP_ECHO_BEATS, chopOverlaps, ChopOnClipSchema, ChopOptionsSchema, generationRecipe, isTakeFresh, type ChopOptions, LufsSchema, sectionStartSec, Sha256Schema, timeSignatureOf, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudness } from '../audio/loudness.js';
@@ -31,8 +31,10 @@ export const DropChopsSchema = z
 export type DropChops = z.infer<typeof DropChopsSchema>;
 
 const RATE = 44100;
-const BEATS_PER_BAR = 4;
-const STEPS_PER_BAR = 16;
+/** The riff's grid: sixteenths, four a beat (a bar holds 16 of them in common time, 12 in three-four and six-eight). */
+const STEPS_PER_BEAT = 4;
+/** The riffs below are written over two common-time bars of 16 sixteenths. */
+const RIFF_BAR_STEPS = 16;
 const ATTACK_SEC = 0.003;
 const RELEASE_SEC = 0.02;
 /** The chops peak here (linear, before the mix). */
@@ -53,6 +55,13 @@ const RIFFS: readonly (readonly number[])[] = [
 ];
 /** The simpler rhythms' onsets over two bars (16th steps): every beat, or beats 1 and 3. */
 const SIMPLE_RHYTHMS = { beats: [0, 4, 8, 12, 16, 20, 24, 28], halves: [0, 8, 16, 24] } as const;
+/** A riff written over two common-time bars (`onsets`, sixteenths 0 to 31) in bars of `stepsPerBar` sixteenths: each
+ *  bar keeps the onsets that fall inside it (a three-four bar of 12 drops those on beat 4). In common time the riff is
+ *  as written. */
+export function riffInMetre(stepsPerBar: number, onsets: readonly number[]): number[] {
+  if (!Number.isInteger(stepsPerBar) || stepsPerBar < 1 || stepsPerBar > RIFF_BAR_STEPS) throw new Error(`riffInMetre: a bar of ${stepsPerBar} sixteenths`);
+  return onsets.filter((o) => o % RIFF_BAR_STEPS < stepsPerBar).map((o) => Math.floor(o / RIFF_BAR_STEPS) * stepsPerBar + (o % RIFF_BAR_STEPS));
+}
 /** The beat gate: depth, length (beats) and ramp. */
 const GATE_DB = -18;
 const GATE_BEATS = 0.25;
@@ -470,11 +479,14 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
     const { prevEndSec: _p, nextStartSec: _n, nextLeadSec: _l, ...alone } = held[i]!;
     return withConsonants(alone);
   });
+  const ts = timeSignatureOf(song);
+  const per = beatsPerBar(ts);
+  const stepsPerBar = per * STEPS_PER_BEAT;
   const spb = 60 / song.bpm;
-  const step = spb / 4;
+  const step = spb / STEPS_PER_BEAT;
   const startSec = sectionStartSec(song, drops[0]!.name);
   const last = drops.at(-1)!;
-  const endSec = sectionStartSec(song, last.name) + last.bars.length * BEATS_PER_BAR * spb;
+  const endSec = sectionStartSec(song, last.name) + last.bars.length * per * spb;
   // the whole riff (its level sets the clip's) and the chops kept (not muted or removed: owner 2026-12-13, "remove or
   // mute individual chops"); the riff's draws are the same either way, so every chop keeps its key
   const all = new Float32Array(Math.ceil((endSec - startSec) * RATE));
@@ -491,7 +503,7 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
   // the song's syncopated riff is drawn whatever the rhythm, so the riff's notes stay the same draws
   const drawn = rng.pick(RIFFS);
   const rhythm = opts.rhythm ?? 'riff';
-  const onsets: readonly number[] = rhythm === 'riff' ? drawn : SIMPLE_RHYTHMS[rhythm];
+  const onsets: readonly number[] = riffInMetre(stepsPerBar, rhythm === 'riff' ? drawn : SIMPLE_RHYTHMS[rhythm]);
   // a fifth lower or higher: the riff's centre moved by 7 semitones, its notes still the scale's
   const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length) + 7 * (opts.fifth ?? 0));
   const first = riffMelody(rng, onsets.length);
@@ -503,18 +515,18 @@ export function renderChops(song: Song, take: Float32Array, chorus: string, drop
     const dropStart = sectionStartSec(song, d.name) - startSec;
     for (let bar = 0; bar + 1 < d.bars.length; bar += 2) {
       const melody = (bar / 2) % 2 === 0 ? first : second;
-      const at = dropStart + bar * BEATS_PER_BAR * spb;
+      const at = dropStart + bar * per * spb;
       const blipped = opts.blips === 'every' || (opts.blips === 'some' && rng.next() < BLIP_SHARE);
       const blipBefore = blipped ? rng.int(1, onsets.length - 1) : -1;
       onsets.forEach((o, i) => {
-        const next = onsets[i + 1] ?? 2 * STEPS_PER_BAR;
+        const next = onsets[i + 1] ?? 2 * stepsPerBar;
         const scaleNote = notes[melody[i]!]!;
-        // the chord under the onset (a chord per beat), with the riff on chord notes
-        const barOf = bar + Math.floor(o / STEPS_PER_BAR);
-        const chord = d.bars[barOf]?.chords[Math.floor((o % STEPS_PER_BAR) / 4)];
+        // the chord under the onset (a chord per pulse of the metre), with the riff on chord notes
+        const barOf = bar + Math.floor(o / stepsPerBar);
+        const chord = d.bars[barOf]?.chords[Math.floor((o % stepsPerBar) / STEPS_PER_BEAT / beatsPerPulse(ts))];
         // chord notes everywhere, or (scale) on the beat only
-        const onChord = notes_ === 'chord' || o % 4 === 0;
-        if (onChord && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % STEPS_PER_BAR}`);
+        const onChord = notes_ === 'chord' || o % STEPS_PER_BEAT === 0;
+        if (onChord && chord === undefined) throw new Error(`renderChops: ${d.name} has no chord at bar ${barOf + 1}, step ${o % stepsPerBar}`);
         const target = (onChord ? nearestChordNote(scaleNote, chord!) : scaleNote) + 12 * octave;
         const key = `${d.name}:${bar}:${i}`;
         const s = (chopOverlaps(opts, key) ? sylInto : syl)[i % syl.length]!;

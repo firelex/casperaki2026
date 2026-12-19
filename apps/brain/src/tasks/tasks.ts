@@ -25,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { AiMelodyResultSchema, applyAiMelody, type LyricsByType, AceLayerResultSchema, addedVocalFx, applyAdlibTakes, type AdlibRange, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, childrenTuneBounds, generatorContext, generatorParams, hasPhrasing, isChildren, lyricsFirstParts, marksOf, segmentType, subPhrasesOf, TUNE_LINE_SLACK, TuneFitError, withMarks, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { adlibsOf, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { adlibsOf, beatsPerBar, canonicalStringifySong, currentParts, parseSong, partStates, producedVocals, rapLineCount, timeSignatureOf, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -1048,7 +1048,7 @@ export class BackgroundTasks {
     }
     const roles = [...ROLES.slice(0, 1 + body.data.dancerIds.length), ...(rapperId !== null ? ['rapper'] : []), ...(loveInterestId !== null ? ['loveInterest'] : [])] as RoleId[];
     try {
-      checkShotList(shotsInSpan(shotList, body.data.span), { beatsPerBar: 4, span: body.data.span, boundRoles: roles });
+      checkShotList(shotsInSpan(shotList, body.data.span), { beatsPerBar: beatsPerBar(timeSignatureOf(stored.song)), span: body.data.span, boundRoles: roles });
     } catch (err) {
       throw new TaskError(400, 'invalid_span', `The shot list does not film bars ${body.data.span.fromBar} to ${body.data.span.toBar} with these people: ${(err as Error).message}`);
     }
