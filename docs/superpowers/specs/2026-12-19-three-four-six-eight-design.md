@@ -1,6 +1,6 @@
 # 3/4 and 6/8 across the platform — design
 
-Status: draft, 2026-12-19. Owner's decisions marked (owner); my calls marked (my call).
+Status: draft for approval, 2026-12-19 (builder check answered). Owner's decisions marked (owner); my calls marked (my call).
 
 ## Why
 
@@ -82,6 +82,9 @@ so the bars must be shown and exported correctly, not only sound right.
 - The genres above get patterns (drums, bass, keys, piano, guitar picks and strums, strings, brass, the brass writer,
   orchestral answers) and melody rules for 3/4 and 6/8, learned from real songs in those metres. Patterns are new
   files beside the 4/4 ones; the 4/4 banks are not edited.
+- **The accompaniment patterns are written by us (the agents), not measured from recordings** (owner, 2026-12-19):
+  drums, bass, keys, piano, guitar picks and strums, strings and brass for 3/4 and 6/8. The owner judges them by
+  listening; they can also be seen and changed in the pattern lab.
 - Melody rules come from transcriptions: the owner supplies 8–12 children's tunes in 3/4 and 6/8 first (Rock-a-bye
   Baby, Lavender's Blue, Happy Birthday, Brahms' Lullaby, Clementine; Row Row Row Your Boat, Hickory Dickory Dock,
   Humpty Dumpty, Pop Goes the Weasel, Itsy Bitsy Spider), then waltzes and 6/8 ballads per genre. The converter
@@ -94,6 +97,11 @@ so the bars must be shown and exported correctly, not only sound right.
 - Every loop in the catalogue gets a `timeSignature` (all existing ones 4/4, set in the library metadata, which is
   the source of truth for samples). Selection only draws loops in the song's metre; Add sound / Change sound on a loop
   lane of another metre is refused: "This loop is in 4/4; this song is in 3/4."
+
+- **Drum fills and build-ups in 3/4 and 6/8 songs are written as drum-kit notes, never audio** (owner): the
+  tempo-matched fill, build-up and percussion-loop audio in the library is 4/4 recording and counts as a loop, so it is
+  blocked. "New fill" and the section transitions write kit fills instead; a waltz has no percussion-loop lane, the
+  drum kit covers it.
 
 ### Features that exist in one metre only
 
