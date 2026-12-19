@@ -14,8 +14,8 @@
   "high": 0
  },
  "rhythm": {
-  "pickups": 0.7352941176470589,
-  "midHolds": 0.4,
+  "pickups": 0.5,
+  "midHolds": 0.58,
   "commonCellNotes": [
    "0:12",
    "0:4",
@@ -82,10 +82,10 @@
      "largestLeap": 12,
      "motif": 0,
      "contours": {
-      "flat": 0.75,
-      "zigzag": 0,
+      "flat": 0.5,
+      "zigzag": 0.5,
       "arch": 0,
-      "valley": 0.25,
+      "valley": 0,
       "ascending": 0,
       "descending": 0,
       "level": 0
@@ -95,38 +95,12 @@
      "largestLeap": 9,
      "motif": 0.23809523809523808,
      "contours": {
-      "flat": 0.75,
-      "zigzag": 0,
+      "flat": 0,
+      "zigzag": 0.5,
       "arch": 0,
       "valley": 0,
-      "ascending": 0,
-      "descending": 0.25,
-      "level": 0
-     }
-    },
-    {
-     "largestLeap": 9,
-     "motif": 0,
-     "contours": {
-      "flat": 0.75,
-      "zigzag": 0,
-      "arch": 0,
-      "valley": 0,
-      "ascending": 0,
-      "descending": 0.25,
-      "level": 0
-     }
-    },
-    {
-     "largestLeap": 9,
-     "motif": 0.04,
-     "contours": {
-      "flat": 0.25,
-      "zigzag": 0.25,
-      "arch": 0,
-      "valley": 0.25,
-      "ascending": 0,
-      "descending": 0.25,
+      "ascending": 0.5,
+      "descending": 0,
       "level": 0
      }
     },
@@ -135,11 +109,37 @@
      "motif": 0,
      "contours": {
       "flat": 0,
-      "zigzag": 0,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.04,
+     "contours": {
+      "flat": 0,
+      "zigzag": 1,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.5,
       "arch": 0.5,
       "valley": 0,
-      "ascending": 0.25,
-      "descending": 0.25,
+      "ascending": 0,
+      "descending": 0,
       "level": 0
      }
     },
@@ -147,8 +147,8 @@
      "largestLeap": 7,
      "motif": 0.4074074074074074,
      "contours": {
-      "flat": 0.5,
-      "zigzag": 0.5,
+      "flat": 0,
+      "zigzag": 1,
       "arch": 0,
       "valley": 0,
       "ascending": 0,
@@ -160,12 +160,12 @@
      "largestLeap": 10,
      "motif": 0,
      "contours": {
-      "flat": 1,
+      "flat": 0.5,
       "zigzag": 0,
       "arch": 0,
       "valley": 0,
       "ascending": 0,
-      "descending": 0,
+      "descending": 0.5,
       "level": 0
      }
     },
@@ -173,9 +173,9 @@
      "largestLeap": 14,
      "motif": 0.3333333333333333,
      "contours": {
-      "flat": 0.75,
+      "flat": 0.5,
       "zigzag": 0,
-      "arch": 0.25,
+      "arch": 0.5,
       "valley": 0,
       "ascending": 0,
       "descending": 0,
@@ -185,86 +185,47 @@
    ],
    "jumps": {
     "jumps": {
-     "mean": 2.625,
-     "sd": 1.1110243021644486
+     "mean": 2.75,
+     "sd": 1.1989578808281798
     },
-    "huge": 0.03676470588235294,
-    "acrossBig": 0.20833333333333334,
+    "huge": 0.033112582781456956,
+    "acrossBig": 0.5,
     "places": {
-     "start": 0.3333333333333333,
-     "mid": 0.47619047619047616,
-     "end": 0.19047619047619047
+     "start": 0.13636363636363635,
+     "mid": 0.6363636363636364,
+     "end": 0.22727272727272727
     },
     "afters": {
-     "stepBack": 0.23809523809523808,
-     "leapBack": 0.19047619047619047,
-     "same": 0.2857142857142857,
-     "onward": 0.047619047619047616,
-     "none": 0.23809523809523808
+     "stepBack": 0.22727272727272727,
+     "leapBack": 0.22727272727272727,
+     "same": 0.2727272727272727,
+     "onward": 0.045454545454545456,
+     "none": 0.22727272727272727
     }
    },
    "forms": [
     [
      null,
-     {
-      "from": 0,
-      "whole": false
-     },
+     null
+    ],
+    [
      null,
      null
     ],
     [
      null,
-     null,
-     {
-      "from": 0,
-      "whole": false
-     },
      null
     ],
     [
-     null,
-     null,
      null,
      null
     ],
     [
      null,
-     null,
-     null,
      null
     ],
     [
      null,
-     {
-      "from": 0,
-      "whole": false
-     },
-     null,
-     null
-    ],
-    [
-     null,
-     null,
-     {
-      "from": 0,
-      "whole": true
-     },
-     {
-      "from": 1,
-      "whole": false
-     }
-    ],
-    [
-     null,
-     {
-      "from": 0,
-      "whole": true
-     },
-     {
-      "from": 0,
-      "whole": false
-     },
      {
       "from": 0,
       "whole": false
@@ -272,18 +233,18 @@
     ],
     [
      null,
-     null,
+     null
+    ],
+    [
      null,
      null
     ]
    ],
    "lineLengths": [
+    9,
+    9,
     6,
-    6,
-    7,
-    5,
-    8,
-    5
+    9
    ],
    "endings": {
     "last": {
@@ -299,24 +260,20 @@
      }
     },
     "other": {
-     "V": {
-      "third": 3,
-      "fifth": 1,
-      "sixth": 1
-     },
      "I": {
-      "root": 3,
-      "fifth": 3,
-      "third": 6,
-      "ninth": 2
+      "root": 1,
+      "third": 2,
+      "ninth": 1
      },
      "IV": {
-      "chromatic": 1,
-      "third": 1,
-      "fifth": 1
+      "third": 1
+     },
+     "V": {
+      "fifth": 1,
+      "third": 1
      },
      "vi": {
-      "fifth": 2
+      "fifth": 1
      }
     }
    }
@@ -328,10 +285,10 @@
      "motif": 0,
      "contours": {
       "flat": 0.5,
-      "zigzag": 0,
+      "zigzag": 0.5,
       "arch": 0,
       "valley": 0,
-      "ascending": 0.5,
+      "ascending": 0,
       "descending": 0,
       "level": 0
      }
@@ -340,12 +297,12 @@
      "largestLeap": 9,
      "motif": 0.04,
      "contours": {
-      "flat": 0.25,
-      "zigzag": 0.25,
+      "flat": 0,
+      "zigzag": 1,
       "arch": 0,
-      "valley": 0.25,
+      "valley": 0,
       "ascending": 0,
-      "descending": 0.25,
+      "descending": 0,
       "level": 0
      }
     },
@@ -368,44 +325,38 @@
      "mean": 1.6666666666666667,
      "sd": 1.247219128924647
     },
-    "huge": 0.022222222222222223,
+    "huge": 0.02,
     "acrossBig": 0,
     "places": {
-     "start": 0.8,
-     "mid": 0.2,
+     "start": 0.4,
+     "mid": 0.6,
      "end": 0
     },
     "afters": {
      "stepBack": 0.2,
-     "leapBack": 0.4,
+     "leapBack": 0.6,
      "same": 0.2,
      "onward": 0,
-     "none": 0.2
+     "none": 0
     }
    },
    "forms": [
     [
      null,
-     null,
-     null,
      null
     ],
     [
      null,
-     null,
-     null,
      null
     ],
     [
-     null,
-     null,
      null,
      null
     ]
    ],
    "lineLengths": [
     7,
-    5
+    8
    ],
    "endings": {
     "last": {
@@ -418,17 +369,70 @@
      }
     },
     "other": {
-     "I": {
-      "root": 3
-     },
      "IV": {
       "third": 1,
-      "seventh": 1,
       "fifth": 1
      },
      "V": {
-      "third": 1,
       "fifth": 1
+     }
+    }
+   }
+  },
+  "bridge": {
+   "targets": [
+    {
+     "largestLeap": 10,
+     "motif": 0,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 1,
+     "sd": 1
+    },
+    "huge": 0.08333333333333333,
+    "acrossBig": 0,
+    "places": {
+     "start": 0,
+     "mid": 1,
+     "end": 0
+    },
+    "afters": {
+     "stepBack": 0,
+     "leapBack": 0,
+     "same": 1,
+     "onward": 0,
+     "none": 0
+    }
+   },
+   "forms": [
+    [
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    8
+   ],
+   "endings": {
+    "last": {
+     "IV": {
+      "fifth": 1
+     }
+    },
+    "other": {
+     "IV": {
+      "seventh": 1
      }
     }
    }
@@ -452,8 +456,8 @@
    }
   ],
   "libraryShare": {
-   "mean": 0.053030303030303025,
-   "sd": 0.11388860892706748
+   "mean": 0.022321428571428572,
+   "sd": 0.05004515393095308
   }
  },
  "timeSignature": "3/4",
@@ -463,9 +467,10 @@
    "sd": 2.780214025638203
   },
   "medianBeats": 6,
-  "bars": 2
+  "measuredBars": 2,
+  "bars": 4
  },
- "typesLeftOut": {
-  "bridge": "its sections (Say Something) sing no jump of a fourth or more inside a line, so its jumps cannot be measured"
- }
+ "notes": [
+  "line: 4 bars (12 beats), the plan's line (review ruling 2026-12-19); the measured phrases (median 6 beats, 2 bars) are sub-phrases inside these lines, cut at the held note in a line's middle, as the same measure gives 5 beats on common-time banks whose lines are 8"
+ ]
 }

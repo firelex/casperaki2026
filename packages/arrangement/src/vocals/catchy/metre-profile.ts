@@ -1,9 +1,9 @@
-// Melody profiles of 3/4 and 6/8 songs (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md, "Content per
+// Melody profiles of three-four and six-eight songs (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md, "Content per
 // genre"): measured by scripts/melody-profile/build-metre-profiles.ts (profile-build.ts buildMetreProfile) from the
 // transcriptions in those metres, converted by scripts/transcriptions/convert.py into the metre banks
 // data/vocals/precedents/metre/mlDataRaw-<bank>.json, into data/vocals/profiles/metre/<profile>.json. Which profile a
 // genre's songs follow in each metre is METRE_MELODY_PROFILE: every base genre is named, a genre without an entry throws.
-// The metre banks are not in bank-index.json: they are read here only (the 4/4 selection and the melody library never
+// The metre banks are not in bank-index.json: they are read here only (the common-time selection and the melody library never
 // see them).
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,11 +19,11 @@ import { mergeBanks } from './profile-rules.js';
 
 const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
 
-/** The metres with melody profiles of their own (4/4 has the genres' profiles, melody-profile.ts). */
+/** The metres with melody profiles of their own (common time has the genres' profiles, melody-profile.ts). */
 export type MelodyMetre = typeof THREE_FOUR | typeof SIX_EIGHT;
 export const MELODY_METRES: readonly MelodyMetre[] = [THREE_FOUR, SIX_EIGHT];
 
-/** The metre profiles and the metre banks each is measured from (merged in order, as the 4/4 profiles' banks):
+/** The metre profiles and the metre banks each is measured from (merged in order, as the common-time profiles' banks):
  *  children-* the nursery tunes only; shared-* every transcription in the metre (children's, Christmas and any
  *  genre's). */
 export const METRE_PROFILES = {
@@ -38,7 +38,7 @@ export const METRE_PROFILE_IDS = Object.keys(METRE_PROFILES) as MetreProfileId[]
 const children = { [THREE_FOUR]: 'children-3-4', [SIX_EIGHT]: 'children-6-8' } as const;
 const shared = { [THREE_FOUR]: 'shared-3-4', [SIX_EIGHT]: 'shared-6-8' } as const;
 
-/** The profile each base genre's melodies follow in 3/4 and in 6/8: the children's genre its own tunes', every other
+/** The profile each base genre's melodies follow in three-four and in six-eight: the children's genre its own tunes', every other
  *  genre the shared profiles until its own plan gives it one. */
 export const METRE_MELODY_PROFILE: Readonly<Record<Genre, Readonly<Record<MelodyMetre, MetreProfileId>>>> = {
   ballad: shared,
@@ -94,7 +94,7 @@ export function loadMetreBank(bankId: string): readonly Precedent[] {
 
 const merged = new Map<string, readonly Precedent[]>();
 
-/** Metre banks merged as the 4/4 profiles' banks are (profile-rules.ts profileBank). */
+/** Metre banks merged as the common-time profiles' banks are (profile-rules.ts profileBank). */
 export function metreProfileBank(bankIds: readonly string[]): readonly Precedent[] {
   return mergeBanks(bankIds, loadMetreBank, merged);
 }
@@ -116,7 +116,7 @@ export function loadMetreProfileById(id: MetreProfileId): MetreMelodyProfile {
   return parsed.data;
 }
 
-/** The profile a genre's melodies follow in 3/4 or 6/8 (METRE_MELODY_PROFILE). */
+/** The profile a genre's melodies follow in three-four or six-eight (METRE_MELODY_PROFILE). */
 export function loadMetreProfile(genre: string, ts: TimeSignature): MetreMelodyProfile {
   return loadMetreProfileById(metreProfileId(genre, ts));
 }

@@ -90,20 +90,22 @@ export const MelodyProfileSchema = z
 export type MelodyProfile = z.infer<typeof MelodyProfileSchema>;
 export type TypeProfileData = z.infer<typeof TypeProfile>;
 
-/** A three-four or six-eight section type's measures: its line forms are groups of up to four lines (as many as an 8-bar sample
- *  holds of the measured line), at least two. */
-const MetreTypeProfile = typeProfileWith(z.array(z.array(LineRepeat.nullable()).min(2).max(4)).min(1));
+/** A three-four or six-eight section type's measures: its line forms are groups of up to four lines (as many as an
+ *  8-bar sample holds), at least two; `jumps` null where its sections sing no jump (Say Something's three-four bridge),
+ *  so no jump measures (the profile's `notes` say which). */
+const MetreTypeProfile = typeProfileWith(z.array(z.array(LineRepeat.nullable()).min(2).max(4)).min(1)).extend({ jumps: TypeProfile.shape.jumps.nullable() });
 
-/** A melody profile of three-four or six-eight songs (metre-profile.ts): the common-time profile's measures taken on the metre's bars and
- *  on the line the songs sing, which it measures (`line`); `genre` names the profile (e.g. "children-6-8"). */
+/** A melody profile of three-four or six-eight songs (metre-profile.ts): the common-time profile's measures taken on the
+ *  metre's bars and the plan's line (`line.bars`); `genre` names the profile (e.g. "children-6-8"). */
 export const MetreMelodyProfileSchema = MelodyProfileSchema.extend({
   timeSignature: StoredTimeSignatureSchema,
-  /** The sung lines' length: beats from one line end to the next (mean and spread, and the median), and the whole bars
-   *  a line is (the median, rounded; at least one), on which every line measure of the profile is taken. */
-  line: z.object({ beats: Stat, medianBeats: z.number().positive(), bars: z.number().int().min(1) }).strict(),
+  /** The sung phrases measured (profile-build.ts lineLengthsOf): beats from one phrase end to the next (mean and spread,
+   *  the median, and its whole bars), and `bars`, the line every line measure is taken on (the plan's: lineBeats). */
+  line: z.object({ beats: Stat, medianBeats: z.number().positive(), measuredBars: z.number().int().min(1), bars: z.number().int().min(1) }).strict(),
+  /** What the measures could not take as the common-time profiles do: the line against the measured phrases, types
+   *  without jumps. */
+  notes: z.array(z.string().min(1)).min(1),
   types: z.object({ verse: MetreTypeProfile, preChorus: MetreTypeProfile.optional(), chorus: MetreTypeProfile, bridge: MetreTypeProfile.optional() }).strict(),
-  /** A pre-chorus or bridge the metre's songs sing but whose jumps cannot be measured (none sung), with the reason. */
-  typesLeftOut: z.record(z.enum(['preChorus', 'bridge']), z.string().min(1)),
   /** A metre's few songs may share no four-note cell (children-3-4: five songs, none): the library may be empty. */
   cells: z.object({ library: z.array(Cell), libraryShare: Stat }).strict(),
 }).strict();

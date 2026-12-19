@@ -357,7 +357,10 @@
    "sd": 3.03285753903328
   },
   "medianBeats": 6,
+  "measuredBars": 2,
   "bars": 2
  },
- "typesLeftOut": {}
+ "notes": [
+  "line: 2 bars (6 beats), the plan's line; the measured phrases agree (median 6 beats)"
+ ]
 }

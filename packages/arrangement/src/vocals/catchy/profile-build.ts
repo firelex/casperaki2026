@@ -4,7 +4,7 @@
 // sing (buildMetreProfile, scripts/melody-profile/build-metre-profiles.ts).
 
 import { parseChord } from '@casperaki/music-theory';
-import { beatsPerPulse } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, lineBeats } from '@casperaki/song-schema';
 
 import { TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI } from '../range.js';
@@ -35,14 +35,15 @@ const meanSd = (xs: readonly number[]) => {
 };
 
 /** How a bank is measured: the grid of its bars and lines, how many lines make one line form (four in common time), and
- *  whether a pre-chorus or bridge whose sections sing no jump is left out (the metre banks' few songs: Say Something's
- *  one three-four bridge sings none, so its jumps cannot be measured) rather than an error (common time). */
+ *  whether a pre-chorus or bridge whose sections sing no jump is measured without jumps (`jumps: null`; the metre banks'
+ *  few songs: Say Something's one three-four bridge sings none) rather than an error (common time). */
 interface Measuring {
   readonly grid: MelodyGrid;
   readonly formLines: number;
-  readonly jumplessLeftOut: boolean;
+  readonly jumplessTypes: boolean;
 }
-const COMMON_TIME: Measuring = { grid: COMMON_TIME_GRID, formLines: 4, jumplessLeftOut: false };
+const COMMON_TIME: Measuring = { grid: COMMON_TIME_GRID, formLines: 4, jumplessTypes: false };
+type MeasuredType = Omit<TypeProfileData, 'jumps'> & { readonly jumps: TypeProfileData['jumps'] | null };
 
 /** A precedent's notes with a lead-in of up to `lead` beats (a lead-in note starts before 0). */
 function withLeadIn(grid: MelodyGrid, p: Precedent, lead: number): MelodyNote[] {
@@ -61,7 +62,7 @@ const rhythmOnly = (p: Precedent) => p.properties['rhythmOnly'] === true;
 const titleOf = (p: Precedent) => p.properties.source.title ?? p.properties.name ?? String(p.id);
 const typeOf = (p: Precedent): SungType | undefined => TYPE_TO_SEGMENT[p.properties.type ?? ''] as SungType | undefined;
 
-function measureType(bank: readonly Precedent[], type: SungType, tonic: number, { grid, formLines }: Measuring): TypeProfileData {
+function measureType(bank: readonly Precedent[], type: SungType, tonic: number, { grid, formLines, jumplessTypes }: Measuring): MeasuredType {
   const own = bank.filter((p) => typeOf(p) === type);
   if (own.length === 0) throw new Error(`profile: the bank has no ${type}`);
   const targets = own.map((p) => shapeMeasuresOn(grid, precedentNotesOn(grid, p).notes, precedentNotesOn(grid, p).bars));
@@ -102,10 +103,11 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number, 
     });
   }
   const total = places.start + places.mid + places.end;
-  if (total === 0) throw new Error(`profile: the bank's ${type} sections have no jumps`);
+  const jumpless = total === 0 && (type === 'preChorus' || type === 'bridge') && jumplessTypes;
+  if (total === 0 && !jumpless) throw new Error(`profile: the bank's ${type} sections have no jumps`);
   return {
     targets,
-    jumps: {
+    jumps: jumpless ? null : {
       jumps: { mean: meanSd(counts).mean, sd: Math.max(1, meanSd(counts).sd) },
       huge: huge / moves,
       acrossBig: across === 0 ? 0 : acrossBig / across,
@@ -206,16 +208,15 @@ function measureBank(bank: readonly Precedent[], verseBank: readonly Precedent[]
 
   // A bank without a pre-chorus or a bridge (the nursery songs) leaves the type out; verse and chorus are needed.
   const sung = SUNG_TYPES.filter((t) => t === 'verse' || t === 'chorus' || bank.some((p) => typeOf(p) === t));
-  const jumpless = (t: SungType) =>
-    t !== 'verse' && t !== 'chorus' && m.jumplessLeftOut && bank.filter((p) => typeOf(p) === t).every((p) => jumpMeasuresOn(grid, precedentNotesOn(grid, p).notes, precedentNotesOn(grid, p).bars).jumps === 0);
-  const leftOut = sung.filter(jumpless);
+  const types = Object.fromEntries(sung.map((t) => [t, measureType(t === 'verse' ? verseBank : bank, t, tonic, m)]));
+  const jumpless = sung.filter((t) => types[t]!.jumps === null);
   return {
-    typesLeftOut: Object.fromEntries(leftOut.map((t) => [t, `its sections (${[...new Set(bank.filter((p) => typeOf(p) === t).map(titleOf))].join(', ')}) sing no jump of a fourth or more inside a line, so its jumps cannot be measured`])),
+    jumplessNotes: jumpless.map((t) => `${t}: its sections (${[...new Set(bank.filter((p) => typeOf(p) === t).map(titleOf))].join(', ')}) sing no jump of a fourth or more inside a line, so it has no jump measures (jumps: null)`),
     sixteenths: sixteenths / notesAll >= SIXTEENTH_SHARE,
     lifts: { levelOrLower: share((x) => x <= LEVEL_LIFT), up: share((x) => x > LEVEL_LIFT && x < HIGH_LIFT), high: share((x) => x >= HIGH_LIFT) },
     rhythm: { pickups: pickups / lines, midHolds: heldOn / held, commonCellNotes, songCellPool },
     pitch: { strongChordTone: meanSd(strong), step: meanSd(step), third: meanSd(third) },
-    types: Object.fromEntries(sung.filter((t) => !leftOut.includes(t)).map((t) => [t, measureType(t === 'verse' ? verseBank : bank, t, tonic, m)])),
+    types,
     cells: {
       library: library.map(([key, s]) => {
         const [iv, du] = key.split('|');
@@ -241,7 +242,7 @@ export function buildProfile(genre: string, banks: readonly string[], style: str
     genre,
     banks: [...banks],
     style,
-    ...(({ typesLeftOut: _never, ...measures }) => measures)(measureBank(bank, verseBank, bankId, COMMON_TIME)),
+    ...(({ jumplessNotes: _never, ...measures }) => measures)(measureBank(bank, verseBank, bankId, COMMON_TIME)),
   };
   return MelodyProfileSchema.parse(profile);
 }
@@ -285,9 +286,12 @@ export function lineLengthsOf(notes: readonly MelodyNote[], bars: number, grid: 
 /** The metre profiles whose verses also measure a lone chorus as a verse (the children's songs, as buildProfile). */
 const LONE_TUNES_AS_VERSES: ReadonlySet<MetreProfileId> = new Set(['children-3-4', 'children-6-8']);
 
-/** A three-four or six-eight profile (metre-profile.ts METRE_PROFILES), measured from its metre banks merged: first the line its songs
- *  sing (lineLengthsOf over the sung sections: its whole bars the median, rounded), then every common-time measure on the
- *  metre's bars and that line. */
+/** A three-four or six-eight profile (metre-profile.ts METRE_PROFILES), measured from its metre banks merged: the phrases
+ *  its songs sing (lineLengthsOf over the sung sections, recorded in `line`), then every common-time measure on the
+ *  metre's bars and the plan's line (lineBeats: four bars of three-four, two of six-eight). The phrase measure finds
+ *  sub-phrases, not lyric lines (review ruling 2026-12-19: it gives a median of 5 beats on common-time banks whose lines
+ *  are 8, and in three-four it cuts the four-bar lines at their mid-line held note: My Bonnie, Lavender's Blue,
+ *  Rock-a-bye, Silent Night, Clementine), so it never sets the line; the profile notes where the two differ. */
 export function buildMetreProfile(id: MetreProfileId): MetreMelodyProfile {
   const source = METRE_PROFILES[id];
   if (!source) throw new Error(`profile: no metre profile "${String(id)}"`);
@@ -298,8 +302,13 @@ export function buildMetreProfile(id: MetreProfileId): MetreMelodyProfile {
   const measured = bank.filter((p) => !rhythmOnly(p)).flatMap((p) => lineLengthsOf(withLeadIn(barGrid, p, barGrid.barBeats), p.properties.end - p.properties.start, barGrid, beatsPerPulse(ts)));
   const sorted = [...measured].sort((a, b) => a - b);
   const medianBeats = sorted.length % 2 === 1 ? sorted[(sorted.length - 1) / 2]! : (sorted[sorted.length / 2 - 1]! + sorted[sorted.length / 2]!) / 2;
-  const lineBars = Math.max(1, Math.round(medianBeats / barGrid.barBeats));
+  const measuredBars = Math.max(1, Math.round(medianBeats / barGrid.barBeats));
+  const lineBars = lineBeats(ts) / beatsPerBar(ts);
   const grid = metreGrid(ts, lineBars);
+  const lineNote =
+    measuredBars === lineBars
+      ? `line: ${lineBars} bars (${grid.lineBeats} beats), the plan's line; the measured phrases agree (median ${medianBeats} beats)`
+      : `line: ${lineBars} bars (${grid.lineBeats} beats), the plan's line (review ruling 2026-12-19); the measured phrases (median ${medianBeats} beats, ${measuredBars} bars) are sub-phrases inside these lines, cut at the held note in a line's middle, as the same measure gives 5 beats on common-time banks whose lines are 8`;
   const formLines = Math.min(4, Math.floor((SAMPLE_BARS * grid.barBeats) / grid.lineBeats));
   if (formLines < 2) throw new Error(`profile ${id}: lines of ${lineBars} bars leave fewer than two lines in an ${SAMPLE_BARS}-bar sample: no line form to measure`);
   const verseBank = LONE_TUNES_AS_VERSES.has(id) ? withLoneTunesAsVerses(bank) : bank;
@@ -309,8 +318,8 @@ export function buildMetreProfile(id: MetreProfileId): MetreMelodyProfile {
     banks: [...source.banks],
     style: null,
     timeSignature: ts,
-    line: { beats: meanSd(measured), medianBeats, bars: lineBars },
-    ...measureBank(bank, verseBank, bankId, { grid, formLines, jumplessLeftOut: true }),
+    line: { beats: meanSd(measured), medianBeats, measuredBars, bars: lineBars },
+    ...(({ jumplessNotes, ...measures }) => ({ notes: [lineNote, ...jumplessNotes], ...measures }))(measureBank(bank, verseBank, bankId, { grid, formLines, jumplessTypes: true })),
   };
   return MetreMelodyProfileSchema.parse(profile);
 }

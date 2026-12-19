@@ -197,6 +197,8 @@ def section_entry(f: Path, song: dict, section: dict, entry_id: int, bpb: int, u
     stype = 'Instrumental' if rhythm_only else TYPES.get(re.sub(r'[^a-z]', '', section['type'].lower()))
     if not stype:
         fail(f'{f.name}: section type {section["type"]!r}')
+    if pulse is None and 'tempo' not in song:
+        fail(f'{f.name}: no tempo (every 4/4 transcription names one, README)')
     notes, chords = section_notes(song, section, float(bpb), unit)  # float: the 4/4 banks' lengths print as 4.0
     name = (f.name, section['type'], section.get('appearance', 1))
     fits, minor_fits = key_fits(notes, chords)
@@ -256,7 +258,8 @@ def section_entry(f: Path, song: dict, section: dict, entry_id: int, bpb: int, u
             'name': song['title'],
             'originalKey': NAMES[tonic % 12],
             'key': 'C',
-            **({'tempo': str(round(song['tempo'] * scale))} if 'tempo' in song else {}),
+            # Every 4/4 file has a tempo; a 3/4 or 6/8 edition may give a verbal marking only (non-4-4/README.md).
+            **({'tempo': str(round(song['tempo'] * scale))} if pulse is None or 'tempo' in song else {}),
             'busyness': len(pitches) / end_bars,
             'type': stype,
             'start': 1 if pickup else 0,
@@ -301,7 +304,8 @@ def convert(genre: str, start_id: int, left_out: set, key_checked: set):
 # entry naming its `timeSignature`. The 4/4 banks above are untouched by this.
 METRES = {'3/4': {'bpb': 3, 'pulse': 1, 'unit': 1}, '6/8': {'bpb': 3, 'pulse': 1.5, 'unit': 0.5}}
 # Transcriptions in <genre>/non-4-4/ (or mapped from another metre) that go into no bank, by name, with the reason.
-# Every run prints them; a listed file that no longer exists, or that would convert, is an error.
+# Every run prints them; a listed file that no longer exists, or that would convert (in 3/4 or 6/8 with sections, a
+# FORM_ONLY file whose sections have been filled in), is an error.
 SKIPPED = {
     ('children', 'do-re-mi.json'): '2/4, a metre Casperaki does not make (3/4 and 6/8 only)',
     ('children', 'twinkle-twinkle-little-star.json'): '2/4, a metre Casperaki does not make (3/4 and 6/8 only)',
@@ -309,6 +313,8 @@ SKIPPED = {
     ('organicVibes', 'perfect.json'): 'mapped from 12/8, a metre Casperaki does not make (3/4 and 6/8 only)',
     ('ballad', 'a-thousand-years.json'): 'mapped from 12/8, a metre Casperaki does not make (3/4 and 6/8 only)',
 }
+# Skipped files whose reason is that no melody is transcribed yet (empty "sections"): once filled in, they convert.
+FORM_ONLY = {('children', 'brahms-lullaby.json')}
 # Transcriptions with no words (a piano solo): their sections teach rhythm only, never words, lines or pitch. Every
 # section of a listed file must have no syllables; a section without syllables in a file not listed is an error.
 RHYTHM_ONLY = {
@@ -333,6 +339,11 @@ def metre_song(genre: str, f: Path, song: dict, how: str, start_id: int, left_ou
     ts = song['timeSignature'] if how == 'own' else song['sourceTimeSignature']
     why = SKIPPED.get((genre, f.name))
     if why:
+        if (genre, f.name) in FORM_ONLY:
+            if song['sections']:
+                fail(f'{genre}/{f.name}: skipped as form only, but its sections are filled in now: take it out of SKIPPED and FORM_ONLY')
+        elif ts in METRES:
+            fail(f'{genre}/{f.name}: skipped, but it is in {ts} and would convert: take it out of SKIPPED')
         skipped.add((genre, f.name))
         return None, why
     if ts not in METRES:
