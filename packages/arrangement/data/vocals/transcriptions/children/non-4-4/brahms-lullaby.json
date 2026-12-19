@@ -1,0 +1,27 @@
+{
+  "title": "Brahms’ Lullaby",
+  "artist": "Johannes Brahms",
+  "arrangement": "Easy Piano",
+  "productId": "68504",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza in C. The last beat leads into the next stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second stanza in F, with a different melody in its middle and at the cadence.",
+      "key": "F"
+    }
+  ],
+  "sections": [],
+  "notes": "Form only. The printed upper staff mixes melody and inner voices. A separate vocal-staff edition is needed to verify the melody before adding notes."
+}

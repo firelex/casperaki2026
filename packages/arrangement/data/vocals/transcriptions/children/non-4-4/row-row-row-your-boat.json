@@ -1,0 +1,274 @@
+{
+  "title": "Row, Row, Row Your Boat",
+  "artist": "Traditional",
+  "arrangement": "Easy Piano",
+  "productId": "52907",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "tempo": 112,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Four piano bars before the sung entry."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung pass."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Same tune repeated over different piano accompaniment."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Piano ending, including the final fermata."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "Row"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "row"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "row"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "your"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "boat"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "gen"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "tly"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "down"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 6.0,
+              "syllable": "stream"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "Mer"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "mer"
+            },
+            {
+              "pitch": "G4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "ly"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "mer"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "mer"
+            },
+            {
+              "pitch": "C4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "C4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "ly"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "Life"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "is"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "but"
+            },
+            {
+              "pitch": "D4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 6.0,
+              "syllable": "dream"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "The melody is the upper line with the lyrics. Numeric tempo is the printed dotted-quarter rate. Note times and lengths count eighth notes."
+}
