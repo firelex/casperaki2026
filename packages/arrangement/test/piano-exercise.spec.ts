@@ -1,4 +1,4 @@
-import { parseSong } from '@casperaki/song-schema';
+import { beatsPerBar, parseSong, timeSignatureOf } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { LEARN_PIANO_ID, pianoExerciseSong } from '../src/index.js';
@@ -6,7 +6,7 @@ import { LEARN_PIANO_ID, pianoExerciseSong } from '../src/index.js';
 type Ev = { type: string; note: number; duration: number; velocity?: number };
 const played = (song: ReturnType<typeof pianoExerciseSong>['song']) =>
   song.arrangement['exercise']!.overrides['Keys']!.bars!.flatMap((b, bar) =>
-    Object.entries(b.notes ?? {}).flatMap(([beat, evs]) => (evs as Ev[]).map((e) => ({ ...e, at: bar * 4 + Number(beat) }))),
+    Object.entries(b.notes ?? {}).flatMap(([beat, evs]) => (evs as Ev[]).map((e) => ({ ...e, at: bar * beatsPerBar(timeSignatureOf(song)) + Number(beat) }))),
   );
 
 const notes = [
@@ -41,7 +41,7 @@ describe('pianoExerciseSong', () => {
     expect(played(song).sort((a, b) => a.at - b.at).map((e) => e.velocity)).toEqual([50, 50, 50, 100, 100]);
   });
 
-  it('is as long as the exercise in whole 4-beat bars; a 3/4 exercise keeps its beats', () => {
+  it('is as long as the exercise in whole bars of its meter; a 3/4 exercise keeps its beats', () => {
     const three = pianoExerciseSong({ bpm: 90, meter: 3, notes: [{ pitch: 60, start: 0, length: 3 }, { pitch: 62, start: 3, length: 3 }] });
     expect(three.song.songStructure[0]!.bars).toHaveLength(2);
     expect(played(three.song).map((e) => e.at)).toEqual([0, 3]);

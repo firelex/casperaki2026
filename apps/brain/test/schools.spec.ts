@@ -32,13 +32,15 @@ describe('POST /api/schools/piano-exercise', () => {
       notes: [{ pitch: 60, start: 0, length: 1, dynamic: 'p' }, { pitch: 64, start: 3, length: 1, dynamic: 'f' }],
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { song: { bpm: number; instrumentDefinitions: unknown[]; arrangement: Record<string, { overrides: Record<string, { bars: { notes: Record<string, { velocity: number }[]> }[] }> }> }; pianoName: string };
+    const body = (await res.json()) as { song: { bpm: number; timeSignature?: string; instrumentDefinitions: unknown[]; arrangement: Record<string, { overrides: Record<string, { bars: { notes: Record<string, { velocity: number }[]> }[] }> }> }; pianoName: string };
     expect(body.song.bpm).toBe(80);
     expect(body.song.instrumentDefinitions).toHaveLength(1);
     expect(body.pianoName.length).toBeGreaterThan(0);
     const bars = body.song.arrangement['exercise']!.overrides['Keys']!.bars;
+    // a meter of 3 is a 3/4 song: beat 3 is the next bar's first beat
+    expect(body.song.timeSignature).toBe('3/4');
     expect(bars[0]!.notes['0.0']![0]!.velocity).toBe(50);
-    expect(bars[0]!.notes['3.0']![0]!.velocity).toBe(100);
+    expect(bars[1]!.notes['0.0']![0]!.velocity).toBe(100);
   });
 
   it('refuses a missing bpm, naming it', async () => {

@@ -1,13 +1,13 @@
 // Empty songs (owner 2026-11-29: "allow empty new songs, I want to upload a backing track, then record vocals and
 // export"): no generated tracks; the song grows in 8-bar sections to hold its uploaded tracks.
 
-import { isEmptySong, parseSong, userAudioTracks } from '@casperaki/song-schema';
+import { FOUR_FOUR, isEmptySong, parseSong, userAudioTracks } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { addUserAudioTrack, emptySong, moveUserAudio, orchestrate, trackOptions } from '../src/index.js';
 
 const SHA = 'e'.repeat(64);
-const EMPTY = emptySong({ genre: 'brightPop', key: 'A', bpm: 120, seed: 'empty-1' }); // a bar is 2 s, a section 16 s
+const EMPTY = emptySong({ genre: 'brightPop', key: 'A', bpm: 120, seed: 'empty-1', timeSignature: FOUR_FOUR }); // a bar is 2 s, a section 16 s
 const totalSec = (s: typeof EMPTY) => s.songStructure.reduce((n, x) => n + x.bars.length, 0) * 2;
 
 describe('empty songs', () => {

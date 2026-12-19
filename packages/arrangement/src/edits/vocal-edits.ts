@@ -1075,6 +1075,7 @@ function unheld(working: Song, section: string, starts: readonly number[]): Song
   );
   const { [HELD_NOTES_PARAM]: _old, ...rest } = base.params ?? {};
   const params = withInner(base, Object.keys(next).length > 0 ? { ...rest, [HELD_NOTES_PARAM]: next } : rest);
+  const per = beatsPerBar(timeSignatureOf(working));
   const arrangement = { ...working.arrangement };
   for (const name of names) {
     const lane = arrangement[name]?.overrides?.[LEAD_VOCAL_TRACK];
@@ -1085,7 +1086,7 @@ function unheld(working: Song, section: string, starts: readonly number[]): Song
         Object.entries(bar.notes ?? {}).map(([beat, evs]) => [
           beat,
           (evs ?? []).map((ev) => {
-            if (ev.type !== 'vocalNote' || !gone(bi * 4 + Number.parseFloat(beat))) return ev;
+            if (ev.type !== 'vocalNote' || !gone(bi * per + Number.parseFloat(beat))) return ev;
             const { held: _h, ...plain } = ev as typeof ev & { held?: true };
             return plain;
           }),
@@ -1200,7 +1201,6 @@ export function setLyricLines(working: Song, section: string, text: readonly str
  * now needs time an unchanged line's notes take (it grew into it) leaves the whole recut, the neighbours making room.
  * A melody that is not chosen keeps its other lines in the recut already (a note kept as its pattern has it).
  */
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 function keepUnchangedLines(working: Song, recut: Song, section: string, changed: ReadonlySet<number>): Song {
   const type = segmentType(section);
@@ -1213,7 +1213,7 @@ function keepUnchangedLines(working: Song, recut: Song, section: string, changed
   const before = oldChosen[part]!;
   const after = newChosen[part];
   if (after === undefined || after.bars !== before.bars) throw new Error(`keepUnchangedLines: the recut changed the ${part} melody's length`);
-  const pattern = before.bars * BEATS_PER_BAR;
+  const pattern = before.bars * beatsPerBar(timeSignatureOf(working));
   const linesIn = (song: Song) => {
     const bars = song.arrangement[section]?.overrides?.[LEAD_VOCAL_TRACK]?.bars;
     if (!bars) throw new Error(`keepUnchangedLines: ${section} has no lead vocal`);

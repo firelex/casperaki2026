@@ -387,42 +387,6 @@ packages/arrangement/src/catalog/alias.ts:// 32-bit FNV-1a hash of the sound ide
 packages/arrangement/src/catalog/alias.ts:// h *= 16777619, kept in 32-bit unsigned range without BigInt.	not a bar length: a 32-bit hash
 packages/arrangement/src/catalog/xlsx-roundtrip.ts:/** Max chars per envelope chunk cell — comfortably under Excel's 32,767. */	not a bar length: Excel's cell size limit
 packages/arrangement/src/catalog/xlsx-roundtrip.ts:// Excel caps a cell at 32,767 chars; chunk the envelope JSON so the file	not a bar length: Excel's cell size limit
-packages/arrangement/src/edits/adlibs.ts:const end = section.bars.length * 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/adlibs.ts:const bar = Math.floor(p.start / 4 + EPS);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/adlibs.ts:(bars[bar]!.notes[beatKey(p.start - bar * 4)] ??= []).push({	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/ai-melody-edit.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/ai-melody-edit.ts:const end = bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/ai-melody-edit.ts:const span = from * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/drum-exercise.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/drum-exercise.ts:* A drum-school exercise (4/4) as a song of its own: one Drums track. How loud a hit is follows its place in the bar, as	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/drum-exercise.ts:const bar = bars[Math.floor(h.start / BEATS_PER_BAR)];	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/drum-exercise.ts:const beat = h.start % BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/empty-song.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/empty-song.ts:const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-melody-copy.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-melody-copy.ts:const beatsOf = (name: string) => structure.find((s) => s.name === name)!.bars.length * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-melody-copy.ts:const pattern = m.bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const at = start % (melody.bars * BEATS_PER_BAR);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const there = start % (m.bars * BEATS_PER_BAR);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const pattern = melody.bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const pattern = melody.bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const k = m.notes.findIndex((n) => Math.abs(n.start - (was.start % (m.bars * BEATS_PER_BAR))) < EPS);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:const pattern = melody.bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/lead-pitch.ts:if (added !== undefined) for (let t = added; t < sectionBars.length * BEATS_PER_BAR - EPS; t += pattern) marks.push(t);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/played-melody.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/played-melody.ts:const sectionBeats = first.length * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-edits.ts:const BEATS_PER_BAR = 4;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-edits.ts:const pattern = before.bars * BEATS_PER_BAR;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:.flatMap((bar, bi) => Object.entries(bar.notes ?? {}).flatMap(([beat, events]) => (events ?? []).filter((e) => (e as { type: string }).type === 'vocalNote').map((e) => ({ start: bi * 4 + Number.parseFloat(beat), e }))))	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:const bar = Math.floor(n.start / 4 + 1e-9);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:const beat = Math.round((n.start - bar * 4) * 1e6) / 1e6;	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:* dynamics' velocities (p 50, f 100, none 75). The song model counts 4-beat bars, so a 3/4 exercise keeps its notes at	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars (${MAX_EXERCISE_BEATS} beats).`);	TODO(task 10): assumes 4 beats a bar
-packages/arrangement/src/edits/vocal-piano.ts:const bars = Math.ceil(end / 4 - 1e-9);	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
 packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	TODO(task 14): the hum harmonizer fits common-time hums (8 bars, a chord each half bar); a hummed chorus in a three-four or six-eight song is refused (user-chorus.ts)
 packages/arrangement/src/patterns/bass-bank.ts:// triples covering two 4/4 bars (positions 0 .. 7.999), where:	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
@@ -554,8 +518,6 @@ packages/engine-adapter/src/transitions.ts:// Clamp into [0, (bars-1)*32]: keep 
 packages/engine-adapter/src/transitions.ts:const sequenceStartPosition = Math.max(0, Math.min(rawStart, Math.max(0, segmentBars - 1) * 32));	TODO(task 11): assumes 4 beats a bar
 packages/engine-adapter/src/transitions.ts:const attackDuration = ((segmentBars - sequenceStartPosition / 32) * 4 * 60) / tempo;	TODO(task 11): assumes 4 beats a bar
 packages/engine-adapter/src/transitions.ts:const decayDuration = (3 * 4 * 60) / tempo;	TODO(task 11): assumes 4 beats a bar
-packages/song-edit/src/index.ts:const startSec = song.songStructure.slice(0, idx).reduce((n, s) => n + s.bars.length * 4, 0) * secPerBeat;	TODO(task 10): assumes 4 beats a bar
-packages/song-edit/src/index.ts:const endSec = startSec + song.songStructure[idx]!.bars.length * 4 * secPerBeat;	TODO(task 10): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:// intros and outros of drums and bass to mix in and out of, 8/16/32-bar phrases, a long breakdown, a second drop of	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:// 32 bars; 7-8 minutes. Everything else as EDM (drums, fitted bass, instrument picker, stabs, drop run-up, chops).	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:[['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],	TODO(task 1): assumes 4 beats a bar

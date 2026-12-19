@@ -95,7 +95,7 @@ const phraseLength = (syl: readonly Syllable[]) => SYLLABLE_BEATS * (syl.length 
 function sectionPhrases(song: Song, name: string, lines: readonly Syllable[][], next: number, rng: Rng, range: AdlibRange): { placed: Placed[]; used: number } {
   const section = song.songStructure.find((s) => s.name === name)!;
   const lead = leadSungNotes(song, name).notes;
-  const end = section.bars.length * 4;
+  const end = section.bars.length * beatsPerBar(timeSignatureOf(song));
   // Owner 2026-12-13: "the ad libs need to sing over the whole melody not just in breaks. If there's not enough
   // words, we need to repeat them." So the phrases follow one another from half a beat after the lead's first word to
   // the end of its last line (or the section's end), the lines over and over in turn, a short gap between phrases
@@ -186,6 +186,7 @@ export function writeAdlibs(song: Song, input: AdlibsSettings, range: AdlibRange
   // built loosely, then checked whole by parseSong
   const arrangement: Record<string, unknown> = { ...base.arrangement };
   const empty: string[] = [];
+  const per = beatsPerBar(timeSignatureOf(base));
   let next = 0;
   for (const name of order) {
     const { placed, used } = sectionPhrases(base, name, lines, next, rng, range);
@@ -197,8 +198,8 @@ export function writeAdlibs(song: Song, input: AdlibsSettings, range: AdlibRange
     const section = base.songStructure.find((s) => s.name === name)!;
     const bars: { notes: Record<string, unknown[]> }[] = section.bars.map(() => ({ notes: {} }));
     for (const p of placed) {
-      const bar = Math.floor(p.start / 4 + EPS);
-      (bars[bar]!.notes[beatKey(p.start - bar * 4)] ??= []).push({
+      const bar = Math.floor(p.start / per + EPS);
+      (bars[bar]!.notes[beatKey(p.start - bar * per)] ??= []).push({
         type: 'vocalNote',
         note: p.midi,
         duration: p.duration,

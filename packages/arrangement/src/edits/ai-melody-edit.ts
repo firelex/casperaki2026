@@ -7,7 +7,7 @@
 //
 // Hum: the hummed 8 bars become the lead of every section of the kind, cut or repeated to its length; the chords stay.
 
-import { pulsesPerBar, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, pulsesPerBar, type Song, type TimeSignature } from '@casperaki/song-schema';
 import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { z } from 'zod';
 
@@ -19,7 +19,6 @@ import { setSectionChords } from './section-chords.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { recordParams } from './vocal-edits.js';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 const NoteSchema = z.object({ start: z.number().min(0), duration: z.number().positive(), midi: z.number().int().min(0).max(127) }).strict();
@@ -45,10 +44,12 @@ export type AiMelodyResult = z.infer<typeof AiMelodyResultSchema>;
 
 type Note = z.infer<typeof NoteSchema>;
 
-/** `notes` over `from` bars cut or repeated (from the start) to `bars` bars; a note crossing the end is cut there. */
-export function tileNotes(notes: readonly Note[], from: number, bars: number): Note[] {
-  const end = bars * BEATS_PER_BAR;
-  const span = from * BEATS_PER_BAR;
+/** `notes` over `from` bars of the metre `ts` cut or repeated (from the start) to `bars` bars; a note crossing the end
+ *  is cut there. */
+export function tileNotes(ts: TimeSignature, notes: readonly Note[], from: number, bars: number): Note[] {
+  const per = beatsPerBar(ts);
+  const end = bars * per;
+  const span = from * per;
   const out: Note[] = [];
   for (let offset = 0; offset < end - EPS; offset += span) {
     for (const n of notes) {
@@ -60,10 +61,11 @@ export function tileNotes(notes: readonly Note[], from: number, bars: number): N
   return out;
 }
 
-/** The AI's section fitted to a section of `bars` bars: longer, cut at its end; shorter, its bars again from its start. */
-export function fitAiSection(s: AiSection, bars: number): { chords: string[][]; vocal: Note[] } {
+/** The AI's section fitted to a section of `bars` bars of the metre `ts`: longer, cut at its end; shorter, its bars
+ *  again from its start. */
+export function fitAiSection(ts: TimeSignature, s: AiSection, bars: number): { chords: string[][]; vocal: Note[] } {
   const from = s.chords.length;
-  return { chords: Array.from({ length: bars }, (_, i) => [...s.chords[i % from]!]), vocal: tileNotes(s.vocal, from, bars) };
+  return { chords: Array.from({ length: bars }, (_, i) => [...s.chords[i % from]!]), vocal: tileNotes(ts, s.vocal, from, bars) };
 }
 
 const sectionsOfType = (song: Song, type: string) => song.songStructure.filter((s) => segmentType(s.name) === type);
@@ -89,15 +91,15 @@ export function applyAiMelody(working: Song, raw: AiMelodyResult): Song {
     if (targets.length === 0) throw new TrackEditError(400, 'not_sung', `The song has no ${type} section.`);
     // The chords: once for each length the kind's sections have.
     for (const bars of new Set(targets.map((s) => s.bars.length))) {
-      song = setSectionChords(song, targets.filter((s) => s.bars.length === bars).map((s) => s.name), fitAiSection(source, bars).chords);
+      song = setSectionChords(song, targets.filter((s) => s.bars.length === bars).map((s) => s.name), fitAiSection(ts, source, bars).chords);
     }
     // The melody: each section's words recut onto the AI's rhythm fitted to it.
     for (const seg of targets) {
       const lines = written[seg.name];
       if (!lines || lines.length === 0) throw new TrackEditError(400, 'no_words', `${seg.name} has no words for the AI's melody: write its lyrics first.`);
-      const melody = { bars: seg.bars.length, notes: fitAiSection(source, seg.bars.length).vocal };
-      const filled = Array.from({ length: aiLinesFor(timeSignatureOf(working), melody.bars) }, (_, i) => lines[i % lines.length]!);
-      const notes: PlayedNote[] = wordsOnAiMelody(timeSignatureOf(working), melody, filled, { bpm: working.bpm });
+      const melody = { bars: seg.bars.length, notes: fitAiSection(ts, source, seg.bars.length).vocal };
+      const filled = Array.from({ length: aiLinesFor(ts, melody.bars) }, (_, i) => lines[i % lines.length]!);
+      const notes: PlayedNote[] = wordsOnAiMelody(ts, melody, filled, { bpm: working.bpm });
       song = setLeadMelody(song, { sections: [seg.name], notes });
       stored[seg.name] = melody;
       sung.push(seg.name);
@@ -114,9 +116,10 @@ export function applyHummedMelody(working: Song, type: string, hum: { readonly b
   const targets = sectionsOfType(working, type);
   if (targets.length === 0) throw new TrackEditError(400, 'not_sung', `The song has no ${type} section.`);
   if (hum.notes.length === 0) throw new TrackEditError(400, 'no_notes', 'The hummed melody has no notes.');
+  const ts = timeSignatureOf(working);
   let song = working;
   for (const bars of new Set(targets.map((s) => s.bars.length))) {
-    song = setLeadMelody(song, { sections: targets.filter((s) => s.bars.length === bars).map((s) => s.name), notes: tileNotes(hum.notes, hum.bars, bars) });
+    song = setLeadMelody(song, { sections: targets.filter((s) => s.bars.length === bars).map((s) => s.name), notes: tileNotes(ts, hum.notes, hum.bars, bars) });
   }
   const written = writtenLyricsOf(generatorParams(song).params);
   const worded = targets.map((s) => s.name).filter((name) => (written[name]?.length ?? 0) > 0);

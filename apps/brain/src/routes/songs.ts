@@ -13,7 +13,7 @@ import { z } from 'zod';
 
 import { emptySong, freshGenerateParams, generatorParams, orchestrate, storedMetreOf, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, FOUR_FOUR, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -196,9 +196,10 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     if (!parsed.success) return res.status(400).json({ error: 'invalid_body', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
     const { title, ...o } = parsed.data;
     const seed = randomUUID();
+    // The request names no metre yet: an empty song is in common time.
     let made: GeneratedProject;
     try {
-      made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), { ...o, seed }, title, emptySong({ ...o, seed }));
+      made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), { ...o, seed }, title, emptySong({ ...o, seed, timeSignature: FOUR_FOUR }));
     } catch (err) {
       return generateError(res, err);
     }

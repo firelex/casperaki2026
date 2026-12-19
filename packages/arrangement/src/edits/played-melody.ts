@@ -2,7 +2,7 @@
 // the played melody (params.playedMelody) of every listed section, which is then that section's lead (vocals/index.ts),
 // and the vocal tracks of those sections are regenerated from it.
 
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, type Song } from '@casperaki/song-schema';
 import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -13,7 +13,6 @@ import { generatorParams, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, spliceVocalSections, sungSections } from './vocal-edits.js';
 import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 export interface PlayedNote {
@@ -49,7 +48,7 @@ export function setLeadMelody(working: Song, edit: { readonly sections: readonly
   if (otherLength) throw new TrackEditError(400, 'different_lengths', `${first.name} has ${first.length} bars but ${otherLength.name} has ${otherLength.length}.`);
 
   if (notes.length === 0) throw new TrackEditError(400, 'no_notes', 'The melody has no notes.');
-  const sectionBeats = first.length * BEATS_PER_BAR;
+  const sectionBeats = first.length * beatsPerBar(timeSignatureOf(working));
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   sorted.forEach((n, i) => {
     if (!Number.isFinite(n.start) || !Number.isFinite(n.duration) || !(n.duration > 0)) {

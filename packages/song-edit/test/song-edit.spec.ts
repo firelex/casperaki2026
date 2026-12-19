@@ -12,7 +12,7 @@ import {
   sectionEffectOf,
   sectionEffectTracks,
 } from '../src/index.js';
-import { adlibsOf, parseSong, type Song } from '@casperaki/song-schema';
+import { adlibsOf, parseSong, secondsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
 import { makeValidSong } from './song-fixture-valid.js';
 
 /** The fixture with ad-libs written in verse1 and chorus1 (their settings in the generator params). */
@@ -680,5 +680,35 @@ describe('setSectionEffect: a filter sweep or a fade over one section, on every 
     const state = applyCommand(initEditState(makeValidSong()), { kind: 'setSectionEffect', segments: ['intro', 'outro'], effect: 'fadeOut' });
     expect(sectionEffectOf(state.working, 'outro')).toBe('fadeOut');
     expect(sectionEffectOf(applyCommand(state, { kind: 'undo' }).working, 'intro')).toBeUndefined();
+  });
+});
+
+describe('section seconds in the song\'s metre (task 10 of the 3/4 and 6/8 plan)', () => {
+  const SHA = 'b'.repeat(64);
+  /** The 3/4 waltz (96 bpm: a bar is 1.875 s, its 4-bar verse 7.5 s) with uploaded guitars at `starts` seconds. */
+  function waltzWith(starts: readonly number[]): Song {
+    const path = fileURLToPath(new URL('../../song-schema/test/fixtures/metre/waltz-3-4.json', import.meta.url));
+    const raw = JSON.parse(readFileSync(path, 'utf8')) as Song;
+    return parseSong({
+      ...raw,
+      aiArtifacts: starts.map((startSec, i) => ({
+        id: `user-audio:Take ${i}:${SHA.slice(0, 8)}`,
+        kind: 'user-audio',
+        modelId: 'user',
+        modelVersion: 'upload',
+        output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA, durationSeconds: 0.4, lufs: -20 },
+        attachedTo: { scope: 'track', instrument: `Take ${i}`, group: 'electricGuitars', startSec, bpm: raw.bpm },
+      })),
+    } as Song);
+  }
+
+  it('a section lasts bars × secondsPerBar: the waltz verse ends at 7.5 s, not at 10 s', () => {
+    const song = waltzWith([7, 8]);
+    const verseSec = song.songStructure[0]!.bars.length * secondsPerBar(timeSignatureOf(song), song.bpm);
+    expect(verseSec).toBeCloseTo(7.5, 9);
+    expect(sectionEffectTracks(song, 'verse1')).toContain('Take 0');
+    expect(sectionEffectTracks(song, 'verse1')).not.toContain('Take 1');
+    expect(sectionEffectTracks(song, 'chorus1')).toContain('Take 1');
+    expect(sectionEffectTracks(song, 'chorus1')).not.toContain('Take 0');
   });
 });

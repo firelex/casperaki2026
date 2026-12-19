@@ -26,7 +26,7 @@ import { parseSong } from '@casperaki/song-schema/parse';
 import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { userAudioTracks, userAudioWindow } from '@casperaki/song-schema/user-audio';
 import { withAdlibSections } from '@casperaki/song-schema/adlibs';
-import { drumStepsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
+import { beatsPerBar, drumStepsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 /** Where the rap's words live in the generator params (as @casperaki/arrangement's RAP_LYRICS_PARAM). */
 const RAP_LYRICS_PARAM = 'rapLyrics';
@@ -327,8 +327,9 @@ export function sectionEffectTracks(song: Song, segment: string): string[] {
     if (!ACE_MIX_TYPES[instrument].startsWith('vocals')) add(at.instrument);
   }
   const secPerBeat = 60 / song.bpm;
-  const startSec = song.songStructure.slice(0, idx).reduce((n, s) => n + s.bars.length * 4, 0) * secPerBeat;
-  const endSec = startSec + song.songStructure[idx]!.bars.length * 4 * secPerBeat;
+  const per = beatsPerBar(timeSignatureOf(song));
+  const startSec = song.songStructure.slice(0, idx).reduce((n, s) => n + s.bars.length * per, 0) * secPerBeat;
+  const endSec = startSec + song.songStructure[idx]!.bars.length * per * secPerBeat;
   for (const a of userAudioTracks(song)) {
     if (a.attachedTo.group === 'vocals') continue;
     const w = userAudioWindow(a);

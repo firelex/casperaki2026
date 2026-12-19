@@ -2,7 +2,7 @@
 // anything"): only the note's pitch changes where the section's melody is kept. Its start, length, word and phonemes,
 // the recorded lyrics and their rhythm all stay; what Sing sang there (sungAs) stays the record of the take as sung.
 
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, type Song } from '@casperaki/song-schema';
 import { PICKUP_MAX_BEATS } from '@casperaki/song-schema/pickup';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -19,7 +19,6 @@ import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
 import { carryNoteLevels } from './note-levels.js';
 import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 /** How far before `section` its lead may start (owner 2026-12-13, pickups): a bar, except in the song's first section
@@ -60,6 +59,7 @@ const MIN_NEIGHBOUR = 0.125;
  * section, no lead note starting there, a pitch that is not a MIDI note.
  */
 export function setLeadPitch(working: Song, edit: { readonly section: string; readonly start: number; readonly midi: number }): Song {
+  const per = beatsPerBar(timeSignatureOf(working));
   const { section, start, midi } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (!Number.isInteger(midi) || midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `${midi} is not a MIDI note (0 to 127).`);
@@ -84,7 +84,7 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
   const part = section in chosen ? section : type in chosen ? type : undefined;
   if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
   const melody = chosen[part]!;
-  const at = start % (melody.bars * BEATS_PER_BAR);
+  const at = start % (melody.bars * per);
   const was = melody.notes.find((n) => Math.abs(n.start - at) < EPS);
   if (!was) throw noNote();
   const next = { ...chosen, [part]: { ...melody, notes: moved(melody.notes, at) } };
@@ -93,7 +93,7 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
   const kin = Object.keys(chosen).filter((other) => other !== part && segmentType(other) === segmentType(part));
   for (const other of kin) {
     const m = chosen[other]!;
-    const there = start % (m.bars * BEATS_PER_BAR);
+    const there = start % (m.bars * per);
     const same = m.notes.find((n) => Math.abs(n.start - there) < EPS);
     if (same && same.midi === was.midi) next[other] = { ...m, notes: moved(m.notes, there) };
   }
@@ -116,6 +116,7 @@ export function setLeadPitch(working: Song, edit: { readonly section: string; re
  * that would leave its section (or its pattern) or leave a neighbour shorter than that.
  */
 function setLeadTimingNotes(working: Song, edit: { readonly section: string; readonly start: number; readonly to: number; readonly duration: number }): Song {
+  const per = beatsPerBar(timeSignatureOf(working));
   const { section, start, to, duration } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (!Number.isFinite(to) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${to}, length ${duration}).`);
@@ -139,7 +140,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
       return n;
     });
   };
-  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * per;
 
   for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
     const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
@@ -153,7 +154,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
   const part = section in chosen ? section : type in chosen ? type : undefined;
   if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
   const melody = chosen[part]!;
-  const pattern = melody.bars * BEATS_PER_BAR;
+  const pattern = melody.bars * per;
   // within the pattern the section repeats: the same shift, from the note's place in it
   const at = start % pattern;
   const notes = retimed(melody.notes, at, to - start, pattern, chosenPickupRoom(working, type));
@@ -176,6 +177,7 @@ function setLeadTimingNotes(working: Song, edit: { readonly section: string; rea
  * that would leave its section (or pattern) or leave a neighbour too short.
  */
 function moveLeadNotesNotes(working: Song, edit: { readonly section: string; readonly starts: readonly number[]; readonly rows: number; readonly shift: number }): Song {
+  const per = beatsPerBar(timeSignatureOf(working));
   const { section, starts, rows, shift } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (starts.length === 0) throw new TrackEditError(400, 'no_note', 'No notes to move.');
@@ -216,7 +218,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
       return n;
     });
   };
-  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * per;
 
   for (const key of [PLAYED_MELODY_PARAM, SUNG_MELODY_PARAM]) {
     const of = key === PLAYED_MELODY_PARAM ? playedMelodyOf(base.params) : sungMelodyOf(base.params);
@@ -232,7 +234,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
   const part = section in chosen ? section : type in chosen ? type : undefined;
   if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to change a note of.`);
   const melody = chosen[part]!;
-  const pattern = melody.bars * BEATS_PER_BAR;
+  const pattern = melody.bars * per;
   // within the pattern the section repeats: the notes' places in it
   const idx = indices(melody.notes, starts.map((s) => s % pattern));
   const partNotes = rows !== 0 ? pitched(melody.notes, idx) : timed(melody.notes, idx, pattern, chosenPickupRoom(working, type));
@@ -244,7 +246,7 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
       const m = chosen[other]!;
       const same = idx.flatMap((i) => {
         const was = melody.notes[i]!;
-        const k = m.notes.findIndex((n) => Math.abs(n.start - (was.start % (m.bars * BEATS_PER_BAR))) < EPS);
+        const k = m.notes.findIndex((n) => Math.abs(n.start - (was.start % (m.bars * per))) < EPS);
         return k >= 0 && m.notes[k]!.midi === was.midi ? [k] : [];
       });
       if (same.length > 0) {
@@ -273,13 +275,14 @@ function moveLeadNotesNotes(working: Song, edit: { readonly section: string; rea
  * MIN_NEIGHBOUR, no room before the next note.
  */
 function addLeadNoteNotes(working: Song, edit: { readonly section: string; readonly start: number; readonly duration: number; readonly midi: number }): Song {
+  const per = beatsPerBar(timeSignatureOf(working));
   const { section, start, duration, midi } = edit;
   if (!working.songStructure.some((s) => s.name === section)) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
   if (!Number.isInteger(midi) || midi < 0 || midi > 127) throw new TrackEditError(400, 'bad_pitch', `${midi} is not a MIDI note (0 to 127).`);
   if (!Number.isFinite(start) || !Number.isFinite(duration) || !(duration > 0)) throw new TrackEditError(400, 'bad_note', `A note must start somewhere and last longer than nothing (start ${start}, length ${duration}).`);
   const base = generatorParams(working);
   const inner: Record<string, unknown> = { ...(base.params ?? {}) };
-  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * BEATS_PER_BAR;
+  const sectionBeats = working.songStructure.find((s) => s.name === section)!.bars.length * per;
   const added = <N extends { readonly start: number; readonly duration: number; readonly midi: number }>(notes: readonly N[], at: number, span: number, room = 0): { notes: N[]; index: number } => {
     if (at < -room - EPS || at + duration > span + EPS) throw new TrackEditError(400, 'note_outside', `The note would run from beat ${start} to ${start + duration}, outside ${section}.`);
     if (notes.some((n) => Math.abs(n.start - at) < EPS)) throw new TrackEditError(400, 'note_there', `${section} already has a note starting at beat ${start}.`);
@@ -310,7 +313,7 @@ function addLeadNoteNotes(working: Song, edit: { readonly section: string; reado
   const part = section in chosen ? section : type in chosen ? type : undefined;
   if (part === undefined) throw new TrackEditError(400, 'no_melody', `${section} has no melody of its own to add a note to.`);
   const melody = chosen[part]!;
-  const pattern = melody.bars * BEATS_PER_BAR;
+  const pattern = melody.bars * per;
   // within the pattern the section repeats: the note's place in it
   // (a note drawn before the section is refused on a chosen melody: its written lyrics would gain a syllable's note
   // their lines cannot take; its notes may be moved there)
@@ -340,6 +343,7 @@ function keepLyricLines(
   pattern: number,
   added?: number,
 ): void {
+  const per = beatsPerBar(timeSignatureOf(working));
   const written = writtenLyricsOf(params);
   const kept: Record<string, number[]> = { ...lyricLineStartsOf(params) };
   const held: Record<string, number[]> = { ...heldNotesOf(params) };
@@ -357,7 +361,7 @@ function keepLyricLines(
     kept[name] = lyricLines(bars, timeSignatureOf(working)).slice(1).map((line) => moved(line[0]!.start, 'its lyric line starting'));
     // The notes drawn by hand move with their notes; a new one is held in every repeat of the pattern.
     const marks = (held[name] ?? []).map((t) => moved(t, 'a held note'));
-    if (added !== undefined) for (let t = added; t < sectionBars.length * BEATS_PER_BAR - EPS; t += pattern) marks.push(t);
+    if (added !== undefined) for (let t = added; t < sectionBars.length * per - EPS; t += pattern) marks.push(t);
     if (marks.length > 0) held[name] = marks.sort((a, b) => a - b);
   }
   inner[LYRIC_LINE_STARTS_PARAM] = kept;

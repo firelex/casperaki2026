@@ -4,7 +4,7 @@
 // start, in the middle or at the end of the section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, parseSong, timeSignatureOf, type Song } from '@casperaki/song-schema';
+import { baseGenre, FOUR_FOUR, loopMetreRefusal, parseSong, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { buildEdmSnareRollPattern } from '../arrangement-polish/edm-snare-roll.js';
 import { EDM_SNARE_DRUM_ROLL, EDM_SNARE_ROLL_MAX_BARS } from '../arrangement-polish/transitions.js';
@@ -17,6 +17,7 @@ import {
   pickTransitionSound,
   resolveTransitionSound,
   pickSnareRollSounds,
+  TRANSITION_SOUND_LANES,
 } from '../transitions/sound.js';
 
 export type TransitionPlacement = 'beginningOfSegment' | 'midSegment' | 'endOfSegment';
@@ -59,6 +60,13 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
     throw new TrackEditError(400, 'bad_placement', `${def.label} cannot sit at ${req.placement} (only ${def.placements.join(', ')}).`);
   }
   if (req.segments.length === 0) throw new TrackEditError(400, 'no_sections', 'Name at least one section.');
+  // A percussion fill or build-up plays a tempo-matched recording: a four-four loop, so a song in three-four or six-eight
+  // cannot take one (its fills are kit notes on the Drums track).
+  const lane = TRANSITION_SOUND_LANES[req.type];
+  const metre = timeSignatureOf(working);
+  if (req.on && lane !== undefined && lane.bpmMatched === true && metre !== FOUR_FOUR) {
+    throw new TrackEditError(400, 'loop_metre', loopMetreRefusal(FOUR_FOUR, metre));
+  }
   if (req.soundId !== undefined) {
     if (!req.on) throw new TrackEditError(400, 'bad_request', 'A sound can only be given when switching a transition on.');
     if (!isSwappableTransition(req.type)) throw new TrackEditError(400, 'not_swappable', `The ${def.label.toLowerCase()} has no sound to choose.`);

@@ -1,6 +1,6 @@
 // The drum school: an exercise's hits as a song of its own, one Drums track on an acoustic kit.
 
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, parseSong, pulsesPerBar, type Song } from '@casperaki/song-schema';
 
 import { DRUM_SOUNDS_DETAIL, drumKit, type DrumRole } from '../drums/kit.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
@@ -21,7 +21,8 @@ export const SCHOOL_DRUM_SOUNDS: Readonly<Partial<Record<DrumRole, string>>> = {
 /** The drum notes a school exercise may play: kick, snare, closed and open hi-hat, crash, ride, high, middle and low tom. */
 const SCHOOL_DRUM_NOTES: ReadonlySet<number> = new Set([36, 38, 42, 46, 49, 51, 50, 47, 43]);
 
-const BEATS_PER_BAR = 4;
+/** Drum-school exercises are in common time (FOUR_FOUR); the song is too. */
+const METRE = FOUR_FOUR;
 export const MAX_DRUM_EXERCISE_BARS = 64;
 
 export interface DrumExerciseHit {
@@ -32,7 +33,7 @@ export interface DrumExerciseHit {
 }
 
 /**
- * A drum-school exercise (4/4) as a song of its own: one Drums track. How loud a hit is follows its place in the bar, as
+ * A drum-school exercise (in common time, METRE) as a song of its own: one Drums track. How loud a hit is follows its place in the bar, as
  * in every song (the first beat the loudest). Throws, naming the field, for anything that cannot be played.
  */
 export function drumExerciseSong(o: { bpm: number; bars: number; hits: readonly DrumExerciseHit[] }): Song {
@@ -40,20 +41,21 @@ export function drumExerciseSong(o: { bpm: number; bars: number; hits: readonly 
   if (!Number.isInteger(o.bars) || o.bars < 1 || o.bars > MAX_DRUM_EXERCISE_BARS)
     throw new TrackEditError(400, 'invalid_bars', `bars must be a whole number from 1 to ${MAX_DRUM_EXERCISE_BARS}, got ${o.bars}.`);
   if (o.hits.length === 0) throw new TrackEditError(400, 'no_hits', 'hits is empty: there is nothing to play.');
+  const per = beatsPerBar(METRE);
   const bars = Array.from({ length: o.bars }, () => ({ notes: {} as Record<string, { type: 'note'; note: number }[]> }));
   o.hits.forEach((h, i) => {
     if (!SCHOOL_DRUM_NOTES.has(h.pitch)) throw new TrackEditError(400, 'invalid_pitch', `hits[${i}].pitch ${h.pitch} is not a drum of the school's kit.`);
-    const bar = bars[Math.floor(h.start / BEATS_PER_BAR)];
+    const bar = bars[Math.floor(h.start / per)];
     if (!bar) throw new TrackEditError(400, 'invalid_start', `hits[${i}].start is beat ${h.start}, outside the exercise's ${o.bars} bars.`);
-    const beat = h.start % BEATS_PER_BAR;
+    const beat = h.start % per;
     (bar.notes[Number.isInteger(beat) ? beat.toFixed(1) : String(beat)] ??= []).push({ type: 'note', note: h.pitch });
   });
   const kick = drumKit(KIT_GENRE).find((s) => s.role === 'bassDrum1')?.entry;
   if (!kick) throw new Error(`drumExerciseSong: the ${KIT_GENRE} kit has no kick drum`);
-  const base = emptySong({ genre: KIT_GENRE, key: 'C', bpm: o.bpm, seed: 'drum-school' });
+  const base = emptySong({ genre: KIT_GENRE, key: 'C', bpm: o.bpm, seed: 'drum-school', timeSignature: METRE });
   return parseSong({
     ...base,
-    songStructure: [{ name: 'exercise', type: 'part', bars: bars.map(() => ({ chords: ['C', 'C', 'C', 'C'] })) }],
+    songStructure: [{ name: 'exercise', type: 'part', bars: bars.map(() => ({ chords: Array.from({ length: pulsesPerBar(METRE) }, () => 'C') })) }],
     arrangement: { exercise: { instruments: { Drums: true }, overrides: { Drums: { bars } }, fills: {}, mutes: {}, signalProcessors: {}, transitions: {} } },
     instrumentDefinitions: [{ ...instrumentDefinitionFromCatalog('Drums', kick), details: { [DRUM_SOUNDS_DETAIL]: SCHOOL_DRUM_SOUNDS } }],
   });

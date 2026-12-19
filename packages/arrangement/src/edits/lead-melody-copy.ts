@@ -2,7 +2,7 @@
 // line. Not rhythm, but melody line. This is helpful where one instance was modified."): the pitches of one section's
 // lead melody given to the other sections of its kind, each keeping its own rhythm and words.
 
-import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
@@ -10,7 +10,6 @@ import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf } 
 import { generatorParams, TrackEditError } from './track-edits.js';
 import { spliceVocalSections } from './vocal-edits.js';
 
-const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
 
 type Pitched = { readonly start: number; readonly duration: number; readonly midi: number };
@@ -67,14 +66,15 @@ export function copyLeadMelody(working: Song, edit: { readonly section: string }
           : segmentType(name) in chosen
             ? { key: CHOSEN_MELODIES_PARAM, part: segmentType(name) }
             : undefined;
-  const beatsOf = (name: string) => structure.find((s) => s.name === name)!.bars.length * BEATS_PER_BAR;
+  const per = beatsPerBar(timeSignatureOf(working));
+  const beatsOf = (name: string) => structure.find((s) => s.name === name)!.bars.length * per;
   /** A section's melody notes from its section start: a chosen part repeated over the section. */
   const sectionNotes = (name: string): Pitched[] => {
     const owner = ownerOf(name)!;
     if (owner.key === PLAYED_MELODY_PARAM) return [...played[owner.part]!];
     if (owner.key === SUNG_MELODY_PARAM) return [...sung[owner.part]!];
     const m = chosen[owner.part]!;
-    const pattern = m.bars * BEATS_PER_BAR;
+    const pattern = m.bars * per;
     const out: Pitched[] = [];
     for (let at = 0; at < beatsOf(name) - EPS; at += pattern) for (const n of m.notes) out.push({ ...n, start: at + n.start });
     return out;
