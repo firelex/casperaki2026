@@ -92,3 +92,21 @@ describe('metre: drawing, injected recipes and stored params', () => {
     expect(() => generatorParams(bad)).toThrow();
   });
 });
+
+describe('metre: a caller choosing common time', () => {
+  const listed = { '4/4': 1, '3/4': 1 } as const;
+
+  it('a chosen 4/4 draws nothing over it and stores no timeSignature, even where the list would draw 3/4', () => {
+    const seeds = Array.from({ length: 50 }, (_, i) => `s${i}`);
+    const drawn34 = seeds.filter((seed) => freshParamsWithMetres({ ...base, genre: 'ballad', seed }, listed).timeSignature === '3/4');
+    expect(drawn34.length).toBeGreaterThan(0);
+    for (const seed of drawn34) {
+      const chosen = freshParamsWithMetres({ ...base, genre: 'ballad', seed, timeSignature: '4/4' }, listed);
+      expect('timeSignature' in chosen).toBe(false);
+    }
+  });
+
+  it('a chosen 4/4 for a 4/4-only genre gives exactly the params of no choice', () => {
+    expect(freshGenerateParams({ ...base, genre: 'brightPop', timeSignature: '4/4' })).toEqual(freshGenerateParams({ ...base, genre: 'brightPop' }));
+  });
+});

@@ -11,9 +11,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { emptySong, freshGenerateParams, generatorParams, orchestrate, storedMetreOf, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
+import { emptySong, freshGenerateParams, generatorParams, metresOfGenre, orchestrate, storedMetreOf, VOCAL_MELODY_PARAM, type FreshChoice, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
-import { applyMixOverrides, canonicalStringifySong, FOUR_FOUR, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, FOUR_FOUR, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, TIME_SIGNATURES, withVocalTrackLanes, type TimeSignature } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -34,9 +34,15 @@ const GenerateBodySchema = z
     bpm: z.number().int().positive(),
     seed: z.union([z.string().min(1), z.number().int()]),
     params: z.record(z.string(), z.unknown()).optional(),
+    // The song's metre, one of the genre's (metresOfGenre). Absent: the genre's recipe draws it (common time for a genre
+    // without metres). Common time named is common time with nothing drawn.
+    timeSignature: z.enum(TIME_SIGNATURES).optional(),
   })
   .strict()
   .superRefine((body, ctx) => {
+    if (body.timeSignature !== undefined && !metresOfGenre(body.genre).includes(body.timeSignature)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['timeSignature'], message: metresMessage(body.genre) });
+    }
     if (isBpmInGenreTempoRange(body.genre, body.bpm)) return;
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -45,12 +51,20 @@ const GenerateBodySchema = z
     });
   });
 
+/** The metres a genre's songs can be in, said plainly ("Bright pop songs can be" common time "only."; a list ends "or ..."). */
+function metresMessage(genre: string): string {
+  const metres = metresOfGenre(genre);
+  const list = metres.length === 1 ? `${metres[0]!} only` : `${metres.slice(0, -1).join(', ')} or ${metres.at(-1)!}`;
+  return `${genreLabel(genre)} songs can be ${list}.`;
+}
+
 // Display titles. Optional at generate time; the brain names untitled songs
 // after their style and key.
 const TitleSchema = z.string().trim().min(1).max(120);
 
 const EmptyBodySchema = z
-  .object({ genre: SongGenreSchema, key: z.string().min(1), bpm: z.number().int().min(40).max(240), title: TitleSchema.optional() })
+  // Any style in any of the three metres (an empty song generates nothing); absent is common time.
+  .object({ genre: SongGenreSchema, key: z.string().min(1), bpm: z.number().int().min(40).max(240), title: TitleSchema.optional(), timeSignature: z.enum(TIME_SIGNATURES).optional() })
   .strict();
 
 
@@ -113,7 +127,7 @@ export interface GeneratedProject {
 export async function generateProject(
   deps: { readonly store: SongsStore; readonly clock: () => string; readonly onPlaceholderTitle?: SongsRouterDeps['onPlaceholderTitle']; readonly artwork?: ArtworkTasks },
   owner: string,
-  params: GenerateParams,
+  params: FreshChoice,
   title: string | undefined,
   /** The song to save (an empty song); generated from `params` when not given. */
   made?: Song,
@@ -151,6 +165,12 @@ export async function generateProject(
 export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholderTitle, artwork }: SongsRouterDeps): Router {
   const router = Router();
   const clock = now ?? (() => new Date().toISOString());
+
+  // The genres a song can be made in, with their labels and the metres their songs can be in (the New song dialog's
+  // metre choice; a genre without metres in its recipe lists common time alone).
+  router.get('/api/genres', (_req, res) => {
+    res.json({ genres: SongGenreSchema.options.map((genre) => ({ genre, label: genreLabel(genre), metres: metresOfGenre(genre) })) });
+  });
 
   router.get('/api/songs', (req, res) => {
     const owner = ownerOf(req);
@@ -194,12 +214,13 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
   router.post('/api/songs/empty', async (req, res) => {
     const parsed = EmptyBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ error: 'invalid_body', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
-    const { title, ...o } = parsed.data;
+    const { title, timeSignature, ...o } = parsed.data;
     const seed = randomUUID();
-    // The request names no metre yet: an empty song is in common time.
+    // A request without a metre is a common-time song (as a song file without one is).
+    const metre: TimeSignature = timeSignature === undefined ? FOUR_FOUR : timeSignature;
     let made: GeneratedProject;
     try {
-      made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), { ...o, seed }, title, emptySong({ ...o, seed, timeSignature: FOUR_FOUR }));
+      made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), { ...o, seed }, title, emptySong({ ...o, seed, timeSignature: metre }));
     } catch (err) {
       return generateError(res, err);
     }

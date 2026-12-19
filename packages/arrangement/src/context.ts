@@ -18,7 +18,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, FOUR_FOUR, parseTimeSignature, StoredTimeSignatureSchema, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, FOUR_FOUR, parseTimeSignature, StoredTimeSignatureSchema, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, withTimeSignature, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 import { REAL_FORMS_MARK, STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -56,6 +56,10 @@ export interface GenerateParams {
    *  sweeps). Never stored. */
   readonly allowAnyMetre?: boolean;
 }
+
+/** What a caller chooses for a fresh song: GenerateParams, whose metre may also be common time (chosen: nothing is
+ *  drawn over it, and, as always for common time, no timeSignature is stored). Absent means the genre's recipe draws. */
+export type FreshChoice = Omit<GenerateParams, 'timeSignature'> & { readonly timeSignature?: TimeSignature };
 
 export interface GeneratorContext {
   readonly rng: Rng;
@@ -139,7 +143,7 @@ export type Seeded<T> = T;
 /** A fresh song's params: a genre with its own base recipe (EDM's club rules) gets it, recorded in the params so the
  *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
  *  rules they were made with. */
-export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
+export function freshGenerateParams(chosen: FreshChoice): GenerateParams {
   // A hummed chorus makes no children's song (humSongOffered): its forms are mostly verses, its tempo the kind's own.
   if (chosen.params?.['userChorus'] !== undefined && !humSongOffered(chosen.genre)) throw new Error(`a hummed chorus (params.userChorus) cannot make a ${chosen.genre} song: children's songs take no hummed melody`);
   const genre = styleVariant(chosen.genre, chosen.seed);
@@ -148,7 +152,7 @@ export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
 
 /** A children's kind has its own tempo range (wind-down is slower than the dialog's default of 100): a chosen bpm
  *  outside it moves to a whole bpm drawn inside it; one already inside is kept. Other genres keep the chosen bpm. */
-function bpmInKindRange(genre: string, chosen: GenerateParams): GenerateParams['bpm'] {
+function bpmInKindRange(genre: string, chosen: FreshChoice): GenerateParams['bpm'] {
   if (!(CHILDREN_KINDS as readonly string[]).includes(genre)) return chosen.bpm;
   const range = tempoRangeForGenre(genre);
   if (!range) throw new Error(`children's kind ${genre} has no tempo range`);
@@ -157,20 +161,26 @@ function bpmInKindRange(genre: string, chosen: GenerateParams): GenerateParams['
 }
 
 /** A fresh song's params for exactly `params.genre`, without drawing one of its style variants (freshGenerateParams). */
-export function freshParamsOfGenre(chosen: GenerateParams): GenerateParams {
+export function freshParamsOfGenre(chosen: FreshChoice): GenerateParams {
   return freshParamsWithMetres(chosen, genreRecipe(chosen.genre)?.metres);
 }
 
 /** freshParamsOfGenre for a genre whose recipe lists `listed` metres (a seam for tests; callers use freshParamsOfGenre). */
-export function freshParamsWithMetres(chosen: GenerateParams, listed: GenreRecipe['metres']): GenerateParams {
-  const { allowAnyMetre, ...params } = chosen;
+export function freshParamsWithMetres(chosen: FreshChoice, listed: GenreRecipe['metres']): GenerateParams {
+  const { allowAnyMetre, ...asChosen } = chosen;
   const metres = metresListed(listed);
-  if (params.timeSignature !== undefined) {
-    const asked = parseTimeSignature(params.timeSignature);
-    if (!allowAnyMetre && !metres.includes(asked)) throw new Error(`${params.genre} makes ${metres.join(', ')} songs only`);
+  let params: GenerateParams;
+  if (asChosen.timeSignature !== undefined) {
+    const asked = parseTimeSignature(asChosen.timeSignature);
+    if (!allowAnyMetre && !metres.includes(asked)) throw new Error(`${asChosen.genre} makes ${metres.join(', ')} songs only`);
+    // A chosen common time is stored as common time always is: without the key.
+    params = asked === FOUR_FOUR ? withTimeSignature(asChosen, FOUR_FOUR) as GenerateParams : { ...asChosen, timeSignature: StoredTimeSignatureSchema.parse(asked) };
   } else if (listed) {
+    params = asChosen as GenerateParams;
     const drawn = drawMetre(params.genre, listed, params.seed);
     if (drawn !== FOUR_FOUR) return freshParamsWithMetres({ ...params, timeSignature: StoredTimeSignatureSchema.parse(drawn) }, listed);
+  } else {
+    params = asChosen as GenerateParams;
   }
   // Every fresh song: genre-typical forms of a length that suits the genre, real songs' forms where the genre has them
   // (structure/genre-forms.ts).

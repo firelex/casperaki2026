@@ -23,8 +23,8 @@ import { join } from 'node:path';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { freshGenerateParams, hum, orchestrate, type GenerateParams } from '@casperaki/arrangement';
-import { beatsPerBar, formatGenreTempoRange, FOUR_FOUR, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema, timeSignatureOf } from '@casperaki/song-schema';
+import { freshGenerateParams, hum, orchestrate, type FreshChoice } from '@casperaki/arrangement';
+import { beatsPerBar, formatGenreTempoRange, FOUR_FOUR, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema, TIME_SIGNATURES, timeSignatureOf } from '@casperaki/song-schema';
 
 import {
   amtChords,
@@ -378,6 +378,8 @@ export function createHumRouter(deps: HumRouterDeps): Router {
       title: z.string().trim().min(1).max(120).optional(),
       melody: z.array(z.unknown()).optional(),
       chords: z.array(z.string()).optional(),
+      // A hummed song is in common time (the hum is counted in four-beat bars); another metre named is refused (hum_metre).
+      timeSignature: z.enum(TIME_SIGNATURES).optional(),
     })
     .strict()
     .refine((b) => (b.melody === undefined) === (b.chords === undefined), { message: 'An edited melody and its chords must be sent together.' });
@@ -396,6 +398,14 @@ export function createHumRouter(deps: HumRouterDeps): Router {
           message: `A hummed melody cannot make a ${genreLabel(genre)} song: children's songs are mostly verses with no chorus to put the hum in. Pick another style.`,
         });
       }
+      const asked = body.data.timeSignature;
+      if (asked !== undefined && asked !== FOUR_FOUR) {
+        return res.status(400).json({
+          error: 'hum_metre',
+          step: 'building the song',
+          message: `A hummed melody is in ${FOUR_FOUR} (8 bars of four beats): a hummed song cannot be in ${asked}.`,
+        });
+      }
       if (!isBpmInGenreTempoRange(genre, a.bpm)) {
         return res.status(400).json({
           error: 'tempo_out_of_range',
@@ -409,10 +419,11 @@ export function createHumRouter(deps: HumRouterDeps): Router {
         if (!edit) return;
         chorus = edit;
       }
-      const params: GenerateParams = { genre, key: a.songKey, bpm: a.bpm, seed: `hum-${a.id}-${alternative}`, params: { userChorus: { melody: chorus.melody, chords: chorus.chords } } };
       // The song's draws are made once, here, and that song is the one saved. The hum is common time (the hum service
-      // counts four-beat bars, the chord fitter fits them): a genre that draws a three-four or six-eight song for these
-      // params cannot sing it, refused before the song is built or anything is stored.
+      // counts four-beat bars, the chord fitter fits them): the song is chosen in common time, so a genre with other metres draws
+      // none for it (chosen common time is stored as nothing, as common time always is). Should the params come back in
+      // another metre all the same, the song is refused before it is built or anything is stored.
+      const params: FreshChoice = { genre, key: a.songKey, bpm: a.bpm, seed: `hum-${a.id}-${alternative}`, params: { userChorus: { melody: chorus.melody, chords: chorus.chords } }, timeSignature: FOUR_FOUR };
       let fresh;
       try {
         fresh = freshGenerateParams(params);

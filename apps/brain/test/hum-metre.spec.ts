@@ -73,4 +73,21 @@ describe('POST /api/hum/song in a genre that draws 3/4', () => {
     });
     expect(store.listProjectSongIds()).toEqual([]);
   });
+
+  it('a hum start names no other metre than 4/4: 3/4 or 6/8 is refused (400 hum_metre), 4/4 is fine', async () => {
+    const a = (await (await fetch(`${url}/api/hum/analyse?mode=free`, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: new Uint8Array([1, 2, 3]) })).json()) as { id: string };
+    expect((await fetch(`${url}/api/hum/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ analysisId: a.id, alternative: 0 }) })).status).toBe(200);
+    const song = (timeSignature: string) => fetch(`${url}/api/hum/song`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ analysisId: a.id, alternative: 0, genre: 'urban', timeSignature }) });
+    const r = await song('6/8');
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({
+      error: 'hum_metre',
+      step: 'building the song',
+      message: 'A hummed melody is in 4/4 (8 bars of four beats): a hummed song cannot be in 6/8.',
+    });
+    expect((await song('3/4')).status).toBe(400);
+    expect((await song('5/4')).status).toBe(400);
+    expect(store.listProjectSongIds()).toEqual([]);
+    expect((await song('4/4')).status).toBe(201);
+  }, 60_000);
 });

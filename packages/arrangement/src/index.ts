@@ -3,8 +3,8 @@
 // Phase 3 step 2 — skeleton + shared types. Concrete generators land in
 // subsequent steps (structure, chords, patterns, vocals, orchestrate).
 
-export type { GenerateParams, GeneratorContext, Seeded } from './context.js';
-export { freshGenerateParams, RECIPE_LESSONS_PARAM } from './context.js';
+export type { FreshChoice, GenerateParams, GeneratorContext, Seeded } from './context.js';
+export { freshGenerateParams, metresOfGenre, RECIPE_LESSONS_PARAM } from './context.js';
 export { DataAssetError } from './data/loader.js';
 export type { DataAssetMeta } from './data/loader.js';
 export { generateSongStructure, REAL_FORMS_MARK, SECTION_TYPES, STRUCTURE_PARAM } from './structure/index.js';
