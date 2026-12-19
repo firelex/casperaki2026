@@ -28,7 +28,7 @@ import {
   type GeneratorContext,
 } from '../src/index.js';
 import { addNoteEvent, emptyBarPattern } from '../src/patterns/shared.js';
-import { MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
+import { FOUR_FOUR, MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
 import type { BarPattern } from '../src/patterns/types.js';
 
 // MIDI map (canonical drum bank): bassDrum1 36, bassDrum2 35, snareDrum1 38,
@@ -95,7 +95,7 @@ describe('drum override masks', () => {
 
 describe('synthesized floor replacements', () => {
   it('one-on-the-floor places one kick on beat 0 of every bar', () => {
-    const bars = synthesizeFloorPattern(4, 1, false, 'whole');
+    const bars = synthesizeFloorPattern(FOUR_FOUR, 4, 1, false, 'whole');
     expect(bars).toHaveLength(4);
     for (const bar of bars) {
       expect(Object.keys(bar.notes)).toEqual(['0.0']);
@@ -104,20 +104,20 @@ describe('synthesized floor replacements', () => {
   });
 
   it('four-on-the-floor places a kick on every beat', () => {
-    const [bar] = synthesizeFloorPattern(2, 4, false, 'whole');
+    const [bar] = synthesizeFloorPattern(FOUR_FOUR, 2, 4, false, 'whole');
     expect(Object.keys(bar!.notes).sort()).toEqual(['0.0', '1.0', '2.0', '3.0']);
   });
 
   it('withClap layers a clap (39) on every kick', () => {
-    const [bar] = synthesizeFloorPattern(1, 1, true, 'whole');
+    const [bar] = synthesizeFloorPattern(FOUR_FOUR, 1, 1, true, 'whole');
     expect(midisOf(bar!)).toEqual([36, 39]);
   });
 
   it('secondHalf only fills the back half; lastBar only the last bar', () => {
-    const half = synthesizeFloorPattern(4, 1, false, 'secondHalf');
+    const half = synthesizeFloorPattern(FOUR_FOUR, 4, 1, false, 'secondHalf');
     expect(midisOf(half[0]!)).toEqual([]);
     expect(midisOf(half[2]!)).toEqual([36]);
-    const last = synthesizeFloorPattern(4, 1, false, 'lastBar');
+    const last = synthesizeFloorPattern(FOUR_FOUR, 4, 1, false, 'lastBar');
     expect(midisOf(last[2]!)).toEqual([]);
     expect(midisOf(last[3]!)).toEqual([36]);
   });

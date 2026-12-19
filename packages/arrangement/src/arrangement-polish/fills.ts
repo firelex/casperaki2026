@@ -149,7 +149,7 @@ export function generateFills(
   // EDM builds (owner 2026-12-05): a fill ends every section no roll ends, fills carry accents and ghost notes, and the
   // 4th- and 12th-bar fills go only where the engine plays them (sections of 16 bars or more).
   const builds = hasEdmBuilds(ctx);
-  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx), builds);
+  const songFills = new SongFills(ctx.timeSignature, ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx), builds);
   /** End fills so far by section type: a type's second end fill is bigger than its first. */
   const endFills = new Map<string, number>();
   const lessons = recipeLessons(ctx);
@@ -257,10 +257,10 @@ function withSectionFills(
       continue;
     }
     if ('size' in fill) {
-      patterns[slot] = new SongFills(rngFor(slot, fill.take), family, false, songFills.accented, songFills.weights).next(fill.size);
+      patterns[slot] = new SongFills(songFills.timeSignature, rngFor(slot, fill.take), family, false, songFills.accented, songFills.weights).next(fill.size);
       continue;
     }
-    const made = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
+    const made = figureFill(songFills.timeSignature, rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
     patterns[slot] = fill.over ? overlaid(patterns[slot], made, slot) : made;
   }
   return Object.keys(patterns).length > 0 ? { reset: block?.reset ?? false, patterns } : undefined;

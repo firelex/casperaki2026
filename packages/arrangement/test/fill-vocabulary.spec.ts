@@ -2,6 +2,7 @@
 // everywhere").
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@casperaki/music-theory';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 
 import { orchestrate } from '../src/index.js';
 import { SongFills } from '../src/arrangement-polish/fill-vocabulary.js';
@@ -22,17 +23,17 @@ describe('fill vocabulary', () => {
   });
 
   it('a song draws from a palette of a few figures; songs differ', () => {
-    const palettes = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((seed) => new SongFills(createRng(seed), 'electronic').figures.join(','));
+    const palettes = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((seed) => new SongFills(FOUR_FOUR, createRng(seed), 'electronic').figures.join(','));
     for (const p of palettes) expect(p.split(',').length).toBeGreaterThanOrEqual(4);
     expect(new Set(palettes).size).toBeGreaterThan(3);
     for (const seed of ['c1', 'c2', 'c3', 'c4']) {
-      expect(new SongFills(createRng(seed), 'live').figures).toContain('tomRun');
-      expect(new SongFills(createRng(seed), 'electronic').figures).toContain('roll');
+      expect(new SongFills(FOUR_FOUR, createRng(seed), 'live').figures).toContain('tomRun');
+      expect(new SongFills(FOUR_FOUR, createRng(seed), 'electronic').figures).toContain('roll');
     }
   });
 
   it('fills stay inside their window and their size: small at most a beat, electronic big at most three', () => {
-    const fills = new SongFills(createRng('sizes'), 'electronic');
+    const fills = new SongFills(FOUR_FOUR, createRng('sizes'), 'electronic');
     for (let i = 0; i < 40; i++) {
       for (const [size, maxBeats] of [['small', 1], ['medium', 2], ['big', 3]] as const) {
         for (const grid of Object.values(fills.next(size))) {
@@ -44,7 +45,7 @@ describe('fill vocabulary', () => {
   });
 
   it('a fill on the backbeat takes over the snares and clap in its window (no doubled backbeat)', () => {
-    const fills = new SongFills(createRng('backbeat'), 'electronic');
+    const fills = new SongFills(FOUR_FOUR, createRng('backbeat'), 'electronic');
     let seen = 0;
     for (let i = 0; i < 60; i++) {
       const f = fills.next('medium');

@@ -1,6 +1,7 @@
 // Lessons from the owner's feedback as small random nudges, for songs made since (owner 2026-12-03: "work the rest into
 // the automatic, but keeping it random ... I'm just asking for small adjustments").
 import { createRng } from '@casperaki/music-theory';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { figureFill } from '../src/arrangement-polish/fill-vocabulary.js';
@@ -20,13 +21,13 @@ const heldBass = (song: ReturnType<typeof orchestrate>, sec: string) =>
 
 describe('the ghost push figure (the approved chorus fill) in the fill vocabulary', () => {
   it('draws the approved fill, and other off-16ths now and then', () => {
-    const fills = Array.from({ length: 40 }, (_, i) => figureFill(createRng(`ghost-${i}`), 'electronic', 'ghostPush', 2));
+    const fills = Array.from({ length: 40 }, (_, i) => figureFill(FOUR_FOUR, createRng(`ghost-${i}`), 'electronic', 'ghostPush', 2));
     expect(fills).toContainEqual(APPROVED_CHORUS_FILL);
     expect(fills.some((f) => f.snareDrum2 === '----------------000000x000000000')).toBe(true);
   });
 
   it('fits a half-beat window', () => {
-    expect(figureFill(createRng('short'), 'electronic', 'ghostPush', 0.5)).toEqual({ clap: '-'.repeat(28) + '0000', snareDrum2: '-'.repeat(28) + '00x0' });
+    expect(figureFill(FOUR_FOUR, createRng('short'), 'electronic', 'ghostPush', 0.5)).toEqual({ clap: '-'.repeat(28) + '0000', snareDrum2: '-'.repeat(28) + '00x0' });
   });
 });
 

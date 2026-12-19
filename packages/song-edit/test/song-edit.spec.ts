@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -538,6 +540,19 @@ describe('setDrumHit', () => {
     const { song, name } = drumSong();
     const s = applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [name], pitch: 36, step: 0, on: true });
     expect(s.lastError).toMatch(/nothing to change/);
+  });
+
+  it('in 3/4 a bar has 24 steps: step 23 is the bar\'s last, step 24 is refused', () => {
+    const waltz = parseSong(JSON.parse(readFileSync(fileURLToPath(new URL('../../song-schema/test/fixtures/metre/waltz-3-4.json', import.meta.url)), 'utf8')));
+    const name = waltz.songStructure[0]!.name;
+    const last = applyCommand(initEditState(waltz), { kind: 'setDrumHit', segments: [name], pitch: 42, step: 23, on: true });
+    expect(last.lastError).toBeUndefined();
+    expect(Object.keys(last.working.arrangement[name]!.overrides.Drums!.bars![0]!.notes!)).toContain('2.875');
+    const out = applyCommand(initEditState(waltz), { kind: 'setDrumHit', segments: [name], pitch: 42, step: 24, on: true });
+    expect(out.lastError).toBe('drum step 24 is outside 0..23');
+    // 4/4 as before
+    const { song } = drumSong();
+    expect(applyCommand(initEditState(song), { kind: 'setDrumHit', segments: [song.songStructure[0]!.name], pitch: 42, step: 32, on: true }).lastError).toBe('drum step 32 is outside 0..31');
   });
 });
 

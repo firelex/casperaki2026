@@ -19,7 +19,7 @@
 import { bass808Section, bassHeldHere } from '../patterns/bass.js';
 import { parseChord, type Rng } from '@casperaki/music-theory';
 import { nearestRootDelta } from '../patterns/pad.js';
-import { MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
+import { beatsPerPulse, FOUR_FOUR, MidiNoteSchema, pulsesPerBar, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import { describeDrumBank } from '../patterns/drums-bank.js';
@@ -140,13 +140,15 @@ const CLAP_MIDI = 39;
 export type OverrideScope = 'whole' | 'secondHalf' | 'lastBar';
 
 /**
- * Synthesize a one-/four-on-the-floor bass-drum pattern over `barCount` bars.
- * `kicksPerBar` is 1 (one-on-the-floor, beat 0) or 4 (four-on-the-floor, every
- * beat); `withClap` layers a hand-clap on every kick (the `...AndHandClap`
- * variants). `scope` restricts it to the whole segment, its second half, or
+ * Synthesize a one-/four-on-the-floor bass-drum pattern over `barCount` bars of `ts`.
+ * `kicksPerBar` is 1 (one-on-the-floor, beat 0) or 4 (four-on-the-floor: a kick
+ * on every pulse of the metre, so four in common time, three in three-four, two
+ * dotted quarters in six-eight); `withClap` layers a hand-clap on every kick (the
+ * `...AndHandClap` variants). `scope` restricts it to the whole segment, its second half, or
  * its last bar (legacy startHit windows, OverrideGeneratorClass.js:33-92).
  */
 export function synthesizeFloorPattern(
+  ts: TimeSignature,
   barCount: number,
   kicksPerBar: 1 | 4,
   withClap: boolean,
@@ -155,7 +157,7 @@ export function synthesizeFloorPattern(
   const bars: BarPattern[] = Array.from({ length: barCount }, () => emptyBarPattern());
   const startBar =
     scope === 'whole' ? 0 : scope === 'secondHalf' ? Math.floor(barCount / 2) : barCount - 1;
-  const beats = kicksPerBar === 1 ? [0] : [0, 1, 2, 3];
+  const beats = kicksPerBar === 1 ? [0] : Array.from({ length: pulsesPerBar(ts) }, (_, i) => i * beatsPerPulse(ts));
   for (let bar = Math.max(0, startBar); bar < barCount; bar++) {
     for (const beat of beats) {
       addNoteEvent(bars[bar]!, beat, { type: 'note', note: MidiNoteSchema.parse(BASS_DRUM_1_MIDI) });
@@ -601,7 +603,8 @@ function applyDrumDecision(
   // A genre recipe's own drum styles for this section type (Casperaki Pop's hip-hop verses) are its groove: the legacy
   // section variety (masks, four-on-the-floor, re-rolls) leaves it alone (owner 2026-11-28: "not sure it always gets
   // that hip hop rhythm in the verse").
-  if (drumStylesFor(ctx, segment.name)) return base;
+  // (In three-four and six-eight no recipe styles play: the section's drums are the metre bank's, so the section variety applies.)
+  if (ctx.timeSignature === FOUR_FOUR && drumStylesFor(ctx, segment.name)) return base;
   return applyLegacyDrumDecision(ctx, segment, base, decision);
 }
 
@@ -619,6 +622,7 @@ function applyLegacyDrumDecision(
     case 'floor':
       return {
         bars: synthesizeFloorPattern(
+          ctx.timeSignature,
           base.bars.length,
           decision.kicksPerBar,
           decision.withClap,

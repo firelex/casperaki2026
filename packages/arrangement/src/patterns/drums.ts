@@ -26,11 +26,12 @@
 // adapter coverage" for the deferred lane list.
 
 import { createRng } from '@casperaki/music-theory';
-import { MidiNoteSchema, type Segment } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, MidiNoteSchema, type Segment } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { selectDrumBlueprint, selectPreviewDrumBlueprint, BEATS_PER_LEGACY_BAR } from './drums-bank.js';
+import { selectMetreDrumBlueprint } from './drums-metre.js';
 import { drumPreviewFromParams } from './proposals.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
@@ -62,6 +63,7 @@ export function generateDrumPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('drums')) return undefined;
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreDrumPattern(ctx, segment);
   // A genre recipe's drum styles for this section type come from their own stream (the other sections keep theirs).
   const styles = drumStylesFor(ctx, segment.name);
   const rng = styles ? ctx.rng.fork(`patterns/drums/${segmentType(segment.name)}`) : ctx.rng.fork('patterns/drums');
@@ -87,8 +89,23 @@ export function generateDrumPattern(
         { sel: hats ?? selection, keep: (lane: string) => HAT_LANES.has(lane), stretch: 1 },
       ]
     : [{ sel: selection, keep: () => true, stretch: 1 }];
-  for (const { sel, keep, stretch: f } of layers) emitBlueprint(bars, sel, keep, f);
+  for (const { sel, keep, stretch: f } of layers) emitBlueprint(bars, sel, keep, f, BEATS_PER_LEGACY_BAR);
 
+  return { bars };
+}
+
+/**
+ * A section's drums in three-four or six-eight: a blueprint of the metre banks (drums-metre.ts) for the song's base
+ * genre, looped over the section's bars. A recipe's drum styles, hi-hats and half time are four-beat grooves and do not
+ * apply; a section given drum styles by hand, or a pattern-lab preview, is refused (both name four-beat patterns).
+ */
+function generateMetreDrumPattern(ctx: GeneratorContext, segment: Segment): FamilyPattern {
+  const own = (ctx.params.params?.[SECTION_DRUM_STYLES_PARAM] as Record<string, unknown> | undefined)?.[segment.name];
+  if (own !== undefined) throw new Error(`params.${SECTION_DRUM_STYLES_PARAM}.${segment.name}: drum styles are four-beat grooves and cannot play in a ${ctx.timeSignature} song`);
+  if (drumPreviewFromParams(ctx.params.params)) throw new Error(`the pattern lab previews four-beat drum patterns; this song is in ${ctx.timeSignature}`);
+  const selection = selectMetreDrumBlueprint(ctx.rng.fork('patterns/drums'), ctx.timeSignature, ctx.params.genre);
+  const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
+  emitBlueprint(bars, selection, () => true, 1, beatsPerBar(ctx.timeSignature));
   return { bars };
 }
 
@@ -96,8 +113,8 @@ export function generateDrumPattern(
 const HAT_LANES: ReadonlySet<string> = new Set(['hiHatClosed1', 'hiHatClosed2', 'hiHatPedal', 'hiHatOpen']);
 
 /** The blueprint's hits on `keep`'s lanes, looped over the section's bars; `stretch` 2 plays it in half time (each
- *  blueprint bar over two section bars). */
-function emitBlueprint(bars: BarPattern[], selection: ReturnType<typeof selectDrumBlueprint>, keep: (lane: string) => boolean, stretch = 1): void {
+ *  blueprint bar over two section bars); `beatsInBar` is the metre's bar. */
+function emitBlueprint(bars: BarPattern[], selection: ReturnType<typeof selectDrumBlueprint>, keep: (lane: string) => boolean, stretch: number, beatsInBar: number): void {
   const loopBars = selection.blueprintBars * stretch;
   for (const [lane, positions] of Object.entries(selection.blueprint)) {
     if (!keep(lane)) continue;
@@ -109,10 +126,10 @@ function emitBlueprint(bars: BarPattern[], selection: ReturnType<typeof selectDr
       // doesn't auto-double (it loops the blueprint explicitly per segment
       // bar) so we just skip the sentinel.
       if (position < 0) continue;
-      if (position >= selection.blueprintBars * BEATS_PER_LEGACY_BAR) continue;
+      if (position >= selection.blueprintBars * beatsInBar) continue;
       const at = position * stretch;
-      const blueprintBar = Math.floor(at / BEATS_PER_LEGACY_BAR);
-      const beat = at - blueprintBar * BEATS_PER_LEGACY_BAR;
+      const blueprintBar = Math.floor(at / beatsInBar);
+      const beat = at - blueprintBar * beatsInBar;
       for (let segBarIdx = 0; segBarIdx < bars.length; segBarIdx++) {
         if (segBarIdx % loopBars !== blueprintBar) continue;
         addNoteEvent(bars[segBarIdx]!, beat, { type: 'note', note: midi });

@@ -26,6 +26,7 @@ import { parseSong } from '@casperaki/song-schema/parse';
 import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { userAudioTracks, userAudioWindow } from '@casperaki/song-schema/user-audio';
 import { withAdlibSections } from '@casperaki/song-schema/adlibs';
+import { drumStepsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 /** Where the rap's words live in the generator params (as @casperaki/arrangement's RAP_LYRICS_PARAM). */
 const RAP_LYRICS_PARAM = 'rapLyrics';
@@ -63,7 +64,7 @@ export type EditCommand =
   /**
    * Turn one drum hit on or off in the sections named, in every bar (the
    * engine plays a section's drums as one repeating bar). `step` is in 32nd
-   * notes from the start of the bar (0..31); `pitch` the kit piece's note.
+   * notes from the start of the bar (0 up to the metre's drumStepsPerBar, legacy grid); `pitch` the kit piece's note.
    */
   | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean }
   /** Take a track out of every section and drop its instrument. */
@@ -363,7 +364,6 @@ function findSegmentIndex(song: Song, name: string): number {
 }
 
 const DRUMS = 'Drums';
-const STEPS_PER_BAR = 32;
 
 /** Beat key as the generator writes it: "1.0", "0.5", "2.25", "0.125". */
 export function beatKey(beat: number): string {
@@ -371,7 +371,8 @@ export function beatKey(beat: number): string {
 }
 
 function setDrumHit(song: Song, segments: readonly string[], pitch: number, step: number, on: boolean): Song {
-  if (!Number.isInteger(step) || step < 0 || step >= STEPS_PER_BAR) throw new Error(`drum step ${step} is outside 0..31`);
+  const steps = drumStepsPerBar(timeSignatureOf(song), 'legacy');
+  if (!Number.isInteger(step) || step < 0 || step >= steps) throw new Error(`drum step ${step} is outside 0..${steps - 1}`);
   if (segments.length === 0) throw new Error('setDrumHit: no sections given');
   const beat = step / 8;
   const arrangement: Arrangement = { ...song.arrangement };

@@ -5,6 +5,7 @@
 // the mark (EDM_BUILDS_PARAM); songs made before keep their rolls and fills.
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@casperaki/music-theory';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 
 import { freshGenerateParams, orchestrate } from '../src/index.js';
 import { buildRiseRoll, EDM_BUILDS_PARAM, type RiseRoll } from '../src/arrangement-polish/edm-builds.js';
@@ -25,7 +26,7 @@ const drums = (song: Song, name: string) => (song.arrangement[name]!.instruments
 
 describe('a build roll', () => {
   const draw = (seed: string, bars: number, build: number, last: boolean, used = new Set<string>()): RiseRoll =>
-    buildRiseRoll(createRng(seed), bars, { index: build, last }, used);
+    buildRiseRoll(FOUR_FOUR, createRng(seed), bars, { index: build, last }, used);
 
   it('fills its whole length on its grid, right-aligned (silence before the roll), and rises', () => {
     for (let i = 0; i < 40; i++) {

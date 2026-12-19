@@ -14,7 +14,7 @@
 import type { Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
-import type { SongStructure, TransitionEntry } from '@casperaki/song-schema';
+import { beatsPerBar, drumStepsPerBar, type SongStructure, type TimeSignature, type TransitionEntry } from '@casperaki/song-schema';
 
 export const EDM_BUILDS_PARAM = 'edmBuilds';
 export const EDM_SNARE_ROLL_TAG = 'edmSnareDrumRoll';
@@ -33,8 +33,8 @@ export interface RollRise {
 export interface RiseRoll {
   readonly pattern: Readonly<Record<string, string>>;
   readonly lengthInBars: number;
-  /** 192 when the roll has triplets; absent = the legacy 32 steps a bar. */
-  readonly stepsPerBar?: 192;
+  /** The fine drum grid's steps a bar (drumStepsPerBar 'fine') when the roll has triplets; absent = the legacy grid. */
+  readonly stepsPerBar?: number;
   readonly rise: RollRise;
 }
 
@@ -61,8 +61,6 @@ const SHAPES: Readonly<Record<string, readonly Phase[]>> = {
 const ENDINGS = ['full', 'breath', 'stop'] as const;
 /** The second snare: not at all, doubling the roll's last quarter, or trading hits with the first. */
 const CHANNELS = ['single', 'double', 'trade'] as const;
-
-const BEATS_PER_BAR = 4;
 
 /** The roll lengths each build draws from: the first build may be short, the later ones are longer. */
 function rollBarsPool(index: number, last: boolean): readonly number[] {
@@ -91,11 +89,12 @@ function hitsOf(shape: readonly Phase[], beats: number): number[] {
 }
 
 /**
- * One build roll over `cappedBars` bars (the section's last bars, up to 4), the `build.index`-th of the song (`last`:
+ * One build roll over `cappedBars` bars of `ts` (the section's last bars, up to 4), the `build.index`-th of the song (`last`:
  * the song's final build). `used` holds the rolls the song already has (keys of shape, ending, channels and length);
  * the roll drawn is added to it, and none is drawn twice.
  */
 export function buildRiseRoll(
+  ts: TimeSignature,
   rng: Rng,
   cappedBars: number,
   build: { readonly index: number; readonly last: boolean; readonly before?: RollRise },
@@ -117,9 +116,9 @@ export function buildRiseRoll(
   const rollBars = Number(barsText);
   const shape = SHAPES[shapeName]!;
   const triplets = shape.some(([, every]) => Math.abs(every * 8 - Math.round(every * 8)) > 1e-9);
-  const spb = triplets ? 192 : 32;
-  const perBeat = spb / BEATS_PER_BAR;
-  const rollBeats = rollBars * BEATS_PER_BAR;
+  const spb = drumStepsPerBar(ts, triplets ? 'fine' : 'legacy');
+  const perBeat = spb / beatsPerBar(ts);
+  const rollBeats = rollBars * beatsPerBar(ts);
   let hits = hitsOf(shape, rollBeats);
   if (ending === 'breath') hits = hits.filter((t) => t < rollBeats - 1);
   if (ending === 'stop') hits = [...hits.filter((t) => t < rollBeats - 1), rollBeats - 1];
@@ -136,9 +135,10 @@ export function buildRiseRoll(
     pattern['snareDrum2'] = grid(steps.filter((_, i) => i % 2 === 1));
   } else {
     pattern['snareDrum1'] = grid(steps);
-    if (channels === 'double') pattern['snareDrum2'] = grid(steps.filter((s) => s >= (rollBeats * 3 * perBeat) / 4));
+    // the roll's last quarter
+    if (channels === 'double') pattern['snareDrum2'] = grid(steps.filter((s) => s >= rollBeats * perBeat * 0.75));
   }
-  return { pattern, lengthInBars, ...(spb === 192 ? { stepsPerBar: 192 as const } : {}), rise: riseOf(rng, build.index, build.last, build.before) };
+  return { pattern, lengthInBars, ...(triplets ? { stepsPerBar: spb } : {}), rise: riseOf(rng, build.index, build.last, build.before) };
 }
 
 /**
@@ -158,7 +158,7 @@ export function applyEdmBuilds(
   let before: RollRise | undefined;
   rolled.forEach((name, index) => {
     const entry = out[name]![EDM_SNARE_ROLL_TAG] as { type: string; placement: string; lengthInBars: number; atBar?: number; soundId?: string; soundId2?: string };
-    const roll = buildRiseRoll(rng.fork(name), entry.lengthInBars, { index, last: index === rolled.length - 1 && rolled.length > 1, before }, used);
+    const roll = buildRiseRoll(ctx.timeSignature, rng.fork(name), entry.lengthInBars, { index, last: index === rolled.length - 1 && rolled.length > 1, before }, used);
     before = roll.rise;
     out[name]![EDM_SNARE_ROLL_TAG] = {
       type: entry.type,
