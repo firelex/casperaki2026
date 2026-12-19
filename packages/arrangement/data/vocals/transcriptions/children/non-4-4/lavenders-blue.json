@@ -1,0 +1,263 @@
+{
+  "title": "Lavender’s Blue",
+  "artist": "Traditional",
+  "arrangement": "Piano & Vocal",
+  "productId": "1258620",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "The separate vocal page confirms the five-bar piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First lyric and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second lyric and second ending."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "Lav"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "en"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "der’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "blue"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "dil"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "dil"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ly"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "lav"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "en"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "der’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "green"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "when"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "am"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "king"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "dil"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "dil"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ly"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "shall"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 1
+            },
+            {
+              "chord": "G7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "queen"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Moderately, with no numerical tempo. The melody sample uses the separate vocal staff and chord symbols from the piano-and-vocal page."
+}

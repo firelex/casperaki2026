@@ -1,0 +1,221 @@
+{
+  "title": "Itsy Bitsy Spider",
+  "artist": "Traditional",
+  "arrangement": "Easy Piano (arr. Denes Agay)",
+  "productId": "445002",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "tempo": 80,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Pickup and one continuous stanza. The last four bars are on page 2."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 5,
+              "length": 1,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "sy"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "bit"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "sy"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "spi"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "der"
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "went"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "up"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "wa"
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "ter"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "spout"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "Down"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "came"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 5.0,
+              "syllable": "rain"
+            },
+            {
+              "pitch": "C5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "washed"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "spi"
+            },
+            {
+              "pitch": "C5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "der"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "out"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "The two tied rain noteheads in bar 6 are one note. Numeric tempo is the printed dotted-quarter rate. Note times and lengths count eighth notes."
+}
