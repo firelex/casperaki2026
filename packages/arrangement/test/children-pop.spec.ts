@@ -1,6 +1,6 @@
 // The children's genre generates (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Sounds and tracks"):
 // each kind's roster (action: drums, bass, kids keys, acoustic guitar, orchestral; listening: drums, bass, kids keys,
-// orchestral, strings in half; wind-down: kids keys, orchestral, strings, bass in half, no drums), no synths or brass,
+// orchestral, strings in half; wind-down: soft percussion, kids keys, orchestral, strings, bass in half), no synths or brass,
 // the kids sounds on the keys and orchestral tracks.
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
@@ -77,9 +77,8 @@ describe("children's songs (new songs)", () => {
     expect(piano / all.length).toBeLessThan(0.35);
   });
 
-  it('wind-down songs have no drums; action and listening songs do', () => {
-    for (const song of byKind.get('childrenWindDown')!) expect(drumEvents(song), song.title).toBe(0);
-    for (const kind of ['childrenAction', 'childrenListening']) expect(byKind.get(kind)!.every((s) => drumEvents(s) > 0)).toBe(true);
+  it('every kind has drums (wind-down soft percussion since owner 2026-12-19)', () => {
+    for (const kind of ['childrenAction', 'childrenListening', 'childrenWindDown']) expect(byKind.get(kind)!.every((s) => drumEvents(s) > 0), kind).toBe(true);
   });
 
   it("each kind's roster: action a guitar, no guitar elsewhere; strings in wind-down", () => {

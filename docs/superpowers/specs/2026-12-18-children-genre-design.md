@@ -11,7 +11,10 @@ song is one of three kinds, drawn by chance:
 - **Action song:** a steady, bouncy beat; a gap after the lines that name an action (clap, stamp, jump, point to your
   nose) so children have time to do it.
 - **Listening song:** gentler, with pretty sounds (music box, harp, flute, glockenspiel), less repetition.
-- **Wind-down song:** slow and soft, close to a lullaby; no drums.
+- **Wind-down song:** slow and soft, close to a lullaby. Owner 2026-12-19, on "Time for Bed": "the orchestration sucks.
+  There's no drums or percussion - the notes in all the instruments are very long, so there's overall no movement in the
+  accompaniment." So since then: a soft shaker and heartbeat kick; keys only from patterns with 4 or more note starts in
+  every bar at the song's tempo; and the keys keep every hit under the singing (they still move onto its accents).
 
 Casperaki is for the education sector; toddler songs are a natural part of that.
 
@@ -91,7 +94,7 @@ Casperaki is for the education sector; toddler songs are a natural part of that.
 | | Action | Listening | Wind-down |
 |---|---|---|---|
 | Tempo | 100–126 bpm | 84–108 bpm | 60–76 bpm |
-| Rhythm section | shaker or claps plus woodblock; a light kit allowed; bouncy bass | hand percussion only, soft bass | no drums; bass optional, very soft |
+| Rhythm section | shaker or claps plus woodblock; a light kit allowed; bouncy bass | hand percussion only, soft bass | soft shaker eighths and a heartbeat kick on 1 (sometimes 1 and 3), owner 2026-12-19; bass optional, very soft |
 | Lead sounds | toy piano, xylophone, glockenspiel, acoustic guitar | music box, celesta, harp, flute, glockenspiel | music box, harp, soft strings, celesta |
 | Answering lines (between sung lines) | recorder, clarinet, harmonica, fiddle | flute, oboe, clarinet | flute or strings, sparse |
 | Lyric brief | the action in the line, a gap after it | a little story or picture (animals, colours) | sleepy things (moon, stars, cuddles), very repetitive |

@@ -33,8 +33,11 @@ import {
 import { generateKeysAlgoBlueprint, pianoHandChordType, type KeysAlgoStyleName } from './keys-algo.js';
 import {
   expandPianoLibraryPattern,
+  expandedFewestOnsetsInABar,
   pianoLibraryHasGenrePool,
   selectPianoLibraryPattern,
+  selectPianoLibraryPatternWhere,
+  type PianoBankPattern,
   type PianoLibrary,
 } from './piano-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
@@ -66,6 +69,7 @@ export function generateKeysPattern(
         style.library as PianoLibrary,
         ctx.params.genre,
         ctx.params.bpm,
+        ctx.recipeGenre === WIND_DOWN,
       );
   }
 }
@@ -185,6 +189,12 @@ function emitKeysAlgo(
   return { bars };
 }
 
+/** The children's wind-down kind's keys move (owner 2026-12-19: "the notes in all the instruments are very long, so
+ *  there's overall no movement in the accompaniment"): only library patterns with at least 4 note starts in every bar at
+ *  the song's tempo, never a chord held through the bar. */
+const WIND_DOWN = 'childrenWindDown';
+const MOVING_ONSETS_PER_BAR = 4;
+
 /** Legacy port of `library` / `altLibrary` (LibraryPianoPatternGeneratorClass)
  *  — emits `type:'noteRelative'` events via piano-bank.ts. */
 function emitKeysLibrary(
@@ -193,6 +203,7 @@ function emitKeysLibrary(
   requested: PianoLibrary,
   genre: string,
   songBpm: number,
+  moving = false,
 ): FamilyPattern {
   // Fall back to `altLibrary` (single-bucket 'pop') if the multi-bucket
   // `library` happens to have no pool for this genre (belt-and-braces
@@ -202,13 +213,11 @@ function emitKeysLibrary(
       ? 'altLibrary'
       : requested;
 
-  const selection = selectPianoLibraryPattern(rng, style, genre);
-  const expanded = expandPianoLibraryPattern(selection.pattern, {
-    songBpm,
-    monophonic: false,
-    stabs: false,
-    genre,
-  });
+  const expand = (pattern: PianoBankPattern) => expandPianoLibraryPattern(pattern, { songBpm, monophonic: false, stabs: false, genre });
+  const selection = moving
+    ? selectPianoLibraryPatternWhere(rng, style, genre, (p) => expandedFewestOnsetsInABar(expand(p)) >= MOVING_ONSETS_PER_BAR, `with ${MOVING_ONSETS_PER_BAR} or more note starts in every bar at ${songBpm} bpm`)
+    : selectPianoLibraryPattern(rng, style, genre);
+  const expanded = expand(selection.pattern);
 
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
   for (let segBarIdx = 0; segBarIdx < bars.length; segBarIdx++) {

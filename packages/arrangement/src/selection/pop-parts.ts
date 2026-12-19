@@ -20,7 +20,7 @@ import { segmentType } from '../arrangement-polish/segment-type.js';
 
 export interface PopLanes {
   /** The drums, bass and pad: every genre's but the children's, whose rosters go without a pad (no synths), and in
-   *  wind-down songs without drums and sometimes a bass. */
+   *  wind-down songs sometimes without a bass. */
   readonly drums?: string;
   readonly bass?: string;
   readonly pad?: string;

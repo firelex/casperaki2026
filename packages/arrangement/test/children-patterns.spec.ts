@@ -1,6 +1,6 @@
 // The children's genre's own patterns (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Action gaps",
 // "Sounds and tracks"): gentle drums (action: kick, snare or clap, shaker, a closed hat at most; listening: shaker and
-// clap only; wind-down: none) and the Orchestral track answering the singer in the gaps between sung lines, never
+// clap only; wind-down: a soft shaker and a heartbeat kick, owner 2026-12-19), the wind-down keys moving, and the Orchestral track answering the singer in the gaps between sung lines, never
 // under a sung note. In action songs every gap of 2 beats or more between sung notes is filled (never silence).
 import { describe, expect, it } from 'vitest';
 import { parseChord } from '@casperaki/music-theory';
@@ -62,10 +62,27 @@ describe("children's patterns", () => {
     }
   });
 
-  it('wind-down songs: no drums at all', () => {
+  it('wind-down songs: a soft shaker and a heartbeat kick only, no fills (owner 2026-12-19: "no drums or percussion")', () => {
     for (const song of byKind.get('childrenWindDown')!) {
-      expect(drumMidis(song).size, String(song.generator?.seed)).toBe(0);
+      const midis = drumMidis(song);
+      expect(midis.has(SHAKER), String(song.generator?.seed)).toBe(true);
+      expect([...midis].filter((m) => ![KICK, SHAKER].includes(m)), String(song.generator?.seed)).toEqual([]);
       expect(fillCount(song), String(song.generator?.seed)).toBe(0);
+    }
+  });
+
+  it('wind-down songs: the keys move: 4 or more note starts in every bar nobody sings over, 3 or more a bar on average under the singing (where the keys leave out a hit the voice is busy on)', () => {
+    for (const song of byKind.get('childrenWindDown')!) {
+      for (const s of song.songStructure) {
+        const bars = (song.arrangement[s.name]!.overrides.Keys as { bars?: { notes?: Record<string, Ev[]> }[] } | undefined)?.bars ?? [];
+        const startsOf = (bar: { notes?: Record<string, Ev[]> }) => Object.values(bar.notes ?? {}).filter((evs) => (evs ?? []).length > 0).length;
+        const played = bars.filter((bar) => startsOf(bar) > 0);
+        if (played.length === 0) continue;
+        const sungHere = song.arrangement[s.name]!.instruments.Vocal === true;
+        const where = `${String(song.generator?.seed)} ${s.name}`;
+        if (!sungHere) for (const bar of played) expect(startsOf(bar), where).toBeGreaterThanOrEqual(4);
+        else expect(played.reduce((n, bar) => n + startsOf(bar), 0) / played.length, where).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 

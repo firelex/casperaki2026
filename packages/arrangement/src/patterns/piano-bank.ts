@@ -313,6 +313,39 @@ export function selectPianoLibraryPattern(
   };
 }
 
+/** Pick one pattern of a multi-bucket library's genre pool that `keep` accepts (the children's wind-down keys:
+ *  only patterns that move). Throws, naming `why`, when the pool has no such pattern; otherwise as
+ *  {@link selectPianoLibraryPattern}. */
+export function selectPianoLibraryPatternWhere(
+  rng: Rng,
+  library: PianoLibrary,
+  genre: string,
+  keep: (pattern: PianoBankPattern) => boolean,
+  why: string,
+): PianoBankSelection {
+  const bank = loadBank();
+  const lib = bank.libraries.get(library);
+  if (!lib || lib.kind === 'single') {
+    throw new DataAssetError(BANK_INDEX_META, `selectPianoLibraryPatternWhere: "${library}" is not a multi-bucket piano library`);
+  }
+  const pool = lib.pools.get(genre);
+  if (!pool || pool.length === 0) {
+    throw new DataAssetError(BANK_INDEX_META, `multi-bucket library "${library}" has no pool for genre "${genre}" — available: ${[...lib.pools.keys()].join(', ')}`);
+  }
+  const kept = pool.filter(keep);
+  if (kept.length === 0) {
+    throw new DataAssetError(BANK_INDEX_META, `library "${library}" has no ${genre} pattern ${why} (of ${pool.length})`);
+  }
+  return { library, bucket: genre, candidateCount: kept.length, pattern: rng.pick(kept) };
+}
+
+/** The fewest distinct note starts in any bar of an expanded pattern: how much it moves (a chord held through a bar
+ *  gives 1, a bar with no note 0). */
+export function expandedFewestOnsetsInABar(expanded: ExpandedPattern): number {
+  const perBar = Array.from({ length: expanded.barCount }, (_, bar) => new Set(expanded.events.filter((e) => e.bar === bar).map((e) => e.beat)).size);
+  return Math.min(...perBar);
+}
+
 /** docs/56c follow-on — report whether a multi-bucket library has a
  *  non-empty pool for the given genre. Used by callers (keys.ts /
  *  synths.ts) that want to fall back to a different library when a

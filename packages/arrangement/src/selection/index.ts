@@ -388,7 +388,7 @@ interface RosterRoll {
   /** The mandatory pad; null: the song has no pad (the children's genre, which takes no synths). */
   readonly padSpec: LaneSpec | null;
   readonly nonEssential: readonly LaneSpec[];
-  /** The essentials the song goes without (the children's wind-down kind: no drums, a bass in half the songs). */
+  /** The essentials the song goes without (the children's wind-down kind: a bass in half the songs). */
   readonly without?: { readonly drums?: true; readonly bass?: true };
 }
 
@@ -878,7 +878,7 @@ export function selectInstruments(
   const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refusesHere, ctx.recipe?.soundStyle);
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad (all three, but in the children's genre, whose
-  // rosters have no pad and whose wind-down songs have no drums and sometimes no bass).
+  // rosters have no pad and whose wind-down songs sometimes have no bass).
   const essentialLaneNames: string[] = [];
   const essentials: EssentialLanes = {};
   // A recipe may narrow the bass to some kinds (Organic Vibes: no 808s, wobbles or distorted basses).
@@ -1112,7 +1112,8 @@ function rollOrganicRoster(rng: Rng): RosterRoll {
  *  fiddle) for the answers between sung lines.
  *   - action: drums, bass, kids keys, an acoustic guitar, orchestral;
  *   - listening: drums (percussion), bass, kids keys, orchestral, strings in half the songs;
- *   - wind-down: kids keys, orchestral, strings, a bass in half the songs, no drums.
+ *   - wind-down: soft percussion (shaker and a heartbeat kick; owner 2026-12-19), kids keys, orchestral, strings, a
+ *     bass in half the songs.
  *  The keys are the kids keys, or a soft acoustic piano in 1 song of 4. Listening songs with a chorus always get the
  *  strings (the chorus, where they join, must be bigger than the verse, which keeps the orchestral answers).
  *  `kind` is the song's own genre key; the base genre `children` itself (a song made as plain `children`, not one of
@@ -1128,7 +1129,7 @@ function rollChildrenRoster(rng: Rng, kind: string, withChorus: boolean): Roster
       return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, ...(strings ? [STRINGS_LEGATO] : [])] };
     }
     case 'childrenWindDown':
-      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, STRINGS_LEGATO], without: { drums: true, ...(rng.next() < 0.5 ? { bass: true as const } : {}) } };
+      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, STRINGS_LEGATO], ...(rng.next() < 0.5 ? { without: { bass: true as const } } : {}) };
     default:
       throw new Error(`rollChildrenRoster: "${kind}" is not the children's genre or one of its kinds`);
   }

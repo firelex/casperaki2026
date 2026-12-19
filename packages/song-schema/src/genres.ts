@@ -744,6 +744,9 @@ export const GENRE_RECIPES = {
     label: "Children's – Wind-down",
     blurb: 'Soft songs for winding down',
     ...CHILDREN_SHARED,
+    // Owner 2026-12-19 ("no drums or percussion ... overall no movement in the accompaniment"): a soft shaker in
+    // eighths and a heartbeat kick on 1 (sometimes 1 and 3), nothing else (children-lullaby.json).
+    drumStyles: childrenDrums('childrenLullaby'),
     tempoRange: { min: 60, max: 76, defaultBpm: 68, legacyStyle: 'popLoose' },
   },
 } as const satisfies Record<string, GenreRecipe>;
