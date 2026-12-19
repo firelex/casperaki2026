@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 import {
+  SongSchema,
   fromBrainJsonb,
   fromEngineEnvelope,
   toBrainJsonb,
@@ -94,5 +98,42 @@ describe('brain adapter round-trip', () => {
     expect(reparsed.songStructure.map((s) => s.name)).toEqual(
       song.songStructure.map((s) => s.name),
     );
+  });
+});
+
+describe('the legacy adapters carry the metre', () => {
+  const metreSong = (name: string) =>
+    SongSchema.parse(JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/metre/${name}.json`, import.meta.url)), 'utf8')));
+
+  it('canonical → engine envelope → canonical keeps a 3/4 and a 6/8 song\'s timeSignature (a known field, no warning)', () => {
+    for (const [name, ts] of [['waltz-3-4', '3/4'], ['jig-6-8', '6/8']] as const) {
+      const envelope = toEngineEnvelope(metreSong(name));
+      expect(envelope.song.timeSignature).toBe(ts);
+      const back = fromEngineEnvelope(envelope);
+      expect(back.song.timeSignature).toBe(ts);
+      expect(back.diagnostics.some((d) => d.path === 'timeSignature')).toBe(false);
+    }
+  });
+
+  it('canonical → brain JSONB → canonical keeps the timeSignature', () => {
+    for (const [name, ts] of [['waltz-3-4', '3/4'], ['jig-6-8', '6/8']] as const) {
+      const jsonb = toBrainJsonb(metreSong(name));
+      expect(jsonb.timeSignature).toBe(ts);
+      const back = fromBrainJsonb(jsonb);
+      expect(back.song.timeSignature).toBe(ts);
+      expect(back.diagnostics.some((d) => d.path === 'timeSignature')).toBe(false);
+    }
+  });
+
+  it('a 4/4 song writes no timeSignature either way', () => {
+    const song = metreSong('ballad-4-4');
+    expect('timeSignature' in toEngineEnvelope(song).song).toBe(false);
+    expect('timeSignature' in toBrainJsonb(song)).toBe(false);
+  });
+
+  it('a metre the song file cannot hold is refused, not dropped', () => {
+    const envelope = toEngineEnvelope(metreSong('waltz-3-4'));
+    expect(() => fromEngineEnvelope({ ...envelope, song: { ...envelope.song, timeSignature: '5/4' } })).toThrow();
+    expect(() => fromBrainJsonb({ ...toBrainJsonb(metreSong('waltz-3-4')), timeSignature: '4/4' })).toThrow();
   });
 });

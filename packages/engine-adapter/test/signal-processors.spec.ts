@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { FOUR_FOUR } from '@casperaki/song-schema';
+
 import {
   SUPPORTED_SP_TAGS,
   computeSignalProcessor,
@@ -37,7 +39,7 @@ describe('SUPPORTED_SP_TAGS', () => {
 
 describe('computeSignalProcessor — fade branch (docs/62 A7)', () => {
   it('fadeIn → 2-point volume ramp -25dB → 0dB over the segment', () => {
-    const r = computeSignalProcessor({ tag: 'fadeIn', segmentLengthInBars: 2, tempo: 120 });
+    const r = computeSignalProcessor({ tag: 'fadeIn', segmentLengthInBars: 2, tempo: 120, timeSignature: FOUR_FOUR });
     expect(r).not.toBeNull();
     expect(r!.type).toBe('fadeIn');
     expect(r!.lowPassFilter).toBeUndefined();
@@ -48,7 +50,7 @@ describe('computeSignalProcessor — fade branch (docs/62 A7)', () => {
   });
 
   it('fadeOut → 2-point volume ramp 0dB → -25dB over the segment', () => {
-    const r = computeSignalProcessor({ tag: 'fadeOut', segmentLengthInBars: 8, tempo: 100 });
+    const r = computeSignalProcessor({ tag: 'fadeOut', segmentLengthInBars: 8, tempo: 100, timeSignature: FOUR_FOUR });
     expect(r!.type).toBe('fadeOut');
     // 8 bars * 4 beats * (60/100) = 19.2s; 8*32 = 256 32nds.
     expect(r!.volume).toEqual([
@@ -60,7 +62,7 @@ describe('computeSignalProcessor — fade branch (docs/62 A7)', () => {
 
 describe('computeSignalProcessor — SweepUp branch', () => {
   it('lowPassFilter1000SweepUp on a 2-bar segment @120bpm → 1000Hz→30000Hz over 4s', () => {
-    const r = computeSignalProcessor({ tag: 'lowPassFilter1000SweepUp', segmentLengthInBars: 2, tempo: 120 });
+    const r = computeSignalProcessor({ tag: 'lowPassFilter1000SweepUp', segmentLengthInBars: 2, tempo: 120, timeSignature: FOUR_FOUR });
     expect(r).not.toBeNull();
     expect(r!.type).toBe('lowPassFilter1000SweepUp');
     expect(r!.lowPassFilter).toHaveLength(2);
@@ -69,13 +71,13 @@ describe('computeSignalProcessor — SweepUp branch', () => {
   });
 
   it('lowPassFilterSweepUp (no digits) starts at 100Hz', () => {
-    const r = computeSignalProcessor({ tag: 'lowPassFilterSweepUp', segmentLengthInBars: 4, tempo: 120 });
+    const r = computeSignalProcessor({ tag: 'lowPassFilterSweepUp', segmentLengthInBars: 4, tempo: 120, timeSignature: FOUR_FOUR });
     expect(r!.lowPassFilter[0]!.value).toBe(100);
     expect(r!.lowPassFilter[1]!.value).toBe(30000);
   });
 
   it('lowPassFilter100SweepUp on 8 bars @100bpm', () => {
-    const r = computeSignalProcessor({ tag: 'lowPassFilter100SweepUp', segmentLengthInBars: 8, tempo: 100 });
+    const r = computeSignalProcessor({ tag: 'lowPassFilter100SweepUp', segmentLengthInBars: 8, tempo: 100, timeSignature: FOUR_FOUR });
     // 8 bars * 4 beats * (60/100) sec = 19.2s; 8*32 = 256 32nds.
     expect(r!.lowPassFilter[0]).toEqual({ pointIn32ndNotes: 0, pointInSeconds: 0, value: 100 });
     expect(r!.lowPassFilter[1]).toEqual({ pointIn32ndNotes: 256, pointInSeconds: 19.2, value: 30000 });
@@ -84,7 +86,7 @@ describe('computeSignalProcessor — SweepUp branch', () => {
 
 describe('computeSignalProcessor — static branch (no SweepUp)', () => {
   it('lowPassFilter1000 emits 3 points (hold-then-release to 30000)', () => {
-    const r = computeSignalProcessor({ tag: 'lowPassFilter1000', segmentLengthInBars: 2, tempo: 120 });
+    const r = computeSignalProcessor({ tag: 'lowPassFilter1000', segmentLengthInBars: 2, tempo: 120, timeSignature: FOUR_FOUR });
     expect(r!.type).toBe('lowPassFilter1000');
     expect(r!.lowPassFilter).toHaveLength(3);
     expect(r!.lowPassFilter[0]).toEqual({ pointIn32ndNotes: 0,  pointInSeconds: 0, value: 1000 });
@@ -98,7 +100,7 @@ describe('computeSignalProcessor — static branch (no SweepUp)', () => {
   });
 
   it('lowPassFilter (no digits) static → 100Hz hold', () => {
-    const r = computeSignalProcessor({ tag: 'lowPassFilter', segmentLengthInBars: 4, tempo: 120 });
+    const r = computeSignalProcessor({ tag: 'lowPassFilter', segmentLengthInBars: 4, tempo: 120, timeSignature: FOUR_FOUR });
     expect(r!.lowPassFilter[0]!.value).toBe(100);
     expect(r!.lowPassFilter[1]!.value).toBe(100);
     expect(r!.lowPassFilter[2]!.value).toBe(30000);
@@ -107,7 +109,7 @@ describe('computeSignalProcessor — static branch (no SweepUp)', () => {
 
 describe('computeSignalProcessor — unsupported tags', () => {
   it('returns null for unknown tag', () => {
-    expect(computeSignalProcessor({ tag: 'fxNoiseRise', segmentLengthInBars: 4, tempo: 120 })).toBeNull();
-    expect(computeSignalProcessor({ tag: 'lowPassFilter9999', segmentLengthInBars: 4, tempo: 120 })).toBeNull();
+    expect(computeSignalProcessor({ tag: 'fxNoiseRise', segmentLengthInBars: 4, tempo: 120, timeSignature: FOUR_FOUR })).toBeNull();
+    expect(computeSignalProcessor({ tag: 'lowPassFilter9999', segmentLengthInBars: 4, tempo: 120, timeSignature: FOUR_FOUR })).toBeNull();
   });
 });

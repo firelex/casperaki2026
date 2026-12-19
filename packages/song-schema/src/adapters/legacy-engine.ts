@@ -33,6 +33,8 @@ export function fromEngineEnvelope(envelope: EngineEnvelope): EngineAdapterResul
     title: typeof raw.title === 'string' ? raw.title : undefined,
     key: raw.key,
     bpm,
+    // The metre (three-four or six-eight; absent is common time): SongSchema refuses any other value rather than it being dropped.
+    timeSignature: raw.timeSignature,
     genre: typeof raw.genre === 'string' ? raw.genre : undefined,
     producer: typeof raw.producer === 'string' ? raw.producer : undefined,
     songStructure,
@@ -68,6 +70,8 @@ export function toEngineEnvelope(song: Song): EngineEnvelope {
   if (song.title !== undefined) out.title = song.title;
   out.key = song.key;
   out.tempo = song.bpm as unknown as number;
+  // The engines read the metre beside the tempo; written only for three-four and six-eight, as in the song file.
+  if (song.timeSignature !== undefined) out.timeSignature = song.timeSignature;
   if (song.genre !== undefined) out.genre = song.genre;
   if (song.producer !== undefined) out.producer = song.producer;
   out.structure = song.songStructure.map(({ name, ...rest }) => ({
@@ -94,6 +98,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'structure',
   'arrangement',
   'patterns',
+  'timeSignature',
   'schemaVersion',
   // Brain-flavored extras that the engine ignores but fixtures sometimes carry:
   'relatedTransitionGroups',

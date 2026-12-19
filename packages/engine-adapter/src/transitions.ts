@@ -17,6 +17,13 @@
 
 import type { ValidatedCatalog, ValidatedCatalogEntry } from '@casperaki/arrangement';
 import { pickTransitionSound } from '@casperaki/arrangement';
+import { beatsPerBar, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+/** Positions count 8 units a beat (the engines read `sequenceStartPosition` over 8 as beats): beatsPerBar x 8 a bar,
+ *  24 in three-four and six-eight. */
+export function unitsPerBar(ts: TimeSignature): number {
+  return beatsPerBar(ts) * 8;
+}
 
 // ---- Tag → catalog (family, lowLevel) -----------------------------------
 // Every brain transition tag we currently honour maps to one (family,
@@ -130,7 +137,7 @@ function fnv1a(s: string): number {
 
 export interface ComputeTransitionTimingInput {
   tag: string;
-  /** seconds — segment.bars * 4 * 60/tempo. */
+  /** seconds — segment.bars * beats a bar * 60/tempo. */
   segmentDurationSeconds: number;
   /** seconds — ffprobe of the staged playsample. */
   sampleDurationSeconds: number;
@@ -143,10 +150,12 @@ export interface ComputeTransitionTimingInput {
   /** brain placement hint — only honoured for `tail` transitions when the
    *  computed offset would land outside the segment. */
   placement: 'beginningOfSegment' | 'midSegment' | 'endOfSegment' | undefined;
+  /** the song's metre: the bar a percussion break aligns to. */
+  timeSignature: TimeSignature;
 }
 
 export interface TransitionTiming {
-  /** integer 32nd-note position from segment start. */
+  /** integer position from segment start, 8 units a beat. */
   sequenceStartPosition: number;
   /** sub-32nd offset in seconds (0 for percussionBreaks* — bar-aligned). */
   sequenceStartPositionOffsetInSeconds: number;
@@ -179,17 +188,24 @@ export function computeTransitionTiming(input: ComputeTransitionTimingInput): Tr
 
   // tail branch
   // Legacy: climax = sampleDetails.climax || sampleDetails.duration; startPositionIn32ndNotes = (segDur - climax) * tempo/60 * 8.
-  // percussionBreaks*: bar-aligned (floor or ceil divisible by 32). Others: rounded down with sub-32nd offset.
+  // percussionBreaks*: bar-aligned (floor or ceil to a whole bar of units). Others: rounded down with sub-unit offset.
   const climax = input.sampleClimaxSeconds ?? sampleDur;
   const startIn32 = (segDur - climax) * tempo / 60 * 8;
   const startInt = Math.floor(startIn32);
 
+  if (input.tag === 'percussionBreaksBuildups' || input.tag === 'percussionBreaksFills') {
+    // Tempo-matched percussion breaks are four-four recordings (loops): a three-four or six-eight song never has one.
+    if (input.timeSignature !== FOUR_FOUR) {
+      throw new Error(`${input.tag} is a ${FOUR_FOUR} recording; a ${input.timeSignature} song has none`);
+    }
+  }
+  const bar = unitsPerBar(input.timeSignature);
   if (input.tag === 'percussionBreaksBuildups') {
-    const aligned = Math.floor(startInt / 32) * 32;
+    const aligned = Math.floor(startInt / bar) * bar;
     return { sequenceStartPosition: aligned, sequenceStartPositionOffsetInSeconds: 0, duration: sampleDur };
   }
   if (input.tag === 'percussionBreaksFills') {
-    const aligned = Math.ceil(startInt / 32) * 32;
+    const aligned = Math.ceil(startInt / bar) * bar;
     return { sequenceStartPosition: aligned, sequenceStartPositionOffsetInSeconds: 0, duration: sampleDur };
   }
   // fxReverse / fxTonalReverse / fxUplifter
@@ -368,18 +384,20 @@ export function resolveSnareRollSamples(input: {
   return { rows: [sorted[i0]!, sorted[i1]!], source: edm.length > 0 ? 'genre' : 'fallback' };
 }
 
-/** Snare-roll clip start in 32nd notes. The roll is right-aligned at the
- *  segment end: `segmentEnd_32 - lengthInBars*32`, where
+/** Snare-roll clip start, 8 units a beat. The roll is right-aligned at the
+ *  segment end: `segmentEnd_32 - lengthInBars * unitsPerBar`, where
  *  `segmentEnd_32 = floor(segDurSeconds * tempo/60 * 8)` (docs/54n:262 /
  *  legacy RendererClass). Offset is always 0 — the grid is bar-aligned. */
 export function computeSnareRollTiming(input: {
   segmentDurationSeconds: number;
   tempo: number;
   lengthInBars: number;
+  /** the song's metre: how many units a bar of the roll lasts. */
+  timeSignature: TimeSignature;
 }): { sequenceStartPosition: number; sequenceStartPositionOffsetInSeconds: number } {
   const segEnd32 = Math.floor(input.segmentDurationSeconds * input.tempo / 60 * 8);
   return {
-    sequenceStartPosition: segEnd32 - input.lengthInBars * 32,
+    sequenceStartPosition: segEnd32 - input.lengthInBars * unitsPerBar(input.timeSignature),
     sequenceStartPositionOffsetInSeconds: 0,
   };
 }
@@ -429,7 +447,8 @@ export interface BuildSnareRollInput {
   /** The brain-generated grid (`arrangement[seg].transitions.edmSnareDrumRoll.pattern`). */
   pattern: Readonly<Record<string, string>>;
   lengthInBars: number;
-  /** A build roll's grid: 192 steps a bar (triplets); absent = the legacy 32. */
+  /** A build roll's grid: the fine grid, 48 steps a beat (144 a bar in three-four and six-eight); absent = the legacy
+   *  grid of 8 a beat (24 a bar in three-four and six-eight). */
   stepsPerBar?: number;
   /** A build roll's rise (engine: velocity and pitch ramp over the roll); absent on legacy rolls. */
   rise?: SnareRollRise;
@@ -502,18 +521,17 @@ const FX_NOISE_RISE_TYPES = [
   'threeBarsBeforeEndOfSegment',
 ] as const;
 
-/** EffectsClass._getStartPoint — start position in 32nd notes for a given type
- *  (32 32nds per bar). */
-function noiseRiseStartPos32(type: string, bars: number): number {
+/** EffectsClass._getStartPoint — start position for a given type, 8 units a beat (`bar` units a bar). */
+function noiseRiseStartPos32(type: string, bars: number, bar: number): number {
   switch (type) {
     case 'middleOfSegment':
-      return (bars / 2) * 32;
+      return (bars / 2) * bar;
     case 'oneBarBeforeEndOfSegment':
-      return (bars - 1) * 32;
+      return (bars - 1) * bar;
     case 'twoBarsBeforeEndOfSegment':
-      return (bars - 2) * 32;
+      return (bars - 2) * bar;
     case 'threeBarsBeforeEndOfSegment':
-      return (bars - 3) * 32;
+      return (bars - 3) * bar;
     case 'beginningOfSegment':
     default:
       return 0;
@@ -524,7 +542,7 @@ export interface NoiseRiseParams {
   type: 'fxNoiseRise';
   placement: string;
   fxNoiseRiseType: string;
-  /** start position in 32nd notes (8 per beat). */
+  /** start position, 8 units a beat. */
   sequenceStartPosition: number;
   sequenceStartPositionOffsetInSeconds: number;
   /** seconds */
@@ -544,21 +562,25 @@ export interface BuildNoiseRiseInput {
   segmentBars: number;
   tempo: number;
   placement: string;
+  /** the song's metre: the bar the start points and the 3-bar decay count in. */
+  timeSignature: TimeSignature;
 }
 
 export function buildNoiseRiseBlock(input: BuildNoiseRiseInput): NoiseRiseParams {
   const { segmentName, segmentBars, tempo } = input;
   const fxNoiseRiseType =
     FX_NOISE_RISE_TYPES[fnv1a(`fxNoiseRise:${segmentName}`) % FX_NOISE_RISE_TYPES.length]!;
-  // Clamp into [0, (bars-1)*32]: keep the start inside the segment and guarantee
+  const per = beatsPerBar(input.timeSignature);
+  const bar = unitsPerBar(input.timeSignature);
+  // Clamp into [0, (bars-1) bars]: keep the start inside the segment and guarantee
   // at least one bar of attack (short segments would otherwise yield a negative
   // start position from the *BeforeEndOfSegment types).
-  const rawStart = noiseRiseStartPos32(fxNoiseRiseType, segmentBars);
-  const sequenceStartPosition = Math.max(0, Math.min(rawStart, Math.max(0, segmentBars - 1) * 32));
+  const rawStart = noiseRiseStartPos32(fxNoiseRiseType, segmentBars, bar);
+  const sequenceStartPosition = Math.max(0, Math.min(rawStart, Math.max(0, segmentBars - 1) * bar));
   // EffectsClass.js:99-103 — attack spans from the start position to the segment
   // end; decay is a fixed 3 bars (extends into the following chorus).
-  const attackDuration = ((segmentBars - sequenceStartPosition / 32) * 4 * 60) / tempo;
-  const decayDuration = (3 * 4 * 60) / tempo;
+  const attackDuration = ((segmentBars - sequenceStartPosition / bar) * per * 60) / tempo;
+  const decayDuration = (3 * per * 60) / tempo;
   return {
     type: 'fxNoiseRise',
     placement: input.placement,

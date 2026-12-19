@@ -3,7 +3,12 @@
 import { orchestrate } from '@casperaki/arrangement';
 import { describe, expect, it } from 'vitest';
 
-import { DRUM_FINE_STEPS_PER_BAR, DRUM_STEPS_PER_BAR, drumStepsPerBar, toEngineFixture } from '../src/index.js';
+import { drumStepsPerBar, FOUR_FOUR } from '@casperaki/song-schema';
+
+import { sectionDrumStepsPerBar, toEngineFixture } from '../src/index.js';
+
+const DRUM_STEPS_PER_BAR = drumStepsPerBar(FOUR_FOUR, 'legacy');
+const DRUM_FINE_STEPS_PER_BAR = drumStepsPerBar(FOUR_FOUR, 'fine');
 
 type DrumsOverride = { pattern: Record<string, string>; stepsPerBar?: number };
 const engineDrums = (genre: string, seed: string) => {
@@ -19,12 +24,12 @@ const engineDrums = (genre: string, seed: string) => {
 };
 
 describe('drum lowering', () => {
-  it('drumStepsPerBar: 32nds stay on 32 steps, exact triplets and 64ths need the fine grid, rounded triplets (1.667) round to 32nds as before', () => {
+  it('sectionDrumStepsPerBar: 32nds stay on 32 steps, exact triplets and 64ths need the fine grid, rounded triplets (1.667) round to 32nds as before', () => {
     const bars = (...beats: string[]) => [{ notes: Object.fromEntries(beats.map((b) => [b, [{ type: 'note', note: 42 }]])) }] as never;
-    expect(drumStepsPerBar(bars('0.0', '0.125', '3.875'))).toBe(DRUM_STEPS_PER_BAR);
-    expect(drumStepsPerBar(bars('0.0', '3.58333333'))).toBe(DRUM_FINE_STEPS_PER_BAR);
-    expect(drumStepsPerBar(bars('3.9375'))).toBe(DRUM_FINE_STEPS_PER_BAR);
-    expect(drumStepsPerBar(bars('1.667'))).toBe(DRUM_STEPS_PER_BAR);
+    expect(sectionDrumStepsPerBar(FOUR_FOUR, bars('0.0', '0.125', '3.875'))).toBe(DRUM_STEPS_PER_BAR);
+    expect(sectionDrumStepsPerBar(FOUR_FOUR, bars('0.0', '3.58333333'))).toBe(DRUM_FINE_STEPS_PER_BAR);
+    expect(sectionDrumStepsPerBar(FOUR_FOUR, bars('3.9375'))).toBe(DRUM_FINE_STEPS_PER_BAR);
+    expect(sectionDrumStepsPerBar(FOUR_FOUR, bars('1.667'))).toBe(DRUM_STEPS_PER_BAR);
   });
 
   it('a section\'s drum strings cover all its bars, so bars that differ reach the engine', () => {

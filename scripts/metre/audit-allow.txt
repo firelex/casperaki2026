@@ -490,34 +490,6 @@ packages/arrangement/src/vocals/scaffolding.ts:// start a fresh one. `(barIndex 
 packages/arrangement/src/vocals/scaffolding.ts:// `barIndex > 0 && barIndex % 4 === 0` (legacy starts barIndex at 1).	not a bar length: legacy rhyme lines of four bars, counted in bars in every metre
 packages/arrangement/src/vocals/scaffolding.ts:if ((barIndex + 1) % 4 === 0) {	not a bar length: legacy rhyme lines of four bars, counted in bars in every metre
 packages/arrangement/src/vocals/written-lyrics.ts:const maxHeld = (slots: LyricLine) => Math.min(holdable(slots).length, Math.floor(slots.length / 4), MAX_HELD);	not a bar length: at most a quarter of a line's notes held
-packages/engine-adapter/src/index.ts:/** Absent: 32 steps a bar (32nd notes). DRUM_FINE_STEPS_PER_BAR: 48 a beat, for triplets and 64ths. */	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:const timing = attack && lead < segBars ? { ...placed, sequenceStartPosition: placed.sequenceStartPosition + lead * 32 } : placed;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:/** The engines' drum grid: 32 steps a bar (32nd notes), the legacy format. */	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:export const DRUM_STEPS_PER_BAR = 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:export const DRUM_FINE_STEPS_PER_BAR = 192;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:const fine = drumBeats(drumBars).some((b) => on(b, DRUM_FINE_STEPS_PER_BAR / 4) && !on(b, DRUM_STEPS_PER_BAR / 4));	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/index.ts:const idx = Math.round((beat * stepsPerBar) / 4);	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/signal-processors.ts:// segLengthInSeconds = bars * 4 beats * (60/tempo) sec/beat.	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/signal-processors.ts:const segLenSec = (bars * 4 * 60) / tempo;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/signal-processors.ts:const segLen32 = bars * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/signal-processors.ts:// Static cutoff for the segment, then snap back to 30000 Hz at +1/32 past	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/signal-processors.ts:const segLenPlus132Sec = (bars + 1 / 32) * 4 * 60 / tempo;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:/** seconds — segment.bars * 4 * 60/tempo. */	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:// percussionBreaks*: bar-aligned (floor or ceil divisible by 32). Others: rounded down with sub-32nd offset.	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:const aligned = Math.floor(startInt / 32) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:const aligned = Math.ceil(startInt / 32) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:*  segment end: `segmentEnd_32 - lengthInBars*32`, where	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:sequenceStartPosition: segEnd32 - input.lengthInBars * 32,	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:/** A build roll's grid: 192 steps a bar (triplets); absent = the legacy 32. */	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:*  (32 32nds per bar). */	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:return (bars / 2) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:return (bars - 1) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:return (bars - 2) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:return (bars - 3) * 32;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:// Clamp into [0, (bars-1)*32]: keep the start inside the segment and guarantee	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:const sequenceStartPosition = Math.max(0, Math.min(rawStart, Math.max(0, segmentBars - 1) * 32));	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:const attackDuration = ((segmentBars - sequenceStartPosition / 32) * 4 * 60) / tempo;	TODO(task 11): assumes 4 beats a bar
-packages/engine-adapter/src/transitions.ts:const decayDuration = (3 * 4 * 60) / tempo;	TODO(task 11): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:// intros and outros of drums and bass to mix in and out of, 8/16/32-bar phrases, a long breakdown, a second drop of	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:// 32 bars; 7-8 minutes. Everything else as EDM (drums, fitted bass, instrument picker, stabs, drop run-up, chops).	TODO(task 1): assumes 4 beats a bar
 packages/song-schema/src/genres.ts:[['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],	TODO(task 1): assumes 4 beats a bar

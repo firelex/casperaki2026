@@ -71,6 +71,7 @@ import { readFileSync } from 'node:fs';
 import type { ValidatedCatalog, ValidatedCatalogEntry } from '@casperaki/arrangement';
 import { resolveTransitionSound } from '@casperaki/arrangement';
 import { baseGenre, SongGenreSchema } from '@casperaki/song-schema';
+import { beatsPerBar, drumStepsPerBar, FOUR_FOUR, secondsPerBar, timeSignatureOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
 import type {
   AdapterDiagnostic,
   InstrumentDefinition,
@@ -90,6 +91,7 @@ import {
   resolveSnareRollSamples,
   storedSnareRollSamples,
   resolveTransitionRow,
+  unitsPerBar,
 } from './transitions.js';
 import {
   computeSignalProcessor,
@@ -616,7 +618,9 @@ interface EngineDrumsOverride {
   reset: true;
   /** Lane → one character a step ('x' hit, '0' rest) for every bar of the section, `stepsPerBar` steps a bar. */
   pattern: Record<string, string>;
-  /** Absent: 32 steps a bar (32nd notes). DRUM_FINE_STEPS_PER_BAR: 48 a beat, for triplets and 64ths. */
+  /** The legacy grid is 8 steps a beat, the fine grid 48 (triplets and 64ths), times the metre's beats a bar
+   *  (song-schema drumStepsPerBar). Absent only in a common-time song on the legacy grid; a three-four or six-eight
+   *  section always names its grid. */
   stepsPerBar?: number;
 }
 interface EngineBassOverride {
@@ -1103,6 +1107,10 @@ export function toEngineFixture(
   const envelope = JSON.parse(BASE_ENGINE_SONG) as EngineSong;
 
   envelope.tempo = song.bpm;
+  // The song's metre, written only for three-four and six-eight (a common-time fixture stays as it was): a bar of 3
+  // beats, chords one a pulse.
+  const ts = timeSignatureOf(song);
+  if (ts !== FOUR_FOUR) envelope.timeSignature = ts;
   envelope.key = song.key;
   // A derived genre (genre recipe) goes as its base genre: the engine's mix tables know only those.
   if (song.genre !== undefined) envelope.genre = engineGenre(song.genre);
@@ -1206,7 +1214,7 @@ export function toEngineFixture(
         signalProcessorsDropped.push({ segment: seg.name, display, tag });
         continue;
       }
-      const block = computeSignalProcessor({ tag, segmentLengthInBars: segBarsLen, tempo: song.bpm });
+      const block = computeSignalProcessor({ tag, segmentLengthInBars: segBarsLen, tempo: song.bpm, timeSignature: ts });
       if (!block) {
         loweredSP[display] = entry;
         signalProcessorsDropped.push({ segment: seg.name, display, tag });
@@ -1246,10 +1254,10 @@ export function toEngineFixture(
       // for it (docs/58 widened-kit lowering).
       // Every bar of the section, not only its first: 2- and 4-bar patterns (and a roll every 4th bar) play as written.
       // A section with a hit off the 32nd grid (triplets, 64ths) goes on the engines' fine grid.
-      const stepsPerBar = drumStepsPerBar(drumsBars);
+      const stepsPerBar = sectionDrumStepsPerBar(ts, drumsBars);
       const pattern: Record<string, string> = {};
       for (const [lane, midi] of Object.entries(DRUM_MIDI)) {
-        const grid = gridFromBrainBars(drumsBars, midi, stepsPerBar);
+        const grid = gridFromBrainBars(ts, drumsBars, midi, stepsPerBar);
         if (grid.includes('x')) pattern[lane] = grid;
       }
       // reset: the segment's pattern REPLACES the kit's base pattern. Without
@@ -1260,7 +1268,7 @@ export function toEngineFixture(
         type: 'brainRoundtrip',
         reset: true,
         pattern,
-        ...(stepsPerBar === DRUM_STEPS_PER_BAR ? {} : { stepsPerBar }),
+        ...(ts === FOUR_FOUR && stepsPerBar === drumStepsPerBar(FOUR_FOUR, 'legacy') ? {} : { stepsPerBar }),
       };
     }
 
@@ -1407,8 +1415,7 @@ export function toEngineFixture(
     let nextId = options.transitionPlaysampleIdBase ?? 40000;
     let nextFilenameIdx = options.transitionInstFilenameStart ?? nextInstIndex();
     const tempo = song.bpm;
-    const beatSec = 60 / tempo;
-    const barSec = beatSec * 4;
+    const barSec = secondsPerBar(ts, tempo);
 
     for (const seg of segments) {
       const segBars = seg.bars?.length ?? 0;
@@ -1447,7 +1454,7 @@ export function toEngineFixture(
             transitionsDropped.push({ segment: seg.name, tag, reason: 'no snareDrumsElectronic catalog rows' });
             continue;
           }
-          const rollTiming = computeSnareRollTiming({ segmentDurationSeconds: leadSec, tempo, lengthInBars: rollEntry.lengthInBars });
+          const rollTiming = computeSnareRollTiming({ segmentDurationSeconds: leadSec, tempo, lengthInBars: rollEntry.lengthInBars, timeSignature: ts });
           const instId = nextId++;
           const sampleId0 = nextId++;
           const sampleId1 = nextId++;
@@ -1519,10 +1526,10 @@ export function toEngineFixture(
         const attack = TRANSITION_TAG_TO_LOW_LEVEL[tag]!.timingBranch === 'attack';
         const placed = computeTransitionTiming({
           tag, segmentDurationSeconds: attack ? segDurSec : leadSec, sampleDurationSeconds: durSec,
-          sampleClimaxSeconds: climaxSec, tempo, placement,
+          sampleClimaxSeconds: climaxSec, tempo, placement, timeSignature: ts,
         });
         // A hit at atBar starts there.
-        const timing = attack && lead < segBars ? { ...placed, sequenceStartPosition: placed.sequenceStartPosition + lead * 32 } : placed;
+        const timing = attack && lead < segBars ? { ...placed, sequenceStartPosition: placed.sequenceStartPosition + lead * unitsPerBar(ts) } : placed;
         const built = buildTransitionAssets({
           tag, key, segmentName: seg.name,
           playsampleId: nextId++,
@@ -1573,6 +1580,7 @@ export function toEngineFixture(
           segmentBars: transitionPlace(tag, entry, seg.name, segBars).lead,
           tempo,
           placement: entry.placement ?? 'endOfSegment',
+          timeSignature: ts,
         });
         const segArr = newArrangement[seg.name];
         if (segArr) (segArr.transitions as Record<string, unknown>)[tag] = block;
@@ -2321,10 +2329,10 @@ function tonalBarsFromBrainBars(
   });
 }
 
-/** The engines' drum grid: 32 steps a bar (32nd notes), the legacy format. */
-export const DRUM_STEPS_PER_BAR = 32;
-/** The engines' fine drum grid: 48 steps a beat, which holds 32nds, 64ths, 16th and 32nd triplets exactly. */
-export const DRUM_FINE_STEPS_PER_BAR = 192;
+/** The engines' drum grids: the legacy one, 8 steps a beat (32nd notes), and the fine one, 48 steps a beat, which holds
+ *  32nds, 64ths, 16th and 32nd triplets exactly. A bar has beatsPerBar of them (song-schema drumStepsPerBar). */
+const LEGACY_STEPS_PER_BEAT = 8;
+const FINE_STEPS_PER_BEAT = 48;
 
 function drumBeats(drumBars: BrainBar[]): number[] {
   const beats: number[] = [];
@@ -2339,20 +2347,21 @@ function drumBeats(drumBars: BrainBar[]): number[] {
   return beats;
 }
 
-/** The grid a section's drums need: the fine grid when a hit sits exactly on it but off the 32nd grid (the Casperaki
- *  Pop generators write such triplets and 64ths). Older library patterns write triplets as rounded decimals (1.667);
- *  those keep playing rounded to the nearest 32nd, as they always have. */
-export function drumStepsPerBar(drumBars: BrainBar[]): number {
+/** The steps a bar of a section's drums in the metre `ts`: the fine grid when a hit sits exactly on it but off the
+ *  32nd grid (the Casperaki Pop generators write such triplets and 64ths), else the legacy grid. Older library patterns
+ *  write triplets as rounded decimals (1.667); those keep playing rounded to the nearest 32nd, as they always have. */
+export function sectionDrumStepsPerBar(ts: TimeSignature, drumBars: BrainBar[]): number {
   const on = (beat: number, perBeat: number) => Math.abs(beat * perBeat - Math.round(beat * perBeat)) < 1e-6;
-  const fine = drumBeats(drumBars).some((b) => on(b, DRUM_FINE_STEPS_PER_BAR / 4) && !on(b, DRUM_STEPS_PER_BAR / 4));
-  return fine ? DRUM_FINE_STEPS_PER_BAR : DRUM_STEPS_PER_BAR;
+  const fine = drumBeats(drumBars).some((b) => on(b, FINE_STEPS_PER_BEAT) && !on(b, LEGACY_STEPS_PER_BEAT));
+  return drumStepsPerBar(ts, fine ? 'fine' : 'legacy');
 }
 
 /**
  * The step grid of `midi` over every bar of the section: `stepsPerBar` characters a bar, 'x' for a hit. The engine
  * plays the string once across the section (its length is the section's bars).
  */
-function gridFromBrainBars(drumBars: BrainBar[], midi: number, stepsPerBar: number): string {
+function gridFromBrainBars(ts: TimeSignature, drumBars: BrainBar[], midi: number, stepsPerBar: number): string {
+  const per = beatsPerBar(ts);
   const grid = new Array(drumBars.length * stepsPerBar).fill('0');
   drumBars.forEach((bar, barIdx) => {
     for (const [beatKey, events] of Object.entries(bar.notes ?? {})) {
@@ -2360,7 +2369,7 @@ function gridFromBrainBars(drumBars: BrainBar[], midi: number, stepsPerBar: numb
       if (!Number.isFinite(beat)) continue;
       for (const ev of events) {
         if (ev?.type === 'note' && ev.note === midi) {
-          const idx = Math.round((beat * stepsPerBar) / 4);
+          const idx = Math.round((beat * stepsPerBar) / per);
           if (idx >= 0 && idx < stepsPerBar) grid[barIdx * stepsPerBar + idx] = 'x';
         }
       }

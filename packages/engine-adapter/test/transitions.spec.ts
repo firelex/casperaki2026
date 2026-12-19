@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { loadValidatedCatalog } from '@casperaki/arrangement';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 import {
   EDM_SNARE_DRUM_ROLL_TAG,
   TRANSITION_TAG_TO_LOW_LEVEL,
@@ -23,7 +24,7 @@ import {
 
 describe('buildNoiseRiseBlock — fxNoiseRise expansion (docs/62 A7)', () => {
   it('expands the EffectsClass param object (freqs + dB envelope + 3-bar decay)', () => {
-    const b = buildNoiseRiseBlock({ segmentName: 'preChorus1', segmentBars: 8, tempo: 120, placement: 'endOfSegment' });
+    const b = buildNoiseRiseBlock({ segmentName: 'preChorus1', segmentBars: 8, tempo: 120, placement: 'endOfSegment', timeSignature: FOUR_FOUR });
     expect(b.type).toBe('fxNoiseRise');
     expect(b.frequencyStart).toBe(100);
     expect(b.frequencyEnd).toBe(20000);
@@ -41,8 +42,8 @@ describe('buildNoiseRiseBlock — fxNoiseRise expansion (docs/62 A7)', () => {
   });
 
   it('is deterministic per segment name, and clamps short segments to >= 1 bar of attack', () => {
-    const a = buildNoiseRiseBlock({ segmentName: 'verse1', segmentBars: 2, tempo: 100, placement: 'endOfSegment' });
-    const b = buildNoiseRiseBlock({ segmentName: 'verse1', segmentBars: 2, tempo: 100, placement: 'endOfSegment' });
+    const a = buildNoiseRiseBlock({ segmentName: 'verse1', segmentBars: 2, tempo: 100, placement: 'endOfSegment', timeSignature: FOUR_FOUR });
+    const b = buildNoiseRiseBlock({ segmentName: 'verse1', segmentBars: 2, tempo: 100, placement: 'endOfSegment', timeSignature: FOUR_FOUR });
     expect(a).toEqual(b); // deterministic
     // even if the picked type is *threeBarsBeforeEnd*, the start clamps to <= (2-1)*32.
     expect(a.sequenceStartPosition).toBeGreaterThanOrEqual(0);
@@ -60,6 +61,7 @@ describe('computeTransitionTiming — attack branch (cymbalsCrashHit class)', ()
       sampleClimaxSeconds: null,      // default 0 for attack
       tempo: 100,
       placement: 'beginningOfSegment',
+      timeSignature: FOUR_FOUR,
     });
     expect(t.sequenceStartPosition).toBe(0);
     expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
@@ -82,6 +84,7 @@ describe('computeTransitionTiming — attack branch (cymbalsCrashHit class)', ()
       sampleClimaxSeconds: 0.5,
       tempo: 120,
       placement: 'beginningOfSegment',
+      timeSignature: FOUR_FOUR,
     });
     expect(t.sequenceStartPosition).toBe(-8);
     expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
@@ -104,6 +107,7 @@ describe('computeTransitionTiming — tail branch (fxReverse class)', () => {
       sampleClimaxSeconds: null,
       tempo: 120,
       placement: 'endOfSegment',
+      timeSignature: FOUR_FOUR,
     });
     expect(t.sequenceStartPosition).toBe(224);  // = 16s - 2s in 32nds at 120bpm
     expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
@@ -120,6 +124,7 @@ describe('computeTransitionTiming — tail branch (fxReverse class)', () => {
       sampleClimaxSeconds: null,
       tempo: 120,
       placement: 'midSegment',
+      timeSignature: FOUR_FOUR,
     });
     expect(t.sequenceStartPosition).toBe(192);
     expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
@@ -135,6 +140,7 @@ describe('computeTransitionTiming — tail branch (fxReverse class)', () => {
       sampleClimaxSeconds: null,
       tempo: 120,
       placement: 'beginningOfSegment',
+      timeSignature: FOUR_FOUR,
     });
     expect(t.sequenceStartPosition).toBe(224);
     expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
@@ -326,7 +332,7 @@ describe('edmSnareDrumRoll — TransitionPattern lowering', () => {
     it('right-aligns the roll at the segment end (segEnd_32 - lengthInBars*32)', () => {
       // 4 bars @ 128bpm: segDur = 4*4*60/128 = 7.5s; segEnd_32 = floor(7.5*128/60*8) = 128.
       // 4-bar roll → start = 128 - 4*32 = 0 (fills the whole segment).
-      const t = computeSnareRollTiming({ segmentDurationSeconds: 7.5, tempo: 128, lengthInBars: 4 });
+      const t = computeSnareRollTiming({ segmentDurationSeconds: 7.5, tempo: 128, lengthInBars: 4, timeSignature: FOUR_FOUR });
       expect(t.sequenceStartPosition).toBe(0);
       expect(t.sequenceStartPositionOffsetInSeconds).toBe(0);
     });
@@ -334,7 +340,7 @@ describe('edmSnareDrumRoll — TransitionPattern lowering', () => {
     it('a short roll on a long segment starts late', () => {
       // 8 bars @ 120bpm: segDur = 16s; segEnd_32 = floor(16*120/60*8) = 256.
       // 2-bar roll → start = 256 - 64 = 192.
-      const t = computeSnareRollTiming({ segmentDurationSeconds: 16, tempo: 120, lengthInBars: 2 });
+      const t = computeSnareRollTiming({ segmentDurationSeconds: 16, tempo: 120, lengthInBars: 2, timeSignature: FOUR_FOUR });
       expect(t.sequenceStartPosition).toBe(192);
       expect(t.sequenceStartPosition % 32).toBe(0);
     });
@@ -398,6 +404,7 @@ describe('buildTransitionAssets', () => {
       sampleClimaxSeconds: 0,
       tempo: 100,
       placement: 'beginningOfSegment',
+      timeSignature: FOUR_FOUR,
     });
     const built = buildTransitionAssets({
       tag: 'cymbalsCrashHit', segmentName: 'chorus1',

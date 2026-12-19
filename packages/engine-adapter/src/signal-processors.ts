@@ -20,6 +20,10 @@
 //
 // All 10 tags above are in the same legacy switch — they only differ in
 // the starting frequency (parsed from digits in the tag, default 100).
+//
+// Points count 8 units a beat (32nd notes): a bar is beatsPerBar x 8 units (24 in three-four and six-eight).
+
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 export const SUPPORTED_SP_TAGS: readonly string[] = [
   'lowPassFilter',
@@ -89,6 +93,8 @@ export interface ComputeSignalProcessorInput {
   segmentLengthInBars: number;
   /** song tempo (BPM). */
   tempo: number;
+  /** the song's metre: how many beats a bar lasts. */
+  timeSignature: TimeSignature;
 }
 
 /** Returns null for unsupported tags so the adapter can skip with a
@@ -98,10 +104,11 @@ export function computeSignalProcessor(input: ComputeSignalProcessorInput): Sign
   if (!SP_TAG_SET.has(input.tag)) return null;
   const tempo = input.tempo;
   const bars = input.segmentLengthInBars;
+  const per = beatsPerBar(input.timeSignature);
 
-  // segLengthInSeconds = bars * 4 beats * (60/tempo) sec/beat.
-  const segLenSec = (bars * 4 * 60) / tempo;
-  const segLen32 = bars * 32;
+  // segLengthInSeconds = bars * beats a bar * (60/tempo) sec/beat (written so a common-time value is the same float as ever).
+  const segLenSec = (bars * per * 60) / tempo;
+  const segLen32 = bars * per * 8;
 
   // docs/62 A7 — fadeIn/fadeOut → a 2-point dB volume ramp over the whole
   // segment (legacy EffectsClass.js:114-144). fadeIn ramps up from quiet to
@@ -134,10 +141,10 @@ export function computeSignalProcessor(input: ComputeSignalProcessorInput): Sign
     };
   }
 
-  // Static cutoff for the segment, then snap back to 30000 Hz at +1/32 past
+  // Static cutoff for the segment, then snap back to 30000 Hz one unit (an eighth of a beat) past
   // the segment end (so the next segment isn't filtered). Mirrors the legacy
   // 3-point output exactly.
-  const segLenPlus132Sec = (bars + 1 / 32) * 4 * 60 / tempo;
+  const segLenPlus132Sec = (bars + 1 / (8 * per)) * per * 60 / tempo;
   return {
     type: input.tag,
     lowPassFilter: [

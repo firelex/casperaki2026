@@ -34,6 +34,8 @@ export function fromBrainJsonb(details: unknown): BrainAdapterResult {
     title: typeof raw.title === 'string' ? raw.title : undefined,
     key: raw.key,
     bpm,
+    // The metre (three-four or six-eight; absent is common time): SongSchema refuses any other value rather than it being dropped.
+    timeSignature: raw.timeSignature,
     genre: typeof raw.genre === 'string' ? raw.genre : undefined,
     producer: typeof raw.producer === 'string' ? raw.producer : undefined,
     songStructure,
@@ -67,6 +69,7 @@ export function toBrainJsonb(song: Song): Record<string, unknown> {
     title: song.title,
     key: song.key,
     bpm: song.bpm,
+    timeSignature: song.timeSignature,
     genre: song.genre,
     producer: song.producer,
     songStructure: song.songStructure.map(({ name, ...rest }) => ({
@@ -94,6 +97,7 @@ const KNOWN_BRAIN_KEYS = new Set([
   'structure',
   'arrangement',
   'patterns',
+  'timeSignature',
   'instrumentDefinitions',
   'aiArtifacts',
   'generator',

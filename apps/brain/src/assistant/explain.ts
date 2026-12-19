@@ -5,7 +5,7 @@
 import { LEAD_VOCAL_TRACK } from '@casperaki/arrangement';
 import { computeSignalProcessor } from '@casperaki/engine-adapter';
 import { parseChord, parseNoteString, scalePitchClasses } from '@casperaki/music-theory';
-import { userAudioTracks, userAudioWindow, VOCAL_FX_KIND, type Song } from '@casperaki/song-schema';
+import { timeSignatureOf, userAudioTracks, userAudioWindow, VOCAL_FX_KIND, type Song, type TimeSignature } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { spellingOf, type KeySpelling } from './spelling.js';
@@ -192,8 +192,8 @@ interface Point {
 }
 
 /** What a track's automation does in a section, in words. */
-function movement(block: Record<string, unknown>, bars: number, bpm: number): string[] {
-  const written = typeof block.type === 'string' ? computeSignalProcessor({ tag: block.type, segmentLengthInBars: bars, tempo: bpm }) : null;
+function movement(block: Record<string, unknown>, bars: number, bpm: number, ts: TimeSignature): string[] {
+  const written = typeof block.type === 'string' ? computeSignalProcessor({ tag: block.type, segmentLengthInBars: bars, tempo: bpm, timeSignature: ts }) : null;
   const curve = (name: 'lowPassFilter' | 'volume') => (Array.isArray(block[name]) ? block[name] : (written?.[name] ?? [])) as Point[];
   const out: string[] = [];
   const filter = curve('lowPassFilter').map((p) => p.value);
@@ -246,7 +246,7 @@ export function explainSection(song: Song, section: string): string {
   const joined = now.filter((t) => !was.includes(t));
   const left = was.filter((t) => !now.includes(t));
   const payload = song.arrangement[section];
-  const moves = Object.entries(payload?.signalProcessors ?? {}).flatMap(([track, block]) => movement(block, barsOf(seg), song.bpm).map((m) => `- ${track}: ${m}`));
+  const moves = Object.entries(payload?.signalProcessors ?? {}).flatMap(([track, block]) => movement(block, barsOf(seg), song.bpm, timeSignatureOf(song)).map((m) => `- ${track}: ${m}`));
   const transitions = Object.entries((payload?.transitions ?? {}) as Record<string, { type?: string; placement?: string }>).map(([tag, t]) => `${t.type ?? tag} ${PLACES[t.placement ?? ''] ?? ''}`.trim());
   const fills = Object.keys(payload?.fills ?? {});
   return [
