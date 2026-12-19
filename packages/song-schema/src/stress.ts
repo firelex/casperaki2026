@@ -125,7 +125,8 @@ export function gradeNoteIn(ts: TimeSignature, beat: number, duration: number, p
 }
 
 /** heardStress in the metre `ts`: in three-four and six-eight a note graded either is heard stressed on a strong or medium
- *  beat no shorter than the note before it, unstressed elsewhere no longer than it (as common time hears its beats). */
+ *  beat no shorter than the note before it, unstressed elsewhere no longer than it. Only the note before is weighed
+ *  (`next` is taken for the common-time rule's signature and not read in the metre). */
 export function heardStressIn(ts: TimeSignature, beat: number, duration: number, prev: number | undefined, next: number | undefined): Stress {
   if (parseTimeSignature(ts) === FOUR_FOUR) return heardStress(beat, duration, prev, next);
   const g = metreGrade(ts, beat, duration);

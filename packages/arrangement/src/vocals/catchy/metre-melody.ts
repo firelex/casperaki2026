@@ -90,7 +90,6 @@ export function metreRhythms(profile: MetreMelodyProfile, type: SungType): reado
   return [...ofType, ...sung.filter((p) => !ofType.includes(p))];
 }
 
-
 const habitsCache = new Map<string, Readonly<Record<Measure, Habit>>>();
 
 /** The melodic habits of a metre section type: every measure (measure.ts) of the bank's sections of the type, on the
@@ -100,7 +99,6 @@ export function metreHabits(profile: MetreMelodyProfile, type: SungType): Readon
   const cached = habitsCache.get(key);
   if (cached) return cached;
   const grid = metreProfileGrid(profile);
-  const own = profileSections(profile, type);
   const from = metreShapes(profile, type);
   const samples = from.map((p) => {
     const { notes, bars } = precedentNotesOn(grid, p);

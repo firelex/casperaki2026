@@ -15,9 +15,9 @@ import { createRng } from '@casperaki/music-theory';
 import { orchestrate, vocalSelections } from '../orchestrate/index.js';
 import { rapSections } from './rap.js';
 import { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf } from '../vocals/lyric-rhythms.js';
-import { drawRhythm, expandMergedToSegment, rhythmPool, type MergedPrecedent } from '../vocals/precedents.js';
+import { drawRhythm, expandMergedToSegmentIn, rhythmPool, type MergedPrecedent } from '../vocals/precedents.js';
 import { precedentNotes } from '../vocals/catchy/measure.js';
-import { notesAsPrecedent, recutFit, recutRhythm, type RecutRhythm } from '../vocals/recut.js';
+import { notesAsPrecedent, recutFitIn, recutRhythmIn, type RecutRhythm } from '../vocals/recut.js';
 import { ECHO_TYPES, MAX_LINE_SYLLABLES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../vocals/catchy/choose.js';
@@ -40,7 +40,7 @@ import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks }
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 import { followsMelodyTrack } from '../arrangement-polish/follow-melody.js';
-import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
+import { beatsPerBar, FOUR_FOUR, lineBeats, timeSignatureOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 export const LEAD_VOCAL_TRACK = 'Vocal';
 /** Tries for a melody that differs from the current one before giving up. */
@@ -219,9 +219,9 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
   for (const type of chosenOrder(params, [...types])) {
     if (type === 'chorus' && userChorusOf(params.params)) continue;
     if (isChosenType(params, type)) {
-      // the melodies the song sings now, as generated (a song not made here, a fixture or an import in three-four or
-      // six-eight, records none yet)
-      const not = chosenOfType(generatorParams(current), type);
+      // the melodies the song sings now: as stored in common time; in three-four and six-eight as generated (every
+      // metre section is chosen, but a song not made here, a fixture or an import, records none yet)
+      const not = chosenOfType(timeSignatureOf(working) === FOUR_FOUR ? params : generatorParams(current), type);
       const v = (melodyVariantsOf(next.params)[type] ?? 0) + 1;
       const again = withChosenAgain(next, current, type, { bars: Object.values(not)[0]!.bars, parts: [{ part: type }], not, stream: `vocals/catchy/${type}#v${v}` }).params;
       next = withInner(again, { ...(again.params ?? {}), [MELODY_VARIANTS_PARAM]: { ...melodyVariantsOf(next.params), [type]: v } });
@@ -534,7 +534,8 @@ export function applySungVocalsOver(working: Song, sung: { melody: SungMelody; t
  *  one pattern length of the type (one line per two bars). */
 export type LyricsByType = Readonly<Record<string, readonly string[]>>;
 
-const LINE_BARS = 2;
+/** The bars of a lyric line in the metre `ts` (lineBeats: two bars of common time or six-eight, four of three-four). */
+const lineBarsOf = (ts: TimeSignature): number => lineBeats(ts) / beatsPerBar(ts);
 /** The beats a genre's every second lyric line leaves empty (its recipe's vocal space), 0 for none. */
 const vocalRestBeats = (genre: string): number => genreRecipe(genre)?.vocalSpace?.restBeats ?? 0;
 /** Section types whose every section has words of its own (song-schema, which the web shares). */
@@ -554,10 +555,11 @@ function melodyBarsOf(params: GenerateParams, generated: Song): (type: string) =
 
 /** The parts the lyrics of a song are written in, in song order: a part per sung section of a type in
  *  OWN_WORDS_TYPES ("verse1", "verse2"), a part per other sung type ("chorus"); each with its section type and how many
- *  lines it needs (one per two bars of the melody chosen for the type). */
+ *  lines it needs (one per lyric line of the melody chosen for the type: two bars, four in three-four). */
 export function lyricsFirstParts(params: GenerateParams): { readonly part: string; readonly type: string; readonly lines: number }[] {
   const generated = orchestrate(params);
   const melodyBars = melodyBarsOf(params, generated);
+  const lineBars = lineBarsOf(timeSignatureOf(generated));
   const out: { part: string; type: string; lines: number }[] = [];
   for (const s of generated.songStructure) {
     const type = segmentType(s.name);
@@ -565,7 +567,7 @@ export function lyricsFirstParts(params: GenerateParams): { readonly part: strin
     if (bars === undefined || !generated.arrangement[s.name]?.overrides[LEAD_VOCAL_TRACK]) continue;
     const part = OWN_WORDS_TYPES.has(type) ? s.name : type;
     if (out.some((x) => x.part === part)) continue;
-    out.push({ part, type, lines: bars / LINE_BARS });
+    out.push({ part, type, lines: bars / lineBars });
   }
   return out;
 }
@@ -573,16 +575,18 @@ export function lyricsFirstParts(params: GenerateParams): { readonly part: strin
 /** For each lyric line of a section of `sectionBars` bars, the line of the `patternBars`-bar pattern it sings: the
  *  generator lays the pattern over a longer section by repeating it and copying its last bars into what is left
  *  (expandMergedToSegment), and each line takes the words of the bars it was copied from. */
-function patternLineOf(patternBars: number, sectionBars: number): number[] {
+function patternLineOf(ts: TimeSignature, patternBars: number, sectionBars: number): number[] {
+  const per = beatsPerBar(ts);
+  const lineBars = lineBarsOf(ts);
   const probe = {
     properties: { start: 0, end: patternBars },
-    melody: Object.fromEntries(Array.from({ length: patternBars }, (_, b) => [`${b * 4}.0`, [{ midi: b, duration: 1 }]])),
+    melody: Object.fromEntries(Array.from({ length: patternBars }, (_, b) => [`${b * per}.0`, [{ midi: b, duration: 1 }]])),
   } as unknown as MergedPrecedent;
-  const sourceBar = new Map(expandMergedToSegment(probe, sectionBars).map((e) => [e.barIndex, e.midi]));
-  return Array.from({ length: sectionBars / LINE_BARS }, (_, i) => {
-    const bar = sourceBar.get(i * LINE_BARS);
+  const sourceBar = new Map(expandMergedToSegmentIn(ts, probe, sectionBars).map((e) => [e.barIndex, e.midi]));
+  return Array.from({ length: sectionBars / lineBars }, (_, i) => {
+    const bar = sourceBar.get(i * lineBars);
     if (bar === undefined) throw new TrackEditError(400, 'section_length', `A section of ${sectionBars} bars cannot sing a ${patternBars}-bar melody line by line.`);
-    return Math.floor(bar / LINE_BARS);
+    return Math.floor(bar / lineBars);
   });
 }
 
@@ -594,11 +598,12 @@ function sectionsOfPart(generated: Song, part: string): Song['songStructure'] {
 /** The part's lines for each of its sections (a longer section sings them as its bars repeat the pattern), by
  *  section name. */
 function linesBySection(generated: Song, part: string, lines: readonly string[]): WrittenLyrics {
-  const patternBars = lines.length * LINE_BARS;
-  return Object.fromEntries(sectionsOfPart(generated, part).map((s) => [s.name, patternLineOf(patternBars, s.bars.length).map((k) => lines[k]!)]));
+  const ts = timeSignatureOf(generated);
+  const patternBars = lines.length * lineBarsOf(ts);
+  return Object.fromEntries(sectionsOfPart(generated, part).map((s) => [s.name, patternLineOf(ts, patternBars, s.bars.length).map((k) => lines[k]!)]));
 }
 
-/** The words of these parts, one line per two bars of their recut rhythm. */
+/** The words of these parts, one line per lyric line of their recut rhythm. */
 function wordsOfParts(params: GenerateParams, current: Song, parts: readonly string[]): Record<string, string[]> {
   const stored = lyricRhythmsOf(params.params);
   const written = writtenLyricsOf(params.params);
@@ -607,7 +612,7 @@ function wordsOfParts(params: GenerateParams, current: Song, parts: readonly str
       const first = sectionsOfPart(current, part)[0];
       const words = first ? written[first.name] : undefined;
       if (!first || !words) throw new TrackEditError(409, 'no_lyrics', 'Write lyrics first: a new rhythm is bent to the words.');
-      return [part, words.slice(0, stored[part]!.bars / LINE_BARS)];
+      return [part, words.slice(0, stored[part]!.bars / lineBarsOf(timeSignatureOf(current)))];
     }),
   );
 }
@@ -724,7 +729,8 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
     }
     for (const part of parts) {
       const lines = lyrics[part]!;
-      if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
+      const lineBars = lineBarsOf(timeSignatureOf(generated));
+      if (lines.length * lineBars !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / lineBars} lines (one per ${lineBars} bars), not ${lines.length}.`);
     }
     if (isChosenType(shown, type) && isChildren(shown.genre)) {
       // A children's song: the same tune, new words (children-words.ts). Every part is sung to the type's stored tune
@@ -772,8 +778,8 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
     // cut onto is passed over; the type's own rhythm must take them (its error stands).
     const cutting = { bpm: shown.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(shown.genre) };
     const own = recutOfType(stored, type)?.source ?? melody.rhythmic;
-    const cut = (source: typeof own) => Object.fromEntries(parts.map((part) => [part, recutRhythm(source, lyrics[part]!, cutting)]));
-    const fitOf = (r: Record<string, RecutRhythm>) => parts.reduce((a, part) => a + recutFit(r[part]!, lyrics[part]!), 0);
+    const cut = (source: typeof own) => Object.fromEntries(parts.map((part) => [part, recutRhythmIn(timeSignatureOf(generated), source, lyrics[part]!, cutting)]));
+    const fitOf = (r: Record<string, RecutRhythm>) => parts.reduce((a, part) => a + recutFitIn(timeSignatureOf(generated), r[part]!, lyrics[part]!), 0);
     let best = cut(own);
     let bestFit = fitOf(best);
     // A recipe lesson (EDM, owner 2026-12-03); other genres keep the type's own rhythm.
@@ -831,7 +837,7 @@ export function newRhythm(working: Song, type: string): Song {
   }
   for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
     const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm, rng: createRng(`${params.seed}/vocals/rhythm/${type}#v${v}`) });
-    const recuts = Object.fromEntries(parts.map((part) => [part, recutRhythm(rhythm, lines[part]!, { bpm: params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(params.genre) })]));
+    const recuts = Object.fromEntries(parts.map((part) => [part, recutRhythmIn(timeSignatureOf(current), rhythm, lines[part]!, { bpm: params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(params.genre) })]));
     const next = paramsWithoutSung(withRhythms(params, new Set([type]), recuts, { [type]: v }), new Set([type]), true);
     if (rhythmSignature(orchestrate(next), type) === before) continue;
     return applyVocalParams(working, next, new Set([type]));

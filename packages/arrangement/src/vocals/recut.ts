@@ -1,6 +1,6 @@
 // The recut: a rhythm pattern bent to written lines (docs/superpowers/specs/2026-11-27-lyrics-first-singing-design.md,
-// step 3). The pattern is laid over the section (tiled as melodies are tiled) and cut into lines of LINE_BARS bars,
-// one per written line. Each line gets, one note per syllable, the cheapest layout on an eighth grid that the
+// step 3). The pattern is laid over the section (tiled as melodies are tiled) and cut into lyric lines of the song's
+// metre (lineBeats: two bars of common time or six-eight, four of three-four), one per written line. Each line gets, one note per syllable, the cheapest layout on an eighth grid that the
 // lyric check accepts: every syllable on a note whose grade (stress.ts) takes it, no note longer than the syllable may
 // be sung (syllable-length.ts), a note held for HOLD_BEATS or more only on a word's end, and the lines read back as
 // the same lines (lyric-lines.ts moves short legato notes at a line's end into the next line as its pickup; the
@@ -8,9 +8,10 @@
 //
 // Cost (owner and Claude, 2026-11-27: keep what works, change what must change): a note kept as the pattern has it
 // costs nothing, so the longest stretches that already fit survive; its length changed 1; its onset moved a sixteenth
-// or an eighth 2 per sixteenth (3 when it moves from or onto beat 1 or 3); a pattern note left out 3; a note added
+// or an eighth 2 per sixteenth (3 when it moves from or onto a strong beat); a pattern note left out 3; a note added
 // inside a pattern note (a split) 3, anywhere else 4. The search is exact over that grid (Dijkstra over layouts), so
-// it always finds a layout when one exists, and one always exists for a line of up to 11 syllables in two bars: a
+// it always finds a layout when one exists, and in common time one always exists for a line of up to 11 syllables in
+// its two bars (a six-eight line is 6 beats, a three-four line 12, so the number scales with the line's eighths): a
 // recut that finds none is a bug and throws, naming the line.
 
 import { z } from 'zod';

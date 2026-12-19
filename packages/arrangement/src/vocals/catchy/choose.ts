@@ -562,7 +562,7 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
         pitchRuleCostOn(grid, profile!, notes, r.chordAt, weights!.strongBeats) + weights!.jumps * jumpCostOn(grid, profile!, notes, bars, sungType(type), targets!.largestLeap) + weights!.form * shapeTargetCostOn(grid, notes, bars, targets!) + (termOn('cells') ? weights!.cells * cellCostOn(grid, profile!, notes, bars) : 0);
       const joined = ctx.params.params?.[JOINED_LEAPS_PARAM] === true;
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        (metre ? METRE_WEAK_END * weakEnds(ctx.timeSignature, notes, bars) : 0) + (joined ? JOINED_LEAP_COST * joinedLeaps(notes) : 0) + other + offFive(notes) + offCost(notes) + (profile ? profileCost(notes) : 0) + (phrased ? (profile ? weights!.endings : 1) * endingCostOn(grid, notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) && !profile ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCostOn(grid, { notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}), ...(lift !== undefined && termOn('lift') ? { lift: { min: lift - LIFT_WINDOW, max: lift + LIFT_WINDOW }, overPeak: lift <= 2, liftWeight: weights!.register } : {}) });
+        (joined ? JOINED_LEAP_COST * joinedLeaps(notes) : 0) + other + offFive(notes) + offCost(notes) + (profile ? profileCost(notes) : 0) + (phrased ? (profile ? weights!.endings : 1) * endingCostOn(grid, notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) && !profile ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCostOn(grid, { notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}), ...(lift !== undefined && termOn('lift') ? { lift: { min: lift - LIFT_WINDOW, max: lift + LIFT_WINDOW }, overPeak: lift <= 2, liftWeight: weights!.register } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? chorusWindow.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
@@ -604,7 +604,8 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
           dropped.copies++;
           break;
         }
-        cost += (costOf(mended.notes, mended.repairedShare) + clash(place(notes, best!.steps, best!.octaves))) / laid.length;
+        // (three-four and six-eight: the lines' weak ends, once for the part's rhythm; the same for every placement)
+        cost += (costOf(mended.notes, mended.repairedShare) + clash(place(notes, best!.steps, best!.octaves)) + (metre ? METRE_WEAK_END * weakEnds(ctx.timeSignature, notes, bars) : 0)) / laid.length;
         melodies[part] = { shape: placed, rhythm: rhythm.id, bars, notes: mended.notes, ...(weights ? { rules: weights } : {}), ...(recut ? { recut } : {}) };
       }
       if (Object.keys(melodies).length < laid.length) continue;
