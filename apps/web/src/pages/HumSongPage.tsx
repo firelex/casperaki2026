@@ -26,6 +26,11 @@ import { click, encodeWav, RECORDER_WORKLET } from '../audio/recorder';
 import { AppHeader } from '../layout/AppHeader';
 import { GENRE_LABELS } from '../types/genres';
 import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDialog';
+import { melodyTypeLabel } from '../editor/sequencer/MelodyDialog';
+import { songsApi } from '../api/songs';
+import { tracksApi } from '../api/tracks';
+import { halfBarChords, HUM_BARS, keyShift, songNotesOf, transposed } from '../hum/songTarget';
+import type { HumAlternative } from '../api/hum';
 
 /**
  * Hum a song: record a melody (with a click, or freely), see it as notes with three chord choices and, when the hum
@@ -35,6 +40,11 @@ import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDia
  * Click mode records through an AudioWorklet in the same AudioContext as the click, so the time of beat 1 in the
  * recording is known to the sample (plus the output latency the browser reports). The hidden ?upload=1 adds an
  * upload, for testing without a microphone.
+ *
+ * With ?song=<id>&type=<kind> (Write melody → Hum, owner 2026-12-19) it hums the melody of that kind of section in the
+ * song: the click at the song's tempo, the hum moved into the song's key and completed over the song's own chords for
+ * that kind (no chord choices), and "Use this melody" puts the 8 bars into every section of the kind and goes back to
+ * the song.
  */
 
 type Mode = 'click' | 'free';
@@ -62,6 +72,31 @@ export function HumSongPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const allowUpload = params.get('upload') === '1';
+  /** The song section kind hummed for (Write melody → Hum): its song, chords and key. */
+  const targetSongId = params.get('song');
+  const targetType = params.get('type');
+  const [target, setTarget] = useState<{ songId: string; type: string; bpm: number; key: string; chords: string[] } | undefined>(undefined);
+  const [targetError, setTargetError] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!targetSongId) return;
+    if (!targetType) {
+      setTargetError('The page was opened for a song without the kind of section to hum.');
+      return;
+    }
+    let gone = false;
+    void songsApi.get(targetSongId).then(
+      ({ song }) => {
+        if (gone) return;
+        if (!song.key) throw new Error('the song has no key');
+        setTarget({ songId: targetSongId, type: targetType, bpm: song.bpm, key: song.key, chords: halfBarChords(song, targetType) });
+        setTempo(song.bpm);
+      },
+      (err: unknown) => setTargetError(`The song could not be opened: ${err instanceof Error ? err.message : String(err)}`),
+    ).catch((err: unknown) => setTargetError(err instanceof Error ? err.message : String(err)));
+    return () => {
+      gone = true;
+    };
+  }, [targetSongId, targetType]);
   const [mode, setMode] = useState<Mode>('click');
   const [tempo, setTempo] = useState(100);
   const [phase, setPhase] = useState<'idle' | 'countIn' | 'recording' | 'analysing' | 'done'>('idle');
@@ -124,6 +159,40 @@ export function HumSongPage() {
       return;
     }
     stepTo(listening, 'done');
+    if (target) {
+      // For the song: the hum in the song's key, each version completed over the song's chords for the kind.
+      const shift = keyShift(a.songKey, target.key);
+      const hummed = transposed(a.melody.filter((n) => n.beat < a.hummedBars * BEATS_PER_BAR), shift);
+      const keepBars = Array.from({ length: Math.min(a.hummedBars, HUM_BARS) }, (_, i) => i);
+      const alternatives: HumAlternative[] = [];
+      setAnalysis({ ...a, songKey: target.key, alternatives: a.alternatives.map((x) => ({ ...x, chords: target.chords, melody: hummed, completed: a.hummedBars >= HUM_BARS })) });
+      setEdits([]);
+      setChoice(0);
+      setPhase('done');
+      for (let i = 0; i < a.alternatives.length; i++) {
+        if (a.hummedBars >= HUM_BARS) {
+          alternatives.push({ ...a.alternatives[i]!, chords: target.chords, melody: hummed, completed: true });
+          continue;
+        }
+        const finishing = `Completing the melody: version ${i + 1} of ${a.alternatives.length}`;
+        setBusy(`Finishing the melody: version ${i + 1} of ${a.alternatives.length}…`);
+        stepTo(finishing, 'running');
+        try {
+          const done = await humApi.complete(a.id, i, { melody: hummed, chords: target.chords, keepBars });
+          alternatives.push(done.alternatives[i]!);
+          stepTo(finishing, 'done');
+        } catch (err) {
+          fail(err, 'completing');
+          stepTo(finishing, 'failed', failText(err));
+          setBusy(undefined);
+          return;
+        }
+      }
+      setAnalysis({ ...a, songKey: target.key, alternatives });
+      setBusy(undefined);
+      setProgress(undefined);
+      return;
+    }
     setAnalysis(a);
     setEdits([]);
     setChoice(0);
@@ -291,7 +360,18 @@ export function HumSongPage() {
     setBusy(`Finishing the melody of version ${choice + 1} a different way…`);
     setError(undefined);
     try {
-      if (!edited) setAnalysis(await humApi.complete(analysis.id, choice));
+      if (target) {
+        // For the song: always over the song's chords, the hummed and changed bars kept.
+        const i = choice;
+        const done = await humApi.complete(analysis.id, i, { melody: cur.melody, chords: target.chords, keepBars: keep });
+        if (edited) {
+          setEdits((all) => {
+            const copy = [...all];
+            copy[i] = setMelody(cur, done.alternatives[i]!.melody);
+            return copy;
+          });
+        } else setAnalysis({ ...analysis, alternatives: analysis.alternatives.map((x, j) => (j === i ? done.alternatives[i]! : x)) });
+      } else if (!edited) setAnalysis(await humApi.complete(analysis.id, choice));
       else {
         // Edited: only the bars that are neither hummed nor edited are rewritten, over the chords as they are now.
         const i = choice;
@@ -327,6 +407,27 @@ export function HumSongPage() {
     }
   };
 
+  /** For the song: the version's 8 bars into every section of the kind, saved, and back to the song. */
+  const useMelody = async () => {
+    if (!target || !cur) return;
+    stopPlay.current?.();
+    setBusy('Writing it into the song…');
+    setError(undefined);
+    const writing = 'Writing it into the song';
+    setProgress(undefined);
+    stepTo(writing, 'running');
+    try {
+      const { song } = await songsApi.get(target.songId);
+      const edited = await tracksApi.edit(song, { kind: 'applyHummedMelody', type: target.type, bars: HUM_BARS, notes: songNotesOf(cur.melody) });
+      const saved = await songsApi.save(target.songId, edited.song);
+      navigate(`/editor/${saved.id}/timeline`);
+    } catch (err) {
+      fail(err, 'writing it into the song');
+      stepTo(writing, 'failed', failText(err));
+      setBusy(undefined);
+    }
+  };
+
   const refit = async () => {
     if (!analysis || !cur) return;
     setBusy('Fitting chords to your melody…');
@@ -346,16 +447,22 @@ export function HumSongPage() {
     <div className="min-h-screen w-full bg-bg text-fg">
       <AppHeader />
       <main className="mx-auto w-full max-w-[1000px] px-4 pb-24 pt-10 sm:px-8 sm:pt-14">
-        <h1 className="app-heading text-[30px] leading-tight text-white sm:text-[36px]">Hum a song</h1>
+        <h1 className="app-heading text-[30px] leading-tight text-white sm:text-[36px]">{targetType ? `Hum the ${melodyTypeLabel(targetType).toLowerCase()}` : 'Hum a song'}</h1>
         <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-white/60">
-          Hum or sing a melody of up to 8 bars. Casperaki turns it into notes, finds chords for it, finishes the melody if it is shorter than 8 bars, and builds a song
-          with it as the chorus.
+          {targetType
+            ? `Hum or sing a melody of up to 8 bars, with the click at the song's tempo. Casperaki turns it into notes in the song's key, finishes it over the song's chords if it is shorter than 8 bars, and every ${melodyTypeLabel(targetType).toLowerCase().replace(/e?s$/u, '')} of the song takes it.`
+            : 'Hum or sing a melody of up to 8 bars. Casperaki turns it into notes, finds chords for it, finishes the melody if it is shorter than 8 bars, and builds a song with it as the chorus.'}
         </p>
+        {targetError ? (
+          <p className="mt-4 rounded-[8px] bg-red-500/10 px-3 py-2 text-[14px] text-red-200" role="alert">
+            {targetError}
+          </p>
+        ) : null}
 
         <section className="mt-8 rounded-[14px] border border-line bg-white/[0.03] p-5" aria-label="Recording">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex rounded-full border border-line p-0.5" role="radiogroup" aria-label="Recording mode">
-              {(['click', 'free'] as const).map((m) => (
+              {(targetSongId ? (['click'] as const) : (['click', 'free'] as const)).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -377,7 +484,7 @@ export function HumSongPage() {
                   min={60}
                   max={150}
                   value={tempo}
-                  disabled={recording}
+                  disabled={recording || Boolean(targetSongId)}
                   onChange={(e) => setTempo(Math.max(60, Math.min(150, Math.round(Number(e.target.value) || 100))))}
                   className="h-9 w-20 rounded-[8px] border border-line bg-transparent px-2 text-white"
                 />
@@ -391,7 +498,7 @@ export function HumSongPage() {
             ) : (
               <button
                 type="button"
-                disabled={phase === 'analysing'}
+                disabled={phase === 'analysing' || (Boolean(targetSongId) && !target)}
                 onClick={() => void startRecording().catch((e: unknown) => (fail(e, 'recording'), setPhase('idle')))}
                 className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
               >
@@ -480,12 +587,12 @@ export function HumSongPage() {
               ))}
             </div>
             <div className="mt-4">
-              <HumChordRow
+              {target ? null : <HumChordRow
                 chords={cur.chords}
                 onPick={(slot, chord) => change(setChord(cur, slot, chord))}
                 loadOptions={(slot) => humApi.chordOptions(analysis.id, cur.melody, slot)}
                 disabled={Boolean(busy)}
-              />
+              />}
               <HumPianoRoll
                 key={`${analysis.id}-${choice}`}
                 melody={cur.melody}
@@ -530,14 +637,14 @@ export function HumSongPage() {
                   Complete a different way
                 </button>
               ) : null}
-              <button
+              {target ? null : <button
                 type="button"
                 onClick={() => void refit()}
                 disabled={Boolean(busy) || cur.melody.length === 0}
                 className="h-10 rounded-full border border-line px-5 text-[14px] text-white/80 hover:border-white/40 disabled:opacity-40"
               >
                 Re-fit chords
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={() => edited && change(undo(edited))}
@@ -566,6 +673,21 @@ export function HumSongPage() {
                 </span>
               ) : null}
             </div>
+            {target ? (
+              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line/60 pt-5">
+                <button
+                  type="button"
+                  onClick={() => void useMelody()}
+                  disabled={Boolean(busy) || !alt.completed || cur.melody.length === 0}
+                  className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
+                >
+                  Use this melody
+                </button>
+                <button type="button" onClick={() => navigate(`/editor/${target.songId}/timeline`)} className="h-10 rounded-full border border-line px-5 text-[14px] text-white/80 hover:border-white/40">
+                  Back to the song
+                </button>
+              </div>
+            ) : (
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line/60 pt-5">
               <label className="flex items-center gap-2 text-[14px] text-white/70">
                 Style
@@ -588,6 +710,7 @@ export function HumSongPage() {
               {cur.melody.length === 0 ? <span className="text-[13px] text-white/50">The melody has no notes: add some, or go back to the original.</span> : null}
               {!styles.some((s) => s.ok) ? <span className="text-[13px] text-white/50">No style takes {analysis.bpm} bpm: retry with the click at another tempo.</span> : null}
             </div>
+            )}
             <div className="mt-6 border-t border-line/60 pt-3">
               <h2 className="px-4 text-[14px] font-semibold text-white/80">Score</h2>
               <Score
