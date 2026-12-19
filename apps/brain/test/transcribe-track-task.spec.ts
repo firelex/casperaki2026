@@ -69,7 +69,17 @@ describe('transcribeTrack', () => {
     try {
       const out = await runTranscribeTrack(ctxOf(upload('vocals'), 'Vocal 2', hum.url));
       expect(out).toEqual({ track: 'Vocal 2', notes: [{ onsetSec: 0.1, offsetSec: 0.6, midi: 64 }, { onsetSec: 0.8, offsetSec: 1.5, midi: 62 }] });
-      expect(hum.forms).toEqual([{ mode: 'click', bpm: '120', firstBeatSec: '0' }]);
+      expect(hum.forms).toEqual([{ mode: 'click', bpm: '120', firstBeatSec: '0', beats_per_bar: '4', time_signature: '4/4' }]);
+    } finally {
+      await hum.stop();
+    }
+  });
+
+  it("sends a 3/4 song's metre to the hum service", async () => {
+    const hum = await startFakeHum([{ onsetSec: 0.1, offsetSec: 0.6, midi: 64 }]);
+    try {
+      await runTranscribeTrack(ctxOf({ ...upload('vocals'), timeSignature: '3/4' }, 'Vocal 2', hum.url));
+      expect(hum.forms[0]).toMatchObject({ beats_per_bar: '3', time_signature: '3/4' });
     } finally {
       await hum.stop();
     }

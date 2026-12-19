@@ -166,7 +166,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
       backings: { track: string; segment: string; notes: { midi: number }[] }[];
     };
     expect(params).toMatchObject({ stage: 'sing', bpm: 110, backing_db: -9 });
-    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'beatsPerBar', 'bpm', 'formant_semitones', 'sections', 'stage', 'tighten', 'timeSignature', 'voice']);
+    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'beats_per_bar', 'bpm', 'formant_semitones', 'sections', 'stage', 'tighten', 'time_signature', 'voice']);
     // Bright Pop: the takes are put on the beat (only Dance, Bright Pop and Latin are; singParams below)
     expect(params).toMatchObject({ tighten: true });
     // Sections that repeat an earlier one word for word are not sent again (their takes are reused).

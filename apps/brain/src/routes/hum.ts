@@ -23,8 +23,8 @@ import { join } from 'node:path';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { freshGenerateParams, hum, type GenerateParams } from '@casperaki/arrangement';
-import { formatGenreTempoRange, FOUR_FOUR, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema, timeSignatureOf } from '@casperaki/song-schema';
+import { freshGenerateParams, hum, orchestrate, type GenerateParams } from '@casperaki/arrangement';
+import { beatsPerBar, formatGenreTempoRange, FOUR_FOUR, genreLabel, humSongOffered, isBpmInGenreTempoRange, SongGenreSchema, timeSignatureOf } from '@casperaki/song-schema';
 
 import {
   amtChords,
@@ -61,6 +61,8 @@ export interface HumRouterDeps {
 
 /** Completions the model writes per alternative; the best is kept (about 1 s each on the RTX). */
 const SAMPLES = 4;
+/** The metre sent to the hum and completion services: a hum is common time by design (8 bars of four beats). */
+const HUM_METRE = { beats_per_bar: beatsPerBar(FOUR_FOUR), time_signature: FOUR_FOUR } as const;
 
 type Step = 'transcribing' | 'chords' | 'completing' | 'building the song';
 
@@ -180,6 +182,7 @@ export function createHumRouter(deps: HumRouterDeps): Router {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
             bpm: a.bpm,
+            ...HUM_METRE,
             totalBars: PHRASE_BARS,
             prompt: a.melody,
             keepBars: keptBars(a.hummedBars),
@@ -201,7 +204,7 @@ export function createHumRouter(deps: HumRouterDeps): Router {
     const body = await callService('completing', url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ bpm: a.bpm, totalBars: PHRASE_BARS, prompt: melody, keepBars, chords: amtChords(slots, a.transcription.key), samples: SAMPLES }),
+      body: JSON.stringify({ bpm: a.bpm, ...HUM_METRE, totalBars: PHRASE_BARS, prompt: melody, keepBars, chords: amtChords(slots, a.transcription.key), samples: SAMPLES }),
     });
     const parsed = CompletionSchema.safeParse(body);
     if (!parsed.success) throw new StepError('completing', 502, `The melody completion service answered in an unexpected shape: ${parsed.error.message}`);
@@ -270,6 +273,8 @@ export function createHumRouter(deps: HumRouterDeps): Router {
       const form = new FormData();
       form.append('audio', new Blob([audio], { type: contentType }), `hum.${extensionFor(contentType)}`);
       form.append('mode', mode);
+      form.append('beats_per_bar', String(HUM_METRE.beats_per_bar));
+      form.append('time_signature', HUM_METRE.time_signature);
       if (mode === 'click') {
         form.append('bpm', String(meantBpm));
         form.append('firstBeatSec', String(firstBeatSec));
@@ -405,9 +410,16 @@ export function createHumRouter(deps: HumRouterDeps): Router {
         chorus = edit;
       }
       const params: GenerateParams = { genre, key: a.songKey, bpm: a.bpm, seed: `hum-${a.id}-${alternative}`, params: { userChorus: { melody: chorus.melody, chords: chorus.chords } } };
-      // The hum is common time (the hum service counts four-beat bars, the chord fitter fits them): a genre that draws a
-      // three-four or six-eight song for these params cannot sing it, refused before anything is stored.
-      const metre = timeSignatureOf(freshGenerateParams(params));
+      // The song's draws are made once, here, and that song is the one saved. The hum is common time (the hum service
+      // counts four-beat bars, the chord fitter fits them): a genre that draws a three-four or six-eight song for these
+      // params cannot sing it, refused before the song is built or anything is stored.
+      let fresh;
+      try {
+        fresh = freshGenerateParams(params);
+      } catch (err) {
+        throw new StepError('building the song', 500, err instanceof Error ? err.message : String(err));
+      }
+      const metre = timeSignatureOf(fresh);
       if (metre !== FOUR_FOUR) {
         return res.status(400).json({
           error: 'hum_metre',
@@ -417,11 +429,13 @@ export function createHumRouter(deps: HumRouterDeps): Router {
       }
       let made;
       try {
+        const song = orchestrate(fresh);
         made = await generateProject(
           { store: deps.store, clock, ...(deps.onPlaceholderTitle ? { onPlaceholderTitle: deps.onPlaceholderTitle } : {}), ...(deps.artwork ? { artwork: deps.artwork } : {}) },
           ownerOf(req),
           params,
           body.data.title,
+          song,
         );
       } catch (err) {
         throw new StepError('building the song', 500, err instanceof Error ? err.message : String(err));

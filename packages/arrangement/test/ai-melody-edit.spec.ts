@@ -69,4 +69,11 @@ describe('applyHummedMelody', () => {
       expect(played.some((n) => typeof n.word === 'string')).toBe(true);
     }
   });
+  it('refuses a song in 3/4 or 6/8 (a hum is common time): 400 hum_metre, before the song is read', () => {
+    for (const ts of ['3/4', '6/8'] as const) {
+      const song = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 96, seed: `hum-${ts}`, timeSignature: ts, allowAnyMetre: true }));
+      const hum = { bars: 8, notes: [{ start: 0, duration: 1, midi: 67 }] };
+      expect(() => applyHummedMelody(song, 'chorus', hum)).toThrow(expect.objectContaining({ status: 400, code: 'hum_metre', message: `A hummed melody is in 4/4 (8 bars of four beats), but this song is in ${ts}. Hum a melody for a 4/4 song.` }));
+    }
+  });
 });

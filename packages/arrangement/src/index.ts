@@ -459,7 +459,7 @@ export { newSectionFill, setDrumPattern } from './edits/drum-sections.js';
 export { DRUM_OVERRIDES_PARAM, DRUM_PATTERN_CHOICES, type DrumPatternChoice } from './arrangement-polish/overrides.js';
 export { addLeadNote, moveLeadNotes, setLeadPitch, setLeadTiming } from './edits/lead-pitch.js';
 export { setSectionChords } from './edits/section-chords.js';
-export { AiMelodyResultSchema, AiSectionSchema, aiMelodyResultSchema, aiSectionSchema, applyAiMelody, applyHummedMelody, fitAiSection, tileNotes, type AiMelodyResult, type AiSection } from './edits/ai-melody-edit.js';
+export { AiMelodyResultSchema, AiSectionSchema, aiMelodyResultSchema, aiSectionSchema, applyAiMelody, applyHummedMelody, checkHumMetre, fitAiSection, tileNotes, type AiMelodyResult, type AiSection } from './edits/ai-melody-edit.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
 export { AUDIT_TERMS, setTermsOffForAudit, type AuditTerm } from './vocals/catchy/rule-audit.js';
 export { applyAdlibTakes, removeAdlibs, writeAdlibs, type AdlibRange } from './edits/adlibs.js';

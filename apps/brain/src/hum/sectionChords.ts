@@ -7,25 +7,27 @@
 
 import { hum, LEAD_VOCAL_TRACK, TrackEditError } from '@casperaki/arrangement';
 import { parseKey } from '@casperaki/music-theory';
-import { beatsPerBar, FOUR_FOUR, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { majorTonicOf, PHRASE_BARS, type BeatNote } from './fit.js';
 
-/** Detect chords fits common-time songs only: refused (400) for a song in three-four or six-eight. */
-export function checkChordFitMetre(ts: TimeSignature): void {
+/** Detect chords on `section` of `song` (`bars` bars): the fitter over its lead melody. Refused (400) for a song in
+ *  three-four or six-eight before the melody is read (the fitter fits common-time bars only). */
+export function songSectionChords(song: Song, section: string, bars: number): string[][] {
+  const ts = timeSignatureOf(song);
   if (ts !== FOUR_FOUR) throw new TrackEditError(400, 'chord_fit_metre', `Detect chords finds chords for ${FOUR_FOUR} songs only: this song is in ${ts}.`);
+  return sectionChords(leadMelodyOf(song, section), bars, song.key);
 }
 
 /**
- * The fitter's recommended chords for `melody` (beats from the section start) over a section of `bars` bars in `key`
- * ("C", "Am"): 8-bar windows in turn, a last shorter window fitted as that many bars. A minor key is fitted in its
+ * The fitter's recommended chords for `melody` (beats from the section start, in a common-time song) over a section of
+ * `bars` bars in `key` ("C", "Am"): 8-bar windows in turn, a last shorter window fitted as that many bars. A minor key is fitted in its
  * relative major (as a recipe's chord loop is), and the chords are named in the song's key. A note belongs to the
  * window it starts in.
  */
-export function sectionChords(ts: TimeSignature, melody: readonly BeatNote[], bars: number, key: string): string[][] {
-  checkChordFitMetre(ts);
+export function sectionChords(melody: readonly BeatNote[], bars: number, key: string): string[][] {
   if (!Number.isInteger(bars) || bars < 1) throw new Error(`sectionChords: a section has at least one bar, got ${bars}`);
-  const per = beatsPerBar(ts);
+  const per = beatsPerBar(FOUR_FOUR); // common-time bars: songSectionChords refuses other metres
   const parsed = parseKey(key);
   const tonic = majorTonicOf({ tonic: parsed.tonic, scale: parsed.mode });
   const model = hum.loadChordFitModel();

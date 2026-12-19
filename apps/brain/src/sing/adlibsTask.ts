@@ -85,15 +85,15 @@ export function adlibSections(song: Song): string[] {
   return sections;
 }
 
-/** The adlibs stage's params; the song's metre explicitly (`beatsPerBar`, `timeSignature`), as for Sing. */
+/** The adlibs stage's params; the song's metre explicitly (`beats_per_bar`, `time_signature`), as for Sing. */
 export function adlibsParams(song: Song, voice: SingerVoiceFiles): Record<string, unknown> {
   const settings = adlibsOf(song)!;
   const ts = timeSignatureOf(song);
   return {
     stage: ADLIBS_STAGE,
     bpm: song.bpm,
-    beatsPerBar: beatsPerBar(ts),
-    timeSignature: ts,
+    beats_per_bar: beatsPerBar(ts),
+    time_signature: ts,
     seed: settings.take,
     voice: { audio: voice.audio, meta: voice.meta },
     formant_semitones: voice.formantSemitones,

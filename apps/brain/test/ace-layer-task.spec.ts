@@ -88,7 +88,7 @@ describe('the ACE layer task', () => {
     const options: AceLayerOptions = { instrument: 'guitar', words: 'bright, funky', seed: 5 };
     const { result, submitted, steps, jobs } = await run(options);
     expect(submitted).toEqual([
-      { src_wav: join(dir, 'render.wav'), track: 'guitar', caption: aceCaption(SONG, options), bpm: 120, key_scale: 'A minor', seed: 5, beatsPerBar: 4, timeSignature: '4/4' },
+      { src_wav: join(dir, 'render.wav'), track: 'guitar', caption: aceCaption(SONG, options), bpm: 120, key_scale: 'A minor', seed: 5, beats_per_bar: 4, time_signature: '4/4' },
     ]);
     expect(aceCaption(SONG, options)).toMatch(/bright, funky, 120 bpm, A minor$/u);
     expect(jobs).toEqual({ ace: 'job1' });
@@ -306,7 +306,7 @@ describe('the ACE layer task on a waltz', () => {
     expect(waltz.songStructure.reduce((n, s) => n + s.bars.length, 0) * 1.5).toBeLessThanOrEqual(songSeconds);
     const options: AceLayerOptions = { instrument: 'guitar', words: 'bright, funky', seed: 5 };
     const { result, submitted } = await run(options, { input: waltz });
-    expect(submitted[0]).toMatchObject({ bpm: 120, beatsPerBar: 3, timeSignature: '3/4' });
+    expect(submitted[0]).toMatchObject({ bpm: 120, beats_per_bar: 3, time_signature: '3/4' });
     for (const t of result.takes) expect(t.durationSeconds).toBe(waltz.songStructure.find((s) => s.name === t.segment)!.bars.length * 1.5);
   });
 });

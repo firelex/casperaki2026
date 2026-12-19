@@ -274,8 +274,8 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
         section_beats: beats,
         count: needs.hum ? null : lane.length,
         has_backing: options.hasBacking,
-        beatsPerBar: beatsPerBar(ts),
-        timeSignature: ts,
+        beats_per_bar: beatsPerBar(ts),
+        time_signature: ts,
         audio: wav.data.toString('base64'),
       });
       ctx.setJobs({ transcribe: job });
@@ -304,8 +304,8 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
       form.append('mode', 'click');
       form.append('bpm', String(input.bpm));
       form.append('firstBeatSec', '0');
-      form.append('beatsPerBar', String(beatsPerBar(ts)));
-      form.append('timeSignature', ts);
+      form.append('beats_per_bar', String(beatsPerBar(ts)));
+      form.append('time_signature', ts);
       const res = await fetch(`${url.replace(/\/+$/u, '')}/transcribe`, { method: 'POST', body: form, signal: ctx.signal });
       if (!res.ok) throw new Error(`the hum service answered ${res.status}: ${await res.text()}`);
       const answer = HumAnswerSchema.parse(await res.json());

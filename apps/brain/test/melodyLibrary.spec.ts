@@ -170,7 +170,7 @@ describe('melody library: no hooks yet', () => {
   let h: Harness;
   const dir = mkdtempSync(join(tmpdir(), 'melody-library-nohooks-'));
   beforeAll(async () => {
-    for (const f of readdirSync(PRECEDENTS_DIR).filter((n) => n !== 'mlDataRaw-hooks.json')) copyFileSync(join(PRECEDENTS_DIR, f), join(dir, f));
+    for (const f of readdirSync(PRECEDENTS_DIR, { withFileTypes: true }).filter((e) => e.isFile() && e.name !== 'mlDataRaw-hooks.json').map((e) => e.name)) copyFileSync(join(PRECEDENTS_DIR, f), join(dir, f));
     h = await boot({ melodyLibraryDir: dir, editsPath: join(tmp, 'nohooks-edits.json') });
   });
   afterAll(async () => {

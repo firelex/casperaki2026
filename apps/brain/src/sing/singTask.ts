@@ -368,7 +368,7 @@ function describePlan(plan: SingPlan): { text: string; numbers: Record<string, n
 
 /** The sing stage's params (pipeline/sing.py). A lines re-sing's section names the lines it sings and the recordings
  *  it keeps of the others (their stored WAVs, absolute paths in `takesDir`). The song's metre goes with it, explicitly
- *  (`beatsPerBar`: quarter-note beats in a bar, 3 in three-four and six-eight; `timeSignature`), so the service counts
+ *  (`beats_per_bar`: quarter-note beats in a bar, 3 in three-four and six-eight; `time_signature`), so the service counts
  *  its bars. */
 export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, takesDir?: string): Record<string, unknown> {
   const keptFile = (line: TakeLine): string => {
@@ -383,8 +383,8 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles, 
   return {
     stage: SING_STAGE,
     bpm: song.bpm,
-    beatsPerBar: beatsPerBar(ts),
-    timeSignature: ts,
+    beats_per_bar: beatsPerBar(ts),
+    time_signature: ts,
     backing_db: BACKING_DB,
     // SoulX's takes are put on the beat only in the tightened-vocal genres (EDM, Bright Pop, Latin since 2026-12-05,
     // Schlager since 2026-12-11)

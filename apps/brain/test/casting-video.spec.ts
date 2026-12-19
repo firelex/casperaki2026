@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 import { freshGenerateParams, orchestrate } from '@casperaki/arrangement';
 import type { CastingRenderRequest } from '@casperaki/video';
-import { canonicalStringifySong } from '@casperaki/song-schema';
+import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ import { wavLevels } from '../src/routes/renders.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import { BackgroundTasks, TaskError } from '../src/tasks/tasks.js';
-import { songTiming } from '../src/video/videoInput.js';
+import { lyricLines, songTiming } from '../src/video/videoInput.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const songId = 'abcdef0123456789';
@@ -360,5 +360,24 @@ describe('songTiming of a waltz', () => {
       bar += seg.bars.length;
       expect(t.sections[i]!.endSeconds).toBeCloseTo(bar * 2, 3);
     }
+  });
+});
+
+// Metre (task 14): a lyric banner holds two lyric lines in every metre: 4 bars of 4/4 (as before), 8 bars of 3/4
+// (a 3/4 line is 4 bars), 4 bars of 6/8 (a 6/8 line is 2 bars).
+describe('lyric banners in 3/4 and 6/8', () => {
+  const sungSong = (ts: '3/4' | '6/8' | '4/4'): Song => {
+    const per = ts === '4/4' ? 4 : 3;
+    const bars = Array.from({ length: 16 }, (_, i) => ({ notes: { '0.0': [{ type: 'vocalNote', note: 67, duration: 1, fullWord: `W${i}` }] } }));
+    return parseSong({
+      key: 'C', bpm: 120, genre: 'ballad', ...(ts === '4/4' ? {} : { timeSignature: ts }),
+      songStructure: [{ name: 'verse1', bars: Array.from({ length: 16 }, () => ({ chords: Array<string>(ts === '6/8' ? 2 : per).fill('C') })) }],
+      arrangement: { verse1: { instruments: { Vocal: true }, overrides: { Vocal: { bars } } } },
+      instrumentDefinitions: [{ id: 'Vocal', name: 'Vocal', type: 'vocal' }],
+    });
+  };
+  it.each([['4/4', 4], ['3/4', 8], ['6/8', 4]] as const)('%s: a banner every %d bars', (ts, bannerBars) => {
+    const lines = lyricLines(sungSong(ts));
+    expect(lines.map((l) => l.text)).toEqual(Array.from({ length: 16 / bannerBars }, (_, b) => Array.from({ length: bannerBars }, (_, i) => `W${b * bannerBars + i}`).join(' ')));
   });
 });

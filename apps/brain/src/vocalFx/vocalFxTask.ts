@@ -713,7 +713,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     if (ctx.signal.aborted) throw new CancelledError();
     // the song's metre, explicitly, as with every request to the vocals service
     const ts = timeSignatureOf(ctx.input);
-    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, beatsPerBar: beatsPerBar(ts), timeSignature: ts, sections });
+    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, beats_per_bar: beatsPerBar(ts), time_signature: ts, sections });
     ctx.setJobs({ fx: job });
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);

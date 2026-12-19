@@ -7,7 +7,7 @@
 //
 // Hum: the hummed 8 bars become the lead of every section of the kind, cut or repeated to its length; the chords stay.
 
-import { beatsPerBar, pulsesPerBar, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, pulsesPerBar, type Song, type TimeSignature } from '@casperaki/song-schema';
 import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { z } from 'zod';
 
@@ -110,9 +110,18 @@ export function applyAiMelody(working: Song, raw: AiMelodyResult): Song {
   return refitLyrics(song, sung).song;
 }
 
+/** A hummed melody is common time (the hum service counts bars of four beats): refused (400) for a song in three-four
+ *  or six-eight, whose bars it would not fit. */
+export function checkHumMetre(song: Song): void {
+  const ts = timeSignatureOf(song);
+  if (ts !== FOUR_FOUR) throw new TrackEditError(400, 'hum_metre', `A hummed melody is in ${FOUR_FOUR} (8 bars of four beats), but this song is in ${ts}. Hum a melody for a ${FOUR_FOUR} song.`);
+}
+
 /** The hummed melody (`notes` over `bars` bars, beats from its start) as the lead of every section of `type`, cut or
- *  repeated to each one's length; the words, where a section has them, are fitted onto its notes. The chords stay. */
+ *  repeated to each one's length; the words, where a section has them, are fitted onto its notes. The chords stay.
+ *  Common-time songs only (checkHumMetre). */
 export function applyHummedMelody(working: Song, type: string, hum: { readonly bars: number; readonly notes: readonly Note[] }): Song {
+  checkHumMetre(working);
   const targets = sectionsOfType(working, type);
   if (targets.length === 0) throw new TrackEditError(400, 'not_sung', `The song has no ${type} section.`);
   if (hum.notes.length === 0) throw new TrackEditError(400, 'no_notes', 'The hummed melody has no notes.');

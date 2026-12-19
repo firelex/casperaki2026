@@ -261,7 +261,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const keyless = { ...song, key: '' } as Song;
     await runVocalFx(ctxOf(keyless, client).ctx);
     expect(submitted).toHaveLength(1);
-    expect(Object.keys(submitted[0]!).sort()).toEqual(['beatsPerBar', 'bpm', 'sections', 'stage', 'timeSignature']);
+    expect(Object.keys(submitted[0]!).sort()).toEqual(['beats_per_bar', 'bpm', 'sections', 'stage', 'time_signature']);
     expect(submitted[0]!).not.toHaveProperty('key');
   });
 

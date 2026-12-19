@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { setUserAudioNotes } from '@casperaki/arrangement';
-import { userAudioTracks, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, timeSignatureOf, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import type { TaskStep } from '../store.js';
 import { CancelledError, SongChangedError } from './singTask.js';
@@ -88,6 +88,10 @@ export async function runTranscribeTrack(ctx: TranscribeTrackContext): Promise<T
     form.append('mode', 'click');
     form.append('bpm', String(ctx.input.bpm));
     form.append('firstBeatSec', '0');
+    // the song's metre, so the service counts its bars (the notes come back in seconds)
+    const ts = timeSignatureOf(ctx.input);
+    form.append('beats_per_bar', String(beatsPerBar(ts)));
+    form.append('time_signature', ts);
     const res = await fetch(`${ctx.humServiceUrl.replace(/\/+$/u, '')}/transcribe`, { method: 'POST', body: form, signal: ctx.signal });
     if (!res.ok) throw new Error(`the hum service answered ${res.status}: ${await res.text()}`);
     const heard = HumAnswerSchema.parse(await res.json()).notes;

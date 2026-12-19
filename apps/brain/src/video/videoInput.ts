@@ -3,7 +3,7 @@
 
 import { AvatarVideoInputSchema, type AvatarVideoInput } from '@casperaki/video';
 import { z } from 'zod';
-import { beatsPerBar, secondsPerBar, timeSignatureOf, type Song } from '@casperaki/song-schema';
+import { beatsPerBar, lineBeats, secondsPerBar, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 export class VideoInputError extends Error {
   constructor(
@@ -16,8 +16,10 @@ export class VideoInputError extends Error {
 }
 
 /** The lead vocal track (backing vocals sing the same words). */
-/** Bars per lyric line: the lyric bank writes one rhyme line per 4 bars (vocals/scaffolding.ts). */
-const LINE_BARS = 4;
+/** Bars a lyric banner covers: two of the metre's lyric lines (the lyric bank's rhyme line, vocals/scaffolding.ts):
+ *  4 bars of common time (lines of 2 bars), 8 bars of three-four (lines of 4 bars), 4 bars of six-eight (lines of 2). */
+const LINES_A_BANNER = 2;
+const bannerBars = (ts: TimeSignature): number => (LINES_A_BANNER * lineBeats(ts)) / beatsPerBar(ts);
 const LEAD_VOCAL = 'Vocal';
 
 /** "verse1" → "Verse 1", "preChorus2" → "Pre-chorus 2", "intro" → "Intro". */
@@ -39,8 +41,8 @@ interface SungNote {
 /**
  * The song's lyric lines with their times: the lead vocal's notes in order,
  * syllables joined into words ("Wal-" + "King" → "Walking"; the lyric bank
- * capitalises every syllable), one line per 4-bar block from each section's
- * start (the lyric bank's rhyme lines), so a banner carries a sentence.
+ * capitalises every syllable), one line per block of two lyric lines from each
+ * section's start (the lyric bank's rhyme lines), so a banner carries a sentence.
  */
 export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
   return lyricLinesWithWords(song).map(({ words: _words, ...line }) => line);
@@ -48,10 +50,12 @@ export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
 
 /** lyricLines with each line's word starts (seconds; a word starts with its first sung syllable). */
 export function lyricLinesWithWords(song: Song): (AvatarVideoInput['lyrics'][number] & { words: number[] })[] {
-  const per = beatsPerBar(timeSignatureOf(song));
+  const ts = timeSignatureOf(song);
+  const per = beatsPerBar(ts);
+  const banner = bannerBars(ts);
   const secPerBeat = 60 / song.bpm;
-  // Sung syllables in order, each tagged with its line: 4-bar blocks from each
-  // section's start, the lyric bank's rhyme lines.
+  // Sung syllables in order, each tagged with its line: blocks of `banner` bars from each section's start, the lyric
+  // bank's rhyme lines.
   const notes: (SungNote & { line: string })[] = [];
   let barStart = 0;
   for (const seg of song.songStructure) {
@@ -69,7 +73,7 @@ export function lyricLinesWithWords(song: Song): (AvatarVideoInput['lyrics'][num
           end: (startBeat + (e.duration ?? 0)) * secPerBeat,
           word: e.fullWord!,
           endOfPhrase: false,
-          line: `${seg.name}#${Math.floor(barIdx / LINE_BARS)}`,
+          line: `${seg.name}#${Math.floor(barIdx / banner)}`,
         });
       }
     });

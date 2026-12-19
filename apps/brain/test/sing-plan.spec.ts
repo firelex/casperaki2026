@@ -281,12 +281,12 @@ describe('the Sing request for a waltz and a jig', () => {
     return applyLyricsFirst(melodied, lyrics);
   };
 
-  it.each([['3/4', 3], ['6/8', 3]] as const)('a %s song: beatsPerBar %d and the time signature, its notes grouped into the metre\'s lines', (ts, per) => {
+  it.each([['3/4', 3], ['6/8', 3]] as const)('a %s song: beats_per_bar %d and the time_signature, its notes grouped into the metre\'s lines', (ts, per) => {
     const song = worded(ts);
     const plan = planSinging(song);
     const p = singParams(song, plan, voice);
-    expect(p.beatsPerBar).toBe(per);
-    expect(p.timeSignature).toBe(ts);
+    expect(p.beats_per_bar).toBe(per);
+    expect(p.time_signature).toBe(ts);
     const sections = p.sections as { section_bars: number; notes: { start: number }[]; line_of_note: number[] }[];
     expect(sections.length).toBeGreaterThan(0);
     for (const [i, s] of sections.entries()) {
@@ -297,9 +297,9 @@ describe('the Sing request for a waltz and a jig', () => {
     }
   });
 
-  it('a 4/4 song: beatsPerBar 4 and 4/4', () => {
+  it('a 4/4 song: beats_per_bar 4 and time_signature 4/4', () => {
     const p = singParams({ bpm: 120, genre: 'ballad' } as Song, { sections: [], backings: [], reuses: [] }, voice);
-    expect(p.beatsPerBar).toBe(4);
-    expect(p.timeSignature).toBe('4/4');
+    expect(p.beats_per_bar).toBe(4);
+    expect(p.time_signature).toBe('4/4');
   });
 });

@@ -155,6 +155,8 @@ describe('POST /api/hum/*', () => {
     expect(completeCalls).toHaveLength(3);
     expect((completeCalls[0]!.body as { keepBars: number[]; samples: number }).keepBars).toEqual([0, 1, 2, 3]);
     expect((completeCalls[0]!.body as { samples: number }).samples).toBe(4);
+    // the hum is common time: its metre goes to the completion service
+    expect(completeCalls[0]!.body).toMatchObject({ beats_per_bar: 4, time_signature: '4/4' });
     const reloaded = JSON.parse(readFileSync(join(dir, `${a.id}.json`), 'utf8')) as typeof a;
     expect(reloaded.alternatives.every((x) => x.completed)).toBe(true);
 
@@ -217,6 +219,7 @@ describe('POST /api/hum/*', () => {
       expect(res.status).toBe(200);
       const call = calls.filter((c) => c.url.endsWith('/complete'))[0]!.body as { keepBars: number[]; prompt: unknown[]; chords: { midi: number[] }[] };
       expect(call.keepBars).toEqual([0, 5]);
+      expect(call).toMatchObject({ beats_per_bar: 4, time_signature: '4/4' });
       expect(call.prompt).toEqual(edited);
       expect(call.chords[0]!.midi[0]! % 12).toBe(4); // Em: root E
       const after = (await res.json()) as typeof a;
@@ -260,7 +263,7 @@ describe('POST /api/hum/*', () => {
     expect(bad.status).toBe(400);
     const ok = await fetch(`${url}/api/hum/analyse?mode=click&bpm=100&firstBeatSec=0.6`, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: new Uint8Array([1]) });
     expect(ok.status).toBe(200);
-    expect(calls[0]!.body).toEqual({ mode: 'click', bpm: '100', firstBeatSec: '0.6' });
+    expect(calls[0]!.body).toEqual({ mode: 'click', bpm: '100', firstBeatSec: '0.6', beats_per_bar: '4', time_signature: '4/4' });
     expect(((await ok.json()) as { bpm: number }).bpm).toBe(100);
 
     const app = express();

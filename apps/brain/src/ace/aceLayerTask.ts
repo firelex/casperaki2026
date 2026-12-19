@@ -379,8 +379,8 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
         key_scale: keyScale(input.key),
         seed: options.seed,
         // the song's metre, explicitly (the service's rap windows count its bars)
-        beatsPerBar: beatsPerBar(ts),
-        timeSignature: ts,
+        beats_per_bar: beatsPerBar(ts),
+        time_signature: ts,
         ...(options.lyrics !== undefined ? { lyrics: aceLyrics(input, options.lyrics) } : {}),
         ...(rapWords
           ? {

@@ -119,7 +119,7 @@ import { addSectionChops, addUserAudioTrack, setChopsWithSinging, deleteUserAudi
 import { ADLIBS_TRACK, AdlibsSettingsSchema, ChopOnClipSchema, ChopOptionsSchema, contentHash, parseSong, pulsesPerBar, timeSignatureOf, USER_AUDIO_GROUPS, vocalTakeFingerprint, sectionChopsTrack, withLineParts, type Song } from '@casperaki/song-schema';
 
 import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
-import { checkChordFitMetre, leadMelodyOf, sectionChords } from '../hum/sectionChords.js';
+import { songSectionChords } from '../hum/sectionChords.js';
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
 
@@ -396,9 +396,7 @@ export function createTracksRouter({ sectionsBeingSung, adlibRange, soundRange }
       const seg = song.songStructure.find((s) => s.name === section);
       if (!seg) throw new TrackEditError(400, 'unknown_section', `The song has no section ${section}.`);
       // Sections carry no key of their own: the song's key is every section's.
-      const ts = timeSignatureOf(song);
-      checkChordFitMetre(ts);
-      return { bars: sectionChords(ts, leadMelodyOf(song, section), seg.bars.length, song.key) };
+      return { bars: songSectionChords(song, section, seg.bars.length) };
     });
   });
 

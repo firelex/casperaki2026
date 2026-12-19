@@ -473,14 +473,14 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
 
   it('chord-fit on C-E-G whole notes in C major starts on C', () => {
     const melody = [60, 64, 67, 60, 64, 67, 60, 64].map((midi, i) => ({ beat: i * 4, midi, duration: 4 }));
-    const bars = sectionChords('4/4', melody, 8, 'C');
+    const bars = sectionChords(melody, 8, 'C');
     expect(bars.length).toBe(8);
     expect(bars[0]![0]).toBe('C');
   });
 
   it('sectionChords fits a section longer than 8 bars window by window, the last one shorter', () => {
     const melody = Array.from({ length: 12 }, (_, i) => ({ beat: i * 4, midi: 60, duration: 4 }));
-    const bars = sectionChords('4/4', melody, 12, 'Am');
+    const bars = sectionChords(melody, 12, 'Am');
     expect(bars.length).toBe(12);
     for (const bar of bars) expect(bar.length === 1 || bar.length === 2).toBe(true);
   });

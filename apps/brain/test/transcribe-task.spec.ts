@@ -168,7 +168,7 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     const job = svc.jobs.at(-1)!;
     expect(job.stage).toBe('transcribe');
     expect(job.params).toMatchObject({
-      section: verse, bpm: 110, key: song.key, octave: 0, section_beats: sectionBeats(song, verse), count: before.length, has_backing: false, beatsPerBar: 4, timeSignature: '4/4',
+      section: verse, bpm: 110, key: song.key, octave: 0, section_beats: sectionBeats(song, verse), count: before.length, has_backing: false, beats_per_bar: 4, time_signature: '4/4',
     });
     expect(Buffer.from(job.params['audio'] as string, 'base64').toString('ascii', 0, 4)).toBe('RIFF');
     expect((await fetch(`${h.url}/api/tasks/${taskId}/files/transcribe/${verse}_melody.json`)).status).toBe(200);
@@ -210,7 +210,7 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     expect(task).toMatchObject({ state: 'ready' });
     expect(task.steps.map((s) => s.id)).toEqual(['recording', 'hum', 'words']);
     expect(svc.jobs).toHaveLength(0); // a clean recording without lyrics needs no vocals service
-    expect(hum.forms).toEqual([{ mode: 'click', bpm: '110', firstBeatSec: '0', beatsPerBar: '4', timeSignature: '4/4' }]);
+    expect(hum.forms).toEqual([{ mode: 'click', bpm: '110', firstBeatSec: '0', beats_per_bar: '4', time_signature: '4/4' }]);
     expect(hum.audioBytes[0]).toBeGreaterThan(44);
 
     const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
