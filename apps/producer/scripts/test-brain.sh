@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # A test brain for the producer's live tests (pnpm -C apps/producer test:live), from this checkout: port 16599, demo
 # login, the web app built here, and a copy of the live songs database (taken with sqlite's backup API, so it is
-# consistent while the live brain writes). Its caches and auth database are its own under ~/casperaki-data/producer-test;
-# it reads the live sample library, vocal takes and model services, and uses the live checkout's render programs (this
-# checkout does not build them). The live brain (16500) and its databases are never written.
+# consistent while the live brain writes). Every folder it writes is its own under ~/casperaki-data/producer-test
+# (database, auth, renders, playback, task files, takes, artwork, sample cache), so neither brain's storage clean-up
+# (apps/brain/src/retention.ts) can delete the other's files: start copies the live takes and transcoded samples in as hard links (no extra
+# space; a take is never changed in place). It reads the live sample library and model services, and uses the live
+# checkout's render programs (this checkout does not build them). The live brain (16500) and its folders are never
+# written.
 #
 #   scripts/test-brain.sh start   builds the web app, copies the database, starts the brain in tmux `producer-test-brain`
 #   scripts/test-brain.sh stop    stops it
@@ -40,6 +43,12 @@ case "${1:-}" in
     rm -f "$DATA/songs.sqlite" "$DATA/songs.sqlite-wal" "$DATA/songs.sqlite-shm"
     python3 -c "import sqlite3, sys; src = sqlite3.connect('file:' + sys.argv[1] + '?mode=ro', uri=True); dst = sqlite3.connect(sys.argv[2]); src.backup(dst); dst.close(); src.close()" \
       "$HOME/casperaki-data/songs.sqlite" "$DATA/songs.sqlite"
+    # The takes the copied songs play: hard links to the live ones (same disk, no extra space).
+    mkdir -p "$DATA/vocal-takes"
+    cp -al -n "$HOME/casperaki-data/vocal-takes/." "$DATA/vocal-takes/"
+    # The transcoded samples likewise (written once per sample id, never changed): slow to make again.
+    mkdir -p "$DATA/sample-cache"
+    cp -al -n "$HOME/casperaki-data/sample-cache/." "$DATA/sample-cache/"
     if [ ! -f "$SECRET_FILE" ]; then
       (umask 077; openssl rand -hex 32 > "$SECRET_FILE")
       echo "made the producer secret in $SECRET_FILE"
@@ -62,7 +71,9 @@ case "${1:-}" in
     export BRAIN_SONGS_DB_PATH="$DATA/songs.sqlite" BRAIN_WEB_DIST_DIR="$REPO/apps/web/dist"
     export BRAIN_PRODUCER_SECRET_FILE="$SECRET_FILE"
     export BRAIN_AUTH_DB_PATH="$DATA/auth.sqlite" BRAIN_RENDERS_DIR="$DATA/renders" BRAIN_PLAYBACK_DIR="$DATA/playback"
-    mkdir -p "$DATA/renders" "$DATA/playback"
+    export BRAIN_TASK_FILES_DIR="$DATA/task-files" BRAIN_VOCAL_TAKES_DIR="$DATA/vocal-takes" BRAIN_ARTWORK_DIR="$DATA/artwork"
+    export BRAIN_SAMPLE_CACHE_DIR="$DATA/sample-cache"
+    mkdir -p "$DATA/renders" "$DATA/playback" "$DATA/task-files" "$DATA/vocal-takes" "$DATA/artwork" "$DATA/sample-cache"
     export BRAIN_RENDER_BIN="$LIVE/apps/web/wasm/engine/build/casperaki_render" BRAIN_MASTERING_BIN="$LIVE/apps/web/wasm/engine/build/casperaki_master"
     exec pnpm -C "$REPO/apps/brain" start
     ;;
