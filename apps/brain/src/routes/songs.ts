@@ -13,8 +13,8 @@ import { z } from 'zod';
 
 import { emptySong, freshGenerateParams, generatorParams, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
-import type { Song } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, StoredTimeSignatureSchema, startingMix, withVocalTrackLanes } from '@casperaki/song-schema';
+import type { Song, StoredTimeSignature } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
 import { songMixConfig } from '../render/songVersion.js';
@@ -536,6 +536,10 @@ function projectJson(p: ProjectRow, renders: RenderService | undefined) {
   };
 }
 
+function storedMetre(value: unknown): StoredTimeSignature {
+  return StoredTimeSignatureSchema.parse(value); // a song file holds a non-common metre or nothing: anything else throws
+}
+
 function paramsFromStored(song: unknown): GenerateParams | undefined {
   const generator = (song as { generator?: { seed?: unknown; params?: unknown } }).generator;
   if (!generator || !generator.params) return undefined;
@@ -551,6 +555,7 @@ function paramsFromStored(song: unknown): GenerateParams | undefined {
     key: block.key,
     bpm: block.bpm,
     seed: seedRaw,
+    ...(block.timeSignature !== undefined ? { timeSignature: storedMetre(block.timeSignature) } : {}),
     ...(typeof block.params === 'object' && block.params !== null
       ? { params: block.params as Record<string, unknown> }
       : {}),

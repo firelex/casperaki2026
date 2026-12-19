@@ -24,6 +24,8 @@ import { applyDropBreath, applyDropSignals } from '../arrangement-polish/drop.js
 import { createRng } from '@casperaki/music-theory';
 import {
   parseSong,
+  timeSignatureOf,
+  withTimeSignature,
   type FillBlock,
   type InstrumentDefinition,
   type MuteEntry,
@@ -378,7 +380,7 @@ export function lowerToSong(inputs: LowerInputs): Song {
     params.genre,
   );
 
-  const raw = {
+  const raw = withTimeSignature({
     schemaVersion: '1' as const,
     key: params.key,
     bpm: params.bpm,
@@ -395,10 +397,12 @@ export function lowerToSong(inputs: LowerInputs): Song {
         genre: params.genre,
         key: params.key,
         bpm: params.bpm,
+        // The metre is kept with the params so regenerating the song keeps it (absent means common time and is never stored).
+        ...(params.timeSignature !== undefined && { timeSignature: params.timeSignature }),
         ...(params.params && { params: params.params }),
       },
     },
-  };
+  }, timeSignatureOf(params));
 
   // parseSong does Zod + semantic validation, so the orchestrator's
   // return value is always schema-valid by construction.

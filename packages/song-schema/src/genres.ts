@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { GENRE_TEMPO_RANGES, GenreSchema, registerDerivedGenre, type Genre, type GenreTempoRange } from './schemas/common.js';
 import { EMPTY_MIX_OVERRIDES, isEmptyMixOverrides, pruneMixOverrides, type MixOverrides } from './schemas/mix-overrides.js';
+import type { TimeSignature } from './time-signature.js';
 import { isSongSectionType, SONG_SECTION_TYPES, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
@@ -32,6 +33,9 @@ export interface GenreRecipe {
   readonly blurb: string;
   /** The genre it is generated as. */
   readonly base: Genre;
+  /** The metres its fresh songs are drawn from, as chances (a genre without the list makes common-time songs only and
+   *  draws nothing). Must include common time and add up to more than 0 (checked where a metre is drawn). */
+  readonly metres?: Readonly<Partial<Record<TimeSignature, number>>>;
   /** Drum sounds of these catalogue families come from one sample library (the catalogue's `library` field), or from
    *  every pack of one style (the catalogue's `mainStyle`: Casperaki Techno's packs, docs/74). */
   readonly drumLibrary?: ({ readonly library: string; readonly style?: undefined } | { readonly style: string; readonly library?: undefined }) & {
