@@ -1,0 +1,394 @@
+{
+  "title": "My Bonnie Lies Over the Ocean",
+  "artist": "Traditional",
+  "arrangement": "E-Z Play Today",
+  "productId": "513897",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza, including the two-bar cadence before the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "First ending, including the pickup to the second stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric on the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Second ending closes without a repeat pickup."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "My"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "Bon"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "lies"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "o"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "o"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 4.0,
+              "syllable": "cean"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "My"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "Bon"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "lies"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "o"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 5.0,
+              "syllable": "sea"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "My"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "Bring"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "back"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "bring"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "back"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "oh"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "bring"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "back"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "my"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Bon"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "me"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "Waltz. The simplified score writes F-sharps as accidentals and gives no numeric tempo. Where both chords appear, the seventh chord is recorded."
+}
