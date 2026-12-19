@@ -1,0 +1,277 @@
+{
+  "title": "If You’re Happy and You Know It",
+  "artist": "L. Smith",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "76560",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "tempo": 112,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Keyboard setup, followed by the vocal pickup in the fourth bar. The keyboard also has its own preceding pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First lyric, with the shared first and second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second lyric, with the shared first and second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Third lyric, with the alternate ending."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 2,
+              "syllable": "If"
+            },
+            {
+              "pitch": "C4",
+              "start": 5,
+              "length": 1,
+              "syllable": "you’re"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "py"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "know"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "it"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "clap"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "your"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "hands"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "If"
+            },
+            {
+              "pitch": "C4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "you’re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "py"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "know"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "clap"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "hands"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "If"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "you’re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "The x-notehead action cues occupy the gaps in the pitched lead. The numeric tempo counts dotted quarters."
+}

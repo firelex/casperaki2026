@@ -1,0 +1,330 @@
+{
+  "title": "O Christmas Tree",
+  "artist": "Traditional",
+  "arrangement": "E-Z Play Today",
+  "productId": "435442",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza. Four four-bar phrases in an AABA melody."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second lyric, using the shared first and second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Third lyric, ending with a fermata instead of another pickup."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "O"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "mas"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "tree"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "O"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "mas"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "tree"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "stand"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "dant"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "beau"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "O"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "mas"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "tree"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "O"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "mas"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "tree"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "stand"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "dant"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "beau"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "The edition prints English lyrics and does not specify a numeric tempo."
+}

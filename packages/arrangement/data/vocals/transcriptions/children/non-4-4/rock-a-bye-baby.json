@@ -1,0 +1,199 @@
+{
+  "title": "Rock-a-bye Baby",
+  "artist": "Traditional",
+  "arrangement": "E-Z Play Today",
+  "productId": "522180",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "One continuous stanza, with the last four bars ending on C."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "Rock"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "bye"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "by"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "On"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "tree"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "top"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "When"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "wind"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 2.0,
+              "syllable": "blows"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1.0,
+              "syllable": "cra"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "dle"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "will"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3.0,
+              "syllable": "rock"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "The score marks Waltz and gives no numeric tempo. Uses the printed seventh chord where an easier alternative is also printed."
+}
