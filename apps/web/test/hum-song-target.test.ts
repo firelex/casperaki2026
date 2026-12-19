@@ -18,6 +18,11 @@ describe('Write melody → Hum: the song section as the hum page takes it', () =
     expect(() => halfBarChords(song, 'bridge')).toThrow(/no bridge/u);
   });
 
+  it('refuses a song in another metre: a hum is in 4/4', () => {
+    const song = { timeSignature: '3/4', songStructure: [{ name: 'chorus1', bars: [{ chords: ['C', 'F', 'G'] }] }] } as unknown as Song;
+    expect(() => halfBarChords(song, 'chorus')).toThrow('A hummed melody is in 4/4 (8 bars of four beats); this song is in 3/4.');
+  });
+
   it('keeps the notes inside the 8 bars', () => {
     expect(songNotesOf([{ beat: -1, duration: 1, midi: 60 }, { beat: 30, duration: 4, midi: 62 }, { beat: 32, duration: 1, midi: 64 }])).toEqual([{ start: 30, duration: 2, midi: 62 }]);
   });

@@ -34,7 +34,7 @@ describe('the vocal chops window', () => {
 
   it('draws the playhead where the section plays (owner 2026-12-13: "a playhead showing where we are")', () => {
     const html = renderToStaticMarkup(
-      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: [], playheadSec: 2.5, onSelect: () => {} }),
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, beatsPerBar: 4, width: 800, selected: [], playheadSec: 2.5, onSelect: () => {} }),
     );
     expect(html).toMatch(/data-playhead[^>]*left:250px/);
   });
@@ -48,7 +48,7 @@ describe('the vocal chops window', () => {
 
   it('chops running into the next word are shaded apart from clean ones (owner 2026-12-13)', () => {
     const html = renderToStaticMarkup(
-      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 10 }, secondsPerBar: 2, width: 1000, selected: [], onSelect: () => {} }),
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 10 }, secondsPerBar: 2, beatsPerBar: 4, width: 1000, selected: [], onSelect: () => {} }),
     );
     const block = (key: string) => html.match(new RegExp(`<button[^>]*data-key="${key}"[^>]*>`))![0];
     expect(block('c:0:0')).toContain('bg-amber');
@@ -70,7 +70,7 @@ describe('the vocal chops window', () => {
 
   it('draws each chop with its word, muted ones marked, the chosen ones highlighted', () => {
     const html = renderToStaticMarkup(
-      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, width: 800, selected: ['c:0:0'], echoSec: 0.25, onSelect: () => {} }),
+      createElement(ChopsTimeline, { chops, window: { offsetSec: 0, lengthSec: 8 }, secondsPerBar: 2, beatsPerBar: 4, width: 800, selected: ['c:0:0'], echoSec: 0.25, onSelect: () => {} }),
     );
     expect(html).toContain('home');
     expect(html).toContain('night');

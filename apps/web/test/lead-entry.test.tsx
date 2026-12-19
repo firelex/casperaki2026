@@ -71,6 +71,7 @@ function setup(over: Partial<LeadEntryContext> = {}) {
       return answer.promise;
     },
     bpm: 120,
+    timeSignature: '4/4',
     recorder: undefined,
     ...over,
   };

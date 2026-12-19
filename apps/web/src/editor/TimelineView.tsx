@@ -6,7 +6,7 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import { useNavigate } from 'react-router-dom';
 import type { AdlibsSettings, Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
-import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
+import { secondsPerBar as secondsPerBarOf, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { noteLevelsOfSong } from '@casperaki/song-schema/note-levels';
@@ -73,12 +73,13 @@ import { ChopsWindow } from './sequencer/ChopsWindow';
 import { CHOP_ECHO_BEATS } from '@casperaki/song-schema/schemas';
 import { ScopeDialog } from './sequencer/ScopeDialog';
 import { DrumSectionDialog } from './sequencer/DrumSectionDialog';
-import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
+import { buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
-import { beginRangeDrag } from './sequencer/rangeDrag';
+import { barSnap, beginRangeDrag } from './sequencer/rangeDrag';
 import { SelectionOverlay } from './sequencer/Selection';
-import { fmtBar, Ruler, type BarRange } from './sequencer/Ruler';
+import { fmtBar } from './metre';
+import { Ruler, type BarRange } from './sequencer/Ruler';
 import { ChordLane } from './sequencer/ChordLane';
 import { Mixer, ProBar, type OpenDevice } from './sequencer/Mixer';
 import { Transport } from '../layout/Transport';
@@ -410,7 +411,10 @@ export function TimelineView() {
   });
 
   const bpm = viewSong?.bpm ?? 120;
-  const secondsPerBar = (BEATS_PER_BAR * 60) / bpm;
+  // The song's bar, from the model (its metre). No song open: 0, nothing is drawn or played (the view returns early
+  // below, once its hooks have run).
+  const beatsInBar = model ? model.beatsPerBar : 0;
+  const secondsPerBar = model ? secondsPerBarOf(model.timeSignature, bpm) : 0;
 
   const fit = useCallback(() => {
     const el = scrollerRef.current;
@@ -446,7 +450,7 @@ export function TimelineView() {
   );
 
   const selectionBase: Omit<SelectionActions, 'aceLayer'> = {
-    label: range ? `Selection ${fmtBar(range.start)} – ${fmtBar(range.end)}` : '',
+    label: range && model ? `Selection ${fmtBar(model.timeSignature, range.start)} – ${fmtBar(model.timeSignature, range.end)}` : '',
     looping: live.looping,
     onLoop: () => {
       if (!range) return;
@@ -470,7 +474,7 @@ export function TimelineView() {
   /** Learn's practice tempo (owner 2026-11-29: "the ability to change the tempo in the learn function for practice"):
    *  the preview plays at it; undefined: the song's. */
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
-  const previewSecondsPerBar = (BEATS_PER_BAR * 60) / (practiceBpm ?? bpm);
+  const previewSecondsPerBar = (beatsInBar * 60) / (practiceBpm ?? bpm);
   // The open track's pattern in the open section, as a song of its own: what
   // the detail window plays. Drums: exactly the bar shown (the bar the engine repeats).
   const preview = useMemo(() => {
@@ -482,7 +486,7 @@ export function TimelineView() {
     const song = t.isDrums
       ? patternSong(viewSong, sec.name, t.name, {
           bars: 1,
-          overrideBars: [drumBarNotes(drumBarPattern(clip.notes.map((n) => ({ ...n, start: n.start - clip.startBar * BEATS_PER_BAR })), clip.bars))],
+          overrideBars: [drumBarNotes(drumBarPattern(clip.notes.map((n) => ({ ...n, start: n.start - clip.startBar * model.beatsPerBar })), clip.bars, model.beatsPerBar))],
         })
       : patternSong(viewSong, sec.name, t.name, { takes: t.isVocal && !learnMode && practiceBpm === undefined });
     const played = practiceBpm === undefined ? song : { ...song, bpm: practiceBpm as typeof song.bpm };
@@ -665,7 +669,7 @@ export function TimelineView() {
   const playPreview = useCallback(
     (fromBeat: number, toBeat: number, resume = false) => {
       if (!detailSection) throw new Error('No section is open.');
-      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar });
+      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar, beatsPerBar: beatsInBar });
       // One thing plays at a time: the other player pauses where it is.
       startDetailPlay(plan, resume, {
         pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
@@ -680,7 +684,7 @@ export function TimelineView() {
   // stretched with it (owner 2026-11-29: the drums lost "coordination" when the tempo changed); until the swap is done
   // the clock and the click go by the tempo of the audio still playing (practiceTempo.ts).
   const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
-  const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;
+  const previewAudioSecondsPerBar = (beatsInBar * 60) / previewAudioBpm;
 
   /** The lead's take (MIDI keyboard recording, spec 2026-12-11), on the player that plays: alone, the detail window's
    *  (the lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys"); Solo off, the song's (ruling
@@ -693,7 +697,7 @@ export function TimelineView() {
         other: livePlayer,
         key: playKey,
         fetch: playFetch,
-        secOf: (beat) => (beat / BEATS_PER_BAR) * previewSecondsPerBar,
+        secOf: (beat) => (beat / beatsInBar) * previewSecondsPerBar,
         lead: { lane: 'Keys' },
         muteMemo: patternMuteMemo,
       });
@@ -705,7 +709,7 @@ export function TimelineView() {
       other: patternPlayer,
       key: liveKey,
       fetch: fetchPayload,
-      secOf: (beat) => sectionAt + (beat / BEATS_PER_BAR) * secondsPerBar,
+      secOf: (beat) => sectionAt + (beat / beatsInBar) * secondsPerBar,
       lead: { track: LEAD_VOCAL_NAME },
       muteMemo: songMuteMemo,
       loan: songLoan,
@@ -919,7 +923,7 @@ export function TimelineView() {
   const [layering, setLayering] = useState(false);
   /** The band view (owner 2026-11-29): the whole song as the band playing it, full window. */
   const [bandOpen, setBandOpen] = useState(false);
-  const bandBeat = usePlayClock(bandOpen && isThisSong && playing ? (currentSeconds / secondsPerBar) * BEATS_PER_BAR : undefined, bpm);
+  const bandBeat = usePlayClock(bandOpen && isThisSong && playing ? (currentSeconds / secondsPerBar) * beatsInBar : undefined, bpm);
   /** Upload track… / Record track… (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the dialog,
    *  with the track it was opened on (the new one is listed after it) and that track's group. */
   const [userTrack, setUserTrack] = useState<{ kind: 'upload' | 'record'; after: string | undefined; group: UserAudioGroup | undefined } | undefined>(undefined);
@@ -1052,6 +1056,7 @@ export function TimelineView() {
     return startTrackRecording({
       startSec: secondsOfSection(o.section),
       bpm: viewSong.bpm,
+      timeSignature: model.timeSignature,
       countIn: o.countIn,
       click: o.click,
       play: async (sec) => {
@@ -1458,7 +1463,7 @@ export function TimelineView() {
         </span>
         {range ? (
           <span className="mr-2 font-mono text-[12px] text-sky-300/90" title="Loop range (bars|beats)">
-            Range {fmtBar(range.start)} – {fmtBar(range.end)}
+            Range {fmtBar(model.timeSignature, range.start)} – {fmtBar(model.timeSignature, range.end)}
           </span>
         ) : null}
         {edits.busy ? (
@@ -1636,6 +1641,7 @@ export function TimelineView() {
               top={RULER_H + CHORD_H}
               looping={live.looping}
               originX={() => contentRef.current!.getBoundingClientRect().left + HEADER_W}
+              snap={barSnap(px, model.totalBars, model.timeSignature)}
               onChange={setRange}
             />
           ) : null}
@@ -1747,6 +1753,7 @@ export function TimelineView() {
                       el: e.currentTarget,
                       pxPerBar: px,
                       totalBars: model.totalBars,
+                      snap: barSnap(px, model.totalBars, model.timeSignature),
                       onRange: setRange,
                       onClick: (bar) => {
                         setSelectedTrack(t.name);
@@ -1981,7 +1988,7 @@ export function TimelineView() {
             const inClip = isThisSong ? currentSeconds - u.startSec : undefined;
             const playSection = (resume: boolean) =>
               startDetailPlay(
-                detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * BEATS_PER_BAR, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar }),
+                detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * beatsInBar, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar, beatsPerBar: beatsInBar }),
                 resume,
                 { pattern: { player: patternPlayer, key: playKey, fetch: playFetch }, song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan } },
               );
@@ -1991,16 +1998,17 @@ export function TimelineView() {
                 chops={u.chops}
                 window={{ offsetSec: u.offsetSec, lengthSec: u.lengthSec }}
                 secondsPerBar={secondsPerBar}
+                beatsPerBar={beatsInBar}
                 echoSec={(() => {
                   const delay = viewSong ? sectionChopsOf(viewSong, section)?.options?.delay : undefined;
-                  return delay ? (CHOP_ECHO_BEATS[delay] * secondsPerBar) / BEATS_PER_BAR : undefined;
+                  return delay ? (CHOP_ECHO_BEATS[delay] * 60) / bpm : undefined;
                 })()}
                 playing={chopsPlaying}
                 playheadSec={inClip !== undefined && inClip >= 0 && inClip <= u.lengthSec ? inClip : undefined}
                 follow={follow}
                 onFollow={setFollow}
                 // the playhead inside the section (paused there, or put there by a click): on from it
-                onPlay={() => playSection(isThisSong && songBeatInSection(currentSeconds, sec.startBar, sec.bars, secondsPerBar) !== undefined)}
+                onPlay={() => playSection(isThisSong && songBeatInSection(currentSeconds, sec.startBar, sec.bars, secondsPerBar, beatsInBar) !== undefined)}
                 onPause={() => void livePlayer.pause()}
                 onSeek={(clipSec) => {
                   const at = u.startSec + clipSec;
@@ -2291,7 +2299,7 @@ export function TimelineView() {
           editError={editor?.lastError}
           engineNotes={
             detailTrack.isVocal
-              ? { notes: detailClip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - detailClip.startBar * BEATS_PER_BAR })) }
+              ? { notes: detailClip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - detailClip.startBar * beatsInBar })) }
               : engineNotes && engineNotes.key === preview?.key
                 ? engineNotes
                 : undefined
@@ -2404,7 +2412,7 @@ export function TimelineView() {
                             { song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) },
                             model.sections[detail.section]!.name,
                             starts,
-                            detailClip.notes.filter((n) => n.pitch !== null).map((n) => n.start - detailClip.startBar * BEATS_PER_BAR).sort((a, b) => a - b),
+                            detailClip.notes.filter((n) => n.pitch !== null).map((n) => n.start - detailClip.startBar * beatsInBar).sort((a, b) => a - b),
                           ),
                   onPlace: startPlace,
                 }
@@ -2453,6 +2461,7 @@ export function TimelineView() {
           }
           songKey={viewSong.key}
           bpm={alone ? previewAudioBpm : bpm}
+          timeSignature={model.timeSignature}
           exportItems={
             preview
               ? exportItemsFor(patternPlayer, preview.key, fetchPreview, {
@@ -2479,10 +2488,10 @@ export function TimelineView() {
           previewBeat={
             alone
               ? previewLoaded
-                ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR
+                ? (previewSeconds / previewAudioSecondsPerBar) * beatsInBar
                 : undefined
               : songLent && isThisSong
-                ? songBeatInSection(currentSeconds, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar)
+                ? songBeatInSection(currentSeconds, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar, beatsInBar)
                 : undefined
           }
           onPlay={playPreview}
@@ -2511,6 +2520,7 @@ export function TimelineView() {
           track={model.tracks.find((t) => t.name === dialog.track)!}
           sections={model.sections}
           totalBars={model.totalBars}
+          beatsPerBar={model.beatsPerBar}
           songTitle={songTitle}
           soundName={soundNames[dialog.track]}
           songKey={viewSong.key}
@@ -2521,7 +2531,7 @@ export function TimelineView() {
             if (t.isVocal) return { notes: t.clips.flatMap((c) => c.notes.filter((n) => n.pitch !== null)) };
             return overviewNotes && overviewNotes.track === dialog.track ? overviewNotes : undefined;
           })()}
-          playheadBeat={isThisSong && playing ? (currentSeconds / secondsPerBar) * BEATS_PER_BAR : undefined}
+          playheadBeat={isThisSong && playing ? (currentSeconds / secondsPerBar) * beatsInBar : undefined}
           onClose={() => setDialog(undefined)}
           exportItems={(() => {
             const song = trackSong(viewSong, dialog.track);
@@ -3165,14 +3175,14 @@ const LEAD_KEYS = new PianoVoice();
 
 /** Every section's lead vocal (beats from the section start), its type and length: to find the sections an edit of the
  *  lead changes along with the one shown. */
-function leadSectionsOf(model: { readonly sections: readonly SeqSection[] }, lead: SeqTrack): { name: string; type: string; lead: Note[]; beats: number }[] {
+function leadSectionsOf(model: { readonly sections: readonly SeqSection[]; readonly beatsPerBar: number }, lead: SeqTrack): { name: string; type: string; lead: Note[]; beats: number }[] {
   return model.sections.map((sec, i) => {
     const clip = lead.clips.find((c) => c.section === i);
-    const from = sec.startBar * BEATS_PER_BAR;
+    const from = sec.startBar * model.beatsPerBar;
     return {
       name: sec.name,
       type: sec.kind,
-      beats: sec.bars * BEATS_PER_BAR,
+      beats: sec.bars * model.beatsPerBar,
       lead: clip ? leadNotesOf(clip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - from }))) : [],
     };
   });

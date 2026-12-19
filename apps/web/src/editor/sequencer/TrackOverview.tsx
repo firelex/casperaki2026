@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
-import { BEATS_PER_BAR, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
+import type { SeqNote, SeqSection, SeqTrack } from '../sequencerModel';
 import { KEY_ROW_BASE, PianoRoll, Segmented, SmallButton } from './ClipDetail';
 import { resolveColor } from './layout';
 import type { BarRange } from './rangeDrag';
@@ -24,6 +24,7 @@ export function TrackOverview({
   track,
   sections,
   totalBars,
+  beatsPerBar,
   songTitle,
   soundName,
   songKey,
@@ -36,6 +37,8 @@ export function TrackOverview({
   track: SeqTrack;
   sections: readonly SeqSection[];
   totalBars: number;
+  /** The song's beats a bar (the model's). */
+  beatsPerBar: number;
   songTitle: string;
   soundName: string | undefined;
   songKey: string;
@@ -51,11 +54,11 @@ export function TrackOverview({
   const [view, setView] = useNoteView('score');
   const [grid, setGrid] = useState<Grid>(16);
   // Open with the whole song across the window.
-  const [pxPerBeat, setPxPerBeat] = useState(() => Math.max(2, Math.min(240, (Math.min(1240, window.innerWidth - 32) - LABEL_W - 40) / (totalBars * BEATS_PER_BAR))));
+  const [pxPerBeat, setPxPerBeat] = useState(() => Math.max(2, Math.min(240, (Math.min(1240, window.innerWidth - 32) - LABEL_W - 40) / (totalBars * beatsPerBar))));
   const [sel, setSel] = useState<BarRange | undefined>(undefined);
   const [vZoom, setVZoom] = useState(1);
   const [pdf, setPdf] = useState<'idle' | 'making' | { error: string }>('idle');
-  const beats = totalBars * BEATS_PER_BAR;
+  const beats = totalBars * beatsPerBar;
   const marks = useMemo(() => new Map(sections.map((s) => [s.startBar, s.name])), [sections]);
   const scoreNotes = useMemo(
     // Sung parts carry their syllables (the lyrics go under the score).
@@ -155,10 +158,11 @@ export function TrackOverview({
             />
           ) : (
             <div className="relative">
-              <SectionStrip sections={sections} pxPerBeat={pxPerBeat} />
+              <SectionStrip sections={sections} pxPerBeat={pxPerBeat} beatsPerBar={beatsPerBar} />
               <PianoRoll
                 notes={notes.notes}
                 beats={beats}
+                beatsPerBar={beatsPerBar}
                 grid={grid}
                 pxPerBeat={pxPerBeat}
                 color={resolveColor(track.color)}
@@ -177,14 +181,14 @@ export function TrackOverview({
 }
 
 /** Section names over the piano roll. */
-function SectionStrip({ sections, pxPerBeat }: { sections: readonly SeqSection[]; pxPerBeat: number }) {
+function SectionStrip({ sections, pxPerBeat, beatsPerBar }: { sections: readonly SeqSection[]; pxPerBeat: number; beatsPerBar: number }) {
   return (
     <div className="relative h-5 bg-[#202124]" style={{ marginLeft: LABEL_W }}>
       {sections.map((s) => (
         <span
           key={s.name}
           className="absolute top-0 h-full truncate border-l-2 px-1 text-[10px] font-semibold leading-5 text-white"
-          style={{ left: s.startBar * BEATS_PER_BAR * pxPerBeat, width: s.bars * BEATS_PER_BAR * pxPerBeat, borderColor: s.color, background: `color-mix(in srgb, ${s.color} 25%, transparent)` }}
+          style={{ left: s.startBar * beatsPerBar * pxPerBeat, width: s.bars * beatsPerBar * pxPerBeat, borderColor: s.color, background: `color-mix(in srgb, ${s.color} 25%, transparent)` }}
         >
           {s.name}
         </span>

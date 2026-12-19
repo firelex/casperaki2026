@@ -49,24 +49,6 @@ apps/web/src/avatars/AvatarStage.ts:const p = t % 4.2;	TODO(task 18): assumes 4 
 apps/web/src/avatars/portraitFraming.ts:*  taken from 1.32 m, the framing the owner's singers have. */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/AssistantPanel.tsx:const secPerBar = (4 * 60) / viewSong.bpm;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/AssistantPanel.tsx:transport.seek(a.section !== undefined ? sectionSpan(a.section).start : (a.bar! - 1) * ((4 * 60) / viewSong.bpm));	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/MusicVideoView.tsx:import { BEATS_PER_BAR, buildSequencerModel } from './sequencerModel';	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/MusicVideoView.tsx:const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:const secondsPerBar = (BEATS_PER_BAR * 60) / bpm;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:const previewSecondsPerBar = (BEATS_PER_BAR * 60) / (practiceBpm ?? bpm);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:overrideBars: [drumBarNotes(drumBarPattern(clip.notes.map((n) => ({ ...n, start: n.start - clip.startBar * BEATS_PER_BAR })), clip.bars))],	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:secOf: (beat) => (beat / BEATS_PER_BAR) * previewSecondsPerBar,	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:secOf: (beat) => sectionAt + (beat / BEATS_PER_BAR) * secondsPerBar,	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:const bandBeat = usePlayClock(bandOpen && isThisSong && playing ? (currentSeconds / secondsPerBar) * BEATS_PER_BAR : undefined, bpm);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:detailPlan({ alone: false, fromBeat: 0, toBeat: sec.bars * BEATS_PER_BAR, sectionStartBar: sec.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar }),	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:return delay ? (CHOP_ECHO_BEATS[delay] * secondsPerBar) / BEATS_PER_BAR : undefined;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:? { notes: detailClip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - detailClip.startBar * BEATS_PER_BAR })) }	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:detailClip.notes.filter((n) => n.pitch !== null).map((n) => n.start - detailClip.startBar * BEATS_PER_BAR).sort((a, b) => a - b),	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:playheadBeat={isThisSong && playing ? (currentSeconds / secondsPerBar) * BEATS_PER_BAR : undefined}	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:const from = sec.startBar * BEATS_PER_BAR;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/TimelineView.tsx:beats: sec.bars * BEATS_PER_BAR,	TODO(task 17): assumes 4 beats a bar
 apps/web/src/editor/bandView/BandView.tsx:.map((c) => ({ start: c.startBar * 4, end: (c.startBar + c.bars) * 4, lines: c.text ?? [] }));	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(title, 24, 32);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	TODO(task 18): assumes 4 beats a bar
@@ -78,69 +60,23 @@ apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(title, 24, 32);	TODO(task
 apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/devices/draw.ts:g.fillStyle = y % 4 ? '#ffffff' : '#000000';	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/devices/draw.ts:g.fillText(text, cx, cy + r + 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/recordTrack.ts:const BEATS_PER_BAR = 4;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/recordTrack.ts:const bar = BEATS_PER_BAR * spb;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/recordTrack.ts:for (let k = 0; k < BEATS_PER_BAR; k++) click(ctx, livePlayer.contextTimeOf(o.startSec - bar + k * spb), k === 0);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/recordTrack.ts:for (let k = 0; k < BEATS_PER_BAR; k++) click(ctx, t0 + k * spb, k === 0);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/recordTrack.ts:if (at >= ctx.currentTime) click(ctx, at, k % BEATS_PER_BAR === 0);	TODO(task 17): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ChopsDialog.tsx:{ id: '1/4', label: '1/4' },	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ChopsWindow.tsx:const BEATS_PER_BAR = 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ChopsWindow.tsx:const beatSec = secondsPerBar / BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ChopsWindow.tsx:className={`absolute top-0 bottom-0 w-px ${b % BEATS_PER_BAR === 0 ? 'bg-white/25' : 'bg-white/8'}`}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ChopsWindow.tsx:{b % BEATS_PER_BAR === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / BEATS_PER_BAR + 1}</span> : null}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:const GRIDS = [4, 8, 16, 32] as const;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:/** Drum hits are stored on a 32nd-note grid: 8 steps per beat, 32 per bar. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const startBeat = clip.startBar * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:const [grid, setGrid] = useState<Grid>(offSixteenth ? 32 : 16);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:sectionBeats: clip.bars * BEATS_PER_BAR,	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:() => (lead ? chordTargets(lead.sections, targets, clip.bars * BEATS_PER_BAR) : { sections: [section.name], leftOut: [] }),	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:<SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} leadW={leadIn ? LEAD_IN_BEATS * pxPerBeat : 0} proposal={chordProposal.bars} />	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const beats = clip.bars * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const patternBeats = track.isDrums ? BEATS_PER_BAR : beats;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:head={previewBeat !== undefined ? previewBeat % BEATS_PER_BAR : undefined}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const cellsPerBeat = grid / BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:Math.floor(b / BEATS_PER_BAR) % 2 ? (	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const onBar = (c / cellsPerBeat) % BEATS_PER_BAR === 0;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const unit = BEATS_PER_BAR / grid;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const barPx = pxPerBeat * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const onBar = b % BEATS_PER_BAR === 0;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const bar = Math.floor(b / BEATS_PER_BAR);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:{onBar ? bar + 1 : `.${(b % BEATS_PER_BAR) + 1}`}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const bar = Math.floor(n.start / BEATS_PER_BAR + 1e-9);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const step = Math.round((n.start - bar * BEATS_PER_BAR) * STEPS_PER_BEAT_32);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:if (step < 0 || step >= 32) continue;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:const stepsPerCell = 32 / grid;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const cellW = (pxPerBeat * BEATS_PER_BAR) / grid;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const gridW = pxPerBeat * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:<Selectable beats={BEATS_PER_BAR} pxPerBeat={pxPerBeat} grid={grid} {...selection}>	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:<GridColumns beats={BEATS_PER_BAR} grid={grid} pxPerBeat={pxPerBeat} height={height} />	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/ClipDetail.tsx:return rest === 0 ? `beat ${beat}` : `beat ${beat} + ${rest}/32`;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/DrumLearnView.tsx:const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/DrumLearnView.tsx:const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Ruler.tsx:import { BEATS_PER_BAR, type SequencerModel } from '../sequencerModel';	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Ruler.tsx:? Array.from({ length: model.totalBars * BEATS_PER_BAR }, (_, b) =>	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Ruler.tsx:b % BEATS_PER_BAR ? (	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Ruler.tsx:style={{ left: (b / BEATS_PER_BAR) * px }}	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Ruler.tsx:const beat = Math.round((bar - whole) * BEATS_PER_BAR) + 1;	TODO(task 17): assumes 4 beats a bar
 apps/web/src/editor/sequencer/Score.tsx:/** Beats a bar (3/4 or 4/4; 4 when absent). */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/StrumChart.tsx:<line x1={x(b)} x2={x(b)} y1={b % 4 === 0 ? rulerY + 4 : rulerY + 10} y2={y(0)} stroke={b % 4 === 0 ? '#15161a' : '#e3e3e6'} strokeWidth={b % 4 === 0 ? 1 : 1} />	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/StrumChart.tsx:{b % 4 === 0 && b < beats ? (	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/StrumChart.tsx:{b / 4 + 1}	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/TabStrip.tsx:{Array.from({ length: Math.floor(beats / 4) + 1 }, (_, b) => (	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/TabStrip.tsx:<line key={`bar${b}`} x1={x(b * 4)} x2={x(b * 4)} y1={y(strings - 1)} y2={y(0)} stroke="#15161a" strokeWidth={1} />	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:import { BEATS_PER_BAR, type SeqTrack, type SequencerModel } from '../sequencerModel';	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:for (let b = 0; b < model.totalBars * BEATS_PER_BAR; b++) {	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:if (b % BEATS_PER_BAR) g.fillRect(Math.round((b / BEATS_PER_BAR) * px), 0, 1, ROW_H);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:g.fillStyle = bar % 4 === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.06)';	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:g.globalAlpha = 0.32 * alpha;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:const nx = (n.start / BEATS_PER_BAR) * px;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackCanvas.tsx:const nw = Math.max(1.2, (n.length / BEATS_PER_BAR) * px - 0.5);	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackOverview.tsx:import { BEATS_PER_BAR, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackOverview.tsx:const GRIDS = [4, 8, 16, 32] as const;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackOverview.tsx:const [pxPerBeat, setPxPerBeat] = useState(() => Math.max(2, Math.min(240, (Math.min(1240, window.innerWidth - 32) - LABEL_W - 40) / (totalBars * BEATS_PER_BAR))));	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackOverview.tsx:const beats = totalBars * BEATS_PER_BAR;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TrackOverview.tsx:style={{ left: s.startBar * BEATS_PER_BAR * pxPerBeat, width: s.bars * BEATS_PER_BAR * pxPerBeat, borderColor: s.color, background: `color-mix(in srgb, ${s.color} 25%, transparent)` }}	TODO(task 17): assumes 4 beats a bar
+apps/web/src/editor/sequencer/TrackCanvas.tsx:g.globalAlpha = 0.32 * alpha;	not a bar length: an opacity
+apps/web/src/editor/sequencer/TrackOverview.tsx:const GRIDS = [4, 8, 16, 32] as const;	not a bar length: the grid's note values (1/4 to 1/32 notes, the same in every metre)
 apps/web/src/editor/sequencer/dragLedgers.ts:const gap = (bottom - top) / 4;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/drumKitScene.ts:private readonly camera = new PerspectiveCamera(32, 1, 0.05, 20);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/drumKitScene.ts:const shell = new Mesh(new CylinderGeometry(p.radius, p.radius, depth, 32), mat(SHELL, { roughness: 0.3, metalness: 0.2 }));	TODO(task 18): assumes 4 beats a bar
@@ -154,7 +90,6 @@ apps/web/src/editor/sequencer/fretboardScene.ts:g.fillText(String(finger), 32, 3
 apps/web/src/editor/sequencer/guitarChords.ts:const bar = chordsByBar[Math.floor(beat / 4)];	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/guitarChords.ts:return bar[Math.min(bar.length - 1, Math.floor(((beat % 4) / 4) * bar.length))];	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/guitarChords.ts:return ['X:1', 'M:4/4', 'L:1/16', `Q:1/4=${o.bpm}`, 'K:C', `${out.join(' ')} |]`].join('\n');	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/metronome.ts:// The piano school uses it too, in 3/4 or 4/4.	TODO(task 17): assumes 4 beats a bar
 apps/web/src/editor/sequencer/notation.ts:*   - for the piano school (options `meter`, `staffOf`, `grandStaff`): 3/4 or 4/4, the hand (not the pitch) choosing	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/notation.ts:/** Beats a bar, in quarter notes (3/4 or 4/4; 4 when absent). */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/notation.ts:if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${meter}/4`);	TODO(task 18): assumes 4 beats a bar
@@ -163,20 +98,7 @@ apps/web/src/editor/sequencer/notation.ts:...(opts.bpm ? [`Q:1/4=${Math.round(op
 apps/web/src/editor/sequencer/noteEntry.ts:export type Grid = 4 | 8 | 16 | 32	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/pianoHandScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/pianoHandScene.ts:g.fillText(String(finger), 32, 34);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/soloPlay.ts:import { BEATS_PER_BAR } from '../sequencerModel';	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/soloPlay.ts:const spb = p.patternSecondsPerBar / BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/soloPlay.ts:const spb = p.songSecondsPerBar / BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/soloPlay.ts:const beat = ((songSec - sectionStartBar * songSecondsPerBar) / songSecondsPerBar) * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/soloPlay.ts:return beat >= 0 && beat < sectionBars * BEATS_PER_BAR ? beat : undefined;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sequencer/vocalFxList.ts:const bar = (4 * 60) / song.bpm;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/vocalFxTimeline.ts:const bar = (4 * 60) / song.bpm;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencerModel.ts:export const BEATS_PER_BAR = 4;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencerModel.ts:notes.push(...eventNotes(ev, (sec.startBar + barIdx) * BEATS_PER_BAR + beat));	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencerModel.ts:const startBar = at.startSec / secPerBeat / BEATS_PER_BAR;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencerModel.ts:const q = (beats: number) => Math.round(beats * 4) / 4;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/sequencerModel.ts:{ section: holding >= 0 ? holding : 0, startBar, bars: w.lengthSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },	TODO(task 17): assumes 4 beats a bar
-apps/web/src/editor/songFacts.ts:const BEATS_PER_BAR = 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/songFacts.ts:const secPerBar = (BEATS_PER_BAR * 60) / bpm;	TODO(task 18): assumes 4 beats a bar
 apps/web/src/editor/sounds/SoundBrowser.tsx:info = { loop: p.loop, end: (p.bars * 4 * 60) / p.bpm };	TODO(task 18): assumes 4 beats a bar
 apps/web/src/export/midi.ts:* channel 10 with General MIDI note numbers, plus tempo, 4/4, the key and	TODO(task 18): assumes 4 beats a bar
 apps/web/src/export/wav.ts:v.setUint16(32, 6, true);	TODO(task 18): assumes 4 beats a bar
@@ -187,20 +109,7 @@ apps/web/src/hum/melodyEdit.ts:export const TOTAL_BEATS = 32;	TODO(task 18): ass
 apps/web/src/hum/melodyEdit.ts:/** Length in beats (the hum editor: 32). */	TODO(task 18): assumes 4 beats a bar
 apps/web/src/hum/melodyEdit.ts:const barOf = (beat: number) => Math.floor(beat / 4);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/hum/melodyEdit.ts:if (!Number.isInteger(beats / 4) || beats <= 0) throw new Error(`melodyEdit: ${beats} beats is not whole bars`);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/songTarget.ts:const BEATS_PER_BAR = 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/songTarget.ts:const end = HUM_BARS * BEATS_PER_BAR;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/layout/Transport.tsx:const secondsPerBar = (4 * 60) / viewSong.bpm;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/layout/Transport.tsx:const bar = Math.floor(beatsIn / 4) + 1;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/layout/Transport.tsx:const beat = Math.floor(beatsIn % 4) + 1;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/layout/WaveformLane.tsx:const songSeconds = totalBars > 0 ? (totalBars * 4 * 60) / bpm : durationSec;	TODO(task 17): assumes 4 beats a bar
-apps/web/src/layout/WaveformLane.tsx:style={{ background: 'rgba(20, 22, 32, 0.85)' }}	TODO(task 17): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:const BEATS_PER_BAR = 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:const hummed = transposed(a.melody.filter((n) => n.beat < a.hummedBars * BEATS_PER_BAR), shift);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:click(ctx, countInAt + next * spb, next % BEATS_PER_BAR === 0);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:if (k >= 0) setBeatShown({ bar: Math.floor(k / BEATS_PER_BAR), beat: (k % BEATS_PER_BAR) + 1 });	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:setPhase(k < BEATS_PER_BAR ? 'countIn' : 'recording');	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:const firstBeatSec = t.countInAt !== undefined ? t.countInAt + BEATS_PER_BAR * t.spb + latency - t.firstSampleAt : undefined;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/HumSongPage.tsx:beats={8 * BEATS_PER_BAR}	TODO(task 18): assumes 4 beats a bar
+apps/web/src/layout/WaveformLane.tsx:style={{ background: 'rgba(20, 22, 32, 0.85)' }}	not a bar length: a colour
 apps/web/src/pages/MelodyLibraryPage.tsx:edit: startEdit(e.melody, e.chords, e.bars * 4),	TODO(task 18): assumes 4 beats a bar
 apps/web/src/pages/ProjectsPage.tsx:const sec = Math.round((bars * 4 * 60) / p.bpm);	TODO(task 18): assumes 4 beats a bar
 apps/web/src/pages/SchoolExercisePage.tsx:// From the start; the loop (the exercise alone, without the 4/4 song's silence after a 3/4 exercise) on when	TODO(task 18): assumes 4 beats a bar
@@ -392,3 +301,6 @@ apps/web/src/editor/sequencer/transitionTypes.ts:// 3/4 or 6/8 song cannot take 
 apps/web/src/editor/sequencer/transitionTypes.ts:/** The transition types that play 4/4 loop audio. */	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
 apps/web/src/editor/sequencer/transitionTypes.ts:return songMetre === '4/4' ? [...types] : types.filter((t) => !FOUR_FOUR_LOOP_TRANSITIONS.has(t.type));	names the metres (metre-aware: the loop transitions only 4/4 songs take); listed in Task 8, found unlisted at 82a62064
 apps/brain/src/aiSong/aceScore.ts:const METRES: Readonly<Record<TimeSignature, Readonly<Record<string, number>>>> = { '4/4': { '4/4': 4, C: 4, '2/4': 2 }, '3/4': { '3/4': 3 }, '6/8': { '6/8': 3 } };	names the metres: the score metres (the M: field) each song metre reads
+apps/brain/src/songMetre.ts:/** The metres a genre's songs can be in, said plainly: "Bright pop songs can be 4/4 only.", or a list ending "... or 6/8.". */	names the metres: the sentence that lists a genre's metres
+apps/web/src/editor/sequencer/TrackOverview.tsx:const [pxPerBeat, setPxPerBeat] = useState(() => Math.max(2, Math.min(240, (Math.min(1240, window.innerWidth - 32) - LABEL_W - 40) / (totalBars * beatsPerBar))));	not a bar length: pixels of margin round the window
+apps/web/src/pages/SchoolExercisePage.tsx:useMetronome({ click: click && playing, timeSignature: meter === 3 ? '3/4' : '4/4', bpm: audioBpm, player: patternPlayer });	names the metres: a school exercise's meter (3 or 4 beats) as its time signature

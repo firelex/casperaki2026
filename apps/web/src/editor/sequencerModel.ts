@@ -10,13 +10,15 @@ import { VOCAL_FX_KIND } from '@casperaki/song-schema/vocal-fx';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { chopOverlaps } from '@casperaki/song-schema/schemas';
 import { choppedSections, isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { beatsPerBar, timeSignatureOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { LEAD_VOCAL_NAME } from '../types/song';
 import { audioOnlyTracks } from './audioOnlyTracks';
 import { rapLyricsIn, takeKey } from './singing';
 import { sectionColor } from './sectionColor';
 
-export const BEATS_PER_BAR = 4;
+/** A transcribed note (an uploaded vocal) is placed on sixteenths: four a beat in every metre. */
+const SIXTEENTHS_PER_BEAT = 4;
 
 export interface SeqSection {
   readonly name: string;
@@ -95,6 +97,11 @@ export interface SeqTrack {
 }
 
 export interface SequencerModel {
+  /** The song's metre (timeSignatureOf: common time when the song file names none). */
+  readonly timeSignature: TimeSignature;
+  /** Beats (quarter notes) in each of its bars: 4 in common time, 3 in three-four and six-eight. Every position on the
+   *  timeline is in beats. */
+  readonly beatsPerBar: 3 | 4;
   readonly sections: readonly SeqSection[];
   readonly totalBars: number;
   readonly tracks: readonly SeqTrack[];
@@ -260,6 +267,8 @@ export function clipTakes(song: Song, track: string, segment: string): AIArtifac
 }
 
 export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new Set()): SequencerModel {
+  const timeSignature = timeSignatureOf(song);
+  const barBeats = beatsPerBar(timeSignature);
   const sections: SeqSection[] = [];
   let bar = 0;
   for (const seg of song.songStructure) {
@@ -288,7 +297,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
           const beat = Number.parseFloat(beatKey);
           if (!Number.isFinite(beat)) throw new Error(`${sec.name}/${instrument}: bad beat key "${beatKey}"`);
           for (const ev of (events ?? []) as RawEvent[]) {
-            notes.push(...eventNotes(ev, (sec.startBar + barIdx) * BEATS_PER_BAR + beat));
+            notes.push(...eventNotes(ev, (sec.startBar + barIdx) * barBeats + beat));
           }
         }
       });
@@ -339,9 +348,9 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     const durationSec = a.output.durationSeconds;
     if (durationSec === undefined) throw new Error(`The uploaded track "${at.instrument}" has no duration`);
     const w = userAudioWindow(a);
-    const startBar = at.startSec / secPerBeat / BEATS_PER_BAR;
+    const startBar = at.startSec / secPerBeat / barBeats;
     const holding = sections.findIndex((x) => x.startBar <= startBar && startBar < x.startBar + x.bars);
-    const q = (beats: number) => Math.round(beats * 4) / 4;
+    const q = (beats: number) => Math.round(beats * SIXTEENTHS_PER_BEAT) / SIXTEENTHS_PER_BEAT;
     // The notes inside the clip's window of the file, at their place in the song.
     const songSec = (fileSec: number) => at.startSec + fileSec - w.offsetSec;
     const notes: SeqNote[] = (a.transcription ?? [])
@@ -352,7 +361,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
       });
     const stale = !isUserAudioFresh(song, a);
     clipsByTrack.set(at.instrument, [
-      { section: holding >= 0 ? holding : 0, startBar, bars: w.lengthSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },
+      { section: holding >= 0 ? holding : 0, startBar, bars: w.lengthSec / secPerBeat / barBeats, notes, ...(stale ? { stale: true } : {}) },
     ]);
     // a vocal chops track: its single chops (docs/superpowers/specs/2026-12-13-chop-by-chop-design.md), muted ones marked
     const muted = new Set(at.chopsOptions?.muted ?? []);
@@ -420,7 +429,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     })
     .sort((a, b) => trackRank(a.name) - trackRank(b.name) || a.name.localeCompare(b.name));
 
-  return { sections, totalBars: bar, tracks: orderTracks(tracks, song.trackOrder) };
+  return { timeSignature, beatsPerBar: barBeats, sections, totalBars: bar, tracks: orderTracks(tracks, song.trackOrder) };
 }
 
 /** The tracks in the order the user dragged them (song.trackOrder; names it does not know are skipped). A track it

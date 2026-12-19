@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
-import { BEATS_PER_BAR, type SequencerModel } from '../sequencerModel';
+import { fmtBar, pulseTicks } from '../metre';
+import type { SequencerModel } from '../sequencerModel';
 import { BARS_H, clockLabel, gridStep, LOOP_H, MARKERS_H, snapUnit, TIME_H } from './layout';
 
-import { beginEdgeDrag, beginRangeDrag, type BarRange } from './rangeDrag';
+import { barSnap, beginEdgeDrag, beginRangeDrag, type BarRange } from './rangeDrag';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -129,9 +130,10 @@ export function Ruler({
     Math.max(0, Math.min(model.totalBars, (clientX - el.getBoundingClientRect().left) / px));
   const snap = (bar: number, exact: boolean) => {
     if (exact) return bar;
-    const u = snapUnit(px);
+    const u = snapUnit(px, model.timeSignature);
     return Math.max(0, Math.min(model.totalBars, Math.round(bar / u) * u));
   };
+  const dragSnap = barSnap(px, model.totalBars, model.timeSignature);
 
   const onLoopDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -171,7 +173,7 @@ export function Ruler({
   const timeMarks: number[] = [];
   for (let t = 0; t < totalSec; t += secEvery) timeMarks.push(t);
 
-  const rangeLabel = range ? `${fmtBar(range.start)} – ${fmtBar(range.end)}` : '';
+  const rangeLabel = range ? `${fmtBar(model.timeSignature, range.start)} – ${fmtBar(model.timeSignature, range.end)}` : '';
 
   return (
     <div ref={rootRef} className="relative shrink-0 select-none" style={{ width }}>
@@ -200,6 +202,7 @@ export function Ruler({
                     totalBars: model.totalBars,
                     fixed: i === 0 ? range.end : range.start,
                     onRange: onRangeChange,
+                    snap: dragSnap,
                   })
                 }
               />
@@ -288,7 +291,7 @@ export function Ruler({
         ) : null}
       </div>
 
-      {/* Bars|beats. */}
+      {/* Bars|beats (the metre's pulses). */}
       <div
         className="relative cursor-pointer border-b border-black/50 bg-[#2c2d32]"
         style={{ height: BARS_H }}
@@ -298,20 +301,21 @@ export function Ruler({
             pxPerBar: px,
             totalBars: model.totalBars,
             onRange: onRangeChange,
+            snap: dragSnap,
             onClick: (bar, ev) => onSeekBar(snap(bar, ev.altKey)),
           })
         }
         title="Click to play from here, drag to select a range"
       >
         {beats
-          ? Array.from({ length: model.totalBars * BEATS_PER_BAR }, (_, b) =>
-              b % BEATS_PER_BAR ? (
+          ? pulseTicks(model.timeSignature, model.totalBars).map((t) =>
+              t.barLine ? null : (
                 <span
-                  key={b}
+                  key={t.beat}
                   className="absolute bottom-0 h-[5px] w-px bg-white/25"
-                  style={{ left: (b / BEATS_PER_BAR) * px }}
+                  style={{ left: (t.beat / model.beatsPerBar) * px }}
                 />
-              ) : null,
+              ),
             )
           : null}
         {Array.from({ length: Math.ceil(model.totalBars / barEvery) }, (_, i) => i * barEvery).map((b) => (
@@ -338,6 +342,7 @@ export function Ruler({
             pxPerBar: px,
             totalBars: model.totalBars,
             onRange: onRangeChange,
+            snap: dragSnap,
             onClick: (bar) => onSeekBar(bar),
           })
         }
@@ -389,13 +394,6 @@ export function Ruler({
       </div>
     </div>
   );
-}
-
-/** Bar position as bars|beats ("9|1"), 1-based. */
-export function fmtBar(bar: number): string {
-  const whole = Math.floor(bar + 1e-6);
-  const beat = Math.round((bar - whole) * BEATS_PER_BAR) + 1;
-  return `${whole + 1}|${beat}`;
 }
 
 /** A readable spacing for time labels at `secPerPx`. */

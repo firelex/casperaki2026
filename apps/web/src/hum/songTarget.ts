@@ -2,12 +2,17 @@
 // 2026-12-19-write-melody-three-ways-design.md): the Hum a song page for that song. The hum is moved into the song's
 // key, completed over the song's own chords for that kind, and its 8 bars go into every section of the kind.
 import type { Song } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 import type { BeatNote } from '../api/hum';
 
 const PCS: Readonly<Record<string, number>> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 export const HUM_BARS = 8;
-const BEATS_PER_BAR = 4;
+/** A hum is in common time by design (8 bars of four beats, as the brain's hum route says): the click, the count-in
+ *  and the bars of the hum page. */
+export const HUM_METRE = FOUR_FOUR;
+/** Beats in a bar of the hum. */
+export const HUM_BEATS_IN_BAR = beatsPerBar(HUM_METRE);
 
 /** A key's major tonic as a pitch class ("Am" → 0: a minor key's relative major). */
 function majorTonic(key: string): number {
@@ -27,6 +32,8 @@ export const transposed = (notes: readonly BeatNote[], shift: number): BeatNote[
 /** The hum page's 16 half-bar chords for the song's first section of `type`: its first 8 bars, again from its start
  *  when it is shorter. */
 export function halfBarChords(song: Song, type: string): string[] {
+  const metre = timeSignatureOf(song);
+  if (metre !== HUM_METRE) throw new Error(`A hummed melody is in ${HUM_METRE} (8 bars of four beats); this song is in ${metre}.`);
   const seg = song.songStructure.find((s) => (/^[A-Za-z]+?(?=\d*$)/u.exec(s.name)?.[0] ?? s.name) === type);
   if (!seg) throw new Error(`the song has no ${type} section`);
   const out: string[] = [];
@@ -40,6 +47,6 @@ export function halfBarChords(song: Song, type: string): string[] {
 
 /** The hummed melody as the song takes it (beats from the section start, inside its 8 bars). */
 export function songNotesOf(melody: readonly BeatNote[]): { start: number; duration: number; midi: number }[] {
-  const end = HUM_BARS * BEATS_PER_BAR;
+  const end = HUM_BARS * HUM_BEATS_IN_BAR;
   return melody.filter((n) => n.beat >= 0 && n.beat < end).map((n) => ({ start: n.beat, duration: Math.min(n.duration, end - n.beat), midi: n.midi }));
 }

@@ -28,7 +28,8 @@ export function SelectionOverlay({
   looping: boolean;
   /** Screen x of unit 0 (read when an edge drag moves). */
   originX(): number;
-  snap?(value: number, exact: boolean): number;
+  /** Snapping in the timeline's units (the sequencer's: barSnap). */
+  snap(value: number, exact: boolean): number;
   onChange(range: BarRange): void;
   zIndex?: number;
 }) {
@@ -52,7 +53,7 @@ export function SelectionOverlay({
               totalBars: total,
               fixed: i === 0 ? range.end : range.start,
               onRange: onChange,
-              ...(snap ? { snap } : {}),
+              snap,
             })
           }
         />

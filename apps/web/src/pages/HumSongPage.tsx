@@ -29,7 +29,7 @@ import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDia
 import { melodyTypeLabel } from '../editor/sequencer/MelodyDialog';
 import { songsApi } from '../api/songs';
 import { tracksApi } from '../api/tracks';
-import { halfBarChords, HUM_BARS, keyShift, songNotesOf, transposed } from '../hum/songTarget';
+import { halfBarChords, HUM_BEATS_IN_BAR, HUM_BARS, keyShift, songNotesOf, transposed } from '../hum/songTarget';
 import type { HumAlternative } from '../api/hum';
 
 /**
@@ -48,7 +48,6 @@ import type { HumAlternative } from '../api/hum';
  */
 
 type Mode = 'click' | 'free';
-const BEATS_PER_BAR = 4;
 const MAX_SECONDS = 40;
 
 // ------------------------------------------------------------------ recording
@@ -162,7 +161,7 @@ export function HumSongPage() {
     if (target) {
       // For the song: the hum in the song's key, each version completed over the song's chords for the kind.
       const shift = keyShift(a.songKey, target.key);
-      const hummed = transposed(a.melody.filter((n) => n.beat < a.hummedBars * BEATS_PER_BAR), shift);
+      const hummed = transposed(a.melody.filter((n) => n.beat < a.hummedBars * HUM_BEATS_IN_BAR), shift);
       const keepBars = Array.from({ length: Math.min(a.hummedBars, HUM_BARS) }, (_, i) => i);
       const alternatives: HumAlternative[] = [];
       setAnalysis({ ...a, songKey: target.key, alternatives: a.alternatives.map((x) => ({ ...x, chords: target.chords, melody: hummed, completed: a.hummedBars >= HUM_BARS })) });
@@ -247,12 +246,12 @@ export function HumSongPage() {
       let next = 0;
       t.timer = window.setInterval(() => {
         while (countInAt + next * spb < ctx.currentTime + 0.25) {
-          click(ctx, countInAt + next * spb, next % BEATS_PER_BAR === 0);
+          click(ctx, countInAt + next * spb, next % HUM_BEATS_IN_BAR === 0);
           next++;
         }
         const k = Math.floor((ctx.currentTime - countInAt) / spb);
-        if (k >= 0) setBeatShown({ bar: Math.floor(k / BEATS_PER_BAR), beat: (k % BEATS_PER_BAR) + 1 });
-        setPhase(k < BEATS_PER_BAR ? 'countIn' : 'recording');
+        if (k >= 0) setBeatShown({ bar: Math.floor(k / HUM_BEATS_IN_BAR), beat: (k % HUM_BEATS_IN_BAR) + 1 });
+        setPhase(k < HUM_BEATS_IN_BAR ? 'countIn' : 'recording');
         if (ctx.currentTime - countInAt > MAX_SECONDS) stopRecording();
       }, 25);
       setPhase('countIn');
@@ -282,7 +281,7 @@ export function HumSongPage() {
     const audio = encodeWav(t.chunks, t.ctx.sampleRate);
     // When beat 1 (the first click after the count-in) is heard, in the recording's time.
     const latency = t.ctx.outputLatency || t.ctx.baseLatency || 0;
-    const firstBeatSec = t.countInAt !== undefined ? t.countInAt + BEATS_PER_BAR * t.spb + latency - t.firstSampleAt : undefined;
+    const firstBeatSec = t.countInAt !== undefined ? t.countInAt + HUM_BEATS_IN_BAR * t.spb + latency - t.firstSampleAt : undefined;
     void t.ctx.close();
     if (mode === 'click') {
       if (firstBeatSec === undefined) throw new Error('click mode without a count-in time');
@@ -715,7 +714,7 @@ export function HumSongPage() {
               <h2 className="px-4 text-[14px] font-semibold text-white/80">Score</h2>
               <Score
                 notes={scoreNotes}
-                beats={8 * BEATS_PER_BAR}
+                beats={8 * HUM_BEATS_IN_BAR}
                 songKey={analysis.songKey}
                 bpm={analysis.bpm}
                 beat={playBeat}

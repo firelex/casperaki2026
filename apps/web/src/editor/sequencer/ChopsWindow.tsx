@@ -71,7 +71,6 @@ export function chopsActions(chops: readonly WindowChop[], selected: readonly st
   ];
 }
 
-const BEATS_PER_BAR = 4;
 const LANE_H = 150;
 
 /** The clip's chops on a beat grid (bars numbered from the clip's start). */
@@ -79,6 +78,7 @@ export function ChopsTimeline({
   chops,
   window,
   secondsPerBar,
+  beatsPerBar,
   width,
   selected,
   echoSec,
@@ -89,6 +89,8 @@ export function ChopsTimeline({
   chops: readonly WindowChop[];
   window: ClipWindow;
   secondsPerBar: number;
+  /** The song's beats a bar (the model's). */
+  beatsPerBar: number;
   width: number;
   selected: readonly string[];
   /** The echo's spacing (seconds), when the chops have one. */
@@ -100,7 +102,7 @@ export function ChopsTimeline({
   onSeek?(sec: number): void;
 }) {
   const pxPerSec = width / window.lengthSec;
-  const beatSec = secondsPerBar / BEATS_PER_BAR;
+  const beatSec = secondsPerBar / beatsPerBar;
   const beats = Math.floor(window.lengthSec / beatSec + 1e-6);
   return (
     <div
@@ -116,10 +118,10 @@ export function ChopsTimeline({
         <span
           key={b}
           data-beat={b}
-          className={`absolute top-0 bottom-0 w-px ${b % BEATS_PER_BAR === 0 ? 'bg-white/25' : 'bg-white/8'}`}
+          className={`absolute top-0 bottom-0 w-px ${b % beatsPerBar === 0 ? 'bg-white/25' : 'bg-white/8'}`}
           style={{ left: b * beatSec * pxPerSec }}
         >
-          {b % BEATS_PER_BAR === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / BEATS_PER_BAR + 1}</span> : null}
+          {b % beatsPerBar === 0 ? <span className="absolute top-1 left-1 font-mono text-[10px] text-white/45">{b / beatsPerBar + 1}</span> : null}
         </span>
       ))}
       {playheadSec !== undefined ? (
@@ -176,6 +178,7 @@ export function ChopsWindow({
   chops,
   window,
   secondsPerBar,
+  beatsPerBar,
   echoSec,
   playing,
   playheadSec,
@@ -207,6 +210,8 @@ export function ChopsWindow({
   chops: readonly WindowChop[] | undefined;
   window: ClipWindow;
   secondsPerBar: number;
+  /** The song's beats a bar (the model's). */
+  beatsPerBar: number;
   /** The chosen chops changed: the section's chops cut again (resolves once the new ones are in). */
   onChange(keys: readonly string[], action: ChopAction): Promise<void>;
   onEditAll(): void;
@@ -263,7 +268,7 @@ export function ChopsWindow({
         </div>
         <div ref={setScrollEl} className="overflow-x-auto px-5 py-4">
           {chops ? (
-            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} width={width} selected={selected} echoSec={echoSec} playheadSec={playheadSec} onSeek={onSeek} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
+            <ChopsTimeline chops={chops} window={window} secondsPerBar={secondsPerBar} beatsPerBar={beatsPerBar} width={width} selected={selected} echoSec={echoSec} playheadSec={playheadSec} onSeek={onSeek} onSelect={(key, adding) => setSelected((s) => selectChop(s, key, adding))} />
           ) : (
             <p className="text-[13px] text-white/70">These chops were made before single chops could be changed. Click Edit vocal chops…, then Apply, to list them here.</p>
           )}

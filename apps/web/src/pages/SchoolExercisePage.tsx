@@ -211,7 +211,7 @@ function ExercisePractice<E extends SchoolExercise>({
   const shownBeat = listen?.following ? listen.beat : listen?.namedBeat !== undefined ? listen.namedBeat + 0.01 : beat;
 
   // The click only while playing: no timer runs while stopped.
-  useMetronome({ click: click && playing, meter, bpm: audioBpm, player: patternPlayer });
+  useMetronome({ click: click && playing, timeSignature: meter === 3 ? '3/4' : '4/4', bpm: audioBpm, player: patternPlayer });
 
   // The school's opening (the piano school's spoken line) before the first Play of this visit.
   const introDone = useRef(false);

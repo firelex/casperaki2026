@@ -2,15 +2,16 @@ import { useEffect, useMemo } from 'react';
 
 import { livePlayer } from '../audio/livePlayer';
 import { useLiveTransport } from '../audio/useLiveTransport';
+import { secondsPerBar, timeSignatureOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { barCount, tempoText } from '../editor/metre';
 import { buildSequencerModel } from '../editor/sequencerModel';
 import { useSession } from '../state/session';
-
-const TICKS_PER_BEAT = 960;
 
 /**
  * The editor's transport, in the control bar (as in Logic or Pro Tools):
  * to the beginning, previous section, Stop / Play, next section, to the end,
- * Loop, the bars|beats|ticks counter with minutes:seconds,
+ * Loop, the bars|beats|ticks counter with minutes:seconds (beats as the song's metre counts them: eighths in 6/8),
  * and tempo and key. Plays the song live in the browser (the version on
  * screen, unsaved edits included).
  *
@@ -25,8 +26,8 @@ export function Transport() {
   // Where each section starts (seconds), for the previous / next buttons.
   const sectionStarts = useMemo(() => {
     if (!viewSong) return [];
-    const secondsPerBar = (4 * 60) / viewSong.bpm;
-    return buildSequencerModel(viewSong).sections.map((x) => x.startBar * secondsPerBar);
+    const bar = secondsPerBar(timeSignatureOf(viewSong), viewSong.bpm);
+    return buildSequencerModel(viewSong).sections.map((x) => x.startBar * bar);
   }, [viewSong]);
   // Back: to the start of this section, or the one before when just past a start (as in a DAW).
   const prevStart = [...sectionStarts].reverse().find((t) => t < currentSeconds - 0.5) ?? 0;
@@ -128,17 +129,14 @@ export function Transport() {
           <LoopIcon />
         </button>
       </div>
-      <Lcd seconds={currentSeconds} bpm={bpm} songKey={viewSong?.key} status={isThisSong ? live.status : 'idle'} />
+      {viewSong ? <Lcd seconds={currentSeconds} bpm={bpm} timeSignature={timeSignatureOf(viewSong)} songKey={viewSong.key} status={isThisSong ? live.status : 'idle'} /> : null}
     </>
   );
 }
 
 /** The LCD: bars|beats|ticks and minutes:seconds, tempo and key. */
-function Lcd({ seconds, bpm, songKey, status }: { seconds: number; bpm: number; songKey: string | undefined; status: string }) {
-  const beatsIn = Math.max(0, (seconds * bpm) / 60);
-  const bar = Math.floor(beatsIn / 4) + 1;
-  const beat = Math.floor(beatsIn % 4) + 1;
-  const ticks = Math.floor((beatsIn % 1) * TICKS_PER_BEAT);
+function Lcd({ seconds, bpm, timeSignature, songKey, status }: { seconds: number; bpm: number; timeSignature: TimeSignature; songKey: string | undefined; status: string }) {
+  const { bar, count: beat, ticks } = barCount(timeSignature, Math.max(0, (seconds * bpm) / 60));
   const m = Math.floor(seconds / 60);
   const sec = seconds - m * 60;
   return (
@@ -155,7 +153,7 @@ function Lcd({ seconds, bpm, songKey, status }: { seconds: number; bpm: number; 
         </span>
       </div>
       <div className="flex flex-col justify-center border-l border-[#7dffb0]/15 px-3 text-right">
-        <span className="text-[15px] leading-none text-[#7dffb0]">{bpm}</span>
+        <span className="text-[15px] leading-none text-[#7dffb0]">{tempoText(timeSignature, bpm)}</span>
         <span className="mt-1 text-[9px] leading-none text-[#7dffb0]/55">BPM</span>
       </div>
       <div className="flex flex-col justify-center border-l border-[#7dffb0]/15 px-3 text-right">

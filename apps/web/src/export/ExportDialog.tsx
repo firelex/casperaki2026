@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+import { secondsPerBar as secondsPerBarOf } from '@casperaki/song-schema/time-signature';
 
 import { dawExportApi, dawExportLabel, type DawExportStatus, type DawFormat } from '../api/dawExport';
 import { livePlayer, type MixExportFiles, type ResolvedMix } from '../audio/livePlayer';
@@ -94,7 +95,7 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
   if (!activeSong || !viewSong || !model) return null;
   const title = activeSong.project.title;
   const range = onlySelection && selection ? selection : undefined;
-  const secondsPerBar = (60 / viewSong.bpm) * 4;
+  const secondsPerBar = secondsPerBarOf(model.timeSignature, viewSong.bpm);
   /** Bars from 1, end inclusive, as the timeline names them ("bars 5–12"). */
   const barsOf = (r: { start: number; end: number }) => {
     const first = Math.floor(r.start / secondsPerBar + 1e-6) + 1;

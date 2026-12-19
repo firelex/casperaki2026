@@ -137,6 +137,7 @@ describe('the cursor in the piano roll', () => {
       createElement(PianoRoll, {
         notes: [{ pitch: 60, start: 0, length: 1, kind: 'note' as const }],
         beats: 8,
+        beatsPerBar: 4,
         grid: 8,
         pxPerBeat: PX,
         color: '#fff',
@@ -265,7 +266,7 @@ describe('line takes: lines changed since they were sung are grey (docs/superpow
   ];
   const roll = (extra: Record<string, unknown>) =>
     renderToStaticMarkup(
-      createElement(PianoRoll, { notes, beats: 8, grid: 8, pxPerBeat: PX, color: '#123456', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false, ...extra }),
+      createElement(PianoRoll, { notes, beats: 8, beatsPerBar: 4, grid: 8, pxPerBeat: PX, color: '#123456', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false, ...extra }),
     );
   const noteTags = (html: string) => [...html.matchAll(/<span[^>]*data-note="(\d+)"[^>]*>/gu)].map((m) => m[0]);
 
@@ -449,14 +450,14 @@ describe('the upbeat bar before a section (owner 2026-12-13)', () => {
     { notes: [{ pitch: 64, start: 32, length: 1, kind: 'note' as const, label: 'If' }] },
   ];
   it("the bar before the section's notes, from that bar's start, cut at the section", () => {
-    expect(leadInNotes(clips, 32)).toEqual([{ pitch: 62, start: 1, length: 3, kind: 'note', label: 'Fun' }]);
+    expect(leadInNotes(clips, 32, 4)).toEqual([{ pitch: 62, start: 1, length: 3, kind: 'note', label: 'Fun' }]);
   });
   it('none at the song start', () => {
-    expect(leadInNotes(clips, 0)).toBeUndefined();
+    expect(leadInNotes(clips, 0, 4)).toBeUndefined();
   });
   it('the piano roll draws them greyed before the section', () => {
     const html = renderToStaticMarkup(
-      createElement(PianoRoll, { notes: [{ pitch: 64, start: 0, length: 1, kind: 'note' as const }], leadIn: leadInNotes(clips, 32), beats: 8, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
+      createElement(PianoRoll, { notes: [{ pitch: 64, start: 0, length: 1, kind: 'note' as const }], leadIn: leadInNotes(clips, 32, 4), beats: 8, beatsPerBar: 4, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
     );
     expect(html).toContain('data-testid="lead-in"');
     expect([...html.matchAll(/data-lead-in-note/gu)]).toHaveLength(1);
@@ -477,7 +478,7 @@ describe("the lead's own pickup in the bar before the section (owner 2026-12-13)
   });
   it('the roll shows a press area over that bar for the lead', () => {
     const html = renderToStaticMarkup(
-      createElement(PianoRoll, { notes: [{ pitch: 64, start: -1, length: 1, kind: 'note' as const }], leadIn: [], pickups: true, beats: 8, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
+      createElement(PianoRoll, { notes: [{ pitch: 64, start: -1, length: 1, kind: 'note' as const }], leadIn: [], pickups: true, beats: 8, beatsPerBar: 4, grid: 8, pxPerBeat: PX, color: '#fff', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false }),
     );
     expect(html).toContain('data-testid="pickup-area"');
   });

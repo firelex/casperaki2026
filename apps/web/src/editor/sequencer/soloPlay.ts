@@ -7,7 +7,6 @@ import { useState } from 'react';
 
 import type { LivePlayer, LoopRange } from '../../audio/livePlayer';
 import { click } from '../../audio/recorder';
-import { BEATS_PER_BAR } from '../sequencerModel';
 import type { LeadRecorder } from './useLeadEntry';
 
 type Fetch = Parameters<LivePlayer['play']>[1];
@@ -82,13 +81,15 @@ export function detailPlan(p: {
   sectionStartBar: number;
   patternSecondsPerBar: number;
   songSecondsPerBar: number;
+  /** The song's beats a bar (the model's beatsPerBar). */
+  beatsPerBar: number;
 }): DetailPlan {
   if (!(p.fromBeat >= 0 && p.toBeat > p.fromBeat)) throw new Error(`detailPlan: beats ${p.fromBeat}-${p.toBeat} are not a range to play`);
   if (p.alone) {
-    const spb = p.patternSecondsPerBar / BEATS_PER_BAR;
+    const spb = p.patternSecondsPerBar / p.beatsPerBar;
     return { player: 'pattern', from: p.fromBeat * spb, to: p.toBeat * spb };
   }
-  const spb = p.songSecondsPerBar / BEATS_PER_BAR;
+  const spb = p.songSecondsPerBar / p.beatsPerBar;
   const at = p.sectionStartBar * p.songSecondsPerBar;
   return { player: 'song', from: at + p.fromBeat * spb, to: at + p.toBeat * spb };
 }
@@ -201,10 +202,11 @@ export function startDetailPlay(
   void on.player.play(on.key, on.fetch);
 }
 
-/** The beat of the section (from its start) that song second `songSec` is, or undefined outside the section. */
-export function songBeatInSection(songSec: number, sectionStartBar: number, sectionBars: number, songSecondsPerBar: number): number | undefined {
-  const beat = ((songSec - sectionStartBar * songSecondsPerBar) / songSecondsPerBar) * BEATS_PER_BAR;
-  return beat >= 0 && beat < sectionBars * BEATS_PER_BAR ? beat : undefined;
+/** The beat of the section (from its start) that song second `songSec` is, or undefined outside the section; bars of
+ *  `beatsPerBar` beats (the model's). */
+export function songBeatInSection(songSec: number, sectionStartBar: number, sectionBars: number, songSecondsPerBar: number, beatsPerBar: number): number | undefined {
+  const beat = ((songSec - sectionStartBar * songSecondsPerBar) / songSecondsPerBar) * beatsPerBar;
+  return beat >= 0 && beat < sectionBars * beatsPerBar ? beat : undefined;
 }
 
 /** The part of LivePlayer a take uses. */

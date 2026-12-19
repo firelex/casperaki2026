@@ -75,7 +75,7 @@ describe('Play in the detail view, Solo on and off', () => {
   it('Solo on: the pattern song loops from the cursor on the detail player; the song pauses', () => {
     const pattern = fakePlayer();
     const song = fakePlayer();
-    const plan = detailPlan({ alone: true, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
+    const plan = detailPlan({ alone: true, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB, beatsPerBar: 4 });
     expect(plan).toEqual({ player: 'pattern', from: 3, to: 8 });
     startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch, loan: new SongLoan() } });
     expect(pattern.log).toEqual(['loop 3-8', 'looping true', 'seek 3', 'play preview:1']);
@@ -85,7 +85,7 @@ describe('Play in the detail view, Solo on and off', () => {
   it('Solo off: the whole song loops the section from the cursor (song seconds) on the song player; the pattern pauses', () => {
     const pattern = fakePlayer();
     const song = fakePlayer(false);
-    const plan = detailPlan({ alone: false, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
+    const plan = detailPlan({ alone: false, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB, beatsPerBar: 4 });
     // Bar 8 is 16 s in; beat 6 of the section is 3 s later; the section ends 8 s after its start.
     expect(plan).toEqual({ player: 'song', from: 19, to: 24 });
     startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch, loan: new SongLoan() } });
@@ -95,11 +95,11 @@ describe('Play in the detail view, Solo on and off', () => {
   });
 
   it('Solo off: the whole song at its own tempo, whatever the practice tempo of the pattern', () => {
-    expect(detailPlan({ alone: false, fromBeat: 0, toBeat: 16, sectionStartBar: 1, patternSecondsPerBar: 4, songSecondsPerBar: SONG_SPB })).toEqual({ player: 'song', from: 2, to: 10 });
+    expect(detailPlan({ alone: false, fromBeat: 0, toBeat: 16, sectionStartBar: 1, patternSecondsPerBar: 4, songSecondsPerBar: SONG_SPB, beatsPerBar: 4 })).toEqual({ player: 'song', from: 2, to: 10 });
   });
 
   it('a song not ready to play is said, not skipped', () => {
-    const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: 4, sectionStartBar: 0, patternSecondsPerBar: 2, songSecondsPerBar: 2 });
+    const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: 4, sectionStartBar: 0, patternSecondsPerBar: 2, songSecondsPerBar: 2, beatsPerBar: 4 });
     expect(() =>
       startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: fakePlayer().player, key: undefined, fetch, loan: new SongLoan() } }),
     ).toThrow('The song is not ready to play.');
@@ -113,9 +113,9 @@ describe('Play in the detail view, Solo on and off', () => {
   });
 
   it("the song's playhead as a beat of the section, none outside it", () => {
-    expect(songBeatInSection(19, SECTION_START, 4, SONG_SPB)).toBe(6);
-    expect(songBeatInSection(15.9, SECTION_START, 4, SONG_SPB)).toBeUndefined();
-    expect(songBeatInSection(24, SECTION_START, 4, SONG_SPB)).toBeUndefined();
+    expect(songBeatInSection(19, SECTION_START, 4, SONG_SPB, 4)).toBe(6);
+    expect(songBeatInSection(15.9, SECTION_START, 4, SONG_SPB, 4)).toBeUndefined();
+    expect(songBeatInSection(24, SECTION_START, 4, SONG_SPB, 4)).toBeUndefined();
   });
 });
 

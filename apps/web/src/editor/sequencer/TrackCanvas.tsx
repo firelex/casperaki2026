@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { BEATS_PER_BAR, type SeqTrack, type SequencerModel } from '../sequencerModel';
+import { pulseTicks } from '../metre';
+import type { SeqTrack, SequencerModel } from '../sequencerModel';
 import type { SampledAutomation } from '../../audio/livePlayer';
 import { colorHex, gridStep, resolveColor, SILENT_CLIP_COLOR } from './layout';
 
 const CLIP_HEADER_H = 13;
+/** Bar lines are stronger at the start of each phrase of this many bars, in every metre. */
+const PHRASE_BARS = 4;
 
 /**
  * One track's row, drawn on a canvas: the bar/beat grid, a clip per section
@@ -63,12 +66,12 @@ export function TrackCanvas({
     const { beats, bars } = gridStep(px);
     if (beats) {
       g.fillStyle = 'rgba(255,255,255,0.035)';
-      for (let b = 0; b < model.totalBars * BEATS_PER_BAR; b++) {
-        if (b % BEATS_PER_BAR) g.fillRect(Math.round((b / BEATS_PER_BAR) * px), 0, 1, ROW_H);
+      for (const t of pulseTicks(model.timeSignature, model.totalBars)) {
+        if (!t.barLine) g.fillRect(Math.round((t.beat / model.beatsPerBar) * px), 0, 1, ROW_H);
       }
     }
     for (let bar = 0; bar <= model.totalBars; bar += bars) {
-      g.fillStyle = bar % 4 === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.06)';
+      g.fillStyle = bar % PHRASE_BARS === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.06)';
       g.fillRect(Math.round(bar * px), 0, 1, ROW_H);
     }
 
@@ -196,8 +199,8 @@ export function TrackCanvas({
     for (const clip of track.clips) {
       g.globalAlpha = (peaks ? 0.6 : 0.8) * alpha;
       for (const n of clip.notes) {
-        const nx = (n.start / BEATS_PER_BAR) * px;
-        const nw = Math.max(1.2, (n.length / BEATS_PER_BAR) * px - 0.5);
+        const nx = (n.start / model.beatsPerBar) * px;
+        const nw = Math.max(1.2, (n.length / model.beatsPerBar) * px - 0.5);
         g.fillRect(nx, yFor(n.pitch), nw, n.pitch === null ? innerH * 0.3 : noteH);
       }
     }

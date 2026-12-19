@@ -1,13 +1,18 @@
 // Record track (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the song plays from the chosen
 // start while the microphone records in the player's own AudioContext, so the take lines up with the song to the
-// sample. An optional count-in (one bar of clicks before the start; the song plays it when there is a bar before the
-// start) and an optional click on every beat while recording. Stopping drops what was recorded before the song was
+// sample. An optional count-in (one bar of clicks before the start, 4, 3 or 2 a bar as the song's metre counts: see
+// metronome.ts; the song plays it when there is a bar before the start) and an optional click on every pulse while
+// recording. Stopping drops what was recorded before the song was
 // heard at the start and gives the take as a WAV.
+
+import { beatsPerBar, beatsPerPulse, pulsesPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { livePlayer } from '../audio/livePlayer';
 import { alignTake, click, encodeWav, recordMicrophone } from '../audio/recorder';
+import { countInClicks } from './sequencer/metronome';
 
-const BEATS_PER_BAR = 4;
+/** The count-in is one bar of the song's metre. */
+const COUNT_IN_BARS = 1;
 
 export interface TrackRecording {
   /** Stops playback and the microphone: the take from the start on, as a WAV. */
@@ -19,6 +24,8 @@ export interface TrackRecording {
 export interface RecordOptions {
   readonly startSec: number;
   readonly bpm: number;
+  /** The song's metre: its bar and its clicks. */
+  readonly timeSignature: TimeSignature;
   readonly countIn: boolean;
   readonly click: boolean;
   /** Plays the song from `sec` (loads it first when needed); resolves once it plays. */
@@ -36,17 +43,18 @@ export async function startTrackRecording(o: RecordOptions): Promise<TrackRecord
   await resumed;
   livePlayer.setLooping(false);
   const spb = 60 / o.bpm;
-  const bar = BEATS_PER_BAR * spb;
+  const bar = COUNT_IN_BARS * beatsPerBar(o.timeSignature) * spb;
+  const countIn = countInClicks(0, spb, o.timeSignature, COUNT_IN_BARS);
   let timer: number | undefined;
   try {
     if (o.countIn && o.startSec - bar >= 0) {
-      // The bar before the start plays, with a click on each of its beats.
+      // The bar before the start plays, with a click on each of its pulses.
       await o.play(o.startSec - bar);
-      for (let k = 0; k < BEATS_PER_BAR; k++) click(ctx, livePlayer.contextTimeOf(o.startSec - bar + k * spb), k === 0);
+      for (const c of countIn) click(ctx, livePlayer.contextTimeOf(o.startSec - bar + c.at), c.accent);
     } else if (o.countIn) {
       // No bar before the start (the song's first section): the clicks alone, then the song.
       const t0 = ctx.currentTime + 0.3;
-      for (let k = 0; k < BEATS_PER_BAR; k++) click(ctx, t0 + k * spb, k === 0);
+      for (const c of countIn) click(ctx, t0 + c.at, c.accent);
       await wait((t0 + bar - ctx.currentTime) * 1000 - 30);
       await o.play(o.startSec);
     } else await o.play(o.startSec);
@@ -58,11 +66,14 @@ export async function startTrackRecording(o: RecordOptions): Promise<TrackRecord
   // When the start is heard (what the singer plays along to), in context time.
   const songStartAt = livePlayer.contextTimeOf(o.startSec) + livePlayer.outputLatency();
   if (o.click) {
+    // A click on every pulse from the start (the start is a bar line), the first of each bar accented.
+    const secPerClick = spb * beatsPerPulse(o.timeSignature);
+    const perBar = pulsesPerBar(o.timeSignature);
     let k = 0;
     timer = window.setInterval(() => {
-      while (livePlayer.contextTimeOf(o.startSec + k * spb) < ctx.currentTime + 0.25) {
-        const at = livePlayer.contextTimeOf(o.startSec + k * spb);
-        if (at >= ctx.currentTime) click(ctx, at, k % BEATS_PER_BAR === 0);
+      while (livePlayer.contextTimeOf(o.startSec + k * secPerClick) < ctx.currentTime + 0.25) {
+        const at = livePlayer.contextTimeOf(o.startSec + k * secPerClick);
+        if (at >= ctx.currentTime) click(ctx, at, k % perBar === 0);
         k++;
       }
     }, 25);

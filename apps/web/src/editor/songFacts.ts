@@ -22,7 +22,6 @@ export interface TrackPart {
   readonly hits: readonly (readonly [string, number])[];
 }
 
-const BEATS_PER_BAR = 4;
 /** Below this (dB) a track counts as silent in a section. */
 const SILENT_DB = -80;
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
@@ -39,11 +38,13 @@ export function levelsBySection(
   meters: Pick<LaneMeters, 'names' | 'binSec' | 'done' | 'peaks' | 'rms'>,
   sections: readonly Pick<SeqSection, 'name' | 'startBar' | 'bars'>[],
   bpm: number,
+  /** The song's beats a bar (the model's beatsPerBar). */
+  beatsPerBar: number,
   trims: { readonly measured: Trims; readonly now: Trims },
 ): TrackLevels[] {
   const { rms } = meters;
   if (!meters.done || !rms) throw new Error('The track levels are not finished measuring.');
-  const secPerBar = (BEATS_PER_BAR * 60) / bpm;
+  const secPerBar = (beatsPerBar * 60) / bpm;
   const tracks = [...new Set(meters.names.map(trackOfLane))];
   return tracks.map((track) => {
     const lanes = meters.names.flatMap((n, i) => (trackOfLane(n) === track ? [i] : []));

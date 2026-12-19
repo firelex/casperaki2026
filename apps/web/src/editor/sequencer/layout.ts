@@ -1,5 +1,7 @@
 /** Sizes and helpers shared by the sequencer's parts. */
 
+import { pulsesPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 export const HEADER_W = 236;
 /** Track rows share the window's height between these; below the minimum the tracks scroll. */
 export const MIN_ROW_H = 44;
@@ -24,9 +26,10 @@ export function gridStep(pxPerBar: number): { beats: boolean; bars: number } {
   return { beats: pxPerBar >= 40, bars: pxPerBar >= 10 ? 1 : pxPerBar >= 5 ? 2 : 4 };
 }
 
-/** Snap unit for range selection, in bars: a beat when beats are visible, else a bar. */
-export function snapUnit(pxPerBar: number): number {
-  return pxPerBar >= 28 ? 0.25 : 1;
+/** Snap unit for range selection, in bars: a pulse of the metre when beats are visible (a beat in common time and
+ *  three-four, a dotted quarter in six-eight), else a bar. */
+export function snapUnit(pxPerBar: number, ts: TimeSignature): number {
+  return pxPerBar >= 28 ? 1 / pulsesPerBar(ts) : 1;
 }
 
 /** A clip or effect that does not play (stale, muted, silent) is drawn in this grey (TrackCanvas, VocalFxLane). */

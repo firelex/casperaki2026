@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { secondsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { RenderPeaks } from '../api/renders';
 import type { SegmentSummary } from '../types/song';
 
@@ -22,6 +24,7 @@ export function WaveformLane({
   positionSec,
   segments,
   bpm,
+  timeSignature,
   onSeek,
   artifactExists,
 }: {
@@ -31,11 +34,13 @@ export function WaveformLane({
   positionSec: number;
   segments: readonly SegmentSummary[];
   bpm: number;
+  /** The song's metre: the length of its bars. */
+  timeSignature: TimeSignature;
   onSeek(seconds: number): void;
   artifactExists: boolean;
 }) {
   const totalBars = segments.reduce((sum, s) => sum + s.bars, 0);
-  const songSeconds = totalBars > 0 ? (totalBars * 4 * 60) / bpm : durationSec;
+  const songSeconds = totalBars > 0 ? totalBars * secondsPerBar(timeSignature, bpm) : durationSec;
   // Prefer the WAV's own duration so the lane's segment markers stay
   // bar-aligned with the audio; fall back to the brain-derived total.
   const usableDuration = peaks?.durationSec ?? durationSec ?? songSeconds;

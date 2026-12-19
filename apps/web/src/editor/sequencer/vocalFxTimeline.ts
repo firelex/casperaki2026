@@ -2,6 +2,7 @@ import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema/vocal-lanes';
 import { withVocalTrackLanes, type MixOverrides } from '@casperaki/song-schema/schemas';
 import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
+import { secondsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 import { LEAD_VOCAL_NAME } from '../../types/song';
 import { takeKey } from '../singing';
@@ -173,7 +174,7 @@ function sendLevel(standardDb: number, proDb: number | undefined, liftDb: number
  */
 export function vocalSendSections(song: Song, stale: ReadonlySet<string>, mix: MixOverrides): VocalSendSection[] {
   const lanes = withVocalTrackLanes(mix.lanes, song);
-  const bar = (4 * 60) / song.bpm;
+  const bar = secondsPerBar(timeSignatureOf(song), song.bpm);
   const out: VocalSendSection[] = [];
   for (const seg of song.songStructure) {
     const sung = song.aiArtifacts.some(

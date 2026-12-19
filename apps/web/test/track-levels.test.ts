@@ -25,6 +25,8 @@ const track = (name: string, extra: Partial<SeqTrack> = {}): SeqTrack => ({
 });
 
 const model: SequencerModel = {
+  timeSignature: '4/4',
+  beatsPerBar: 4,
   totalBars: 8,
   sections: [
     { name: 'verse', kind: 'verse', startBar: 0, bars: 4, color: '#000', chordsByBar: [] },

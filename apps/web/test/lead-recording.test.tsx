@@ -92,6 +92,7 @@ function setup(over: Partial<LeadEntryContext> = {}) {
     },
     onRefitLyrics: () => Promise.reject(new Error('not in these tests')),
     bpm: 120,
+    timeSignature: '4/4',
     recorder,
     ...over,
   };
@@ -136,7 +137,7 @@ describe('beatOfMidiTime', () => {
 
 describe('the count-in', () => {
   it('is one bar of clicks, the first accented', () => {
-    expect(countInClicks(2, 0.5, 4)).toEqual([
+    expect(countInClicks(2, 0.5, '4/4', 1)).toEqual([
       { at: 2, accent: true },
       { at: 2.5, accent: false },
       { at: 3, accent: false },

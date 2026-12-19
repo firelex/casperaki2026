@@ -11,6 +11,8 @@
 
 import { useEffect, useReducer, useRef } from 'react';
 
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { watchMidi, type MidiNote, type MidiStatus } from '../../midi/midi';
 import type { SeqNote } from '../sequencerModel';
 import { countInClicks } from './metronome';
@@ -81,6 +83,8 @@ export interface LeadEntryContext {
   onRefitLyrics(sections: readonly string[]): Promise<{ dropped: number; spare: number }>;
   /** The tempo the preview plays at (the practice tempo when one is set): a take's beats are counted at it. */
   bpm: number;
+  /** The song's metre: the count-in clicks a bar of it. */
+  timeSignature: TimeSignature;
   /** The player a take plays along with; undefined: nothing to record with yet. */
   recorder: LeadRecorder | undefined;
 }
@@ -254,6 +258,8 @@ interface Take {
 
 /** The count-in's first click is this far ahead, so it is scheduled before it is due. */
 const COUNT_IN_AHEAD_SEC = 0.1;
+/** Record counts in one bar of the song's metre. */
+const COUNT_IN_BARS = 1;
 /** The view says the take is under way this long before its first beat, so the click (scheduled 0.15 s ahead) has
  *  the first beat too. */
 const TAKE_SHOWN_AHEAD_SEC = 0.1;
@@ -424,9 +430,10 @@ export class LeadEntry {
         return;
       }
       const audio = rec.audioContext();
-      const clicks = countInClicks(0, spb, 4);
-      const begin = rec.startAt(audio.currentTime + COUNT_IN_AHEAD_SEC + clicks.length * spb);
-      take.clicks = clicks.map((c) => rec.click(begin - clicks.length * spb + c.at, c.accent));
+      const clicks = countInClicks(0, spb, ctx.timeSignature, COUNT_IN_BARS);
+      const countInSec = COUNT_IN_BARS * beatsPerBar(ctx.timeSignature) * spb;
+      const begin = rec.startAt(audio.currentTime + COUNT_IN_AHEAD_SEC + countInSec);
+      take.clicks = clicks.map((c) => rec.click(begin - countInSec + c.at, c.accent));
       const clock: TakeClock = { ctx: audio, startCtxTime: begin, startBeat: range.start, bpm: ctx.bpm };
       // A browser that cannot place the keys is told now, not after a whole take.
       beatOfMidiTime(rec.now(), clock);

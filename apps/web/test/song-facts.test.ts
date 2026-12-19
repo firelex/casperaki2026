@@ -20,7 +20,7 @@ const meters = (rms: number[][], peaks = rms) => ({
 
 describe('levelsBySection', () => {
   it('gives each track its average and peak level per section, silent sections as null', () => {
-    const levels = levelsBySection(meters([[0.1, 0.1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0.5, 0.2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]), sections, 120, unmoved);
+    const levels = levelsBySection(meters([[0.1, 0.1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0.5, 0.2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]), sections, 120, 4, unmoved);
     expect(levels.find((t) => t.track === 'Bass')!.sections).toEqual([
       { section: 'verse1', rmsDb: -20, peakDb: -6 },
       { section: 'chorus1', rmsDb: null, peakDb: null },
@@ -28,19 +28,19 @@ describe('levelsBySection', () => {
   });
 
   it("adds a vocal track's dry and wet lanes up as one track", () => {
-    const levels = levelsBySection(meters([[0, 0, 0, 0], [0, 0, 0.3, 0.3], [0, 0, 0.4, 0.4]]), sections, 120, unmoved);
+    const levels = levelsBySection(meters([[0, 0, 0, 0], [0, 0, 0.3, 0.3], [0, 0, 0.4, 0.4]]), sections, 120, 4, unmoved);
     expect(levels.map((t) => t.track)).toEqual(['Bass', 'Vocal']);
     expect(levels[1]!.sections[1]!.rmsDb).toBe(-6); // sqrt(0.3² + 0.4²) = 0.5
   });
 
   it('moves each lane by what its fader moved since the measurement', () => {
     const m = meters([[0.1, 0.1, 0, 0], [0.1, 0.1, 0, 0], [0, 0, 0.1, 0.1]]);
-    const levels = levelsBySection(m, sections, 120, { measured: { Bass: { volumeDb: -2 } }, now: { Bass: { volumeDb: 1 }, 'Vocal wet': { volumeDb: -6 } } });
+    const levels = levelsBySection(m, sections, 120, 4, { measured: { Bass: { volumeDb: -2 } }, now: { Bass: { volumeDb: 1 }, 'Vocal wet': { volumeDb: -6 } } });
     expect(levels.map((t) => t.sections.map((s) => s.rmsDb))).toEqual([[-17, null], [-20, -26]]);
   });
 
   it('refuses levels that are still being measured', () => {
-    expect(() => levelsBySection({ ...meters([[0], [0], [0]]), done: false }, sections, 120, unmoved)).toThrow(/not finished/u);
+    expect(() => levelsBySection({ ...meters([[0], [0], [0]]), done: false }, sections, 120, 4, unmoved)).toThrow(/not finished/u);
   });
 });
 

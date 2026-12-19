@@ -179,7 +179,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
   const levels = useMemo(
     () =>
       meters && model && viewSong
-        ? levelsBySection(meters, model.sections, viewSong.bpm, { measured: meters.mix.config.laneOverrides ?? {}, now: withVocalTrackLanes(pro.mix.lanes, viewSong) })
+        ? levelsBySection(meters, model.sections, viewSong.bpm, model.beatsPerBar, { measured: meters.mix.config.laneOverrides ?? {}, now: withVocalTrackLanes(pro.mix.lanes, viewSong) })
         : undefined,
     [meters, model, viewSong, pro.mix],
   );

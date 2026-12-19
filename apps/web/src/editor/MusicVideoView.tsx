@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { secondsPerBar, timeSignatureOf, type StoredTimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { avatarsApi, avatarsQueryKey } from '../api/avatars';
 import { ofStyle, stylesOf, type AvatarStyle } from '../avatars/realisticDesign';
 import { playbackApi } from '../api/playback';
@@ -12,7 +14,7 @@ import { LEAD_VOCAL_NAME } from '../types/song';
 import { buildMeasuredLevels, measureTracks } from './trackLevels';
 import { AvatarStoryboardEditor } from './AvatarStoryboardEditor';
 import { sectionLabel, storyboardFor, type StoryboardEntry } from './avatarStoryboard';
-import { BEATS_PER_BAR, buildSequencerModel } from './sequencerModel';
+import { buildSequencerModel } from './sequencerModel';
 
 /** How many avatars a dance floor video shows. */
 const MAX_AVATARS = 5;
@@ -370,9 +372,9 @@ function useNow(ms: number): number {
 
 
 /** The saved song's sections with their times, as the storyboard lists them. */
-function storyboardSections(song: { bpm: number; songStructure: readonly { name: string; lengthInBars?: number; bars: readonly unknown[] }[] } | undefined): { label: string; seconds: string }[] {
+function storyboardSections(song: { bpm: number; timeSignature?: StoredTimeSignature; songStructure: readonly { name: string; lengthInBars?: number; bars: readonly unknown[] }[] } | undefined): { label: string; seconds: string }[] {
   if (!song) return [];
-  const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
+  const secPerBar = secondsPerBar(timeSignatureOf(song), song.bpm);
   const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
   let bar = 0;
   return song.songStructure.map((seg) => {

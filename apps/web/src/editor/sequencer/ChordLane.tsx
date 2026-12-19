@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 
 import type { SequencerModel } from '../sequencerModel';
 import { chordCellAt, chordCells, chordLabel, type ChordCell } from './chordCells';
-import { beginRangeDrag, snapBar, type BarRange } from './rangeDrag';
+import { barSnap, beginRangeDrag, snapBar, type BarRange } from './rangeDrag';
 import { proposalText, type ChordProposalView } from './chordProposal';
 
 /**
@@ -39,10 +39,11 @@ export function ChordLane({
           el: e.currentTarget,
           pxPerBar: px,
           totalBars: model.totalBars,
+          snap: barSnap(px, model.totalBars, model.timeSignature),
           onRange: onRangeChange,
           onClick: (bar, ev) => {
             const i = chordCellAt(cells, bar);
-            onSeekBar(i >= 0 ? cells[i]!.start : snapBar(bar, px, model.totalBars, ev.altKey));
+            onSeekBar(i >= 0 ? cells[i]!.start : snapBar(bar, px, model.totalBars, ev.altKey, model.timeSignature));
           },
         })
       }

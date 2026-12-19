@@ -1,5 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { snapUnit } from './layout';
 
 export interface BarRange {
@@ -11,12 +13,17 @@ export interface BarRange {
 /** Movement (px) before a press counts as a drag rather than a click. */
 export const DRAG_THRESHOLD = 4;
 
-/** Snap a bar position to the zoom's grid (a beat or a bar), unless `exact`. */
-export function snapBar(bar: number, pxPerBar: number, totalBars: number, exact: boolean): number {
+/** Snap a bar position to the zoom's grid (a pulse of `ts` or a bar), unless `exact`. */
+export function snapBar(bar: number, pxPerBar: number, totalBars: number, exact: boolean, ts: TimeSignature): number {
   const clamped = Math.max(0, Math.min(totalBars, bar));
   if (exact) return clamped;
-  const u = snapUnit(pxPerBar);
+  const u = snapUnit(pxPerBar, ts);
   return Math.max(0, Math.min(totalBars, Math.round(clamped / u) * u));
+}
+
+/** The sequencer's snap (snapBar) for a surface of `totalBars` bars of `ts` at `pxPerBar`. */
+export function barSnap(pxPerBar: number, totalBars: number, ts: TimeSignature): (value: number, exact: boolean) => number {
+  return (v, exact) => snapBar(v, pxPerBar, totalBars, exact, ts);
 }
 
 /**
@@ -33,15 +40,15 @@ export function beginRangeDrag(
     totalBars: number;
     onRange(range: BarRange): void;
     onClick(bar: number, ev: PointerEvent): void;
-    /** Snapping in this surface's units (default: the sequencer's beat/bar snap). */
-    snap?(value: number, exact: boolean): number;
+    /** Snapping in this surface's units (the sequencer's: barSnap). */
+    snap(value: number, exact: boolean): number;
     /** The mouse button that drags (default the main one; the piano roll selects with the right one, as Reaper). */
     button?: number;
   },
 ): void {
   if (e.button !== (opts.button ?? 0)) return;
   const { el, pxPerBar, totalBars } = opts;
-  const snap = opts.snap ?? ((v: number, exact: boolean) => snapBar(v, pxPerBar, totalBars, exact));
+  const snap = opts.snap;
   const x0 = e.clientX;
   const barAt = (clientX: number) => (clientX - el.getBoundingClientRect().left) / pxPerBar;
   const anchorRaw = barAt(x0);
@@ -88,7 +95,8 @@ export function beginEdgeDrag(
     totalBars: number;
     fixed: number;
     onRange(range: BarRange): void;
-    snap?(value: number, exact: boolean): number;
+    /** Snapping in this surface's units (the sequencer's: barSnap). */
+    snap(value: number, exact: boolean): number;
   },
 ): void {
   if (e.button !== 0) return;
@@ -100,7 +108,7 @@ export function beginEdgeDrag(
   const move = (ev: PointerEvent) => {
     ev.preventDefault();
     const raw = (ev.clientX - opts.originX()) / pxPerBar;
-    const b = opts.snap ? opts.snap(raw, ev.altKey) : snapBar(raw, pxPerBar, totalBars, ev.altKey);
+    const b = opts.snap(raw, ev.altKey);
     if (b !== fixed) opts.onRange({ start: Math.min(b, fixed), end: Math.max(b, fixed) });
   };
   const up = () => {
