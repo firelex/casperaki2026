@@ -495,28 +495,15 @@ packages/arrangement/src/edits/vocal-piano.ts:throw new TrackEditError(400, 'too
 packages/arrangement/src/edits/vocal-piano.ts:const bars = Math.ceil(end / 4 - 1e-9);	TODO(task 10): assumes 4 beats a bar
 packages/arrangement/src/hum/chord-fit.ts:const pos = cur.beat % 4;	TODO(task 9): assumes 4 beats a bar
 packages/arrangement/src/hum/chord-fit.ts:const m = onsetHere ? metricWeight(onset % 4) : fp.carryWeight;	TODO(task 9): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-bank.ts:// triples covering two 4/4 bars (positions 0 .. 7.999), where:	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-bank.ts:return Math.max(1, Math.ceil(lastBeatEnd / BEATS_PER_BAR_LEGACY));	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-bank.ts:export const BASS_BEATS_PER_LEGACY_BAR = BEATS_PER_BAR_LEGACY;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-generators.ts:const CENTERED_BEATS_PER_BAR = 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-generators.ts:const bar = Math.floor(absHit / CENTERED_BEATS_PER_BAR);	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-generators.ts:const beat = absHit % CENTERED_BEATS_PER_BAR;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-generators.ts:const patternBars = Math.max(1, Math.ceil(lastBeatEnd / CENTERED_BEATS_PER_BAR));	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/bass-generators.ts:const HIPHOP_SLOTS_PER_BAR = 32; // legacy 64-step grid over 2 bars	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:const BEATS_PER_BAR = 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['notes', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['hits', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['fx', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: [field, i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:const beat = at - patternBar * BEATS_PER_BAR;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:const beat = at - patternBar * BEATS_PER_BAR;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:const beat = at - patternBar * BEATS_PER_BAR;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/chord-tones.ts:const beat = at - patternBar * BEATS_PER_BAR;	TODO(task 5): assumes 4 beats a bar
+packages/arrangement/src/patterns/bass-bank.ts:// triples covering two 4/4 bars (positions 0 .. 7.999), where:	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-bank.ts:return Math.max(1, Math.ceil(lastBeatEnd / BEATS_PER_BAR_LEGACY));	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-bank.ts:export const BASS_BEATS_PER_LEGACY_BAR = BEATS_PER_BAR_LEGACY;	common time only: the legacy SM bass bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-generators.ts:const CENTERED_BEATS_PER_BAR = 4;	common time only: the legacy bass generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-generators.ts:const bar = Math.floor(absHit / CENTERED_BEATS_PER_BAR);	common time only: the legacy bass generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-generators.ts:const beat = absHit % CENTERED_BEATS_PER_BAR;	common time only: the legacy bass generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-generators.ts:const patternBars = Math.max(1, Math.ceil(lastBeatEnd / CENTERED_BEATS_PER_BAR));	common time only: the legacy bass generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/bass-generators.ts:const HIPHOP_SLOTS_PER_BAR = 32; // legacy 64-step grid over 2 bars	common time only: the legacy bass generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/patterns/drums-algo.ts:// The legacy generators build a 64-slot grid (2 bars × 32 thirty-second	common time only: the legacy drum generators write four-beat bars; three-four and six-eight draw the metre banks (drums-metre.ts)
 packages/arrangement/src/patterns/drums-algo.ts:/** Lane → 64-char '0'/'x' string (2 bars × 32 slots, 8 slots per beat). */	common time only: the legacy drum generators write four-beat bars; three-four and six-eight draw the metre banks (drums-metre.ts)
 packages/arrangement/src/patterns/drums-algo.ts:/** Copies bar 1 (slots 0-31) over bar 2 — legacy `s.substring(0,32)*2`. */	common time only: the legacy drum generators write four-beat bars; three-four and six-eight draw the metre banks (drums-metre.ts)
@@ -558,29 +545,29 @@ packages/arrangement/src/patterns/drums-bank.ts:const slots = Math.max(32, Math.
 packages/arrangement/src/patterns/drums-bank.ts:return Math.max(1, slots / 32);	common time only: the legacy drum bank (bank-index.json) is four-beat bars; three-four and six-eight draw the metre banks (drums-metre.ts)
 packages/arrangement/src/patterns/drums-bank.ts:export const BEATS_PER_LEGACY_BAR = BEATS_PER_BAR_LEGACY;	common time only: the legacy drum bank (bank-index.json) is four-beat bars; three-four and six-eight draw the metre banks (drums-metre.ts)
 packages/arrangement/src/patterns/drums.ts:// derived from the max position via the same `ceil(lastHit/32)*32` rule	common time only: describes the legacy bank; three-four and six-eight draw the metre banks (drums-metre.ts)
-packages/arrangement/src/patterns/keys-algo.ts:// Legacy: selectRandomly([f,f,f,true]) → 1/4 chance.	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts://         a chord at hit%4 in bar floor(hit/4), duration clamped to 0.5).	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:// `< 12` triples; per triple emit a chord at hit=absHit%4 in bar	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:// floor(absHit/4), duration = min(duration, 0.5).	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:bar: Math.floor(absHit / 4),	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:beat: absHit % 4,	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/keys-bank.ts:export const KEYS_BEATS_PER_LEGACY_BAR = BEATS_PER_BAR_LEGACY;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/orchestral-bank.ts:// i.e. fixed at 1) places each hit in bar `floor(absHit/4)` at beat	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/orchestral-bank.ts:// `absHit % 4`, emitting a `noteRelative` event with	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/orchestral-bank.ts:const bar = Math.floor(absHit / 4);	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/orchestral-bank.ts:const beat = absHit % 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/pad.ts://      the bank-declared `barDuration` (4 beats / one whole 4/4 bar):	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/piano-bank.ts:// bar `Math.floor(hit*adjustmentFactor/4.0)` at `hit*factor%4.0`.	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/piano-bank.ts:const bar = Math.floor(absBeat / 4);	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/piano-bank.ts:const beat = absBeat % 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/piano-bank.ts:const bar = Math.floor(absBeat / 4);	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/piano-bank.ts:const beat = absBeat % 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/synths.ts:const barIdx = Math.floor(item / 4);	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/synths.ts:const hit = item % 4;	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/synths.ts:Math.floor(skeleton[skeleton.length - 1]! / 4) + 1,	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/synths.ts:// 4 → C3..B3; `note + 1` chord tones around it; `offset` scale steps).	TODO(task 5): assumes 4 beats a bar
-packages/arrangement/src/patterns/virtual-guitarist-bank.ts:// 4. Drop empty beats.	TODO(task 5): assumes 4 beats a bar
+packages/arrangement/src/patterns/keys-algo.ts:// Legacy: selectRandomly([f,f,f,true]) → 1/4 chance.	common time only: the legacy keys generators write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts://         a chord at hit%4 in bar floor(hit/4), duration clamped to 0.5).	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:// `< 12` triples; per triple emit a chord at hit=absHit%4 in bar	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:// floor(absHit/4), duration = min(duration, 0.5).	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:bar: Math.floor(absHit / 4),	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:beat: absHit % 4,	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:const BEATS_PER_BAR_LEGACY = 4;	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/keys-bank.ts:export const KEYS_BEATS_PER_LEGACY_BAR = BEATS_PER_BAR_LEGACY;	common time only: the legacy keys banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/orchestral-bank.ts:// i.e. fixed at 1) places each hit in bar `floor(absHit/4)` at beat	common time only: the legacy strings and brass banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/orchestral-bank.ts:// `absHit % 4`, emitting a `noteRelative` event with	common time only: the legacy strings and brass banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/orchestral-bank.ts:const bar = Math.floor(absHit / 4);	common time only: the legacy strings and brass banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/orchestral-bank.ts:const beat = absHit % 4;	common time only: the legacy strings and brass banks are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/pad.ts://      the bank-declared `barDuration` (4 beats / one whole 4/4 bar):	common time only: describes the legacy pad bank; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/piano-bank.ts:// bar `Math.floor(hit*adjustmentFactor/4.0)` at `hit*factor%4.0`.	common time only: the legacy piano libraries are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/piano-bank.ts:const bar = Math.floor(absBeat / 4);	common time only: the legacy piano libraries are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/piano-bank.ts:const beat = absBeat % 4;	common time only: the legacy piano libraries are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/piano-bank.ts:const bar = Math.floor(absBeat / 4);	common time only: the legacy piano libraries are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/piano-bank.ts:const beat = absBeat % 4;	common time only: the legacy piano libraries are four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/synths.ts:const barIdx = Math.floor(item / 4);	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/synths.ts:const hit = item % 4;	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/synths.ts:Math.floor(skeleton[skeleton.length - 1]! / 4) + 1,	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/synths.ts:// 4 → C3..B3; `note + 1` chord tones around it; `offset` scale steps).	common time only: the legacy synth styles write four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
+packages/arrangement/src/patterns/virtual-guitarist-bank.ts:// 4. Drop empty beats.	common time only: the Virtual Guitarist bank is four-beat bars; three-four and six-eight draw the metre banks (tonal-metre.ts)
 packages/arrangement/src/structure/genre-forms.ts:export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;	TODO(task 6): assumes 4 beats a bar
 packages/arrangement/src/structure/index.ts:// Legacy: only the 2/4/8 cases were rewritten — preserve.	TODO(task 6): assumes 4 beats a bar
 packages/arrangement/src/structure/index.ts:// 4. Optional outro append.	TODO(task 6): assumes 4 beats a bar

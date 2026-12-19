@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Pulsing six-eight pad",
+  "rationale": "A pad that swells on the two dotted quarters and lets go before the next, with a softer chord on the last eighth of each in the full take.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -5, 1.2], [0, 0, 1.2], [0, 4, 1.2], [1.5, -5, 1.2], [1.5, 0, 1.2], [1.5, 4, 1.2]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -5, 0.95], [0, 0, 0.95], [0, 4, 0.95], [1, 0, 0.45], [1, 4, 0.45], [1.5, -5, 0.95], [1.5, 0, 0.95], [1.5, 4, 0.95], [2.5, 0, 0.45], [2.5, 4, 0.45]]}
+  ]
+}

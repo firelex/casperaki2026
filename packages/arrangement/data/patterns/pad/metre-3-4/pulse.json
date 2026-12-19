@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Pulsing three-four pad",
+  "rationale": "A soft pad that breathes with the waltz: the chord on beat 1 held through beat 2 and again on beat 3 in the quiet take, a chord on every beat in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -5, 1.9], [0, 0, 1.9], [0, 4, 1.9], [2, 0, 0.95], [2, 4, 0.95]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -5, 0.95], [0, 0, 0.95], [0, 4, 0.95], [1, 0, 0.95], [1, 4, 0.95], [1, 7, 0.95], [2, 0, 0.95], [2, 4, 0.95], [2, 7, 0.95]]}
+  ]
+}

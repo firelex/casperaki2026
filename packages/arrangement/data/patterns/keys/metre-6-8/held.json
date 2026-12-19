@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Held six-eight chords",
+  "rationale": "A chord on each dotted quarter, held to the next: the two pulses of six-eight with nothing between. The full take adds a low note and the octave on top.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, 0, 1.45], [0, 4, 1.45], [0, 7, 1.45], [1.5, 0, 1.45], [1.5, 4, 1.45], [1.5, 7, 1.45]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -12, 1.45], [0, 4, 1.45], [0, 7, 1.45], [0, 12, 1.45], [1.5, -12, 1.45], [1.5, 4, 1.45], [1.5, 7, 1.45], [1.5, 12, 1.45]]}
+  ]
+}

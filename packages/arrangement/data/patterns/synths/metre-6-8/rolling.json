@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Rolling six-eight synth arpeggio",
+  "rationale": "Rolling eighths, three to each dotted quarter, up the chord; the full take climbs higher and turns back down.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, 0, 0.45], [0.5, 7, 0.45], [1, 12, 0.45], [1.5, 0, 0.45], [2, 7, 0.45], [2.5, 12, 0.45]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, 4, 0.45], [0.5, 7, 0.45], [1, 12, 0.45], [1.5, 16, 0.45], [2, 12, 0.45], [2.5, 7, 0.45]]}
+  ]
+}

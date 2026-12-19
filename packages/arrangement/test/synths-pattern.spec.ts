@@ -5,7 +5,7 @@ import { createRng } from '@casperaki/music-theory';
 
 import { generateSynthsPattern } from '../src/patterns/synths.js';
 import type { GeneratorContext } from '../src/context.js';
-import type { Segment } from '@casperaki/song-schema';
+import { FOUR_FOUR, type Segment } from '@casperaki/song-schema';
 
 function ctxFor(seed = 'synths-pattern'): GeneratorContext {
   return {
@@ -177,10 +177,12 @@ describe('generateSynthsPattern', () => {
     const ctxA: GeneratorContext = {
       params: { genre: 'brightPop', key: 'C', bpm: 120, seed: 'parent' },
       rng: parentA,
+      timeSignature: FOUR_FOUR,
     };
     const ctxB: GeneratorContext = {
       params: { genre: 'brightPop', key: 'C', bpm: 120, seed: 'parent' },
       rng: parentB,
+      timeSignature: FOUR_FOUR,
     };
     const a = generateSynthsPattern(ctxA, fakeSegment('chorus1', 1), ['synths']);
     const b = generateSynthsPattern(ctxB, fakeSegment('chorus1', 1), ['synths']);

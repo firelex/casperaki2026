@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { AUTHORED_BANK_DIR, _resetAuthoredBankCache } from './authored-bank.js';
 import { _resetBassBankCache } from './bass-bank.js';
 import { _resetDrumBankCache } from './drums-bank.js';
-import { authoredStyleName, BASS_BANK_DIR, DRUM_BANK_DIR, loadPatternProposals, PROPOSALS_DIR } from './proposals.js';
+import { authoredStyleName, BASS_BANK_DIR, DRUM_BANK_DIR, loadPatternProposals, metreLabPatterns, PROPOSALS_DIR } from './proposals.js';
 
 export interface PatternLibraryDirs {
   readonly proposals: string;
@@ -33,8 +33,11 @@ export const PATTERN_LIBRARY_DIRS: PatternLibraryDirs = { proposals: PROPOSALS_D
 export function exportApprovedPatterns(approved: ReadonlySet<string>, opts: { dryRun?: boolean; dirs?: PatternLibraryDirs } = {}): string[] {
   const dryRun = opts.dryRun ?? false;
   const dirs = opts.dirs ?? PATTERN_LIBRARY_DIRS;
+  // The three-four and six-eight banks are in the library already (the lab lists them for the owner's ear): a decision on
+  // one exports nothing.
+  const metreBank = new Set(metreLabPatterns().map((p) => p.id));
   const proposals = loadPatternProposals(dirs.proposals).filter((p) => approved.has(p.id));
-  const missing = [...approved].filter((id) => !proposals.some((p) => p.id === id));
+  const missing = [...approved].filter((id) => !metreBank.has(id) && !proposals.some((p) => p.id === id));
   if (missing.length) throw new Error(`approved proposals no longer on disk: ${missing.join(', ')}`);
 
   const drumProposals = proposals.filter((p) => p.family === 'drums');

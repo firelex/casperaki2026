@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Three-four synth arpeggio",
+  "rationale": "An arpeggio over the bar: one chord tone a beat in the quiet take, six eighths up and back down in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, 0, 0.9], [1, 7, 0.9], [2, 12, 0.9]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, 0, 0.5], [0.5, 7, 0.5], [1, 12, 0.5], [1.5, 16, 0.5], [2, 12, 0.5], [2.5, 7, 0.5]]}
+  ]
+}

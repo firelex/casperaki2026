@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Waltz synth stabs",
+  "rationale": "A synth playing the waltz pulse: a low note on 1 and short stabs on 2 and 3. The full take voices the stabs up to the octave.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 0.9], [1, 0, 0.4], [1, 7, 0.4], [2, 0, 0.4], [2, 7, 0.4]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 0.9], [1, 4, 0.4], [1, 7, 0.4], [1, 12, 0.4], [2, 4, 0.4], [2, 7, 0.4], [2, 12, 0.4]]}
+  ]
+}

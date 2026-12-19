@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Held waltz horns",
+  "rationale": "Horns holding the chord through the bar. The full take swells over two bars: a held chord, then one on beat 1 and a short push on beat 3 into the next bar.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -5, 2.9], [0, 0, 2.9], [0, 4, 2.9]]},
+    {"bars": 2, "timeSignature": "3/4", "energy": "high", "notes": [[0, -5, 2.9], [0, 0, 2.9], [0, 4, 2.9], [3, -5, 1.9], [3, 0, 1.9], [3, 7, 1.9], [5, 0, 0.9], [5, 4, 0.9], [5, 7, 0.9]]}
+  ]
+}

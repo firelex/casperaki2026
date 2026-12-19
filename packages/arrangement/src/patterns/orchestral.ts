@@ -7,7 +7,7 @@
 // brass library on schlager. Multi-bar bank patterns wrap modulo their bar
 // count across the segment (same as the keys EZKeys-library lowering).
 
-import { ChordSymbolSchema, type Segment } from '@casperaki/song-schema';
+import { ChordSymbolSchema, FOUR_FOUR, type Segment } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
@@ -17,6 +17,7 @@ import {
   type OrchestralRole,
 } from './orchestral-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
+import { generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 function emitOrchestral(
@@ -59,6 +60,8 @@ export function generateStringsPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('popStrings')) return undefined;
+  // Three-four and six-eight: the metre banks (tonal-metre.ts); the strings bank is four-beat bars.
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popStrings');
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
@@ -74,6 +77,7 @@ export function generateOrchestralPattern(
   if (ctx.params.genre === 'children') {
     throw new Error("generateOrchestralPattern: a children's song's Orchestral track answers the singer (answering-lines.ts), it never plays the strings bank");
   }
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'orchestral');
   return emitOrchestral(ctx, segment, 'popStrings');
 }
 
@@ -83,5 +87,6 @@ export function generateBrassPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('popBrass')) return undefined;
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'popBrass');
   return emitOrchestral(ctx, segment, 'popBrass');
 }

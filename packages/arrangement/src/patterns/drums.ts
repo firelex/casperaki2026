@@ -26,12 +26,12 @@
 // adapter coverage" for the deferred lane list.
 
 import { createRng } from '@casperaki/music-theory';
-import { beatsPerBar, FOUR_FOUR, MidiNoteSchema, type Segment } from '@casperaki/song-schema';
+import { beatsPerBar, FOUR_FOUR, MidiNoteSchema, timeSignatureOf, type Segment } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { selectDrumBlueprint, selectPreviewDrumBlueprint, BEATS_PER_LEGACY_BAR } from './drums-bank.js';
-import { selectMetreDrumBlueprint } from './drums-metre.js';
+import { selectMetreDrumBlueprint, selectMetrePreviewDrumBlueprint } from './drums-metre.js';
 import { drumPreviewFromParams } from './proposals.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
@@ -70,6 +70,7 @@ export function generateDrumPattern(
 
   // Pattern lab: a preview forces a proposed pattern in place of the genre's styles.
   const preview = drumPreviewFromParams(ctx.params.params);
+  if (preview?.kind === 'blueprints' && preview.timeSignature !== undefined) throw new Error(`the pattern lab previews a ${preview.timeSignature} drum pattern; this song is in ${FOUR_FOUR}`);
   const selection = preview ? selectPreviewDrumBlueprint(rng, preview) : selectDrumBlueprint(rng, ctx.params.genre, styles);
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
 
@@ -97,13 +98,17 @@ export function generateDrumPattern(
 /**
  * A section's drums in three-four or six-eight: a blueprint of the metre banks (drums-metre.ts) for the song's base
  * genre, looped over the section's bars. A recipe's drum styles, hi-hats and half time are four-beat grooves and do not
- * apply; a section given drum styles by hand, or a pattern-lab preview, is refused (both name four-beat patterns).
+ * apply; a section given drum styles by hand is refused (they name four-beat grooves). A pattern-lab preview plays when
+ * it is in the song's metre and is refused otherwise.
  */
 function generateMetreDrumPattern(ctx: GeneratorContext, segment: Segment): FamilyPattern {
   const own = (ctx.params.params?.[SECTION_DRUM_STYLES_PARAM] as Record<string, unknown> | undefined)?.[segment.name];
   if (own !== undefined) throw new Error(`params.${SECTION_DRUM_STYLES_PARAM}.${segment.name}: drum styles are four-beat grooves and cannot play in a ${ctx.timeSignature} song`);
-  if (drumPreviewFromParams(ctx.params.params)) throw new Error(`the pattern lab previews four-beat drum patterns; this song is in ${ctx.timeSignature}`);
-  const selection = selectMetreDrumBlueprint(ctx.rng.fork('patterns/drums'), ctx.timeSignature, ctx.params.genre);
+  const preview = drumPreviewFromParams(ctx.params.params);
+  if (preview?.kind === 'algo') throw new Error(`the pattern lab previews a ${FOUR_FOUR} drum generator; this song is in ${ctx.timeSignature}`);
+  if (preview && timeSignatureOf(preview) !== ctx.timeSignature) throw new Error(`the pattern lab previews a ${timeSignatureOf(preview)} drum pattern; this song is in ${ctx.timeSignature}`);
+  const rng = ctx.rng.fork('patterns/drums');
+  const selection = preview ? selectMetrePreviewDrumBlueprint(rng, ctx.timeSignature, preview.blueprints) : selectMetreDrumBlueprint(rng, ctx.timeSignature, ctx.params.genre);
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
   emitBlueprint(bars, selection, () => true, 1, beatsPerBar(ctx.timeSignature));
   return { bars };

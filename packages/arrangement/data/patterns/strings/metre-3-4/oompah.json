@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Pizzicato waltz strings",
+  "rationale": "Short string notes in the oom-pah-pah of a waltz: a low note on 1, short chords on 2 and 3 (pizzicato in the quiet take, short bows in the full one).",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 0.5], [1, 0, 0.4], [1, 4, 0.4], [2, 0, 0.4], [2, 4, 0.4]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 0.9], [1, 4, 0.6], [1, 7, 0.6], [1, 12, 0.6], [2, 4, 0.6], [2, 7, 0.6], [2, 12, 0.6]]}
+  ]
+}

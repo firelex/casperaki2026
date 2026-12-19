@@ -1,10 +1,10 @@
 // Drum pattern… and New fill on a 6/8 song of a 4/4-only genre (the jig fixture, brightPop), task 4 of
 // docs/superpowers/plans/2026-12-19-three-four-six-eight.
 //
-// Whole-song generation in 3/4 and 6/8 still throws outside the drums until the tonal patterns (task 5) and the vocals
-// (task 9) follow the metre, so this file stands both in: no vocals, and only the drum lanes of the generated parts.
-// Everything else the edits run (structure, chords, selection, the drum overrides, fills, transitions, the mix and the
-// song's validation in 6/8) is the real generator. Take the two stand-ins out when tasks 5 and 9 land.
+// Whole-song generation in 3/4 and 6/8 still throws in the vocals until they follow the metre (task 9), so this file
+// stands them in (no vocals). Everything else the edits run (structure, chords, selection, every part's patterns, the
+// drum overrides, fills, transitions, the mix and the song's validation in 6/8) is the real generator. Take the
+// stand-in out when task 9 lands.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,26 +13,9 @@ vi.mock('../src/vocals/index.js', async (orig) => {
   const real = await orig<typeof import('../src/vocals/index.js')>();
   return { ...real, writeVocals: (_ctx: unknown, structure: unknown) => ({ vocals: { segments: [] }, structure, melodies: {} }) };
 });
-vi.mock('../src/patterns/index.js', async (orig) => {
-  const real = await orig<typeof import('../src/patterns/index.js')>();
-  type Selection = Parameters<typeof real.generatePatterns>[2];
-  return {
-    ...real,
-    generatePatterns: (ctx: Parameters<typeof real.generatePatterns>[0], structure: Parameters<typeof real.generatePatterns>[1], selection: Selection, ...rest: unknown[]) => {
-      const drums = new Set(selection.instruments.filter((s) => s.family === 'drums').map((s) => s.lane));
-      const only: Selection = {
-        ...selection,
-        instruments: selection.instruments.filter((s) => drums.has(s.lane)),
-        segments: selection.segments.map((s) => ({ ...s, activeLanes: s.activeLanes.filter((l) => drums.has(l)) })),
-      };
-      return real.generatePatterns(ctx, structure, only, ...(rest as []));
-    },
-  };
-});
-
 import { parseSong, type Song } from '@casperaki/song-schema';
 
-import { newSectionFill, setDrumPattern } from '../src/index.js';
+import { editTrack, newSectionFill, orchestrate, setDrumPattern } from '../src/index.js';
 
 const jigFile = fileURLToPath(new URL('../../song-schema/test/fixtures/metre/jig-6-8.json', import.meta.url));
 /** The jig fixture with a generator block (brightPop is a 4/4-only genre; the song is 6/8 by hand). */
@@ -69,5 +52,34 @@ describe('drum edits on the 6/8 jig', () => {
     for (const grid of Object.values(end)) expect(grid).toHaveLength(24);
     const again = newSectionFill(out, { sections: ['chorus1'], size: 'big' });
     expect(JSON.stringify((again.arrangement['chorus1']!.fills['Drums'] as { patterns: object }).patterns)).not.toBe(JSON.stringify((out.arrangement['chorus1']!.fills['Drums'] as { patterns: object }).patterns));
+  });
+});
+
+describe('track edits on the 6/8 jig', () => {
+  it('Add here: a keys part put into a section where it is silent plays the 6/8 banks there', () => {
+    // A keys track in verse1 only (Add track), then Add here into chorus1.
+    const added = editTrack(jig, { kind: 'addTrack', family: 'keys', segments: ['verse1'] }).song;
+    const lane = added.instrumentDefinitions.map((d) => d.name).find((n) => added.arrangement['verse1']!.instruments[n] === true && added.arrangement['chorus1']!.instruments[n] !== true && /keys|piano/iu.test(n));
+    expect(lane, 'a keys lane silent in chorus1').toBeDefined();
+    const out = editTrack(added, { kind: 'addClip', track: lane!, segments: ['chorus1'] }).song;
+    expect(out.timeSignature).toBe('6/8');
+    expect(out.arrangement['chorus1']!.instruments[lane!]).toBe(true);
+    const bars = out.arrangement['chorus1']!.overrides[lane!]!.bars ?? [];
+    expect(bars.length).toBeGreaterThan(0);
+    // The splice comes from the song regenerated with the edit (the fixture's own chords were written by hand).
+    const block = out.generator!.params as { genre: string; key: string; bpm: number; timeSignature: '6/8'; params: Record<string, unknown> };
+    const chords = orchestrate({ genre: block.genre, key: block.key, bpm: block.bpm, seed: out.generator!.seed as string, timeSignature: block.timeSignature, params: block.params }).songStructure.find((s) => s.name === 'chorus1')!.bars;
+    let notes = 0;
+    bars.forEach((bar, b) => {
+      for (const [k, evs] of Object.entries(bar.notes as Record<string, { chord?: string }[]>)) {
+        const beat = Number.parseFloat(k);
+        expect(beat).toBeLessThan(3);
+        for (const e of evs) {
+          notes++;
+          expect(e.chord, `bar ${b} beat ${k}`).toBe(chords[b]!.chords[beat < 1.5 ? 0 : 1]);
+        }
+      }
+    });
+    expect(notes).toBeGreaterThan(0);
   });
 });

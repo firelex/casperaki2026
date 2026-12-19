@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Six-eight comping (root and fifth)",
+  "rationale": "A low chord tone on each dotted quarter (eighths 1 and 4), the lower one on the second, with short chords on the eighths between: the lilt of a six-eight ballad or a jig. The quiet take plays one chord after each low note; the full take fills both eighths.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -12, 1.4], [1, 0, 0.45], [1, 4, 0.45], [1, 7, 0.45], [1.5, -17, 1.4], [2.5, 0, 0.45], [2.5, 4, 0.45], [2.5, 7, 0.45]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -12, 1.4], [0.5, 0, 0.4], [0.5, 4, 0.4], [0.5, 7, 0.4], [1, 0, 0.4], [1, 4, 0.4], [1, 7, 0.4], [1.5, -17, 1.4], [2, 0, 0.4], [2, 4, 0.4], [2, 7, 0.4], [2.5, 0, 0.4], [2.5, 4, 0.4], [2.5, 7, 0.4]]}
+  ]
+}

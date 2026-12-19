@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "bassPatterns",
+  "name": "Six-eight bass (root and fifth)",
+  "rationale": "The root on the first dotted quarter and the fifth on the second, held; and a livelier take that plays each for a quarter and repeats it on the last eighth of the pulse.",
+  "patterns": [
+    [[0, 1.4, 0], [1.5, 1.4, 7]],
+    [[0, 1, 0], [1, 0.45, 0], [1.5, 1, 7], [2.5, 0.45, 7]]
+  ]
+}

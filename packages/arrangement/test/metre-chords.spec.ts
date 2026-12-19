@@ -58,7 +58,7 @@ describe('chord generation by metre', () => {
 
 describe('6/8 chord changes at beat 1.5', () => {
   it('chord-tones: a note before beat 1.5 takes the first chord, one at or after it the second', () => {
-    const style = { kind: 'chordTones', patterns: [{ bars: 1, notes: [[0, 0, 1], [1, 0, 0.5], [1.5, 0, 1], [2.5, 0, 0.5]] }] } as const;
+    const style = { kind: 'chordTones', patterns: [{ bars: 1, timeSignature: '6/8', notes: [[0, 0, 1], [1, 0, 0.5], [1.5, 0, 1], [2.5, 0, 0.5]] }] } as const;
     const out = emitAuthoredPatterns(createRng('ct'), jigChorus, style as never, '6/8');
     const chordsAt = (bar: number) => Object.fromEntries(Object.entries(out.bars[bar]!.notes).map(([k, evs]) => [k, (evs as { chord: string }[])[0]!.chord]));
     expect(chordsAt(0)).toEqual({ '0.0': 'C', '1.0': 'C', '1.5': 'G', '2.5': 'G' });

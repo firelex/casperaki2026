@@ -81,8 +81,11 @@ export {
 } from './catalog/build-snapshot.js';
 export { loadPublicNames, publicNameOf } from './catalog/public-names.js';
 export {
+  loadLabPatterns,
   loadPatternProposals,
+  metreLabPatterns,
   previewParamsFor,
+  proposalMetre,
   PatternProposalSchema,
   PROPOSALS_DIR,
   DRUM_BANK_DIR,

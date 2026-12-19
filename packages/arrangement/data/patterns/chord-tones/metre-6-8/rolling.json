@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Rolling six-eight plucks",
+  "rationale": "Plucked chord tones rolling in eighths, three to each dotted quarter (a harp's six-eight figure); the full take climbs to the tenth and back.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, 0, 0.5], [0.5, 4, 0.5], [1, 7, 0.5], [1.5, 0, 0.5], [2, 4, 0.5], [2.5, 7, 0.5]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, 4, 0.5], [0.5, 7, 0.5], [1, 12, 0.5], [1.5, 16, 0.5], [2, 12, 0.5], [2.5, 7, 0.5]]}
+  ]
+}

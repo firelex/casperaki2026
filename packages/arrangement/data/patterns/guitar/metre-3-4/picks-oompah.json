@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "guitarPicks",
+  "name": "Waltz guitar (bass and strum)",
+  "rationale": "The country and folk waltz guitar: the bass string picked on beat 1, short down strums on the upper strings on 2 and 3. The full take alternates the bass between the lowest two strings over two bars.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "hits": [[0, [0], 1, 84], [1, [2, 3, 4], 0.25, 64], [2, [2, 3, 4], 0.25, 64]]},
+    {"bars": 2, "timeSignature": "3/4", "energy": "high", "hits": [[0, [0], 1, 90], [1, [2, 3, 4, 5], 0.25, 72], [2, [2, 3, 4, 5], 0.25, 72], [3, [1], 1, 86], [4, [2, 3, 4, 5], 0.25, 72], [5, [2, 3, 4, 5], 0.25, 72]]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Held six-eight strings",
+  "rationale": "Strings holding the chord on each dotted quarter, open voicing; in the full take the top voice moves between the two pulses.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -5, 1.5], [0, 4, 1.5], [0, 12, 1.5], [1.5, -5, 1.5], [1.5, 4, 1.5], [1.5, 12, 1.5]]},
+    {"bars": 2, "timeSignature": "6/8", "energy": "high", "notes": [[0, -5, 1.5], [0, 4, 1.5], [0, 12, 1.5], [1.5, -5, 1.5], [1.5, 7, 1.5], [1.5, 16, 1.5], [3, -5, 1.5], [3, 4, 1.5], [3, 12, 1.5], [4.5, -5, 1.5], [4.5, 7, 1.5], [4.5, 12, 1.5]]}
+  ]
+}

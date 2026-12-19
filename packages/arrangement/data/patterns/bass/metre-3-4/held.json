@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "bassPatterns",
+  "name": "Held waltz bass",
+  "rationale": "The root held for the whole bar, and a two-bar version that holds the root, plays it again for two beats and steps to the fifth on beat 3 into the next bar.",
+  "patterns": [
+    [[0, 2.9, 0]],
+    [[0, 2.9, 0], [3, 1.9, 0], [5, 0.9, 7]]
+  ]
+}

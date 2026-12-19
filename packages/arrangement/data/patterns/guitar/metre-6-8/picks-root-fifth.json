@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "guitarPicks",
+  "name": "Six-eight guitar (bass and strum)",
+  "rationale": "The bass string on each dotted quarter, the second on the next string down for a root and fifth, with short upper-string strums on the eighths between (one per pulse in the quiet take, both in the full one).",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "hits": [[0, [0], 1.4, 84], [1, [2, 3, 4], 0.25, 62], [1.5, [1], 1.4, 80], [2.5, [2, 3, 4], 0.25, 62]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "hits": [[0, [0], 1.4, 88], [0.5, [2, 3, 4, 5], 0.25, 66], [1, [2, 3, 4, 5], 0.25, 66], [1.5, [1], 1.4, 84], [2, [2, 3, 4, 5], 0.25, 66], [2.5, [2, 3, 4, 5], 0.25, 66]]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "guitarStrums",
+  "name": "Strummed waltz",
+  "rationale": "Recorded chord strums in three: a long down strum on 1 and a light up strum on 3 in the quiet take; down on every beat with up strums between in the full take.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "strums": [[0, "longDown", 2], [2, "up", 1]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "strums": [[0, "down", 1], [1, "down", 0.5], [1.5, "up", 0.5], [2, "down", 0.5], [2.5, "up", 0.5]]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Waltz horns (oom-pah-pah)",
+  "rationale": "The brass band waltz: a low note on 1 and short horn chords on 2 and 3. The full take adds the fifth on top and plays the chords shorter, for a brighter bounce.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 0.9], [1, -5, 0.5], [1, 0, 0.5], [1, 4, 0.5], [2, -5, 0.5], [2, 0, 0.5], [2, 4, 0.5]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 0.9], [1, 0, 0.4], [1, 4, 0.4], [1, 7, 0.4], [2, 0, 0.4], [2, 4, 0.4], [2, 7, 0.4]]}
+  ]
+}

@@ -43,7 +43,7 @@ import {
   publicNameOf,
   userSoundFamily,
   TrackEditError,
-  loadPatternProposals,
+  loadLabPatterns,
   orchestrate,
   previewParamsFor,
   sectionEnergy,
@@ -141,7 +141,7 @@ const familyLanes = (song: Song, proposal: PatternProposal) =>
 function labSong(req: Request): { proposal: PatternProposal; genre: SongGenre; seed: string | number; song: Song } {
   const body = PreviewBody.safeParse(req.body);
   if (!body.success) throw new LabError(400, 'invalid_body', body.error.issues[0]?.message ?? 'invalid body');
-  const proposal = loadPatternProposals().find((p) => p.id === req.params.id);
+  const proposal = loadLabPatterns().find((p) => p.id === req.params.id);
   if (!proposal) throw new LabError(404, 'not_found', `No proposal ${req.params.id}.`);
   const { genre, variant, soundId } = body.data;
   const seed = body.data.seed ?? `pattern-lab-${proposal.id}-${genre}`;
@@ -154,7 +154,9 @@ function labSong(req: Request): { proposal: PatternProposal; genre: SongGenre; s
   // A brass preview plays the brass pattern under review: the song opts out of the brass writer, which writes brass
   // from the vocal and ignores patterns (arrangement-polish/brass-writer).
   if (proposal.family === 'popBrass') params = { ...(params ?? {}), brassWriter: false };
-  let song = withProposalLane(orchestrate({ genre, key: 'C', bpm: genreTempoRange(genre).defaultBpm, seed, ...(params ? { params } : {}) }), proposal, body.data.take);
+  // A pattern of the three-four or six-eight banks is heard in a song of its metre (both variants, so they compare).
+  const metre = proposal.timeSignature === undefined ? {} : { timeSignature: proposal.timeSignature };
+  let song = withProposalLane(orchestrate({ genre, key: 'C', bpm: genreTempoRange(genre).defaultBpm, seed, ...metre, ...(params ? { params } : {}) }), proposal, body.data.take);
   if (soundId) {
     if (proposal.family === 'drums') throw new LabError(400, 'drum_kit_fixed', 'The drum kit is fixed per genre; drum proposals cannot change sound.');
     for (const lane of familyLanes(song, proposal)) {
@@ -218,7 +220,7 @@ export function createPatternsRouter({ store, playback, isAdminRequest, reviewer
     for (const c of store.listSuggestionComments('pattern')) comments.set(c.target, [...(comments.get(c.target) ?? []), c]);
     const exported = exportedStyles();
     res.json({
-      proposals: loadPatternProposals().map((p) => ({
+      proposals: loadLabPatterns().map((p) => ({
         ...p,
         review: reviews.get(p.id) ?? null,
         comments: comments.get(p.id) ?? [],
@@ -230,7 +232,7 @@ export function createPatternsRouter({ store, playback, isAdminRequest, reviewer
   router.post('/api/patterns/:id/comments', (req, res) => {
     const body = CommentBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message });
-    if (!loadPatternProposals().some((p) => p.id === req.params.id)) return res.status(404).json({ error: 'not_found', id: req.params.id });
+    if (!loadLabPatterns().some((p) => p.id === req.params.id)) return res.status(404).json({ error: 'not_found', id: req.params.id });
     const comment = store.addSuggestionComment({ kind: 'pattern', target: req.params.id, author: reviewerOf(req), body: body.data.body, createdAt: new Date().toISOString() });
     return res.status(201).json({ comment });
   });
@@ -261,7 +263,7 @@ export function createPatternsRouter({ store, playback, isAdminRequest, reviewer
     const body = BulkReviewBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: 'invalid_body', message: body.error.issues[0]?.message });
     const ids = [...new Set(body.data.ids)];
-    const known = new Set(loadPatternProposals().map((p) => p.id));
+    const known = new Set(loadLabPatterns().map((p) => p.id));
     const unknown = ids.filter((id) => !known.has(id));
     if (unknown.length) return res.status(404).json({ error: 'not_found', message: `No such proposals: ${unknown.join(', ')}` });
     const library = decide(req, ids, body.data.status, body.data.note);
@@ -273,14 +275,14 @@ export function createPatternsRouter({ store, playback, isAdminRequest, reviewer
     const body = ReviewBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: 'invalid_body' });
     const id = req.params.id;
-    if (!loadPatternProposals().some((p) => p.id === id)) return res.status(404).json({ error: 'not_found', id });
+    if (!loadLabPatterns().some((p) => p.id === id)) return res.status(404).json({ error: 'not_found', id });
     const library = decide(req, [id], body.data.status, body.data.note);
     const review = store.listPatternReviews().find((r) => r.proposalId === id) ?? null;
     return res.json({ review, library });
   });
 
   router.get('/api/patterns/:id/sounds', (req, res) => {
-    const proposal = loadPatternProposals().find((p) => p.id === req.params.id);
+    const proposal = loadLabPatterns().find((p) => p.id === req.params.id);
     if (!proposal) return res.status(404).json({ error: 'not_found', id: req.params.id });
     const genre = SongGenreSchema.safeParse(req.query.genre);
     if (!genre.success) return res.status(400).json({ error: 'invalid_genre', message: 'genre must be one of the canonical genres' });

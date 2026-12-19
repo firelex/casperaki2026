@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Waltz piano (oom-pah-pah)",
+  "rationale": "The left hand plays a low note on beat 1 and the right hand short chords on beats 2 and 3, the bass note moving between two chord tones every other bar in the full take, like a dance-band or children's song piano.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 0.9], [1, -5, 0.8], [1, 0, 0.8], [1, 4, 0.8], [2, -5, 0.8], [2, 0, 0.8], [2, 4, 0.8]]},
+    {"bars": 2, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 0.9], [1, 0, 0.8], [1, 4, 0.8], [1, 7, 0.8], [2, 0, 0.8], [2, 4, 0.8], [2, 7, 0.8], [3, -17, 0.9], [4, 0, 0.8], [4, 4, 0.8], [4, 7, 0.8], [5, 0, 0.8], [5, 4, 0.8], [5, 7, 0.8]]}
+  ]
+}

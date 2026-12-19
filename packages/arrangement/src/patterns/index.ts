@@ -17,7 +17,7 @@ import type { GeneratorContext } from '../context.js';
 import type { Segment, SongStructure, TimeSignature } from '@casperaki/song-schema';
 import { type InstrumentFamily, type SelectionResult } from '../selection/types.js';
 import { authoredStylesForSong } from './authored-bank.js';
-import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed, isSlowAttack, shortNoteStyle } from './chord-tones.js';
+import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed, isSlowAttack, patternMetre, shortNoteStyle } from './chord-tones.js';
 import { generateBassPattern } from './bass.js';
 import { generateDrumPattern } from './drums.js';
 import { generateGuitarPattern } from './guitar.js';
@@ -198,6 +198,9 @@ function authoredPattern(
   const strummedOnly = family === 'guitar' && choice !== undefined && 'strummed' in choice;
   const styles = authoredStylesForSong(family, laneCtx)
     .filter((s) => familyTakesKind(family, s.patterns.kind))
+    // Only styles in the song's metre (the approved styles are common time: a three-four or six-eight song plays its
+    // family's metre banks, tonal-metre.ts).
+    .filter((s) => s.patterns.patterns.every((p) => patternMetre(p) === laneCtx.timeSignature))
     .filter((s) => !strummedOnly || guitarStyleStrummed(s.patterns))
     // A slowly fading-in sound takes only styles that hold their notes (a beat or longer, typically).
     .filter((s) => !slowAttack || !shortNoteStyle(s.patterns));

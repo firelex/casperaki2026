@@ -120,3 +120,14 @@ export function selectMetreDrumBlueprint(rng: Rng, ts: TimeSignature, genre: str
     laneMidi: describeDrumBank().lanes,
   };
 }
+
+/** One blueprint of a pattern-lab preview in `ts` (its lanes the bank's, its hits inside its bars). */
+export function selectMetrePreviewDrumBlueprint(rng: Rng, ts: TimeSignature, blueprints: readonly DrumBlueprint[]): DrumBankSelection {
+  drumMetre(ts);
+  if (blueprints.length === 0) throw new Error('drum preview has no blueprints');
+  const lanes = describeDrumBank().lanes;
+  const blueprintIndex = rng.int(0, blueprints.length - 1);
+  const blueprint = blueprints[blueprintIndex]!;
+  for (const lane of Object.keys(blueprint)) if (lanes[lane] === undefined) throw new Error(`drum preview uses unknown lane "${lane}"`);
+  return { styleName: 'preview', blueprintIndex, blueprint, blueprintBars: metreBlueprintBars(ts, blueprint), laneMidi: lanes };
+}

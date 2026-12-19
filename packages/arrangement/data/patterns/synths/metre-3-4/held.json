@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Held three-four synth",
+  "rationale": "A synth chord held for the bar, thin in the quiet take and wide with the octave in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -5, 3], [0, 4, 3]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -5, 3], [0, 0, 3], [0, 7, 3], [0, 12, 3]]}
+  ]
+}

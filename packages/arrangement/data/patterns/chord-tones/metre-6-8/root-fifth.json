@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Six-eight plucks (root and fifth)",
+  "rationale": "A low plucked note on each dotted quarter, the second lower, and two-note plucks on the last eighth of each pulse; both eighths in the full take.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -5, 1], [1, 4, 0.4], [1, 7, 0.4], [1.5, -8, 1], [2.5, 4, 0.4], [2.5, 7, 0.4]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -5, 1], [0.5, 4, 0.4], [0.5, 7, 0.4], [0.5, 12, 0.4], [1, 4, 0.4], [1, 7, 0.4], [1, 12, 0.4], [1.5, -8, 1], [2, 4, 0.4], [2, 7, 0.4], [2, 12, 0.4], [2.5, 4, 0.4], [2.5, 7, 0.4], [2.5, 12, 0.4]]}
+  ]
+}

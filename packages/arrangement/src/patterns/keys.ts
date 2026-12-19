@@ -21,7 +21,7 @@
 // All are valid keys lowerings (engine routes the `keys` lowLevelType
 // through Synths.h — Instrument.cpp typeTable).
 
-import { ChordSymbolSchema, type Segment } from '@casperaki/song-schema';
+import { ChordSymbolSchema, FOUR_FOUR, type Segment } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
@@ -38,6 +38,7 @@ import {
   type PianoLibrary,
 } from './piano-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
+import { generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 export function generateKeysPattern(
@@ -46,6 +47,8 @@ export function generateKeysPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('keys')) return undefined;
+  // Three-four and six-eight: the metre banks (tonal-metre.ts); the styles below are four-beat.
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'keys');
   const rng = ctx.rng.fork('patterns/keys');
 
   const style = resolveKeysStyle(rng, ctx.params.genre);

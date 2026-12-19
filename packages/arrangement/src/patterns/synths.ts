@@ -21,7 +21,7 @@
 // implemented; the brightPop pool below mirrors that.
 
 import { chordNotes, parseChord, type Rng } from '@casperaki/music-theory';
-import { ChordSymbolSchema, type Segment } from '@casperaki/song-schema';
+import { ChordSymbolSchema, FOUR_FOUR, type Segment } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import {
@@ -30,6 +30,7 @@ import {
   type PianoLibrary,
 } from './piano-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
+import { generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 const ARPEGGIO_TYPES: readonly [
@@ -133,6 +134,8 @@ export function generateSynthsPattern(
   lowLevel?: string,
 ): FamilyPattern | undefined {
   if (!activity.includes('synths')) return undefined;
+  // Three-four and six-eight: the metre banks (tonal-metre.ts); the synth styles below are four-beat bars.
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'synths');
   const rng = ctx.rng.fork('patterns/synths');
 
   // docs/62 A6 — legacy ArrangementsClass.js FORCES leadSynthsAnalog to the
@@ -194,6 +197,7 @@ export function generatePluckedSynthsPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('pluckedSynths')) return undefined;
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'pluckedSynths');
   const rng = ctx.rng.fork('patterns/pluckedSynths');
   return emitPianoLibrary(rng, segment, 'edmSynthsPluckedLibrary', {
     monophonic: false,

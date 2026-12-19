@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Six-eight piano (root and fifth)",
+  "rationale": "A low chord tone on each dotted quarter, the second one lower (the root and fifth feel), with the chord struck on the pulses in the quiet take and on the eighths between in the full one.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -12, 1.4], [0, 0, 0.9], [0, 4, 0.9], [1.5, -17, 1.4], [1.5, 0, 0.9], [1.5, 4, 0.9]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -12, 1.4], [0.5, 0, 0.4], [0.5, 4, 0.4], [1, 0, 0.4], [1, 4, 0.4], [1.5, -17, 1.4], [2, 0, 0.4], [2, 4, 0.4], [2.5, 0, 0.4], [2.5, 4, 0.4]]}
+  ]
+}

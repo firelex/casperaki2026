@@ -25,13 +25,21 @@
 import { z } from 'zod';
 
 import { parseChord, type Rng } from '@casperaki/music-theory';
-import { chordAtBeat, ChordSymbolSchema, type Segment, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, ChordSymbolSchema, StoredTimeSignatureSchema, timeSignatureOf, type Segment, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
-const BEATS_PER_BAR = 4;
+/** A pattern's metre (three-four and six-eight patterns, written for those metres, carry `timeSignature`; the common-time banks and
+ *  proposals were written before metres and carry none). Reading a stored pattern, like reading a song file: the one
+ *  place a pattern without a metre is common time. */
+export function patternMetre(p: { readonly timeSignature?: StoredTimeSignature }): TimeSignature {
+  return timeSignatureOf(p);
+}
+
+/** A pattern's beats: its bars of its own metre. */
+const patternBeats = (p: { readonly bars: number; readonly timeSignature?: StoredTimeSignature }) => p.bars * beatsPerBar(patternMetre(p));
 
 /** Families that play chord-tone patterns. */
 export const CHORD_TONE_FAMILIES = ['keys', 'pad', 'popStrings', 'popBrass', 'orchestral', 'synths', 'pluckedSynths'] as const;
@@ -46,13 +54,15 @@ export const ChordToneNoteSchema = z.tuple([z.number().min(0), z.number().int().
 export const ChordTonePatternSchema = z
   .object({
     bars: z.number().int().min(1).max(8),
+    /** The pattern's metre: three-four or six-eight; none for common time. */
+    timeSignature: StoredTimeSignatureSchema.optional(),
     energy: EnergySchema.optional(),
     notes: z.array(ChordToneNoteSchema).min(1),
   })
   .strict()
   .superRefine((p, ctx) => {
     p.notes.forEach(([beat], i) => {
-      if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['notes', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
+      if (beat >= patternBeats(p)) ctx.addIssue({ code: 'custom', path: ['notes', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
     });
   });
 export type ChordTonePattern = z.infer<typeof ChordTonePatternSchema>;
@@ -71,6 +81,7 @@ export const GUITAR_FX = ['fx1', 'fx2', 'fx4', 'fx6'] as const;
 export const GuitarPickPatternSchema = z
   .object({
     bars: z.number().int().min(1).max(8),
+    timeSignature: StoredTimeSignatureSchema.optional(),
     energy: EnergySchema.optional(),
     hits: z.array(GuitarPickSchema).min(1),
     /** Virtual Guitarist effect samples (the guitar's recorded fx1, fx2, fx4, fx6: string noises
@@ -81,10 +92,10 @@ export const GuitarPickPatternSchema = z
   .strict()
   .superRefine((p, ctx) => {
     p.hits.forEach(([beat], i) => {
-      if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['hits', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
+      if (beat >= patternBeats(p)) ctx.addIssue({ code: 'custom', path: ['hits', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
     });
     (p.fx ?? []).forEach(([beat], i) => {
-      if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: ['fx', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
+      if (beat >= patternBeats(p)) ctx.addIssue({ code: 'custom', path: ['fx', i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
     });
   });
 export type GuitarPickPattern = z.infer<typeof GuitarPickPatternSchema>;
@@ -105,6 +116,7 @@ export const GuitarStrumSchema = z.tuple([z.number().min(0), z.enum(STRUM_STROKE
 export const GuitarStrumPatternSchema = z
   .object({
     bars: z.number().int().min(1).max(8),
+    timeSignature: StoredTimeSignatureSchema.optional(),
     energy: EnergySchema.optional(),
     /** Recorded whole-chord strums (the guitar's Virtual Guitarist chord samples). */
     strums: z.array(GuitarStrumSchema).min(1),
@@ -115,7 +127,7 @@ export const GuitarStrumPatternSchema = z
   .strict()
   .superRefine((p, ctx) => {
     const past = (field: string, i: number, beat: number) => {
-      if (beat >= p.bars * BEATS_PER_BAR) ctx.addIssue({ code: 'custom', path: [field, i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
+      if (beat >= patternBeats(p)) ctx.addIssue({ code: 'custom', path: [field, i], message: `beat ${beat} is past the pattern's ${p.bars} bar(s)` });
     };
     p.strums.forEach(([beat], i) => past('strums', i, beat));
     (p.picks ?? []).forEach(([beat], i) => past('picks', i, beat));
@@ -206,9 +218,14 @@ export function strumAsRecording(strings: readonly number[], duration: number): 
  * Play a style's patterns over one section of one lane. One pattern per
  * section type (`rng` is the lane's stream, so verses share a pattern and the
  * chorus may take another), looped bar by bar; every event takes the chord
- * sounding at its beat in the song's metre `ts`.
+ * sounding at its beat in the song's metre `ts`. Every pattern of the style must be in `ts`.
  */
 export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: AuthoredPatterns, ts: TimeSignature): FamilyPattern {
+  // A pattern plays only in a song of its own metre (a common-time pattern never in a three-four song, nor the other way).
+  for (const p of style.patterns) {
+    if (patternMetre(p) !== ts) throw new Error(`authored patterns: a ${patternMetre(p)} pattern cannot play in a ${ts} song`);
+  }
+  const per = beatsPerBar(ts);
   const candidates = patternsForSection<ChordTonePattern | GuitarPickPattern | GuitarStrumPattern>(style.patterns, segment.name);
   if (candidates.length === 0) throw new Error(`authored patterns: no pattern fits section "${segment.name}"`);
   const pattern = rng.fork(`authored/${segmentType(segment.name)}`).pick(candidates);
@@ -225,23 +242,23 @@ export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: Authored
     const patternBar = segBar % pattern.bars;
     if (style.kind === 'chordTones') {
       for (const [at, pitch, duration] of (pattern as ChordTonePattern).notes) {
-        if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;
-        const beat = at - patternBar * BEATS_PER_BAR;
+        if (Math.floor(at / per) !== patternBar) continue;
+        const beat = at - patternBar * per;
         addNoteEvent(bars[segBar]!, beat, { type: 'noteRelative', chord: chordAt(segBar, beat), distanceFromMiddleC: pitch, duration });
       }
     } else {
       const guitar = pattern as GuitarPickPattern | GuitarStrumPattern;
       if (style.kind === 'guitarStrums') {
         for (const [at, stroke, duration] of (guitar as GuitarStrumPattern).strums) {
-          if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;
-          const beat = at - patternBar * BEATS_PER_BAR;
+          if (Math.floor(at / per) !== patternBar) continue;
+          const beat = at - patternBar * per;
           addNoteEvent(bars[segBar]!, beat, { type: 'virtualGuitarist', chord: chordAt(segBar, beat), event: STRUM_STROKE_EVENTS[stroke], duration });
         }
       }
       const picks = 'hits' in guitar ? guitar.hits : (guitar.picks ?? []);
       for (const [at, strings, duration, velocity] of picks) {
-        if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;
-        const beat = at - patternBar * BEATS_PER_BAR;
+        if (Math.floor(at / per) !== patternBar) continue;
+        const beat = at - patternBar * per;
         // A hit on several strings is a strum, and strums are always the Virtual Guitarist's recordings (owner
         // 2026-11-28); its loudness is the engine's by position (Resolver legacyTonalVelocity).
         if (strings.length > 1) {
@@ -258,8 +275,8 @@ export function emitAuthoredPatterns(rng: Rng, segment: Segment, style: Authored
         });
       }
       for (const [at, event] of guitar.fx ?? []) {
-        if (Math.floor(at / BEATS_PER_BAR) !== patternBar) continue;
-        const beat = at - patternBar * BEATS_PER_BAR;
+        if (Math.floor(at / per) !== patternBar) continue;
+        const beat = at - patternBar * per;
         addNoteEvent(bars[segBar]!, beat, { type: 'virtualGuitarist', chord: chordAt(segBar, beat), event });
       }
     }

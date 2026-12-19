@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "bassPatterns",
+  "name": "Held six-eight bass",
+  "rationale": "The root on each dotted quarter, held to the next (so it follows a chord change in the middle of the bar); over two bars the last pulse moves to the fifth.",
+  "patterns": [
+    [[0, 1.45, 0], [1.5, 1.45, 0]],
+    [[0, 1.45, 0], [1.5, 1.45, 0], [3, 1.45, 0], [4.5, 1.45, 7]]
+  ]
+}

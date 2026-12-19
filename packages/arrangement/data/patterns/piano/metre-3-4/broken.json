@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Broken-chord waltz piano",
+  "rationale": "A left-hand low note held through beat 1 and the right hand breaking the chord in eighth notes on beats 2 and 3, as in a piano waltz ballad. The full take rolls the chord from the first eighth up to the octave.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 2.9], [1, 0, 0.5], [1.5, 4, 0.5], [2, 7, 0.5], [2.5, 4, 0.5]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 2.9], [0.5, -5, 0.5], [1, 0, 0.5], [1.5, 4, 0.5], [2, 7, 0.5], [2.5, 12, 0.5]]}
+  ]
+}

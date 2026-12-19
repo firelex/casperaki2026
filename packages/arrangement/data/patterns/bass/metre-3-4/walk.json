@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "bassPatterns",
+  "name": "Walking waltz bass",
+  "rationale": "A bass that walks the chord one note a beat: root, third, fifth; then over two bars up to the octave and back down.",
+  "patterns": [
+    [[0, 0.9, 0], [1, 0.9, 4], [2, 0.9, 7]],
+    [[0, 0.9, 0], [1, 0.9, 4], [2, 0.9, 7], [3, 0.9, 12], [4, 0.9, 7], [5, 0.9, 4]]
+  ]
+}

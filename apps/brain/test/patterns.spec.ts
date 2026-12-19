@@ -4,7 +4,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { laneFamilyOf, loadPatternProposals } from '@casperaki/arrangement';
+import { laneFamilyOf, loadLabPatterns, loadPatternProposals } from '@casperaki/arrangement';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -36,8 +36,18 @@ describe('pattern lab', () => {
 
   it('lists proposals with no decisions yet', async () => {
     const body = (await (await fetch(`${h.url}/api/patterns`)).json()) as { proposals: Array<{ id: string; review: unknown; inLibrary: boolean }> };
-    expect(body.proposals.map((p) => p.id)).toEqual(loadPatternProposals().map((p) => p.id));
+    expect(body.proposals.map((p) => p.id)).toEqual(loadLabPatterns().map((p) => p.id));
     expect(body.proposals.every((p) => p.review === null)).toBe(true);
+  });
+
+  it('lists the three-four and six-eight banks after the proposals, each with its metre', async () => {
+    const body = (await (await fetch(`${h.url}/api/patterns`)).json()) as { proposals: Array<{ id: string; family: string; timeSignature?: string }> };
+    const proposals = loadPatternProposals().length;
+    expect(body.proposals.slice(0, proposals).every((p) => p.timeSignature === undefined)).toBe(true);
+    for (const ts of ['3/4', '6/8']) {
+      const here = body.proposals.filter((p) => p.timeSignature === ts);
+      expect(new Set(here.map((p) => p.family))).toEqual(new Set(['keys', 'pad', 'popStrings', 'popBrass', 'synths', 'pluckedSynths', 'guitar', 'bass', 'drums']));
+    }
   });
 
   it('records, changes and clears a decision', async () => {

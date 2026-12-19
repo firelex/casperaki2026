@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Held six-eight pad",
+  "rationale": "A pad chord on each dotted quarter, held to the next (so it follows a chord change in the middle of the bar). The full take opens the voicing with the octave on top.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -5, 1.5], [0, 0, 1.5], [0, 4, 1.5], [1.5, -5, 1.5], [1.5, 0, 1.5], [1.5, 4, 1.5]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -5, 1.5], [0, 0, 1.5], [0, 4, 1.5], [0, 7, 1.5], [0, 12, 1.5], [1.5, -5, 1.5], [1.5, 0, 1.5], [1.5, 4, 1.5], [1.5, 7, 1.5], [1.5, 12, 1.5]]}
+  ]
+}

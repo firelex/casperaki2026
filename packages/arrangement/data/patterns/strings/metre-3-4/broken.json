@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Broken-chord waltz strings",
+  "rationale": "The chord broken over the bar: one note a beat in the quiet take, rising eighths that turn back down in the full one, like a harp or a string figure under a waltz melody.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, 0, 1], [1, 4, 1], [2, 7, 1]]},
+    {"bars": 1, "timeSignature": "3/4", "energy": "high", "notes": [[0, 0, 0.5], [0.5, 4, 0.5], [1, 7, 0.5], [1.5, 12, 0.5], [2, 7, 0.5], [2.5, 4, 0.5]]}
+  ]
+}

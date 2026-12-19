@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "guitarStrums",
+  "name": "Strummed six-eight",
+  "rationale": "Recorded chord strums on the two dotted quarters: long down strums in the quiet take; a down strum on each pulse and an up strum on its last eighth in the full take.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "strums": [[0, "longDown", 1.5], [1.5, "longDown", 1.5]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "strums": [[0, "down", 1], [1, "up", 0.5], [1.5, "down", 1], [2.5, "up", 0.5]]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "chordTones",
+  "name": "Held six-eight horns",
+  "rationale": "A horn chord on each dotted quarter, held almost to the next; the full take adds the fifth on top.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "6/8", "energy": "low", "notes": [[0, -5, 1.4], [0, 0, 1.4], [0, 4, 1.4], [1.5, -5, 1.4], [1.5, 0, 1.4], [1.5, 4, 1.4]]},
+    {"bars": 1, "timeSignature": "6/8", "energy": "high", "notes": [[0, -5, 1.4], [0, 0, 1.4], [0, 4, 1.4], [0, 7, 1.4], [1.5, -5, 1.4], [1.5, 0, 1.4], [1.5, 4, 1.4], [1.5, 7, 1.4]]}
+  ]
+}

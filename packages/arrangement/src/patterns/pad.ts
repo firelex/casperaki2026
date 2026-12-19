@@ -23,11 +23,12 @@
 // that voices the six chord styles from it is C++ and out of scope here.
 
 import { parseChord } from '@casperaki/music-theory';
-import { ChordSymbolSchema, MidiNoteSchema, type Segment } from '@casperaki/song-schema';
+import { ChordSymbolSchema, FOUR_FOUR, MidiNoteSchema, type Segment } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
 import { selectPadStyle } from './pad-bank.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
+import { generateMetreTonalPattern } from './tonal-metre.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 export function generatePadPattern(
@@ -36,6 +37,8 @@ export function generatePadPattern(
   activity: readonly InstrumentFamily[],
 ): FamilyPattern | undefined {
   if (!activity.includes('pad')) return undefined;
+  // Three-four and six-eight: the metre banks (tonal-metre.ts); the pad bank's chords are four-beat bars.
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreTonalPattern(ctx, segment, 'pad');
   const rng = ctx.rng.fork('patterns/pad');
 
   const selection = selectPadStyle(rng, ctx.params.genre);

@@ -68,6 +68,11 @@ const BankIndexSchema = z.object({
     .optional(),
 });
 
+/** A bass note relative to the chord: [beat position, length in beats, semitones from the chord root], over whole bars
+ *  of the pattern's metre (legacy SM format; the pattern lab's and the metre banks' bass patterns). */
+export const BassHitSchema = z.tuple([z.number().min(0), z.number().positive(), z.number().int().min(-24).max(24)]);
+export const BassPatternSchema = z.array(BassHitSchema).min(1);
+
 // ---- public types ----
 
 /** One legacy SM-bank hit: position (beats), duration (beats), semitone offset from chord root. */

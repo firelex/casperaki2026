@@ -22,10 +22,11 @@
 // changes inside a bar.
 
 import { createRng, parseChord, parseKey, scalePitchClasses, type ParsedChord } from '@casperaki/music-theory';
-import { MidiNoteSchema, type Segment } from '@casperaki/song-schema';
+import { beatsPerBar, chordAtBeat, FOUR_FOUR, MidiNoteSchema, timeSignatureOf, type Segment } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
-import { authoredBassStylesFor, BASS_BEATS_PER_LEGACY_BAR, chordRelativeSelection, selectBassPattern } from './bass-bank.js';
+import { authoredBassStylesFor, BASS_BEATS_PER_LEGACY_BAR, chordRelativeSelection, describeBassBank, selectBassPattern, type BassPattern } from './bass-bank.js';
+import { metreBassBars, selectMetreStyle } from './tonal-metre.js';
 import { bassPreviewFromParams } from './proposals.js';
 import { nearestRootDelta } from './pad.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -80,6 +81,8 @@ export function generateBassPattern(
   songChordRoots: ReadonlySet<number>,
 ): FamilyPattern | undefined {
   if (!activity.includes('bass')) return undefined;
+  // Three-four and six-eight: the metre bank's lines (tonal-metre.ts); the styles below are four-beat bars.
+  if (ctx.timeSignature !== FOUR_FOUR) return generateMetreBassPattern(ctx, segment, songChordRoots);
   if (ctx.recipe?.pushedBass?.sectionTypes.includes(segmentType(segment.name)) && !bassPreviewFromParams(ctx.params.params)) return pushedBass(segment);
   const rng = ctx.rng.fork('patterns/bass');
 
@@ -93,6 +96,7 @@ export function generateBassPattern(
   let real: RealBassSelection | null = null;
   // Pattern lab: a preview forces the proposed patterns.
   const preview = bassPreviewFromParams(ctx.params.params);
+  if (preview?.timeSignature !== undefined) throw new Error(`the pattern lab previews a ${preview.timeSignature} bass line; this song is in ${FOUR_FOUR}`);
   // Approved Casperaki-written styles join the genre's legacy styles. The
   // draw only happens when a genre has some, so other songs are unchanged.
   const authored = preview ? [] : authoredBassStylesFor(ctx.params.genre);
@@ -126,6 +130,52 @@ export function generateBassPattern(
       ...selectBassPattern(rng, ctx.params.genre),
     };
 
+  return renderBass(selection, segment, songChordRoots, keyPitchClasses, BASS_BEATS_PER_LEGACY_BAR, (segBarIdx, beat) => {
+    const chordsThisBar = segment.bars[segBarIdx]!.chords;
+    return chordsThisBar[Math.floor(beat)] ?? chordsThisBar[0];
+  });
+}
+
+/**
+ * A section's bass in three-four or six-eight: a line of the metre bank (tonal-metre.ts) for the song's base genre, or
+ * a pattern-lab preview in the song's metre, or the root held a bar (held sections), with the common-time rules of the
+ * line's octave and its fit to each chord; every note on the chord of its pulse. One line per section type. A recipe's
+ * pushed, 808 and fitted lines are four-beat and do not apply; a section given the 808 line by hand is refused.
+ */
+function generateMetreBassPattern(ctx: GeneratorContext, segment: Segment, songChordRoots: ReadonlySet<number>): FamilyPattern {
+  const ts = ctx.timeSignature;
+  if (bass808Section(ctx, segment.name)) throw new Error(`params.${BASS_808_SECTIONS_PARAM}.${segment.name}: the 808 bass follows four-beat kicks and cannot play in a ${ts} song`);
+  const rng = ctx.rng.fork('patterns/bass');
+  const keyPitchClasses = scalePitchClasses(parseKey(ctx.params.key));
+  const preview = bassPreviewFromParams(ctx.params.params);
+  const pick = (styleName: string, patterns: readonly BassPattern[]): RealBassSelection => {
+    const patternIndex = rng.fork(`metre/${segmentType(segment.name)}`).int(0, patterns.length - 1);
+    const pattern = patterns[patternIndex]!;
+    return { mode: 'chordRelative', styleName, patternIndex, pattern, patternBars: metreBassBars(ts, pattern), rootMidiOctave: describeBassBank().rootMidiOctave };
+  };
+  let selection: RealBassSelection;
+  if (preview) {
+    if (timeSignatureOf(preview) !== ts) throw new Error(`the pattern lab previews a ${timeSignatureOf(preview)} bass line; this song is in ${ts}`);
+    selection = pick('preview', preview.patterns);
+  } else if (bassHeldHere(ctx, segment.name)) {
+    selection = pick('held', [[[0, beatsPerBar(ts), 0]]]);
+  } else {
+    const style = selectMetreStyle(rng, 'bass', ctx.params.genre, ts);
+    if (style.kind !== 'bassPatterns') throw new Error(`the bass lane drew the ${style.kind} style "${style.style}"`);
+    selection = pick(style.style, style.patterns);
+  }
+  return renderBass(selection, segment, songChordRoots, keyPitchClasses, beatsPerBar(ts), (segBarIdx, beat) => chordAtBeat(ts, segment.bars[segBarIdx]!.chords, beat));
+}
+
+/** The selected line over the section's bars of `beatsInBar` beats, each note on `chordAt` its bar and beat. */
+function renderBass(
+  selection: RealBassSelection,
+  segment: Segment,
+  songChordRoots: ReadonlySet<number>,
+  keyPitchClasses: readonly number[],
+  beatsInBar: number,
+  chordAt: (segBarIdx: number, beat: number) => string | undefined,
+): FamilyPattern {
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
 
   // Casperaki rules (owner, 2026-11-22; not in the legacy), decided once per
@@ -168,8 +218,7 @@ export function generateBassPattern(
         // generator: BassPatternGeneratorClass.js:77-84) sent as plain notes,
         // which the engine moves from C to each chord's root the nearest way
         // (Tonal.h getSimpleNote). So the line follows the chords.
-        const chordsThisBar = segment.bars[segBarIdx]!.chords;
-        const chordSymbol = chordsThisBar[Math.floor(ev.beat)] ?? chordsThisBar[0];
+        const chordSymbol = chordAt(segBarIdx, ev.beat);
         if (!chordSymbol) throw new Error(`generateBassPattern: segment "${segment.name}" bar ${segBarIdx} has no chords`);
         // Re-rooted per bar: the bar's own root (its first note) moves to the
         // chord root the nearest way, so a line that walks its own chords
@@ -190,14 +239,12 @@ export function generateBassPattern(
 
   for (const [position, duration, semitoneOffset] of selection.pattern) {
     if (position < 0) continue;
-    const patternBar = Math.floor(position / BASS_BEATS_PER_LEGACY_BAR);
-    const beat = position - patternBar * BASS_BEATS_PER_LEGACY_BAR;
-    if (beat < 0 || beat >= BASS_BEATS_PER_LEGACY_BAR) continue;
+    const patternBar = Math.floor(position / beatsInBar);
+    const beat = position - patternBar * beatsInBar;
+    if (beat < 0 || beat >= beatsInBar) continue;
     for (let segBarIdx = 0; segBarIdx < bars.length; segBarIdx++) {
       if (segBarIdx % selection.patternBars !== patternBar) continue;
-      const chordsThisBar = segment.bars[segBarIdx]!.chords;
-      const beatOfChord = Math.floor(beat);
-      const chordSymbol = chordsThisBar[beatOfChord] ?? chordsThisBar[0];
+      const chordSymbol = chordAt(segBarIdx, beat);
       if (!chordSymbol) {
         throw new Error(
           `generateBassPattern: segment "${segment.name}" bar ${segBarIdx} has no chords`,

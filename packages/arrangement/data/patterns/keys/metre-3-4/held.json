@@ -1,0 +1,10 @@
+{
+  "timeSignature": "3/4",
+  "kind": "chordTones",
+  "name": "Held waltz chords",
+  "rationale": "Whole-bar chords for a gentle three-four: the chord sounds on beat 1 and rings for the bar. The full take strikes the chord again on beat 3 of every second bar to lead into the next.",
+  "patterns": [
+    {"bars": 1, "timeSignature": "3/4", "energy": "low", "notes": [[0, -12, 3], [0, 0, 3], [0, 4, 3], [0, 7, 3]]},
+    {"bars": 2, "timeSignature": "3/4", "energy": "high", "notes": [[0, -12, 3], [0, 0, 3], [0, 4, 3], [0, 7, 3], [3, -12, 3], [3, 0, 2], [3, 4, 2], [3, 7, 2], [5, 4, 1], [5, 7, 1], [5, 12, 1]]}
+  ]
+}

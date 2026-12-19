@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
-import { GenreSchema, type Genre } from '@casperaki/song-schema';
+import { GenreSchema, type Genre, type StoredTimeSignature } from '@casperaki/song-schema';
 
 import type { Rng } from '@casperaki/music-theory';
 
@@ -343,7 +343,7 @@ export function selectDrumBlueprint(rng: Rng, genre: string, styles?: readonly s
 /** What the pattern lab previews: proposed blueprints, or a proposed
  *  Casperaki-written generator, forced in place of the genre's styles. */
 export type DrumPreview =
-  | { readonly kind: 'blueprints'; readonly blueprints: readonly DrumBlueprint[] }
+  | { readonly kind: 'blueprints'; readonly blueprints: readonly DrumBlueprint[]; readonly timeSignature?: StoredTimeSignature }
   | { readonly kind: 'algo'; readonly algo: string };
 
 /** Pick a blueprint from a pattern-lab preview instead of the genre's styles. */

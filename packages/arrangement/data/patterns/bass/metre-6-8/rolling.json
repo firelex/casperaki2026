@@ -1,0 +1,10 @@
+{
+  "timeSignature": "6/8",
+  "kind": "bassPatterns",
+  "name": "Rolling six-eight bass",
+  "rationale": "A quarter and an eighth on each dotted quarter (root, then the fifth), the jig's long-short; and eighths rolling root, fifth, octave on both pulses.",
+  "patterns": [
+    [[0, 1, 0], [1, 0.45, 7], [1.5, 1, 0], [2.5, 0.45, 7]],
+    [[0, 0.45, 0], [0.5, 0.45, 7], [1, 0.45, 12], [1.5, 0.45, 0], [2, 0.45, 7], [2.5, 0.45, 12]]
+  ]
+}

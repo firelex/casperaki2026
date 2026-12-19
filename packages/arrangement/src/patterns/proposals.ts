@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
-import { baseGenre, SongGenreSchema } from '@casperaki/song-schema';
+import { baseGenre, GenreSchema, SongGenreSchema, StoredTimeSignatureSchema, timeSignatureOf, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 import {
   CHORD_TONE_FAMILIES,
@@ -30,8 +30,12 @@ import {
   energyCoverageProblem,
   GuitarPickPatternSchema,
   GuitarStrumPatternSchema,
+  patternMetre,
   type AuthoredPatterns,
 } from './chord-tones.js';
+import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, metreDrumBank, type DrumMetreFeel } from './drums-metre.js';
+import { METRE_BANK_STYLES, METRE_BANKS, metreBankFile, METRE_STYLES_BY_FAMILY, type MetreBank, type MetreLaneFamily, type MetreStyle } from './tonal-metre.js';
+import { BassHitSchema, BassPatternSchema } from './bass-bank.js';
 import { drumLaneNames, type DrumPreview } from './drums-bank.js';
 import { AUTHORED_DRUM_ALGOS } from './drums-authored.js';
 import type { InstrumentFamily } from './types.js';
@@ -49,10 +53,7 @@ export const authoredStyleName = (proposalId: string) => `authored-${proposalId}
 
 const DrumBlueprintSchema = z.record(z.string().min(1), z.array(z.number().min(0)).min(1));
 
-/** A bass note relative to the chord: [beat position, length in beats,
- *  semitones from the chord root], over whole 4-beat bars (legacy SM format). */
-export const BassHitSchema = z.tuple([z.number().min(0), z.number().positive(), z.number().int().min(-24).max(24)]);
-export const BassPatternSchema = z.array(BassHitSchema).min(1);
+export { BassHitSchema, BassPatternSchema };
 
 const ProposalBase = z.object({
   /** Stable id, kebab-case; the review decision is keyed on it. */
@@ -62,6 +63,8 @@ const ProposalBase = z.object({
   genres: z.array(SongGenreSchema).min(1),
   /** Why it fits the style, in plain words, for the reviewer. */
   rationale: z.string().min(1),
+  /** The metre of patterns written for three-four or six-eight (the metre banks); none for common time. */
+  timeSignature: StoredTimeSignatureSchema.optional(),
 });
 
 export const PatternProposalSchema = z.discriminatedUnion('kind', [
@@ -76,6 +79,12 @@ export const PatternProposalSchema = z.discriminatedUnion('kind', [
   ProposalBase.extend({ family: z.literal('guitar'), kind: z.literal('guitarStrums'), patterns: z.array(GuitarStrumPatternSchema).min(1) }),
 ]);
 export type PatternProposal = z.infer<typeof PatternProposalSchema>;
+
+/** A proposal's metre: its `timeSignature`; the proposal files were written before metres and carry none (common
+ *  time). Reading a stored proposal, like reading a song file. */
+export function proposalMetre(p: { readonly timeSignature?: StoredTimeSignature }): TimeSignature {
+  return timeSignatureOf(p);
+}
 
 /** Every proposal on disk, validated (lanes, generator names, unique ids). */
 export function loadPatternProposals(dir: string = PROPOSALS_DIR): PatternProposal[] {
@@ -98,6 +107,9 @@ export function loadPatternProposals(dir: string = PROPOSALS_DIR): PatternPropos
       if (p.kind === 'chordTones' || p.kind === 'guitarPicks' || p.kind === 'guitarStrums') {
         const problem = energyCoverageProblem(p.patterns);
         if (problem) throw new Error(`proposals/${file}: "${p.id}": ${problem}`);
+        p.patterns.forEach((t, i) => {
+          if (patternMetre(t) !== proposalMetre(p)) throw new Error(`proposals/${file}: "${p.id}" pattern ${i} is in ${patternMetre(t)}, the proposal in ${proposalMetre(p)}`);
+        });
         // The family must be playable in each genre (sounds, and the orchestral gate).
         for (const genre of p.genres) {
           if (familySoundPool(p.family, baseGenre(genre)).length === 0) {
@@ -128,7 +140,9 @@ export function previewParamsFor(p: PatternProposal, take?: number): Record<stri
     throw new Error(`proposal "${p.id}" has ${count} pattern(s); there is no pattern ${take + 1}`);
   }
   const pick = <T,>(all: readonly T[]): T[] => (take === undefined ? [...all] : [all[take]!]);
-  if (p.kind === 'bassPatterns') return { bassPreview: { patterns: pick(p.patterns) } };
+  // A pattern of a three-four or six-eight bank carries its metre into the preview (its song must be in that metre).
+  const metre = p.timeSignature === undefined ? {} : { timeSignature: p.timeSignature };
+  if (p.kind === 'bassPatterns') return { bassPreview: { patterns: pick(p.patterns), ...metre } };
   if (p.kind === 'chordTones') {
     const patterns = take === undefined ? p.patterns : pick(p.patterns).map(({ energy: _energy, ...rest }) => rest);
     return { lanePreview: { family: p.family, kind: p.kind, patterns } };
@@ -142,12 +156,12 @@ export function previewParamsFor(p: PatternProposal, take?: number): Record<stri
     return { lanePreview: { family: p.family, kind: p.kind, patterns } };
   }
   const drumPreview: DrumPreview =
-    p.kind === 'algo' ? { kind: 'algo', algo: p.algo } : { kind: 'blueprints', blueprints: pick(p.blueprints) };
+    p.kind === 'algo' ? { kind: 'algo', algo: p.algo } : { kind: 'blueprints', blueprints: pick(p.blueprints), ...metre };
   return { drumPreview };
 }
 
 const DrumPreviewSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('blueprints'), blueprints: z.array(DrumBlueprintSchema).min(1) }),
+  z.object({ kind: z.literal('blueprints'), blueprints: z.array(DrumBlueprintSchema).min(1), timeSignature: StoredTimeSignatureSchema.optional() }),
   z.object({ kind: z.literal('algo'), algo: z.string().min(1) }),
 ]);
 
@@ -159,7 +173,7 @@ export function drumPreviewFromParams(params: Readonly<Record<string, unknown>> 
   return parsed.data;
 }
 
-const BassPreviewSchema = z.object({ patterns: z.array(BassPatternSchema).min(1) });
+const BassPreviewSchema = z.object({ patterns: z.array(BassPatternSchema).min(1), timeSignature: StoredTimeSignatureSchema.optional() });
 export type BassPreview = z.infer<typeof BassPreviewSchema>;
 
 /** Read `bassPreview` from GenerateParams.params, if present. */
@@ -187,4 +201,65 @@ export function lanePreviewFromParams(params: Readonly<Record<string, unknown>> 
   if (!parsed.success) throw new Error(`invalid lanePreview: ${parsed.error.issues[0]?.message}`);
   const { family, ...patterns } = parsed.data;
   return { family, patterns: patterns as AuthoredPatterns };
+}
+
+// ---- the metre banks in the lab ----
+
+/** The family whose lanes a metre bank's lab entry plays on (the bank's first family). */
+const LAB_FAMILY: Readonly<Record<MetreBank, MetreLaneFamily>> = {
+  keys: 'keys',
+  piano: 'keys',
+  pad: 'pad',
+  strings: 'popStrings',
+  brass: 'popBrass',
+  synths: 'synths',
+  'chord-tones': 'pluckedSynths',
+  guitar: 'guitar',
+  bass: 'bass',
+};
+
+/** What each drum feel of the metre banks is, for the reviewer. */
+const DRUM_FEEL_RATIONALE: Readonly<Record<DrumMetreFeel, string>> = {
+  soft: 'A light kit for quiet songs: the kick on the downbeat, soft snare or rim on the weak beats, few hi-hats.',
+  steady: 'The everyday groove of the metre: the kick on the downbeat, the snare on the backbeat of the bar, hi-hats on the eighths.',
+  driving: 'A busier, louder groove for full choruses: more kicks, the snare on the backbeat and hi-hats throughout.',
+  children: "A simple kit for children's songs: the downbeat and the backbeat clearly marked, nothing busy.",
+  rolling: 'A rolling six-eight ballad feel: the kick on eighth 1, the snare on eighth 4 and every eighth on the hi-hat.',
+};
+
+const metreId = (ts: TimeSignature) => `metre-${ts.replace('/', '-')}`;
+const METRES = StoredTimeSignatureSchema.options;
+
+/** The pattern-lab entries of the three-four and six-eight banks (the accompaniment banks, tonal-metre.ts, and the drum
+ *  banks, drums-metre.ts): one entry a style file, with its metre, for the genres whose tables draw it. They are library
+ *  patterns already (the owner judges them by ear in the lab); a decision on one does not change the banks. */
+export function metreLabPatterns(): PatternProposal[] {
+  const out: PatternProposal[] = [];
+  for (const ts of METRES) {
+    for (const bank of METRE_BANKS) {
+      for (const name of METRE_BANK_STYLES[bank][ts] as readonly string[]) {
+        const style = `${bank}/${name}` as MetreStyle;
+        const file = metreBankFile(ts, style);
+        const family = LAB_FAMILY[bank];
+        const genres = GenreSchema.options.filter((g) => METRE_STYLES_BY_FAMILY[family][g][ts].includes(style) && (family === 'bass' || familySoundPool(family, g).length > 0));
+        if (genres.length === 0) throw new Error(`the ${ts} style "${style}" is drawn by no genre's ${family} lane that has sounds`);
+        out.push(PatternProposalSchema.parse({ id: `${metreId(ts)}-${bank}-${name}`, family, name: `${file.name} (${ts})`, genres, rationale: file.rationale, timeSignature: ts, kind: file.kind, patterns: file.patterns }));
+      }
+    }
+    for (const feel of DRUM_METRE_FEELS[ts] as readonly DrumMetreFeel[]) {
+      const genres = GenreSchema.options.filter((g) => (DRUM_METRE_STYLES[g][ts] as readonly string[]).includes(feel));
+      if (genres.length === 0) throw new Error(`the ${ts} drum feel "${feel}" is drawn by no genre`);
+      out.push(PatternProposalSchema.parse({ id: `${metreId(ts)}-drums-${feel}`, family: 'drums', name: `${feel[0]!.toUpperCase()}${feel.slice(1)} drums (${ts})`, genres, rationale: DRUM_FEEL_RATIONALE[feel], timeSignature: ts, kind: 'blueprints', blueprints: metreDrumBank(ts, feel) }));
+    }
+  }
+  return out;
+}
+
+/** Everything the pattern lab lists: the proposals on disk, then the three-four and six-eight banks. */
+export function loadLabPatterns(): PatternProposal[] {
+  const proposals = loadPatternProposals();
+  const ids = new Set(proposals.map((p) => p.id));
+  const metre = metreLabPatterns();
+  for (const p of metre) if (ids.has(p.id)) throw new Error(`pattern lab: the metre bank entry "${p.id}" has the id of a proposal`);
+  return [...proposals, ...metre];
 }
