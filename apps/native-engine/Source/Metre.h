@@ -11,12 +11,21 @@
 // in 6/8), and every Tracktion beat read back goes through quartersOf.
 //
 // Only the Sequencer, reading song.json (ofSong), may take a missing `timeSignature` as 4/4. Everything else takes
-// the metre from the edit the Sequencer set it on (ofEdit); parse throws on anything but the three metres.
+// the metre from the edit the Sequencer set it on (ofEdit); parse throws on anything but the three metres. Metre
+// errors are MetreError.
 #pragma once
 
 #include <JuceHeader.h>
 #include <stdexcept>
 #include <string>
+
+// Every error about the song's metre: an unknown time signature, a song or pattern the engine cannot play in its
+// metre. The Sequencer lets it through its per-segment catch (which logs and skips other errors), so the export
+// fails instead of writing an incomplete edit.
+struct MetreError : std::runtime_error
+{
+    using std::runtime_error::runtime_error;
+};
 
 struct Metre
 {
@@ -36,7 +45,7 @@ struct Metre
         if (ts == "4/4") return Metre { fourFour, 4, 1, 4, 4, 4 };
         if (ts == "3/4") return Metre { threeFour, 3, 1, 3, 3, 4 };
         if (ts == "6/8") return Metre { sixEight, 3, 1.5, 2, 6, 8 };
-        throw std::runtime_error ("unknown time signature \"" + ts + "\" (the engine plays 4/4, 3/4 and 6/8)");
+        throw MetreError ("unknown time signature \"" + ts + "\" (the engine plays 4/4, 3/4 and 6/8)");
     }
 
     static Metre ofSong (const juce::var& songData)
@@ -44,7 +53,7 @@ struct Metre
         if (! songData.hasProperty ("timeSignature")) return parse (kSongFileDefault);
         const juce::var& ts = songData["timeSignature"];
         if (! ts.isString())
-            throw std::runtime_error ("song.json timeSignature is not a string: " + juce::JSON::toString (ts).toStdString());
+            throw MetreError ("song.json timeSignature is not a string: " + juce::JSON::toString (ts).toStdString());
         return parse (ts.toString().toStdString());
     }
 
@@ -52,10 +61,10 @@ struct Metre
     static Metre ofEdit (tracktion_engine::Edit& edit)
     {
         if (! edit.engine.getEngineBehaviour().lengthOfOneBeatDependsOnTimeSignature())
-            throw std::logic_error ("Metre: the engine counts every beat as a quarter note; the song metres need "
+            throw MetreError ("Metre: the engine counts every beat as a quarter note; the song metres need "
                                     "Tracktion beats in the time signature's denominator");
         auto* ts = edit.tempoSequence.getTimeSig (0);
-        if (ts == nullptr) throw std::logic_error ("Metre: the edit has no time signature");
+        if (ts == nullptr) throw MetreError ("Metre: the edit has no time signature");
         return parse (ts->getStringTimeSig().toStdString());
     }
 
@@ -67,7 +76,7 @@ struct Metre
             case threeFour: return "3/4";
             case sixEight: return "6/8";
         }
-        throw std::logic_error ("Metre: unknown kind");
+        throw MetreError ("Metre: unknown kind");
     }
 
     // Tracktion beats in one quarter note (see the top of the file).
@@ -91,7 +100,7 @@ struct Metre
         const int s = (int) stepsPerBar;
         if (! (stepsPerBar.isInt() || stepsPerBar.isInt64() || stepsPerBar.isDouble()) || (double) stepsPerBar != (double) s
             || (s != legacyDrumStepsPerBar() && s != fineDrumStepsPerBar()))
-            throw std::runtime_error ("a " + name() + " drum pattern has " + juce::JSON::toString (stepsPerBar).toStdString()
+            throw MetreError ("a " + name() + " drum pattern has " + juce::JSON::toString (stepsPerBar).toStdString()
                                       + " steps a bar; it takes " + std::to_string (legacyDrumStepsPerBar()) + " or "
                                       + std::to_string (fineDrumStepsPerBar()));
         return s;

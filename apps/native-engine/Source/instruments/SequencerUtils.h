@@ -366,9 +366,13 @@ inline Chord getChordAtTime (const Metre& metre, j::Array<j::var> *segmentBars, 
     const j::Array<j::var>* chords = (*segmentBars)[barIndex]["chords"].getArray ();
     const int n = chords == nullptr ? 0 : chords->size ();
     if (n != metre.pulsesPerBar)
-        throw std::runtime_error ("a " + metre.name () + " bar needs " + std::to_string (metre.pulsesPerBar)
-                                  + " chords, bar " + std::to_string (barIndex + 1) + " has " + std::to_string (n));
-    j::String chordStr = (*chords)[(int) std::floor (time / metre.beatsPerPulse + 1e-9)];
+        throw MetreError ("a " + metre.name () + " bar needs " + std::to_string (metre.pulsesPerBar)
+                          + " chords, bar " + std::to_string (barIndex + 1) + " has " + std::to_string (n));
+    const int pulse = (int) std::floor (time / metre.beatsPerPulse + 1e-9);
+    if (pulse < 0 || pulse >= n)
+        throw MetreError ("no chord at beat " + std::to_string (time) + " of " + metre.name () + " bar "
+                          + std::to_string (barIndex + 1) + " (pulse " + std::to_string (pulse) + " of " + std::to_string (n) + ")");
+    j::String chordStr = (*chords)[pulse];
     return Chord{chordStr};
 }
 
@@ -384,7 +388,7 @@ getEDMArpeggiatorNotes (const Metre& metre, j::var &noteData, int barIndex, j::A
 {
     // Its rhythms are two bars of common time; the 3/4 and 6/8 banks never write one.
     if (metre.kind != Metre::fourFour)
-        throw std::invalid_argument ("EDMArpeggiator: its rhythms are common-time bars, this song is in " + metre.name ());
+        throw MetreError ("EDMArpeggiator: its rhythms are common-time bars, this song is in " + metre.name ());
 
     struct Metadata {
         j::Array<double> timePattern;

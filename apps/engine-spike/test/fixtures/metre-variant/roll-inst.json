@@ -1,0 +1,24 @@
+{
+  "id": 40013,
+  "name": "edmSnareDrumRoll__chorus1",
+  "shortName": "edmSnareRoll",
+  "type": "transitionPattern",
+  "lowLevelType": "snareDrumsElectronic",
+  "sampleOrVst": "twoSamples",
+  "isSample": true,
+  "isVst": false,
+  "samples": [
+    {
+      "note": "C1",
+      "id": 40014,
+      "sourcePath": "snareDrums/snareDrumsElectronic/snareDrums - snareDrumsElectronic - edm - bigZ - Snare_14.mp3",
+      "catalogId": "db4cbb327ef9a876"
+    },
+    {
+      "note": "G1",
+      "id": 40015,
+      "sourcePath": "snareDrums/snareDrumsElectronic/snareDrums - snareDrumsElectronic - edm - bigZ - Snare_17.mp3",
+      "catalogId": "11779bf4fc1c714e"
+    }
+  ]
+}

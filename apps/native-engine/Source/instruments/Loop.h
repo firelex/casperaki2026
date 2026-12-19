@@ -55,7 +55,7 @@ public:
         // such a song before it builds a segment.
         const Metre metre = Metre::ofEdit (edit);
         if (metre.kind != Metre::fourFour)
-            throw std::runtime_error ("loop '" + name.toStdString() + "' in " + segName.toStdString()
+            throw MetreError ("loop '" + name.toStdString() + "' in " + segName.toStdString()
                                       + ": loops are 4/4 recordings; this song is in " + metre.name());
         jassert (sampleFile.existsAsFile());
 

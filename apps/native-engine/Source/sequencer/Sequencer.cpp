@@ -55,7 +55,7 @@ static void refuseWhatTheMetreCannotPlay (juce::var& songData, const juce::Array
                                           const Metre& metre, const j::OwnedArray<Instrument>& instruments)
 {
     if (songData["isVibe"].isBool() && (bool) songData["isVibe"])
-        throw std::runtime_error ("a vibe plays common-time default bars; this song is in " + metre.name());
+        throw MetreError ("a vibe plays common-time default bars; this song is in " + metre.name());
 
     for (const auto& segmentData : structure)
     {
@@ -63,19 +63,19 @@ static void refuseWhatTheMetreCannotPlay (juce::var& songData, const juce::Array
         if (segmentName.isQuotedString()) segmentName = segmentName.unquoted();
         const juce::Array<juce::var>* bars = segmentData["bars"].getArray();
         if (bars == nullptr)
-            throw std::runtime_error ("segment " + segmentName.toStdString() + " has no bars");
+            throw MetreError ("segment " + segmentName.toStdString() + " has no bars");
         for (int b = 0; b < bars->size(); ++b)
         {
             const juce::Array<juce::var>* chords = (*bars)[b]["chords"].getArray();
             const int n = chords == nullptr ? 0 : chords->size();
             if (n != metre.pulsesPerBar)
-                throw std::runtime_error ("a " + metre.name() + " bar needs " + std::to_string (metre.pulsesPerBar)
+                throw MetreError ("a " + metre.name() + " bar needs " + std::to_string (metre.pulsesPerBar)
                                           + " chords, " + segmentName.toStdString() + " bar " + std::to_string (b + 1)
                                           + " has " + std::to_string (n));
         }
         for (auto* inst : instruments)
             if (inst->type == Instrument::Type::loop && isInstrumentInSegment (songData, inst, segmentName))
-                throw std::runtime_error ("loop '" + inst->name.toStdString() + "' in " + segmentName.toStdString()
+                throw MetreError ("loop '" + inst->name.toStdString() + "' in " + segmentName.toStdString()
                                           + ": loops are 4/4 recordings; this song is in " + metre.name());
     }
 }
@@ -529,6 +529,8 @@ void Sequencer::setSong (j::var& songData)
                 //        processTransitionNoise(songData, inst, segmentName, segmentTimeRange, transitionData);
                 try {
                     inst->processSegment(songData, inst, segmentName, segmentTimeRange, transitionData);
+                } catch (const MetreError&) {
+                    throw; // a song the engine cannot play in its metre fails the export (Metre.h)
                 } catch (std::exception& e) {
                     juce::Logger::writeToLog ("Error processing segment for " + inst->name + " in " + segmentName + ": " + e.what());
                 }
@@ -537,6 +539,8 @@ void Sequencer::setSong (j::var& songData)
             {
                 try {
                     inst->processSegment(songData, inst, segmentName, segmentTimeRange, segmentBars);
+                } catch (const MetreError&) {
+                    throw; // a song the engine cannot play in its metre fails the export (Metre.h)
                 } catch (std::exception& e) {
                     juce::Logger::writeToLog ("Error processing segment for " + inst->name + " in " + segmentName + ": " + e.what());
                 }

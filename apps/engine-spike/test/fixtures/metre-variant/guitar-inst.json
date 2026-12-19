@@ -1,0 +1,359 @@
+{
+  "id": 39111,
+  "name": "Guitar",
+  "shortName": "ampleGuitarM_realGuitarSteel - Default Notes",
+  "type": "acousticGuitars",
+  "lowLevelType": "acousticGuitarsSteelStereo",
+  "instrumentGroup": "acousticGuitars",
+  "isVst": true,
+  "isSample": false,
+  "isStrummer": true,
+  "samples": [
+    {
+      "id": 9000,
+      "note": "e2",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9001,
+      "note": "g2",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9002,
+      "note": "a#2",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9003,
+      "note": "c#3",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9004,
+      "note": "e3",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9005,
+      "note": "g3",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9006,
+      "note": "a#3",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9007,
+      "note": "c#4",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9008,
+      "note": "e4",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9009,
+      "note": "g4",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9010,
+      "note": "a#4",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9011,
+      "note": "c#5",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9012,
+      "note": "e5",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9013,
+      "note": "g5",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9014,
+      "note": "a#5",
+      "type": "longNote",
+      "vst": 39111
+    },
+    {
+      "id": 9015,
+      "note": "e2",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9016,
+      "note": "g2",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9017,
+      "note": "a#2",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9018,
+      "note": "c#3",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9019,
+      "note": "e3",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9020,
+      "note": "g3",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9021,
+      "note": "a#3",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9022,
+      "note": "c#4",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9023,
+      "note": "e4",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9024,
+      "note": "g4",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9025,
+      "note": "a#4",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9026,
+      "note": "c#5",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9027,
+      "note": "e5",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9028,
+      "note": "g5",
+      "type": "shortNote",
+      "vst": 39111
+    },
+    {
+      "id": 9029,
+      "note": "a#5",
+      "type": "shortNote",
+      "vst": 39111
+    }
+  ],
+  "fx": {
+    "fxFretNoise": [
+      9100,
+      9101,
+      9102,
+      9103,
+      9104,
+      9105,
+      9106,
+      9107
+    ]
+  },
+  "virtualGuitaristSamples": [
+    {
+      "id": 9200,
+      "chord": "Am",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9201,
+      "chord": "Am",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9202,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9203,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9204,
+      "chord": "D",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9205,
+      "chord": "D",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9206,
+      "chord": "Dm",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9207,
+      "chord": "Dm",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9208,
+      "chord": "E",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9209,
+      "chord": "F",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9210,
+      "chord": "F",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9211,
+      "chord": "G",
+      "chordPosition": "1",
+      "type": "chordShortStrumDown",
+      "fx": null
+    },
+    {
+      "id": 9212,
+      "chord": "G",
+      "chordPosition": "1",
+      "type": "chordShortStrumUp",
+      "fx": null
+    },
+    {
+      "id": 9213,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx1",
+      "fx": "fx1"
+    },
+    {
+      "id": 9214,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx2",
+      "fx": "fx2"
+    },
+    {
+      "id": 9215,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx3",
+      "fx": "fx3"
+    },
+    {
+      "id": 9216,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx4",
+      "fx": "fx4"
+    },
+    {
+      "id": 9217,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx5",
+      "fx": "fx5"
+    },
+    {
+      "id": 9218,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx6",
+      "fx": "fx6"
+    },
+    {
+      "id": 9219,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx7",
+      "fx": "fx7"
+    },
+    {
+      "id": 9220,
+      "chord": "C",
+      "chordPosition": "1",
+      "type": "fx8",
+      "fx": "fx8"
+    }
+  ],
+  "details": {
+    "LUFS": null,
+    "octaveAdjustment": 0
+  },
+  "catalogId": "c100ac718e82f8da"
+}
