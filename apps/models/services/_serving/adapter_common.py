@@ -155,7 +155,12 @@ def metre(fields: dict, *, form: bool) -> tuple[int, str]:
             raise RequestError(400, f"Missing field '{name}' (the song's metre; required in every request, 4/4 included).")
     bpb, ts = fields["beats_per_bar"], fields["time_signature"]
     if form:
-        bpb, ts = bpb.decode(), ts.decode()
+        for name, v in (("beats_per_bar", bpb), ("time_signature", ts)):
+            try:
+                v.decode("utf-8")
+            except UnicodeDecodeError:
+                raise RequestError(400, f"Field '{name}' is not UTF-8 text.") from None
+        bpb, ts = bpb.decode("utf-8"), ts.decode("utf-8")
         bpb = int(bpb) if bpb in ("3", "4") else bpb
     if ts not in METRES:
         raise RequestError(400, f"Field 'time_signature' must be one of {list(METRES)}, got {ts!r}.")

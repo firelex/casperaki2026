@@ -60,6 +60,14 @@ def test_a_missing_or_wrong_metre_is_a_400(fields, message):
     assert e.value.status == 400
 
 
+@pytest.mark.parametrize("field", ["beats_per_bar", "time_signature"])
+def test_a_form_field_that_is_not_utf8_is_a_400(field):
+    form = {"beats_per_bar": b"4", "time_signature": b"4/4", field: b"\xff\xfe"}
+    with pytest.raises(common.RequestError, match=f"'{field}' is not UTF-8") as e:
+        common.metre(form, form=True)
+    assert e.value.status == 400
+
+
 def test_a_form_metre_must_be_its_digits():
     with pytest.raises(common.RequestError, match="'beats_per_bar' must be 3 or 4") as e:
         common.metre({"beats_per_bar": b"4.0", "time_signature": b"4/4"}, form=True)

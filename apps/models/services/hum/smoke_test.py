@@ -6,13 +6,10 @@
 2. A synthetic hum (round three test, 4/4, steady "perfect" timing) in click mode, with its labelled tempo and
    first downbeat.
 3. The song's metre (beats_per_bar, time_signature) is required: a request without it is answered 400; in click mode
-   with beats_per_bar 3 a synthetic 3/4 hum's downbeats are every third beat; in free mode the bar the tracker hears
-   (beatsPerBar) is measured over the perfect-timing 3/4 and 4/4 clips of round three (made by the hum-beats
-   generator). Measured 2026-12-19: 3/4 clips heard as 3 in 7 of 20, 4/4 clips as 3 in 13 of 47: the downbeat
-   activations of the hum model are too weak to tell the metre (hum-beats REPORT.md: downbeat F about 0.3), so the
-   rate is printed, not required.
-Prints beat F-measure (70 ms), note accuracy (right MIDI pitch, onset within 100 ms) and latency. Exits non-zero
-when a request fails or a score is clearly broken (beat F < 0.5 in click mode, no note right).
+   with beats_per_bar 3 a synthetic 3/4 hum's downbeats are every third beat, and in free mode its beats are tracked
+   on a 3/4 grid. The hum's own metre is not detected (owner's ruling 2026-12-19): madmom's DBN given 3- and 4-beat
+   bars heard 3 in 7 of 20 synthetic 3/4 hums and in 13 of 47 4/4 ones, no better than chance, so hummed songs stay
+   in common time.
 """
 import argparse
 import glob
@@ -105,21 +102,12 @@ def main():
           f"notes {len(out['notes'])} (ref {len(ref)}), right {nr:.0%}; key {out['key']} (label {s['key']})")
     ok &= bf >= 0.5 and nr > 0
 
-    # 3. the metre: required (400 without it); the bar heard in free hums measured; click-mode bars of 3
+    # 3. the metre: required (400 without it); a 3/4 grid in free and click mode (the hum's own metre is not detected)
     for missing in ("beats_per_bar", "time_signature"):
         fields = {"mode": "free", **{k: v for k, v in FOUR.items() if k != missing}}
         err, _ = post(args.url, wav, fields, expect=400)
         print(f"no {missing}: 400 {err['error']}")
         ok &= missing in err["error"]
-    heard = {"3/4": [], "4/4": []}
-    for c in sorted(glob.glob(f"{DATA}/r3/test/*.json"))[:1500]:
-        m = json.load(open(c))
-        if m["timing"] == "perfect" and m["meter"] in heard:
-            out, _ = post(args.url, c[:-5] + ".wav", {"mode": "free", **FOUR})
-            ok &= out["beatsPerBar"] in (3, 4)
-            heard[m["meter"]].append(out["beatsPerBar"])
-    for meter, got in heard.items():
-        print(f"free, {meter} clips: heard as 3 beats a bar in {got.count(3)} of {len(got)}")
     f, s = first_clip("3/4")
     lab = np.loadtxt(f[:-5] + ".beats", ndmin=2)
     out, _ = post(args.url, f[:-5] + ".wav", {"mode": "free", **THREE})
@@ -128,9 +116,8 @@ def main():
     ok &= bf >= 0.5
     first = float(lab[lab[:, 1] == 1][0, 0])
     out, _ = post(args.url, f[:-5] + ".wav", {"mode": "click", "bpm": s["bpm"], "firstBeatSec": first, **THREE})
-    print(f"click 3/4 {s['clip_id']}: beatsPerBar {out['beatsPerBar']}; downbeats every 3rd beat: "
-          f"{out['downbeats'] == out['beats'][::3]}")
-    ok &= out["beatsPerBar"] == 3 and out["downbeats"] == out["beats"][::3]
+    print(f"click 3/4 {s['clip_id']}: downbeats every 3rd beat: {out['downbeats'] == out['beats'][::3]}")
+    ok &= out["downbeats"] == out["beats"][::3]
     sys.exit(0 if ok else 1)
 
 
