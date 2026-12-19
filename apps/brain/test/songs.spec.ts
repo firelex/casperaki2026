@@ -14,6 +14,7 @@ import {
   parseSong,
 } from '@casperaki/song-schema';
 
+import { vocalMelodyShown } from '@casperaki/arrangement';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
@@ -83,6 +84,16 @@ describe('POST /api/songs/generate', () => {
     expect(body.hash).toMatch(/^[a-f0-9]{64}$/u);
     expect(() => parseSong(body.song)).not.toThrow();
   }, 30_000); // the file's first song loads the generator's data cold (slow under a full parallel run)
+
+  it('starts with empty vocal tracks, and with the melody shown when asked (melody: true)', async () => {
+    const post = async (extra: object) => {
+      const res = await fetch(`${h.url}/api/songs/generate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...BRIGHTPOP_BODY, ...extra }) });
+      expect(res.status).toBe(201);
+      return vocalMelodyShown(parseSong(((await res.json()) as { song: unknown }).song));
+    };
+    expect(await post({})).toBe(false);
+    expect(await post({ melody: true, seed: 'with-melody' })).toBe(true);
+  }, 30_000);
 
   it('same seed → same canonical hash + id (idempotent)', async () => {
     const post = () =>

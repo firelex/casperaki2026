@@ -161,21 +161,25 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
   router.post('/api/songs/generate', async (req, res) => {
     // `title` is project metadata, not a generator input: split it off
     // before the strict generator-params schema sees the body.
-    const { title: rawTitle, ...generatorBody } = (req.body ?? {}) as Record<string, unknown>;
+    // `melody` (New song's "Casperaki (backing track and melody)", 2026-12-19): the vocal tracks show the melody at
+    // once; absent or false, they start empty as before.
+    const { title: rawTitle, melody: rawMelody, ...generatorBody } = (req.body ?? {}) as Record<string, unknown>;
     const title = TitleSchema.optional().safeParse(rawTitle);
+    const melody = z.boolean().optional().safeParse(rawMelody);
     const parsed = GenerateBodySchema.safeParse(generatorBody);
-    if (!title.success || !parsed.success) {
+    if (!title.success || !parsed.success || !melody.success) {
       const issues = [
         ...(title.success ? [] : title.error.issues.map((i) => ({ path: 'title', message: i.message }))),
+        ...(melody.success ? [] : melody.error.issues.map((i) => ({ path: 'melody', message: i.message }))),
         ...(parsed.success ? [] : parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))),
       ];
       return res.status(400).json({ error: 'invalid_body', issues });
     }
     let made: GeneratedProject;
     try {
-      // A new song's vocal tracks start empty: Write melody on the Vocal track shows the melody
+      // A new song's vocal tracks start empty unless asked for the melody: Write melody on the Vocal track shows it
       // (docs/superpowers/specs/2026-11-25-vocal-tasks-design.md).
-      const params = { ...parsed.data, params: { ...(parsed.data.params ?? {}), [VOCAL_MELODY_PARAM]: false } };
+      const params = melody.data === true ? parsed.data : { ...parsed.data, params: { ...(parsed.data.params ?? {}), [VOCAL_MELODY_PARAM]: false } };
       made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), params, title.data);
     } catch (err) {
       return generateError(res, err);

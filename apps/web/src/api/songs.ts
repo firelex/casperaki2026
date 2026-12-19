@@ -27,6 +27,8 @@ export interface GenerateRequest {
   readonly seed: string | number;
   readonly title?: string;
   readonly params?: Record<string, unknown>;
+  /** The vocal tracks show the melody at once (New song's "Casperaki (backing track and melody)"). */
+  readonly melody?: boolean;
 }
 
 export type RenderState = 'none' | 'queued' | 'running' | 'done' | 'failed';

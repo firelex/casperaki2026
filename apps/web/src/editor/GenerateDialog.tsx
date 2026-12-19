@@ -9,6 +9,7 @@ import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
 import { tasksApi, type BackgroundTask } from '../api/tasks';
 import { useTasks } from '../state/tasks';
 import { SongProgressDialog, type ProgressStep } from './SongProgressDialog';
+import { CREATIVITY, creativitiesFor, type Creativity } from './creativity';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { MAIN_GENRES, SPECIAL_GENRES } from '../types/song';
@@ -19,18 +20,12 @@ import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, st
  * Casperaki writes a first draft (POST /api/songs/generate). The seed —
  * which makes a draft reproducible — sits under "More options".
  *
- * Creativity (owner 2026-12-18) picks one of three ways in: Casperaki (the genre's generator writes the melody with the
- * song), AI (lyrics first, then the AI writes the form, chords and melody to them, and the genre's generator makes the
+ * Creativity (owner 2026-12-18, 2026-12-19: creativity.ts) picks the way in: Casperaki with its melody shown or the
+ * backing track only (the genre's generator writes the song; with the backing only, the Vocal track starts empty), AI (lyrics first, then the AI writes the form, chords and melody to them, and the genre's generator makes the
  * backing: POST /api/songs/ai, a background task) or Hum (the Hum a song page, with the genre chosen). A progress window
  * follows each one.
  */
-export type Creativity = 'casperaki' | 'ai' | 'hum';
-
-const CREATIVITY: ReadonlyArray<{ value: Creativity; label: string; blurb: string }> = [
-  { value: 'casperaki', label: 'Casperaki', blurb: 'Casperaki writes the melody along with the song.' },
-  { value: 'ai', label: 'AI', blurb: 'Lyrics first; the AI writes the form, chords and melody to them, and Casperaki builds the backing. About a minute or two.' },
-  { value: 'hum', label: 'Hum', blurb: 'Hum or sing your tune; Casperaki finds its chords and writes the song around it.' },
-];
+export { creativitiesFor, type Creativity } from './creativity';
 export interface GenerateDialogProps {
   open: boolean;
   /** Genre preselected when the dialog opens (e.g. from the empty state). */
@@ -48,10 +43,6 @@ const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 /** An empty song's tempo: any from 40 to 240 bpm (a backing track's). */
 const EMPTY_TEMPO_RANGE = { min: 40, max: 240 } as const;
 
-/** The creativities offered for a genre: AI only where aiSongOffered, Hum only where humSongOffered (neither for a
- *  children's song). */
-export const creativitiesFor = (genre: string): typeof CREATIVITY =>
-  CREATIVITY.filter((c) => (c.value === 'ai' ? aiSongOffered(genre) : c.value === 'hum' ? humSongOffered(genre) : true));
 
 const randomSeed = () => `seed-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -59,7 +50,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { setActiveSong } = useSession();
-  const [creativity, setCreativity] = useState<Creativity>('casperaki');
+  const [creativity, setCreativity] = useState<Creativity>('casperakiMelody');
   /** The AI song task being followed in the progress window (until hidden). */
   const [aiTaskId, setAiTaskId] = useState<string | undefined>(undefined);
   /** The progress window is open (Hide closes it; the work goes on). */
@@ -85,7 +76,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setSeed(randomSeed());
     setEmpty(false);
     setMelody(standardMelody(g));
-    setCreativity('casperaki');
+    setCreativity('casperakiMelody');
     setAiTaskId(undefined);
     setProgressOpen(false);
   }, [open, initialGenre]);
@@ -129,6 +120,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed,
         ...(title.trim() ? { title: title.trim() } : {}),
         ...melodyStyleParams(genre, melody),
+        ...(creativity === 'casperakiMelody' ? { melody: true } : {}),
       }),
     onSuccess: (data) => {
       opened(data);
@@ -179,7 +171,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
           ...(aiStart.isError ? { error: errorText(aiStart.error) } : aiTask?.state === 'failed' && !aiTask.steps?.some((s) => s.state === 'failed') ? { error: aiTask.message ?? 'no reason given' } : {}),
         }
       : {
-          steps: [{ label: empty ? 'Making the empty song' : 'Writing the form, chords, melody and backing', state: mutation.isError ? 'failed' : mutation.isSuccess ? 'done' : 'running', startedAt: mutation.submittedAt || Date.now() }],
+          steps: [{ label: empty ? 'Making the empty song' : creativity === 'casperakiMelody' ? 'Writing the form, chords, melody and backing' : 'Writing the form, chords and backing', state: mutation.isError ? 'failed' : mutation.isSuccess ? 'done' : 'running', startedAt: mutation.submittedAt || Date.now() }],
           ...(mutation.isError ? { error: errorText(mutation.error) } : {}),
         };
 
@@ -187,7 +179,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setGenre(g);
     // The AI and Hum creativities are not offered for a children's song (aiSongOffered, humSongOffered): it goes back to
     // Casperaki.
-    if ((creativity === 'ai' && !aiSongOffered(g)) || (creativity === 'hum' && !humSongOffered(g))) setCreativity('casperaki');
+    if ((creativity === 'ai' && !aiSongOffered(g)) || (creativity === 'hum' && !humSongOffered(g))) setCreativity('casperakiMelody');
     setMelody(melodyAfterGenre(genre, g, melody));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };
@@ -282,7 +274,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </div>
           </fieldset>
 
-          {creativity === 'casperaki' && !empty && hasMelodyStyles(genre) && (
+          {(creativity === 'casperaki' || creativity === 'casperakiMelody') && !empty && hasMelodyStyles(genre) && (
             <fieldset>
               <legend className="mb-3 text-[14px] font-semibold text-white">Melody</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{melodyChoices(genre).map(melodyTile)}</div>
