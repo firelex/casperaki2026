@@ -53,17 +53,18 @@ public:
         // branch is extended — short-note samples are recorded staccato by
         // design and never had a release tail in the legacy either.
         static constexpr double SUSTAIN_TAIL_BEATS = 2.0;
+        const Metre metre = Metre::ofEdit (edit);
         for (auto timeNote: timeNotes)
         {
             if (timeNote.duration > 0.5)
             {
                 TimeNote sustained = timeNote;
                 sustained.duration += SUSTAIN_TAIL_BEATS;
-                addNoteToClip (longNotesMidiClip, sustained, VelocityMode::beat);
+                addNoteToClip (metre, longNotesMidiClip, sustained, VelocityMode::beat);
             }
             else
             {
-                addNoteToClip (shortNotesMidiClip, timeNote, VelocityMode::beat);
+                addNoteToClip (metre, shortNotesMidiClip, timeNote, VelocityMode::beat);
             }
         }
 

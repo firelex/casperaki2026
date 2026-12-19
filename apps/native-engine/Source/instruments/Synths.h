@@ -69,11 +69,12 @@ public:
         // pattern
         notesMidiClip->setLoopRange(loopTimeRange);
 
+        const Metre metre = Metre::ofEdit (edit);
         for (const auto& timeNote : timeNotes)
         {
             TimeNote sustained = timeNote;
             sustained.duration += SUSTAIN_TAIL_BEATS;
-            addNoteToClip (notesMidiClip, sustained, VelocityMode::beat);
+            addNoteToClip (metre, notesMidiClip, sustained, VelocityMode::beat);
         }
 
         applyMuteToTrack (track, segTimeRange, mute);

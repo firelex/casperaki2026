@@ -56,14 +56,20 @@ public:
 
     void createSegmentClip(const j::String& segName, const te::TimeRange& segmentTimeRange, const j::var& transitionData)
     {
-        int barsCount = getPatternBarsCount(transitionData["config"]["details"]);
+        // The snare roll's grid: 32 steps a bar in common time; in 3/4 and 6/8 its stepsPerBar (24 when absent,
+        // or 144), every step a 1/(steps a beat) of a song beat. sequenceStartPosition counts 8 a song beat.
+        const Metre metre = Metre::ofEdit (edit);
+        const j::var& details = transitionData["config"]["details"];
+        const int stepsPerBar = metre.drumStepsPerBar (details["stepsPerBar"]);
+        const double stepsPerBeat = stepsPerBar / metre.beatsPerBar;
+        int barsCount = patternBarsCount(details, stepsPerBar);
 
         // if empty pattern, do nothing
         if (barsCount == 0) return;
 
         te::BeatRange clipBeatRange{
-                edit.tempoSequence.toBeats(segmentTimeRange.getStart()) + te::BeatDuration::fromBeats((int) transitionData["sequenceStartPosition"] / 8.0),
-                te::BeatDuration::fromBeats(barsCount * 4)
+                edit.tempoSequence.toBeats(segmentTimeRange.getStart()) + metre.beatDuration((int) transitionData["sequenceStartPosition"] / 8.0),
+                metre.beatDuration(barsCount * metre.beatsPerBar)
         };
 
         te::TimeDuration clipOffset = te::TimeDuration::fromSeconds((double)transitionData["sequenceStartPositionOffsetInSeconds"]);
@@ -75,8 +81,8 @@ public:
         auto stepClip = dynamic_cast<te::StepClip *> (clip);
 
         auto clipPattern = stepClip->getPattern(0);
-        clipPattern.setNumNotes(32 * barsCount);
-        clipPattern.setNoteLength(te::BeatDuration::fromBeats(1.0/8));
+        clipPattern.setNumNotes(stepsPerBar * barsCount);
+        clipPattern.setNoteLength(metre.beatDuration(1.0/stepsPerBeat));
         prepareClip(stepClip);
 
         // apply pattern
@@ -110,11 +116,15 @@ public:
     }
 
     int getPatternBarsCount(j::var drumsInstrumentPattern) override {
+        return patternBarsCount(drumsInstrumentPattern, Metre::ofEdit(edit).drumStepsPerBar(drumsInstrumentPattern["stepsPerBar"]));
+    }
+
+    static int patternBarsCount(const j::var& drumsInstrumentPattern, int stepsPerBar) {
         auto drumsPattern = drumsInstrumentPattern["pattern"];
         if (drumsPattern.getDynamicObject() == nullptr) return 0;
         if (drumsPattern.getDynamicObject()->getProperties().size() == 0) return 0;
         auto firstDrumsPatternValue = drumsPattern.getDynamicObject()->getProperties().begin()->value.toString().toLowerCase().retainCharacters("0x-");
-        return (int)std::ceil(firstDrumsPatternValue.length() / 32.0);
+        return (int)std::ceil(firstDrumsPatternValue.length() / (double) stepsPerBar);
     }
 
     void initTracks() override {

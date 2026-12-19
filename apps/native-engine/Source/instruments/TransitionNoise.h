@@ -32,7 +32,10 @@ public:
 
     void createSegmentClip (const j::String& segName, const te::TimeRange& segmentTimeRange, const j::var& transitionData)
     {
-        te::TimePosition sequenceStartPosition = edit.tempoSequence.toTime( te::BeatPosition::fromBeats( (double)transitionData["sequenceStartPosition"]/8.0 ) );
+        // sequenceStartPosition counts 8 a song beat (a quarter note) in every metre; Metre.h turns song beats into
+        // Tracktion beats.
+        const Metre metre = Metre::ofEdit (edit);
+        te::TimePosition sequenceStartPosition = edit.tempoSequence.toTime( metre.beatPosition( (double)transitionData["sequenceStartPosition"]/8.0 ) );
         sequenceStartPosition = sequenceStartPosition + te::TimeDuration::fromSeconds((double)transitionData["sequenceStartPositionOffsetInSeconds"]);
 
         double attackDuration = transitionData["attackDuration"];
@@ -56,9 +59,9 @@ public:
         auto notesMidiClip = dynamic_cast<te::MidiClip *> (clip);
         jassert(notesMidiClip != nullptr);
         auto notesSequence = &notesMidiClip->getSequence();
-        te::BeatDuration noteDuration = te::BeatDuration::fromBeats(
+        te::BeatDuration noteDuration = metre.beatDuration(
                 (decaySequenceStartPositionOffsetInSeconds + decayDuration) * edit.tempoSequence.getBeatsPerSecondAt (segmentTimeRange.getStart())
-        );
+        ); // getBeatsPerSecondAt counts quarter notes (its second argument, false)
         notesSequence->addNote(48, te::BeatPosition::fromBeats(0.0), noteDuration, 100, 1, nullptr); // add a C1 for the duration of the noise
 
         // add volume ramps

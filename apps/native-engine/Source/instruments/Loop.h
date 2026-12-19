@@ -51,6 +51,12 @@ public:
 
     void createSegmentClip (const j::String& segName, const te::TimeRange& segTimeRange, const j::var& mute)
     {
+        // Loops are 4/4 recordings; the brain never puts one in a song of another metre, and the Sequencer refuses
+        // such a song before it builds a segment.
+        const Metre metre = Metre::ofEdit (edit);
+        if (metre.kind != Metre::fourFour)
+            throw std::runtime_error ("loop '" + name.toStdString() + "' in " + segName.toStdString()
+                                      + ": loops are 4/4 recordings; this song is in " + metre.name());
         jassert (sampleFile.existsAsFile());
 
         // docs/54o: drop setLoopRangeBeats (hangs renderToFile) + setLoopInfo

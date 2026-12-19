@@ -359,14 +359,19 @@ CasperakiEngine::ControlState CasperakiEngine::getControlState()
         segmentName = segmentClip->getName().toStdString();
     }
 
+    // step (8 a song beat), beat and bar inside the segment, in song beats (quarter notes) and the song's bars.
+    const Metre metre = Metre::ofEdit (*edit);
+    const double relQuarters = metre.quartersOf (currentRelBeat);
+    const int beatsPerBar = (int) metre.beatsPerBar;
+
     return ControlState
     {
         transport->isPlaying() ? "playing" : "stopped",
         isnan(currentAbsTime.inSeconds()) ? 0 : currentAbsTime.inSeconds(),
         edit->getLength().inSeconds(),
-        (int)(fmod(currentRelBeat.inBeats(), 4) * 8),
-        (int)floor(currentRelBeat.inBeats()) % 4,
-        (int)floor(currentRelBeat.inBeats()) / 4,
+        (int)(fmod(relQuarters, beatsPerBar) * 8),
+        (int)floor(relQuarters) % beatsPerBar,
+        (int)floor(relQuarters) / beatsPerBar,
         segmentName,
         (int)edit->tempoSequence.getBpmAt(currentAbsTime),
         std::string{"A"},
@@ -630,8 +635,10 @@ void CasperakiEngine::seekTo(std::string segment, int bar, double step)
         }
     }
 
+    // bar in the song's bars, step 8 a song beat (a quarter note)
+    const Metre metre = Metre::ofEdit (*edit);
     double newPosition = segmentStart.inSeconds() +
-        edit->tempoSequence.toTime(te::BeatPosition::fromBeats(bar * 4 + step / 8.0)).inSeconds();
+        edit->tempoSequence.toTime(metre.beatPosition(bar * metre.beatsPerBar + step / 8.0)).inSeconds();
     //edit->tempoSequence.barsBeatsToTime(te::TempoSequence::BarsAndBeats{bar, step/8});
 
     // 55a port: v3 TransportControl::setCurrentPosition removed; use setPosition(TimePosition).

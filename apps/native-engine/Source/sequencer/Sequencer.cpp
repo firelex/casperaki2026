@@ -12,6 +12,7 @@
 #include "../instruments/TransitionSample.h"
 #include "../instruments/TransitionNoise.h"
 #include "../instruments/TransitionPattern.h"
+#include "../Metre.h"
 #include <chrono>
 
 /* song utils */
@@ -45,6 +46,38 @@ getInstrumentArrangementData (juce::var &songData, Instrument *instrument, j::St
 bool isInstrumentInSegment (juce::var &songData, Instrument *instrument, j::String segmentName)
 {
     return (bool) getInstrumentArrangementData(songData, instrument, segmentName, "instruments", true);
+}
+
+// A 3/4 or 6/8 song the engine cannot play is an error, raised before any segment is built: a vibe (its default bars
+// are common time), a bar without exactly one chord a pulse, or a loop (loops are common-time recordings; the brain
+// never puts one in a song of another metre).
+static void refuseWhatTheMetreCannotPlay (juce::var& songData, const juce::Array<juce::var>& structure,
+                                          const Metre& metre, const j::OwnedArray<Instrument>& instruments)
+{
+    if (songData["isVibe"].isBool() && (bool) songData["isVibe"])
+        throw std::runtime_error ("a vibe plays common-time default bars; this song is in " + metre.name());
+
+    for (const auto& segmentData : structure)
+    {
+        j::String segmentName = segmentData["segment"];
+        if (segmentName.isQuotedString()) segmentName = segmentName.unquoted();
+        const juce::Array<juce::var>* bars = segmentData["bars"].getArray();
+        if (bars == nullptr)
+            throw std::runtime_error ("segment " + segmentName.toStdString() + " has no bars");
+        for (int b = 0; b < bars->size(); ++b)
+        {
+            const juce::Array<juce::var>* chords = (*bars)[b]["chords"].getArray();
+            const int n = chords == nullptr ? 0 : chords->size();
+            if (n != metre.pulsesPerBar)
+                throw std::runtime_error ("a " + metre.name() + " bar needs " + std::to_string (metre.pulsesPerBar)
+                                          + " chords, " + segmentName.toStdString() + " bar " + std::to_string (b + 1)
+                                          + " has " + std::to_string (n));
+        }
+        for (auto* inst : instruments)
+            if (inst->type == Instrument::Type::loop && isInstrumentInSegment (songData, inst, segmentName))
+                throw std::runtime_error ("loop '" + inst->name.toStdString() + "' in " + segmentName.toStdString()
+                                          + ": loops are 4/4 recordings; this song is in " + metre.name());
+    }
 }
 
 // check if there is a transition in the current segment for an instrument
@@ -405,11 +438,23 @@ void Sequencer::setSong (j::var& songData)
 
     edit.tempoSequence.insertTempo(te::BeatPosition::fromBeats(0), songData["tempo"], 0);
 
+    // The song's metre (Metre.h) becomes the edit's time signature at bar 1. A common-time song leaves a fresh
+    // edit's 4/4 as it is; an edit that held a song of another metre is set back. Every instrument reads it back
+    // from the edit (Metre::ofEdit).
+    const Metre metre = Metre::ofSong (songData);
+    if (edit.tempoSequence.getTimeSig (0)->getStringTimeSig() != juce::String (metre.name()))
+        edit.tempoSequence.getTimeSig (0)->setStringTimeSig (metre.name());
+
     auto tempo = songData["tempo"];
     juce::Array<juce::var>* structure = songData["structure"].getArray();
     auto genre = juce::JSON::toString (songData["genre"]);
 
     if (structure == NULL) return;
+
+    // The per-segment work below logs and skips an instrument that throws; a song the engine cannot play in its
+    // metre is refused here, before any of it.
+    if (metre.kind != Metre::fourFour)
+        refuseWhatTheMetreCannotPlay (songData, *structure, metre, instruments);
 
     jassert (structure->size() > 0);
     

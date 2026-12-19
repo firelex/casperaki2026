@@ -47,6 +47,7 @@ class Guitar : public TonalInstrument {
                           const j::Array<TimeStrums> &timeStrums,
                           const j::var &mute) override
   {
+      const Metre metre = Metre::ofEdit (edit);
       if (timeNotes.size () > 0)
       {
           auto shortNotesMidiClip = static_cast<te::MidiClip *> (shortNotesTrack->insertNewClip (
@@ -75,18 +76,18 @@ class Guitar : public TonalInstrument {
               {
                   if (timeNote.duration > 0.5)
                   {
-                      addNoteToClip (longNotesMidiClip, timeNote, VelocityMode::randomised);
+                      addNoteToClip (metre, longNotesMidiClip, timeNote, VelocityMode::randomised);
                   }
                   else
                   {
-                      addNoteToClip (shortNotesMidiClip, timeNote, VelocityMode::randomised);
+                      addNoteToClip (metre, shortNotesMidiClip, timeNote, VelocityMode::randomised);
                   }
 
               }
               else if (timeNote.type == TimeNote::Type::fretNoise)
               {
-                  fretNoisesSequence->addNote (timeNote.note.midiNote, te::BeatPosition::fromBeats (timeNote.start),
-                                               te::BeatDuration::fromBeats (timeNote.duration), timeNote.velocity, 1,
+                  fretNoisesSequence->addNote (timeNote.note.midiNote, metre.beatPosition (timeNote.start),
+                                               metre.beatDuration (timeNote.duration), timeNote.velocity, 1,
                                                nullptr);
               }
           }
@@ -107,9 +108,9 @@ class Guitar : public TonalInstrument {
           auto clip2 = guitarStrumsTrack->insertNewClip (te::TrackItem::Type::step, segName, segTimeRange, nullptr);
           te::StepClip *guitarStrumsStepClip = dynamic_cast<te::StepClip *> (clip2);
           auto clipPattern = guitarStrumsStepClip->getPattern (0);
-          int beats = edit.tempoSequence.toBeats (segTimeRange).getLength ().inBeats ();
+          int beats = metre.quartersOf (edit.tempoSequence.toBeats (segTimeRange).getLength ()); // song beats
           clipPattern.setNumNotes (8 * beats);
-          clipPattern.setNoteLength (te::BeatDuration::fromBeats (1.0 / 8));
+          clipPattern.setNoteLength (metre.beatDuration (1.0 / 8));
           clip2->setLoopRange (loopTimeRange);
           // remove all channels
           for (int i = guitarStrumsStepClip->getChannels ().size (); --i >= 0;)
@@ -130,8 +131,8 @@ class Guitar : public TonalInstrument {
                   (void) soundLength;
 
                   auto guitarStrumsSequence = &guitarStrumsClip->getSequence ();
-                  guitarStrumsSequence->addNote (midiNote, te::BeatPosition::fromBeats (timeStrum.start),
-                                                 te::BeatDuration::fromBeats (timeStrum.duration), timeStrum.velocity, 1,
+                  guitarStrumsSequence->addNote (midiNote, metre.beatPosition (timeStrum.start),
+                                                 metre.beatDuration (timeStrum.duration), timeStrum.velocity, 1,
                                                  nullptr);
               }
               else

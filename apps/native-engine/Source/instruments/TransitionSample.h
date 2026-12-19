@@ -60,8 +60,10 @@ class TransitionSample : public Instrument {
               segmentTimeRange.getStart () + te::TimeDuration::fromSeconds (instrument->getDuration ())
           };
 
+      // sequenceStartPosition counts 8 a song beat (a quarter note) in every metre; Metre.h turns song beats into
+      // Tracktion beats.
       te::TimePosition sequenceStartPosition = edit.tempoSequence.toTime (
-          te::BeatPosition::fromBeats ((double) transitionData["sequenceStartPosition"]) / 8.0);
+          Metre::ofEdit (edit).beatPosition ((double) transitionData["sequenceStartPosition"] / 8.0));
       sequenceStartPosition = sequenceStartPosition
                               + te::TimeDuration::fromSeconds ((double) transitionData["sequenceStartPositionOffsetInSeconds"]);
       transitionPlayRange = transitionPlayRange.movedToStartAt (

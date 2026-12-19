@@ -6,6 +6,7 @@
 
 #include "../music/Chord.h"
 #include "../CasperakiSamplerPlugin.h"
+#include "../Metre.h"
 
 //namespace te = tracktion_engine;
 
@@ -345,22 +346,46 @@ inline j::Array<TimeNote> getRealNotes (j::var &noteData, Chord &currentChord, C
     return j::Array<TimeNote>{};
 }
 
-inline Chord getChordAtTime (j::Array<j::var> *segmentBars, int barIndex, double time)
+// Chords live on the structure bars, one per pulse of the metre (Metre.h); time rolls past bar boundaries at the
+// metre's bar. Out of range -> invalid chord (segment over). Common time reads the chord of the beat as it always
+// has; 3/4 and 6/8 need exactly one chord a pulse (6/8: a chord every dotted quarter, 1.5 beats).
+inline Chord getChordAtTime (const Metre& metre, j::Array<j::var> *segmentBars, int barIndex, double time)
 {
-    while (time >= 4.0)
+    while (time >= metre.beatsPerBar)
     {
-        time -= 4.0;
+        time -= metre.beatsPerBar;
         barIndex++;
     }
     if (barIndex >= segmentBars->size ())
         return Chord{Note{"C"}, Chord::ChordType::invalidChord};
-    j::String chordStr = (*segmentBars)[barIndex]["chords"][(int) trunc (time)];
+    if (metre.kind == Metre::fourFour)
+    {
+        j::String chordStr = (*segmentBars)[barIndex]["chords"][(int) trunc (time)];
+        return Chord{chordStr};
+    }
+    const j::Array<j::var>* chords = (*segmentBars)[barIndex]["chords"].getArray ();
+    const int n = chords == nullptr ? 0 : chords->size ();
+    if (n != metre.pulsesPerBar)
+        throw std::runtime_error ("a " + metre.name () + " bar needs " + std::to_string (metre.pulsesPerBar)
+                                  + " chords, bar " + std::to_string (barIndex + 1) + " has " + std::to_string (n));
+    j::String chordStr = (*chords)[(int) std::floor (time / metre.beatsPerPulse + 1e-9)];
     return Chord{chordStr};
 }
 
-inline j::Array<TimeNote>
-getEDMArpeggiatorNotes (j::var &noteData, int barIndex, j::Array<j::var> *segmentBars, int octaveAdjustment)
+// The next place a chord may change after `t` (beats from the section's first bar line), for the chord-breaking
+// walk: the pulse `t` is in (a beat, or a dotted quarter in 6/8).
+inline double pulseFloor (const Metre& metre, double t)
 {
+    return std::trunc (t / metre.beatsPerPulse) * metre.beatsPerPulse;
+}
+
+inline j::Array<TimeNote>
+getEDMArpeggiatorNotes (const Metre& metre, j::var &noteData, int barIndex, j::Array<j::var> *segmentBars, int octaveAdjustment)
+{
+    // Its rhythms are two bars of common time; the 3/4 and 6/8 banks never write one.
+    if (metre.kind != Metre::fourFour)
+        throw std::invalid_argument ("EDMArpeggiator: its rhythms are common-time bars, this song is in " + metre.name ());
+
     struct Metadata {
         j::Array<double> timePattern;
         int increment;
@@ -516,7 +541,7 @@ getEDMArpeggiatorNotes (j::var &noteData, int barIndex, j::Array<j::var> *segmen
     for (int i = 0; i < metadata.timePattern.size (); i++)
     {
         double time = metadata.timePattern[i];
-        Chord currentChord = getChordAtTime (segmentBars, barIndex, time);
+        Chord currentChord = getChordAtTime (metre, segmentBars, barIndex, time);
         Note nextNote;
 
         // If the chord is invalid, it's because the segment is over
@@ -610,7 +635,7 @@ getEDMArpeggiatorNotes (j::var &noteData, int barIndex, j::Array<j::var> *segmen
         {
             throw std::invalid_argument ("Invalid arpeggio type");
         }
-        ret.add ({nextNote, (barIndex * 4) + time, noteDuration});
+        ret.add ({nextNote, (barIndex * metre.beatsPerBar) + time, noteDuration});
     }
 
     return ret;
@@ -651,19 +676,34 @@ getGuitarStrums (j::var &noteData, Chord currentChord)
     return ret;
 }
 
-inline void addNoteToClip(te::MidiClip *clip, const TimeNote &timeNote, VelocityMode velocityMode = none)
+// timeNote.start and duration are song beats (quarter notes) from the clip start; the metre turns them into
+// Tracktion beats (Metre.h). VelocityMode::beat accents by the place in the bar: the bar's first beat, then its
+// middle (beat 2 in 4/4, the second dotted quarter in 6/8, none in 3/4), then the other beats (the other eighths in
+// 6/8), then the rest.
+inline void addNoteToClip(const Metre& metre, te::MidiClip *clip, const TimeNote &timeNote, VelocityMode velocityMode)
 {
     std::vector<float> normalisedVelocities {0.9, 0.7, 0.5, 0.3};
     std::vector<float> oldNormalisedVelocities {0.8, 0.7, 0.6, 0.5};
     
     int velocity = timeNote.velocity;
 
-    if (velocityMode == VelocityMode::beat) {
+    if (velocityMode == VelocityMode::beat && metre.kind == Metre::fourFour) {
         if (std::fmod(timeNote.start, 4.0) == 0.0)
             velocity = static_cast<int>(normalisedVelocities[0] * 127);
         else if (std::fmod(timeNote.start, 2.0) == 0.0)
             velocity = static_cast<int>(normalisedVelocities[1] * 127);
         else if (std::fmod(timeNote.start, 1.0) == 0.0)
+            velocity = static_cast<int>(normalisedVelocities[2] * 127);
+        else
+            velocity = static_cast<int>(normalisedVelocities[3] * 127);
+    } else if (velocityMode == VelocityMode::beat) {
+        const double inBar = std::fmod(timeNote.start, metre.beatsPerBar);
+        const double beatStep = metre.kind == Metre::sixEight ? 0.5 : 1.0; // an eighth in 6/8, a quarter in 3/4
+        if (inBar == 0.0)
+            velocity = static_cast<int>(normalisedVelocities[0] * 127);
+        else if (metre.kind == Metre::sixEight && inBar == 1.5)
+            velocity = static_cast<int>(normalisedVelocities[1] * 127);
+        else if (std::fmod(inBar, beatStep) == 0.0)
             velocity = static_cast<int>(normalisedVelocities[2] * 127);
         else
             velocity = static_cast<int>(normalisedVelocities[3] * 127);
@@ -677,14 +717,14 @@ inline void addNoteToClip(te::MidiClip *clip, const TimeNote &timeNote, Velocity
     for (int i = sequence->getNumNotes(); --i >= 0;)
     {
         auto note = sequence->getNote (i);
-        if (note->getNoteNumber () == timeNote.note.midiNote && note->getStartBeat().inBeats () < timeNote.start && note->getEndBeat().inBeats () > timeNote.start)
+        if (note->getNoteNumber () == timeNote.note.midiNote && metre.quartersOf (note->getStartBeat()) < timeNote.start && metre.quartersOf (note->getEndBeat()) > timeNote.start)
         {
             // if there is, shorten the previous note
-            note->setStartAndLength (note->getStartBeat(), te::BeatDuration::fromBeats (timeNote.start - note->getStartBeat().inBeats ()), nullptr);
+            note->setStartAndLength (note->getStartBeat(), metre.beatDuration (timeNote.start - metre.quartersOf (note->getStartBeat())), nullptr);
         }
     }
 
-    sequence->addNote (timeNote.note.midiNote, te::BeatPosition::fromBeats (timeNote.start), te::BeatDuration::fromBeats(timeNote.duration), velocity, 1, nullptr);
+    sequence->addNote (timeNote.note.midiNote, metre.beatPosition (timeNote.start), metre.beatDuration (timeNote.duration), velocity, 1, nullptr);
 }
 
 /* track utils */

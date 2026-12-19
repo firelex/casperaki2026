@@ -57,6 +57,7 @@ class TonalInstrument : public Instrument {
       }
 
       Chord songKey (songData["key"].toString ());
+      const Metre metre = Metre::ofEdit (edit);
       const j::var override = getInstrumentOverride (songData, inst, segmentName);
       const j::var mute = getInstrumentMute (songData, inst, segmentName);
 
@@ -70,7 +71,7 @@ class TonalInstrument : public Instrument {
       const j::Array<j::var> *bars = pattern["bars"].getArray ();
       te::TimeRange loopTimeRange = te::TimeRange{
           te::TimePosition{},
-          edit.tempoSequence.toTime (te::BeatPosition::fromBeats (segmentBars->size () * 4))
+          edit.tempoSequence.toTime (metre.beatPosition (segmentBars->size () * metre.beatsPerBar))
       };
 
       j::Array<TimeNote> timeNotes{};
@@ -97,12 +98,12 @@ class TonalInstrument : public Instrument {
 
                   if (noteData.isObject () && noteData["type"].toString () == "EDMArpeggiator") // for EDM arpeggiator notes
                   {
-                      Array<TimeNote> realNotes = getEDMArpeggiatorNotes (noteData, barIndex, segmentBars, tonalInstrument->octaveAdjustment);
+                      Array<TimeNote> realNotes = getEDMArpeggiatorNotes (metre, noteData, barIndex, segmentBars, tonalInstrument->octaveAdjustment);
                       timeNotes.addArray (realNotes);
                   }
                   else if (noteData.isObject () && noteData["type"].toString () == "virtualGuitarist") // for virtual guitarist notes
                   {
-                      Chord currentChord = getChordAtTime (segmentBars, barIndex, noteTime);
+                      Chord currentChord = getChordAtTime (metre, segmentBars, barIndex, noteTime);
 
                       Array<TimeStrums> realNotes = getGuitarStrums (noteData, currentChord);
                       double bpm = edit.tempoSequence.getTempoAt (segmentTimeRange.getStart()).bpm;
@@ -119,7 +120,7 @@ class TonalInstrument : public Instrument {
 
                           double durationOffsetInSeconds = 0.1 - std::min ( 0.0, ( bpm - 110 ) / 5 * 0.01 );
 
-                          realNote.start += (barIndex * 4) + noteTime + (timeOffsetInSeconds / 60 * bpm); // add the bar/beat time to the note offset
+                          realNote.start += (barIndex * metre.beatsPerBar) + noteTime + (timeOffsetInSeconds / 60 * bpm); // add the bar/beat time to the note offset
                           realNote.duration += durationOffsetInSeconds / 60 * bpm;
                           timeStrums.add (realNote);
                       }
@@ -129,12 +130,12 @@ class TonalInstrument : public Instrument {
                           || noteData["type"].toString () == "noteAbsolute"
                           ) // add notes as they are. don't break them
                   {
-                      Chord currentChord = getChordAtTime (segmentBars, barIndex, fmax(noteTime, 0.0));
+                      Chord currentChord = getChordAtTime (metre, segmentBars, barIndex, fmax(noteTime, 0.0));
 //                      if (currentChord.getType () == Chord::ChordType::invalidChord) continue;
                       Array<TimeNote> realNotes = getRealNotes (noteData, currentChord, songKey, tonalInstrument->octaveAdjustment);
                       for (auto realNote: realNotes)
                       {
-                          realNote.start += (barIndex * 4) + noteTime; // add the bar/beat time to the note offset
+                          realNote.start += (barIndex * metre.beatsPerBar) + noteTime; // add the bar/beat time to the note offset
                           timeNotes.add (realNote);
                       }
                   }
@@ -151,18 +152,18 @@ class TonalInstrument : public Instrument {
                           {
                               thisChordBreaksAt = 0;
                           }
-                          Chord thisChord = getChordAtTime (segmentBars, barIndex, thisChordBreaksAt);
+                          Chord thisChord = getChordAtTime (metre, segmentBars, barIndex, thisChordBreaksAt);
                           if (thisChord.getType () == Chord::ChordType::invalidChord)
                           {
                               break;
                           }
-                          thisChordBreaksAt = trunc (thisChordBreaksAt);
+                          thisChordBreaksAt = pulseFloor (metre, thisChordBreaksAt);
                           do
                           {
-                              thisChordBreaksAt += 1;
+                              thisChordBreaksAt += metre.beatsPerPulse;
                           }
                           while ((thisChordBreaksAt - noteStart) < noteDuration
-                                 && thisChord == getChordAtTime (segmentBars, barIndex, thisChordBreaksAt));
+                                 && thisChord == getChordAtTime (metre, segmentBars, barIndex, thisChordBreaksAt));
 
                           var thisNoteData = noteData.clone ();
                           auto thisNoteDataObj = thisNoteData.getDynamicObject ();
@@ -180,7 +181,7 @@ class TonalInstrument : public Instrument {
 
                           for (auto realNote: realNotes)
                           {
-                              realNote.start += (barIndex * 4) + noteStart; // add the bar/beat time to the note offset
+                              realNote.start += (barIndex * metre.beatsPerBar) + noteStart; // add the bar/beat time to the note offset
                               timeNotes.add (realNote);
                           }
 
@@ -216,8 +217,8 @@ class TonalInstrument : public Instrument {
       if (stretchStart != 0)
       {
           DBG ("Stretching segment " << segmentName << " for inst " << name << ": stretchStart: " << stretchStart);
-          double newSegStart = segmentTimeRange.getStart().inSeconds() - edit.tempoSequence.toTime(te::BeatPosition::fromBeats(stretchStart)).inSeconds();
-          double newLength = segmentTimeRange.getLength().inSeconds() + edit.tempoSequence.toTime(te::BeatPosition::fromBeats(stretchStart)).inSeconds();
+          double newSegStart = segmentTimeRange.getStart().inSeconds() - edit.tempoSequence.toTime(metre.beatPosition(stretchStart)).inSeconds();
+          double newLength = segmentTimeRange.getLength().inSeconds() + edit.tempoSequence.toTime(metre.beatPosition(stretchStart)).inSeconds();
           newSegTimeRange = te::TimeRange(
                   te::TimePosition::fromSeconds(newSegStart),
                   te::TimeDuration::fromSeconds(newLength));
