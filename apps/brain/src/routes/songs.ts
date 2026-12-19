@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import { emptySong, freshGenerateParams, generatorParams, metresOfGenre, orchestrate, storedMetreOf, VOCAL_MELODY_PARAM, type FreshChoice, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
+import { checkRequestMetre, RequestTimeSignatureSchema } from '../songMetre.js';
 import { applyMixOverrides, canonicalStringifySong, FOUR_FOUR, formatGenreTempoRange, genreLabel, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, SongGenreSchema, startingMix, TIME_SIGNATURES, withVocalTrackLanes, type TimeSignature } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
@@ -36,13 +37,11 @@ const GenerateBodySchema = z
     params: z.record(z.string(), z.unknown()).optional(),
     // The song's metre, one of the genre's (metresOfGenre). Absent: the genre's recipe draws it (common time for a genre
     // without metres). Common time named is common time with nothing drawn.
-    timeSignature: z.enum(TIME_SIGNATURES).optional(),
+    timeSignature: RequestTimeSignatureSchema,
   })
   .strict()
   .superRefine((body, ctx) => {
-    if (body.timeSignature !== undefined && !metresOfGenre(body.genre).includes(body.timeSignature)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['timeSignature'], message: metresMessage(body.genre) });
-    }
+    checkRequestMetre(body.genre, body.timeSignature, ctx);
     if (isBpmInGenreTempoRange(body.genre, body.bpm)) return;
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -50,13 +49,6 @@ const GenerateBodySchema = z
       message: `bpm must be in the ${genreLabel(body.genre)} tempo range (${formatGenreTempoRange(body.genre)})`,
     });
   });
-
-/** The metres a genre's songs can be in, said plainly ("Bright pop songs can be" common time "only."; a list ends "or ..."). */
-function metresMessage(genre: string): string {
-  const metres = metresOfGenre(genre);
-  const list = metres.length === 1 ? `${metres[0]!} only` : `${metres.slice(0, -1).join(', ')} or ${metres.at(-1)!}`;
-  return `${genreLabel(genre)} songs can be ${list}.`;
-}
 
 // Display titles. Optional at generate time; the brain names untitled songs
 // after their style and key.
@@ -217,6 +209,7 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     const { title, timeSignature, ...o } = parsed.data;
     const seed = randomUUID();
     // A request without a metre is a common-time song (as a song file without one is).
+    // The request boundary is a reader like the song file: a request without a metre is common time, the documented request contract.
     const metre: TimeSignature = timeSignature === undefined ? FOUR_FOUR : timeSignature;
     let made: GeneratedProject;
     try {
@@ -591,7 +584,7 @@ function generateError(res: Response, err: unknown): Response {
   // rather than 500s. The Zod body schema already catches non-canonical
   // genres at the API boundary — these messages cover the secondary
   // gates inside the chord / selection / vocals generators.
-  if (/unsupported genre|melody style|only "brightPop"|unknown roman numeral|cannot parse/iu.test(message)) {
+  if (/unsupported genre|melody style|only "brightPop"|unknown roman numeral|cannot parse|makes [^ ]+(?:, [^ ]+)* songs only/iu.test(message)) {
     return res.status(400).json({ error: 'orchestrate_failed', message });
   }
   return res.status(500).json({ error: 'orchestrate_failed', message });

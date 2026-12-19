@@ -19,6 +19,7 @@ import type { TaskStep } from '../store.js';
 import { parseAceScore } from './aceScore.js';
 import type { AceMusicClient } from './aceMusicClient.js';
 import { aceLyricSheet, aiSongFromScore } from './aiSongBuild.js';
+import { checkRequestMetre, RequestTimeSignatureSchema } from '../songMetre.js';
 
 export const AiSongOptionsSchema = z
   .object({
@@ -27,9 +28,12 @@ export const AiSongOptionsSchema = z
     bpm: z.number().int().positive(),
     seed: z.union([z.string().min(1), z.number().int()]),
     title: z.string().trim().min(1).max(120).optional(),
+    // The song's metre, one of the genre's (as POST /api/songs/generate); absent: the genre's recipe draws it.
+    timeSignature: RequestTimeSignatureSchema,
   })
   .strict()
   .superRefine((o, ctx) => {
+    checkRequestMetre(o.genre, o.timeSignature, ctx);
     if (!aiSongOffered(o.genre)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['genre'], message: `an AI song cannot be ${genreLabel(o.genre)}: its words are written to a tune that Casperaki writes first, so choose Casperaki as the creativity` });
       return;
@@ -119,7 +123,7 @@ export async function runAiSong(
 ): Promise<{ songId: string }> {
   const step = stepsOf<StepId>(AI_SONG_STEPS, setSteps, signal, clock);
 
-  const fresh: GenerateParams = freshGenerateParams({ genre: options.genre, key: options.key, bpm: options.bpm, seed: options.seed });
+  const fresh: GenerateParams = freshGenerateParams({ genre: options.genre, key: options.key, bpm: options.bpm, seed: options.seed, ...(options.timeSignature === undefined ? {} : { timeSignature: options.timeSignature }) });
   const title = await step('title', async () => options.title ?? (await deps.titleFor(ownerId, orchestrate(fresh))), (t) => t);
 
   const form = generatedSections(fresh);

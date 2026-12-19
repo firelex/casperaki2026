@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { generatorParams, playedMelodyOf } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
 
 import type { AceMusicClient, ScoreRequest } from '../src/aiSong/aceMusicClient.js';
 import { AiSongOptionsSchema, keyscaleOf, runAiSong, type AiSongDeps } from '../src/aiSong/aiSongTask.js';
@@ -46,6 +46,26 @@ describe('AI song options', () => {
       expect(r.error!.issues[0]!.message).toContain("its words are written to a tune that Casperaki writes first");
     }
   });
+});
+
+describe('AI song options: the metre', () => {
+  it('refuse 6/8 for Bright pop with the same message as a new song, and an unknown metre', () => {
+    const r = AiSongOptionsSchema.safeParse({ genre: 'brightPop', key: 'C', bpm: 120, seed: 's', timeSignature: '6/8' });
+    expect(r.success).toBe(false);
+    expect(r.error!.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))).toEqual([{ path: 'timeSignature', message: 'Bright pop songs can be 4/4 only.' }]);
+    expect(AiSongOptionsSchema.safeParse({ genre: 'brightPop', key: 'C', bpm: 120, seed: 's', timeSignature: '5/4' }).success).toBe(false);
+  });
+
+  it('4/4 named makes the same song, byte for byte, as no metre named', async () => {
+    const made = async (extra: object) => {
+      const { d, asked } = deps();
+      await runAiSong(d, 'owner', AiSongOptionsSchema.parse({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'seed-ai', ...extra }), () => {}, new AbortController().signal, () => 'now');
+      return canonicalStringifySong(asked.saved[0]!.song, 2);
+    };
+    const named = await made({ timeSignature: '4/4' });
+    expect(named).toBe(await made({}));
+    expect(named).not.toContain('timeSignature');
+  }, 60_000);
 });
 
 describe('runAiSong', () => {

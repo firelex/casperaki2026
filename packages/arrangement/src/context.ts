@@ -18,7 +18,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, FOUR_FOUR, parseTimeSignature, StoredTimeSignatureSchema, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, withTimeSignature, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, CHILDREN_KINDS, GENRE_VARIANTS, genreRecipe, generationRecipe, humSongOffered, FOUR_FOUR, parseTimeSignature, StoredTimeSignatureSchema, tempoRangeForGenre, timeSignatureOf, TIME_SIGNATURES, type GenreRecipe, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 import { REAL_FORMS_MARK, STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -165,6 +165,14 @@ export function freshParamsOfGenre(chosen: FreshChoice): GenerateParams {
   return freshParamsWithMetres(chosen, genreRecipe(chosen.genre)?.metres);
 }
 
+/** A choice's params in the metre `metre`: common time stored as common time always is (without the key); another
+ *  metre in the key's place, so a chosen three-four or six-eight keeps the bytes it had. */
+function paramsInMetre(chosen: Omit<FreshChoice, 'allowAnyMetre'>, metre: TimeSignature): GenerateParams {
+  const { timeSignature: _replaced, ...rest } = chosen;
+  if (parseTimeSignature(metre) === FOUR_FOUR) return rest;
+  return { ...chosen, timeSignature: StoredTimeSignatureSchema.parse(metre) };
+}
+
 /** freshParamsOfGenre for a genre whose recipe lists `listed` metres (a seam for tests; callers use freshParamsOfGenre). */
 export function freshParamsWithMetres(chosen: FreshChoice, listed: GenreRecipe['metres']): GenerateParams {
   const { allowAnyMetre, ...asChosen } = chosen;
@@ -173,14 +181,13 @@ export function freshParamsWithMetres(chosen: FreshChoice, listed: GenreRecipe['
   if (asChosen.timeSignature !== undefined) {
     const asked = parseTimeSignature(asChosen.timeSignature);
     if (!allowAnyMetre && !metres.includes(asked)) throw new Error(`${asChosen.genre} makes ${metres.join(', ')} songs only`);
-    // A chosen common time is stored as common time always is: without the key.
-    params = asked === FOUR_FOUR ? withTimeSignature(asChosen, FOUR_FOUR) as GenerateParams : { ...asChosen, timeSignature: StoredTimeSignatureSchema.parse(asked) };
+    params = paramsInMetre(asChosen, asked);
   } else if (listed) {
-    params = asChosen as GenerateParams;
+    params = paramsInMetre(asChosen, FOUR_FOUR);
     const drawn = drawMetre(params.genre, listed, params.seed);
-    if (drawn !== FOUR_FOUR) return freshParamsWithMetres({ ...params, timeSignature: StoredTimeSignatureSchema.parse(drawn) }, listed);
+    if (drawn !== FOUR_FOUR) return freshParamsWithMetres(paramsInMetre(params, drawn), listed);
   } else {
-    params = asChosen as GenerateParams;
+    params = paramsInMetre(asChosen, FOUR_FOUR);
   }
   // Every fresh song: genre-typical forms of a length that suits the genre, real songs' forms where the genre has them
   // (structure/genre-forms.ts).

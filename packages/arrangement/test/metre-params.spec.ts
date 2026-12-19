@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Song } from '@casperaki/song-schema';
+import { GENRE_VARIANTS, type Song } from '@casperaki/song-schema';
 
 import { drawMetre, drawTimeSignature, freshGenerateParams, freshParamsOfGenre, freshParamsWithMetres, generatorContext, metresOfGenre, storedMetreOf } from '../src/context.js';
 import { generatorParams } from '../src/edits/track-edits.js';
@@ -108,5 +108,15 @@ describe('metre: a caller choosing common time', () => {
 
   it('a chosen 4/4 for a 4/4-only genre gives exactly the params of no choice', () => {
     expect(freshGenerateParams({ ...base, genre: 'brightPop', timeSignature: '4/4' })).toEqual(freshGenerateParams({ ...base, genre: 'brightPop' }));
+  });
+});
+
+describe('metre: style variants', () => {
+  it("every style variant can be in exactly its parent's metres (a request checked against the parent never fails at the drawn variant)", () => {
+    const parents = Object.keys(GENRE_VARIANTS);
+    expect(parents.length).toBeGreaterThan(0);
+    for (const parent of parents) {
+      for (const v of GENRE_VARIANTS[parent]!) expect(metresOfGenre(v.genre), `${parent} -> ${v.genre}`).toEqual(metresOfGenre(parent));
+    }
   });
 });
