@@ -17,6 +17,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { TrackEditError as TrackEditErrorType } from '../../packages/arrangement/src/edits/track-edits.ts';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const [mode, countArg, scratch, only] = process.argv.slice(2);
 if ((mode !== 'children' && mode !== 'others') || !countArg || !scratch?.startsWith('/')) {
@@ -179,7 +181,7 @@ for (const genre of genres) {
         } catch (e) {
           if (e instanceof TrackEditError) {
             row.refusals++;
-            const k = `${what}: ${(e as { code?: string }).code ?? e.message}`;
+            const k = `${what}: ${(e as TrackEditErrorType).code}`;
             refusals[k] = (refusals[k] ?? 0) + 1;
           } else fail(`${label} ${what}`, e);
         }
@@ -215,7 +217,7 @@ for (const genre of genres) {
             alsoIn44[`${genre}: empty song + section: ${e.message}`] = (alsoIn44[`${genre}: empty song + section: ${e.message}`] ?? 0) + 1;
           } else if (e instanceof TrackEditError) {
             row.refusals++;
-            const k = `empty song + section: ${(e as { code?: string }).code ?? e.message}`;
+            const k = `empty song + section: ${(e as TrackEditErrorType).code}`;
             refusals[k] = (refusals[k] ?? 0) + 1;
           } else fail(`${label} empty song`, e);
         }

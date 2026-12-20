@@ -101,7 +101,14 @@ if (process.argv[2] === '--write') {
 }
 
 function existsAllow() {
-  try { readFileSync(ALLOW); return true; } catch { return false; }
+  try {
+    readFileSync(ALLOW);
+    return true;
+  } catch (e) {
+    // only a missing allow list is "none yet"; anything else (no permission, a directory) is an error
+    if (e?.code === 'ENOENT') return false;
+    throw e;
+  }
 }
 
 const allowed = parseAllow();
