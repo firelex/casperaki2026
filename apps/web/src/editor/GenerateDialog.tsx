@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { aiSongOffered, genreTempoRange, humSongOffered, type SongGenre } from '@casperaki/song-schema/genres';
 import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
+import { FOUR_FOUR, parseTimeSignature, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { BrainError } from '../api/client';
 import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
@@ -14,6 +15,7 @@ import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { MAIN_GENRES, SPECIAL_GENRES } from '../types/song';
 import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
+import { humMetreNote, metreChoices, metreOptionLabel, metreRequest, type NewSongWay } from './newSongMetre';
 
 /**
  * "New song" dialog: pick a genre, optionally a title, tempo and key, and
@@ -64,6 +66,15 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   /** An empty song: no generated tracks (upload and record your own), any tempo from 40 to 240. */
   const [empty, setEmpty] = useState(false);
   const tempoRange = empty ? EMPTY_TEMPO_RANGE : genreTempoRange(genre);
+  /** The metre the user picked (undefined: none picked, so the genre draws it, or an empty song is in common time). */
+  const [metre, setMetre] = useState<TimeSignature | undefined>(undefined);
+  // Each genre's metres, from the brain (GET /api/genres); until they come, no metre is offered (and none is sent).
+  const genreList = useQuery({ queryKey: songsQueryKeys.genres, queryFn: ({ signal }) => songsApi.genres(signal), staleTime: Infinity });
+  const way: NewSongWay = creativity === 'hum' ? 'hum' : creativity === 'ai' ? 'ai' : empty ? 'empty' : 'generate';
+  const metres = genreList.data ? metreChoices(genreList.data.genres, genre, way) : undefined;
+  const humNote = genreList.data && way === 'hum' ? humMetreNote(genreList.data.genres, genre) : undefined;
+  /** The picked metre, sent only while it is one the dialog offers now. */
+  const metreSent = metre !== undefined && metres?.includes(metre) ? metre : undefined;
 
   // Each opening starts fresh, on the requested genre.
   useEffect(() => {
@@ -75,6 +86,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setKey('C');
     setSeed(randomSeed());
     setEmpty(false);
+    setMetre(undefined);
     setMelody(standardMelody(g));
     setCreativity('casperakiMelody');
     setAiTaskId(undefined);
@@ -91,7 +103,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   // AI: the song is written in a background task; the window follows its steps and opens the song when it is made.
   const aiStart = useMutation<{ task: BackgroundTask }, Error>({
     mutationFn: () =>
-      tasksApi.startAiSong({ genre, key, bpm, seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed, ...(title.trim() ? { title: title.trim() } : {}) }),
+      tasksApi.startAiSong({ genre, key, bpm, seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed, ...(title.trim() ? { title: title.trim() } : {}), ...metreRequest(metreSent) }),
     onSuccess: ({ task }) => setAiTaskId(task.id),
   });
   const { data: tasks } = useTasks();
@@ -112,7 +124,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const mutation = useMutation<GeneratedSong, Error>({
     mutationFn: () =>
       empty
-        ? songsApi.createEmpty({ genre, key, bpm, ...(title.trim() ? { title: title.trim() } : {}) })
+        ? songsApi.createEmpty({ genre, key, bpm, ...(title.trim() ? { title: title.trim() } : {}), ...metreRequest(metreSent) })
         : songsApi.generate({
         genre,
         key,
@@ -121,6 +133,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         ...(title.trim() ? { title: title.trim() } : {}),
         ...melodyStyleParams(genre, melody),
         ...(creativity === 'casperakiMelody' ? { melody: true } : {}),
+        ...metreRequest(metreSent),
       }),
     onSuccess: (data) => {
       opened(data);
@@ -177,6 +190,8 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
+    // Another genre has its own metres: the pick starts again.
+    setMetre(undefined);
     // The AI and Hum creativities are not offered for a children's song (aiSongOffered, humSongOffered): it goes back to
     // Casperaki.
     if ((creativity === 'ai' && !aiSongOffered(g)) || (creativity === 'hum' && !humSongOffered(g))) setCreativity('casperakiMelody');
@@ -281,6 +296,8 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </fieldset>
           )}
 
+          {humNote ? <p className="text-[13px] text-white/55">{humNote}</p> : null}
+
           {creativity !== 'hum' && (
           <>
           <label className="flex flex-col gap-2">
@@ -358,6 +375,13 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             </label>
           </div>
 
+          <MetrePicker choices={metres} way={way} picked={metreSent} onPick={setMetre} />
+          {genreList.isError ? (
+            <p className="text-[14px] text-err" role="alert">
+              The genres&apos; time signatures could not be read: {errorText(genreList.error)}
+            </p>
+          ) : null}
+
           <details className="group rounded-[10px] border border-line/70 px-4 py-3">
             <summary className="cursor-pointer list-none text-[14px] text-white/75 marker:hidden">
               More options
@@ -416,6 +440,42 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         />
       ) : null}
     </div>
+  );
+}
+
+/** The metre picker: the genre's metres (Casperaki draws one unless the user picks it), or for an empty song all three
+ *  (common time unless another is picked). Nothing when the dialog offers no metre (a common-time genre, a hum). */
+export function MetrePicker({
+  choices,
+  way,
+  picked,
+  onPick,
+}: {
+  choices: readonly TimeSignature[] | undefined;
+  way: NewSongWay;
+  picked: TimeSignature | undefined;
+  onPick(metre: TimeSignature | undefined): void;
+}) {
+  if (!choices) return null;
+  const drawn = way === 'generate' || way === 'ai';
+  if (!drawn && way !== 'empty') throw new Error(`MetrePicker: a ${way} song has no metre to pick`);
+  const value = picked ?? (drawn ? '' : FOUR_FOUR);
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-[14px] font-semibold text-white">Time signature</span>
+      <select
+        value={value}
+        onChange={(e) => onPick(e.target.value === '' ? undefined : parseTimeSignature(e.target.value))}
+        className="h-11 rounded-[8px] border border-line bg-bg px-3 text-[15px] text-white outline-none focus:border-white/50"
+      >
+        {drawn ? <option value="">Casperaki chooses</option> : null}
+        {choices.map((ts) => (
+          <option key={ts} value={ts}>
+            {metreOptionLabel(ts)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

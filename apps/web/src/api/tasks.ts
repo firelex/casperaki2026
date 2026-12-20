@@ -21,6 +21,7 @@
 import type { Song } from '@casperaki/song-schema';
 import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-layer';
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { defaultBrainClient } from './client';
 
@@ -99,6 +100,8 @@ export interface AiSongRequest {
   readonly bpm: number;
   readonly seed: string | number;
   readonly title?: string;
+  /** The metre the user picked (one of the genre's); absent: the genre draws it. */
+  readonly timeSignature?: TimeSignature;
 }
 
 export interface AppliedTask {

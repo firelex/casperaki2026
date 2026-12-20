@@ -14,9 +14,11 @@
  *   GET    /api/songs/:id/render.{mp3,wav}[?download=1]             mastered
  *   GET    /api/songs/:id/render-unmastered.{mp3,wav}[?download=1]  unmastered
  *   GET    /api/songs/:id/render/peaks?bins=
+ *   GET    /api/genres                   every genre: its label and the metres its songs can have
  */
 
 import type { MixOverrides, Song } from '@casperaki/song-schema';
+import type { StoredTimeSignature, TimeSignature } from '@casperaki/song-schema/time-signature';
 import { BrainClient, defaultBrainClient } from './client';
 import type { RenderPeaks } from './renders';
 
@@ -26,6 +28,8 @@ export interface GenerateRequest {
   readonly bpm: number;
   readonly seed: string | number;
   readonly title?: string;
+  /** The metre the user picked (one of the genre's); absent: the genre draws it (common time for a genre without metres). */
+  readonly timeSignature?: TimeSignature;
   readonly params?: Record<string, unknown>;
   /** The vocal tracks show the melody at once (New song's "Casperaki (backing track and melody)"). */
   readonly melody?: boolean;
@@ -69,12 +73,21 @@ export interface Project {
   /** What the lyrics are about, as last given to Write lyrics (null: never given); later rewrites keep it. */
   readonly lyricsAbout: string | null;
   readonly render: RenderInfo;
+  /** The song's metre as its file stores it: present for three-four and six-eight only (a common-time song has none). */
+  readonly timeSignature?: StoredTimeSignature;
 }
 
 export type ProjectArtwork =
   | { readonly state: 'drawing' }
   | { readonly state: 'done'; readonly url: string }
   | { readonly state: 'failed'; readonly message: string };
+
+/** A genre as GET /api/genres lists it: its label and the metres its songs can have (common time first). */
+export interface GenreInfo {
+  readonly genre: string;
+  readonly label: string;
+  readonly metres: readonly TimeSignature[];
+}
 
 export interface ProjectSection {
   readonly name: string;
@@ -117,8 +130,13 @@ export class SongsApi {
     return this.client.post<GeneratedSong>('/api/songs/generate', body, { signal });
   }
 
-  /** A new empty song (no generated tracks): its style, key and tempo (40-240 bpm). */
-  createEmpty(body: { genre: string; key: string; bpm: number; title?: string }, signal?: AbortSignal): Promise<GeneratedSong> {
+  /** Every genre with its label and metres (the New song dialog's metre picker). */
+  genres(signal?: AbortSignal): Promise<{ genres: GenreInfo[] }> {
+    return this.client.get<{ genres: GenreInfo[] }>('/api/genres', { signal });
+  }
+
+  /** A new empty song (no generated tracks): its style, key and tempo (40-240 bpm), and the metre picked (absent: common time). */
+  createEmpty(body: { genre: string; key: string; bpm: number; title?: string; timeSignature?: TimeSignature }, signal?: AbortSignal): Promise<GeneratedSong> {
     return this.client.post<GeneratedSong>('/api/songs/empty', body, { signal });
   }
 
@@ -180,6 +198,7 @@ export const songsApi = new SongsApi();
 /** TanStack Query keys, centralised so cache invalidation has one source. */
 export const songsQueryKeys = {
   list: ['songs'] as const,
+  genres: ['genres'] as const,
   song: (id: string) => ['song', id] as const,
   at: (key: string) => ['song-at', key] as const,
   versions: (key: string) => ['song-versions', key] as const,

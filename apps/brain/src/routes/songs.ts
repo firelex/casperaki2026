@@ -539,6 +539,8 @@ function projectJson(p: ProjectRow, renders: RenderService | undefined) {
     mixOverrides: p.mixOverrides,
     mixUpdatedAt: p.mixUpdatedAt,
     lyricsAbout: p.lyricsAbout,
+    // The metre as the song file has it: written for three-four and six-eight only, so a common-time project is as it was.
+    ...(p.timeSignature === FOUR_FOUR ? {} : { timeSignature: p.timeSignature }),
     artwork:
       p.artwork === null
         ? null

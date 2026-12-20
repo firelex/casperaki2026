@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SongGenre as Genre } from '@casperaki/song-schema/genres';
+import { beatsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,8 @@ import { VocalsCredit } from '../layout/VocalsCredit';
 import { renderInFlight, renderLabel, songsApi, songsQueryKeys, type Project } from '../api/songs';
 import type { LiveStatus } from '../audio/livePlayer';
 import { GenerateDialog } from '../editor/GenerateDialog';
+import { tempoText } from '../editor/metre';
+import { songMetreLabel } from '../editor/newSongMetre';
 import { sectionColor } from '../editor/sectionColor';
 import { GENRE_BLURBS, GENRE_LABELS, genreLabel } from '../types/genres';
 import { NEW_SONG_GENRES } from '../types/song';
@@ -43,10 +46,10 @@ function writeView(v: View): void {
   }
 }
 
-/** Length of a song in m:ss, from its sections and tempo. */
+/** Length of a song in m:ss, from its sections, metre and tempo. */
 function songLength(p: Project): string {
   const bars = p.sections.reduce((n, s) => n + s.bars, 0);
-  const sec = Math.round((bars * 4 * 60) / p.bpm);
+  const sec = Math.round((bars * beatsPerBar(timeSignatureOf(p)) * 60) / p.bpm);
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
@@ -465,7 +468,7 @@ function SongCard({
   const [draft, setDraft] = useState(project.title);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const r = project.render;
-  const meta = [project.genre === null ? null : genreLabel(project.genre), `${project.bpm} BPM`, project.key]
+  const meta = [project.genre === null ? null : genreLabel(project.genre), `${tempoText(timeSignatureOf(project), project.bpm)} BPM`, project.key, songMetreLabel(project)]
     .filter(Boolean)
     .join(' · ');
 
@@ -835,7 +838,7 @@ function SongTable({
                 </td>
                 <td className={`${cell} text-white/70`}>{p.genre === null ? '—' : genreLabel(p.genre)}</td>
                 <td className={`${cell} font-mono text-white/70`}>{p.key}</td>
-                <td className={`${cell} text-right font-mono text-white/70`}>{p.bpm}</td>
+                <td className={`${cell} text-right font-mono text-white/70`}>{tempoText(timeSignatureOf(p), p.bpm)}</td>
                 <td className={`${cell} text-right font-mono text-white/70`}>{songLength(p)}</td>
                 <td className={`${cell} text-white/55`}>{timeAgo(p.updatedAt)}</td>
                 <td className={`${cell} text-white/55`}>

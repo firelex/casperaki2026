@@ -96,4 +96,16 @@ describe('a song\'s metre at the brain', () => {
     expect(body.genres.find((g) => g.genre === 'brightPop')).toEqual({ genre: 'brightPop', label: 'Bright pop', metres: ['4/4'] });
     for (const g of body.genres) expect(g.metres[0]).toBe('4/4');
   });
+
+  it('GET /api/songs: a 3/4 or 6/8 song\'s project names its metre (the song card shows it); a 4/4 project has none', async () => {
+    await post(`${h.url}/api/songs/empty`, { genre: 'ballad', key: 'C', bpm: 100, timeSignature: '3/4', title: 'Waltz' });
+    await post(`${h.url}/api/songs/empty`, { genre: 'ballad', key: 'C', bpm: 100, timeSignature: '6/8', title: 'Jig' });
+    await post(`${h.url}/api/songs/empty`, { genre: 'ballad', key: 'C', bpm: 100, title: 'Plain' });
+    const { projects } = (await (await fetch(`${h.url}/api/songs`)).json()) as { projects: { title: string; timeSignature?: string }[] };
+    const byTitle = new Map(projects.map((p) => [p.title, p]));
+    expect(byTitle.get('Waltz')!.timeSignature).toBe('3/4');
+    expect(byTitle.get('Jig')!.timeSignature).toBe('6/8');
+    expect('timeSignature' in byTitle.get('Plain')!).toBe(false);
+  });
 });
+

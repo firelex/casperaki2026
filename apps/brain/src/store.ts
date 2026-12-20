@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import Database, { type Database as BetterSqliteDatabase } from 'better-sqlite3';
 
-import { MixOverridesSchema, parseSong, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { MixOverridesSchema, parseSong, timeSignatureOf, type MixOverrides, type Song, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema';
 
 export interface StoredSong {
   readonly id: string;
@@ -49,6 +49,8 @@ export interface ProjectRow {
   /** What the song's lyrics are about, as the owner last said it for Write lyrics (null: never said); later rewrites
    *  keep it (owner 2026-12-11). */
   readonly lyricsAbout: string | null;
+  /** The song's metre, read from its file (timeSignatureOf: a file without one is in common time). */
+  readonly timeSignature: TimeSignature;
 }
 
 /** A project's artwork, drawn in the background (see artwork/tasks.ts). */
@@ -398,7 +400,8 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
   const projectSelect = `SELECT p.id, p.owner_id, p.song_id, p.title, p.created_at, p.updated_at, p.mix_overrides, p.mix_updated_at,
                                 p.artwork_state, p.artwork_task, p.artwork_detail, p.lyrics_about,
                                 s.genre, s.key_text, s.bpm,
-                                json_extract(s.canonical, '$.songStructure') AS structure
+                                json_extract(s.canonical, '$.songStructure') AS structure,
+                                json_extract(s.canonical, '$.timeSignature') AS time_signature
                            FROM projects p JOIN songs s ON s.id = p.song_id`;
   const getProjectStmt = db.prepare(`${projectSelect} WHERE p.owner_id = ? AND p.song_id = ?`);
   const listProjectsStmt = db.prepare(`${projectSelect} WHERE p.owner_id = ? ORDER BY p.updated_at DESC`);
@@ -813,6 +816,8 @@ interface ProjectDbRow {
   key_text: string;
   bpm: number;
   structure: string | null;
+  /** The song file's `timeSignature` (null: the file has none, a common-time song). */
+  time_signature: string | null;
   mix_overrides: string | null;
   mix_updated_at: string | null;
   artwork_state: string | null;
@@ -842,6 +847,7 @@ function toProjectRow(row: ProjectDbRow): ProjectRow {
     mixUpdatedAt: row.mix_updated_at,
     artwork: artworkOf(row),
     lyricsAbout: row.lyrics_about,
+    timeSignature: timeSignatureOf(row.time_signature === null ? {} : { timeSignature: row.time_signature as StoredTimeSignature }),
   };
 }
 
