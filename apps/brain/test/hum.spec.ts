@@ -172,7 +172,8 @@ describe('POST /api/hum/*', () => {
     }
 
     const song = await fetch(`${url}/api/hum/song`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ analysisId: a.id, alternative: 0, genre: 'ballad' }) });
-    expect(song.status).toBe(201);
+    // the body names the failure when the song is not made
+    expect(song.status, await song.clone().text()).toBe(201);
     const { songId } = (await song.json()) as { songId: string };
     const stored = store.get(songId)!;
     expect(stored.song.key).toBe('Em');

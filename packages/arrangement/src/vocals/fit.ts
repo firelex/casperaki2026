@@ -53,7 +53,7 @@ export function transposeChordSymbol(symbol: string, semitones: number): ChordSy
 /**
  * The borrowed melody's chords laid over `bars` bars, one chord per beat, the
  * way the melody itself is laid out (whole repeats, then the tail copied in
- * chunks of 4 / 2 / 1 bars).
+ * chunks of 4 / 2 / 1 bars); a section shorter than the melody takes its first bars.
  */
 export function mergedChordBars(merged: MergedPrecedent, bars: number): string[][] {
   const { start, end } = merged.properties;
@@ -66,6 +66,8 @@ export function mergedChordBars(merged: MergedPrecedent, bars: number): string[]
       if (!entry) throw new Error(`mergedChordBars: the borrowed melody has no chord on beat ${beat}`);
       return entry.chord;
     });
+  // A section shorter than the melody (a hummed 8-bar chorus in a shorter chorus) takes the melody's first bars.
+  if (bars < length) return Array.from({ length: bars }, (_, j) => patternBar(j));
   const out: string[][] = [];
   const iterations = Math.floor(bars / length);
   for (let i = 0; i < iterations; i++) for (let j = 0; j < length; j++) out.push(patternBar(j));

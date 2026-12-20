@@ -129,9 +129,16 @@ export function writeVocals(
   const keepsChords = (type: string) => recipeLoop || (chosen && !(type === 'chorus' && userChorusOf(ctx.params.params)));
   // Chords given for a section (the CHORDS_PARAM, a song's chords kept while its arrangement is made again) stay.
   const given = ctx.params.params?.[CHORDS_PARAM] as Record<string, unknown> | undefined;
+  const takesMelodyChords = (name: string, type: string) => !keepsChords(type) && given?.[name] === undefined;
+  // A section shorter than its borrowed melody (a hummed 8-bar chorus in a shorter chorus) that takes the melody's
+  // chords sings the melody's first bars over them (this path failed before 2026-12-20: its chords had holes). One
+  // keeping its own chords is laid as it always was (a melody longer than the section lays no notes there), so those
+  // songs stay as they are.
+  const laidMerged = (segment: Segment, s: { merged: MergedPrecedent; type: string }) =>
+    takesMelodyChords(segment.name, s.type) ? firstBarsOf(ctx.timeSignature, s.merged, segment.bars.length) : s.merged;
   const sungStructure: SongStructure = structure.map((segment) => {
     const s = sung.get(segment.name);
-    if (!s || keepsChords(s.type) || given?.[segment.name] !== undefined) return segment;
+    if (!s || !takesMelodyChords(segment.name, s.type)) return segment;
     const chordBars = mergedChordBars(s.merged, segment.bars.length);
     return {
       ...segment,
@@ -139,7 +146,8 @@ export function writeVocals(
     };
   });
   const hummed = [...sung].find(([, s]) => s.type === 'chorus');
-  const hummedSegment = hummed && chosen ? buildSegmentSkeleton(ctx.timeSignature, sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
+  const hummedSection = hummed ? sungStructure.find((s) => s.name === hummed[0])! : undefined;
+  const hummedSegment = hummed && hummedSection && chosen ? buildSegmentSkeleton(ctx.timeSignature, hummedSection, laidMerged(hummedSection, hummed[1]), 'chorus', keyOffset, false) : undefined;
   const melodies = chosenFor(ctx, sungStructure, hummedSegment);
   for (const segment of sungStructure) {
     const type = baseType(segment.name);
@@ -150,7 +158,7 @@ export function writeVocals(
       continue;
     }
     const s = sung.get(segment.name);
-    if (s) skeleton.push(buildSegmentSkeleton(ctx.timeSignature, segment, s.merged, s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
+    if (s) skeleton.push(buildSegmentSkeleton(ctx.timeSignature, segment, laidMerged(segment, s), s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
   }
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
@@ -269,6 +277,21 @@ function nearestChordToneUnder(symbol: string, note: number, ceiling: number): n
   const pcs = new Set(chord.intervals.map((iv) => (((chord.root + iv) % 12) + 12) % 12));
   for (let m = Math.min(note - 1, ceiling); m > ceiling - 12; m--) if (pcs.has(((m % 12) + 12) % 12)) return m;
   throw new Error(`generateVocalMelody: no note of ${symbol} within an octave under ${ceiling}`);
+}
+
+/** The borrowed melody as a section of `bars` bars sings it: whole, or, in a section shorter than the melody (a hummed
+ *  8-bar chorus in a shorter chorus), its first `bars` bars, a note running past them cut at their end (as
+ *  mergedChordBars lays its chords, and chosenSegment a tune). */
+function firstBarsOf(ts: TimeSignature, merged: MergedPrecedent, bars: number): MergedPrecedent {
+  const { start, end } = merged.properties;
+  if (bars >= end - start) return merged;
+  const span = bars * beatsPerBar(ts);
+  const melody = Object.fromEntries(
+    Object.entries(merged.melody)
+      .filter(([beat]) => Number.parseFloat(beat) < span)
+      .map(([beat, entries]) => [beat, entries.map((e) => ({ ...e, duration: Math.min(e.duration, span - Number.parseFloat(beat)) }))]),
+  );
+  return { ...merged, properties: { ...merged.properties, end: start + bars }, melody };
 }
 
 /** `lessonCeiling`: a recipe lesson's highest note for the section type (EDM's pre-chorus and chorus, owner 2026-12-03:

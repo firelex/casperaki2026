@@ -104,6 +104,18 @@ describe('catchy songs', () => {
   });
 
   const hum = { melody: Array.from({ length: 16 }, (_, i) => ({ beat: i * 2, midi: [67, 69, 71, 72][i % 4]!, duration: 1.5 })), chords: Array.from({ length: 16 }, (_, i) => ['C', 'Am', 'F', 'G'][Math.floor(i / 2) % 4]!) };
+  it('a hummed 8-bar chorus in a 4-bar chorus sings and plays its first 4 bars (final fix wave 2026-12-20: was a 500)', () => {
+    for (const genre of ['brightPop', 'ballad']) {
+      const song = orchestrate(fresh(genre, 'hum-short', 'C', { userChorus: hum, structure: [{ name: 'verse1', bars: 8 }, { name: 'chorus1', bars: 4 }] }));
+      const chorus = song.songStructure.find((s) => s.name === 'chorus1')!;
+      expect(chorus.bars).toHaveLength(4);
+      const whole = orchestrate(fresh(genre, 'hum-short', 'C', { userChorus: hum, structure: [{ name: 'verse1', bars: 8 }, { name: 'chorus1', bars: 8 }] }));
+      expect(chorus.bars.map((b) => b.chords)).toEqual(whole.songStructure.find((s) => s.name === 'chorus1')!.bars.slice(0, 4).map((b) => b.chords));
+      const notes = sung(song, 'chorus1');
+      expect(notes.slice(0, 4).map((n) => n.midi % 12)).toEqual([7, 9, 11, 0]);
+      expect(notes.every((n) => n.start < 16)).toBe(true);
+    }
+  });
   it('a hummed chorus keeps its notes and chords; the verse lies under it', () => {
     const song = orchestrate(fresh('brightPop', 'hum', 'C', { userChorus: hum }));
     const chorus = first(song, 'chorus');

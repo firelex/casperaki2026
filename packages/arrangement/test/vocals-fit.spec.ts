@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseChord, parseKey } from '@casperaki/music-theory';
 
 import { orchestrate } from '../src/index.js';
-import { keyOffsetFromC, transposeChordSymbol } from '../src/vocals/fit.js';
+import { keyOffsetFromC, mergedChordBars, transposeChordSymbol } from '../src/vocals/fit.js';
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 
@@ -61,5 +61,26 @@ describe('vocal melody fits the song', () => {
     expect(keyOffsetFromC('E')).toBe(4);
     expect(keyOffsetFromC('Am')).toBe(0);
     expect(keyOffsetFromC('F#m')).toBe(9);
+  });
+});
+
+describe('mergedChordBars (final fix wave 2026-12-20: a hummed chorus shorter than its melody)', () => {
+  const CHORDS = ['C', 'Am', 'F', 'G', 'Em', 'Dm', 'A', 'E'];
+  /** A borrowed melody of 8 bars, bar j's four beats on CHORDS[j]. */
+  const merged = {
+    properties: { start: 0, end: 8 },
+    chords: Object.fromEntries(Array.from({ length: 32 }, (_, b) => [b.toFixed(1), { chord: CHORDS[Math.floor(b / 4)]! }])),
+  } as unknown as Parameters<typeof mergedChordBars>[0];
+  it('a 4-bar section takes the melody\'s first 4 bars, with no holes', () => {
+    const out = mergedChordBars(merged, 4);
+    expect(out).toHaveLength(4);
+    expect(out).toEqual(CHORDS.slice(0, 4).map((c) => [c, c, c, c]));
+  });
+  it('a 3-bar section takes its first 3 bars', () => {
+    expect(mergedChordBars(merged, 3)).toEqual(CHORDS.slice(0, 3).map((c) => [c, c, c, c]));
+  });
+  it('a 12-bar section repeats it once, then copies the last 4 bars', () => {
+    const out = mergedChordBars(merged, 12);
+    expect(out.map((b) => b[0])).toEqual([...CHORDS, ...CHORDS.slice(4, 8)]);
   });
 });
