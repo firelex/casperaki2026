@@ -1,10 +1,12 @@
 // Makes sung songs on the listening brain (scripts/listening-brain.sh): generate, Write melody, Write lyrics, Sing, render.
-// node scripts/listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title[:melody style]> ... (the lyrics are built on the title)
+// node scripts/listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title[:melody style[:metre]]> ... (the lyrics are built on
+// the title; an empty melody style is none; metre 3/4 or 6/8 asks for the song in it, absent the genre draws). Each song: <name>.json,
+// <name>.mp3 (mastered) and <name>-unmastered.mp3.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const BASE = 'http://127.0.0.1:16599';
 const [out, singerId, ...songs] = process.argv.slice(2);
-if (!out || !singerId || songs.length === 0) throw new Error('usage: listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title[:melody style]> ...');
+if (!out || !singerId || songs.length === 0) throw new Error('usage: listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title[:melody style[:metre]]> ...');
 await mkdir(out, { recursive: true });
 const source = await readFile(new URL('../apps/brain/src/auth/demoAuth.ts', import.meta.url), 'utf8');
 const login = /DEMO_CREDENTIALS = \{\s*email: '([^']+)',\s*password: '([^']+)'/u.exec(source);
@@ -36,11 +38,12 @@ async function task(body) {
 }
 
 async function make(spec) {
-  const [genre, key, bpm, seed, title, melodyStyle] = spec.split(':');
+  const [genre, key, bpm, seed, title, melodyStyle, timeSignature] = spec.split(':');
   if (!title) throw new Error(`${spec}: no title`);
+  if (timeSignature !== undefined && !['3/4', '6/8'].includes(timeSignature)) throw new Error(`${spec}: metre ${timeSignature} (3/4 or 6/8)`);
   const name = melodyStyle ? `${genre}-${melodyStyle}` : genre;
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} ${name}: ${s}`);
-  const made = await json('POST', '/api/songs/generate', { genre, key, bpm: Number(bpm), seed, title, ...(melodyStyle ? { params: { melodyStyle } } : {}) });
+  const made = await json('POST', '/api/songs/generate', { genre, key, bpm: Number(bpm), seed, title, ...(melodyStyle ? { params: { melodyStyle } } : {}), ...(timeSignature ? { timeSignature } : {}) });
   const { song } = await json('POST', '/api/tracks/edit', { song: made.song, op: { kind: 'writeMelody' } });
   const worded = await task({ kind: 'writeLyrics', songId: made.id, song });
   log('lyrics written');
@@ -56,7 +59,8 @@ async function make(spec) {
     await wait(3000);
   }
   await writeFile(`${out}/${name}.mp3`, Buffer.from(await (await call('GET', `/api/songs/${sung.id}/render.mp3`)).arrayBuffer()));
-  log(`saved ${out}/${name}.mp3`);
+  await writeFile(`${out}/${name}-unmastered.mp3`, Buffer.from(await (await call('GET', `/api/songs/${sung.id}/render-unmastered.mp3`)).arrayBuffer()));
+  log(`saved ${out}/${name}.mp3 (song ${sung.id})`);
 }
 const results = await Promise.allSettled(songs.map(make));
 results.forEach((r, i) => r.status === 'rejected' && console.error(`FAILED ${songs[i]}: ${r.reason.stack}`));
