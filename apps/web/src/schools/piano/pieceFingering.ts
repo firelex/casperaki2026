@@ -27,13 +27,16 @@ interface NoteElement {
  *  (a trill, a mordent) plays several, and its own key is the one held longest. */
 function keysOf(e: NoteElement, where: string): number[] {
   const midi = e.midiPitches
-  const count = e.pitches?.length ?? 0
+  // Keys held by a tie from the chord before are not struck again; abcjs plays them anyway when the tie does not join
+  // (another voice's note, or a different accidental), so it plays between the new keys and all the written ones.
+  const total = e.pitches?.length ?? 0
+  const struck = (e.pitches ?? []).filter((p) => p.endTie !== true).length
   if (!midi || midi.length === 0) throw new Error(`${where}: abcjs gave the note no keys (was the tune's audio set up?)`)
-  if ((e.decoration ?? []).some((d) => ORNAMENTS.has(d)) && count === 1) {
+  if ((e.decoration ?? []).some((d) => ORNAMENTS.has(d)) && total === 1) {
     return [midi.reduce((a, b) => (b.duration > a.duration ? b : a)).pitch]
   }
   const keys = [...new Set(midi.map((m) => m.pitch))].sort((a, b) => a - b)
-  if (keys.length !== count) throw new Error(`${where}: ${count} written key(s) but abcjs plays ${keys.length}`)
+  if (keys.length < struck || keys.length > total) throw new Error(`${where}: ${total} written key(s), ${struck} of them struck, but abcjs plays ${keys.length}`)
   return keys
 }
 
@@ -73,6 +76,17 @@ export function pieceVoices(tune: abcjs.TuneObject): { hand: 'right' | 'left'; n
           // A note tied from the one before is not struck again: the hand holds it.
           if (pitches.length > 0 && pitches.every((p) => p.endTie === true)) continue
           const fingers = (raw.decoration ?? []).filter((d) => FINGER.test(d)).map(Number)
+          // abcjs plays nothing for a few written notes (a key another voice already holds): with no finger on it, the
+          // note is passed over, and the next fingered note is compared with nothing before it.
+          if (!raw.midiPitches || raw.midiPitches.length === 0) {
+            if (fingers.length > 0) throw new Error(`${v.name}, ${where}: a fingered note that abcjs does not play`)
+            v.notes.push({ pitches: [], fingers: [], afterRest: v.rest, legato, where })
+            v.rest = false
+            continue
+          }
+          // A chord partly held from the one before (abcjs plays fewer keys than are written): which written finger
+          // belongs to which struck key cannot be told.
+          if (fingers.length > 0 && new Set(raw.midiPitches.map((m) => m.pitch)).size < pitches.length) throw new Error(`${v.name}, ${where}: fingers on a chord whose keys are partly tied from the chord before; finger the chord where it is first struck`)
           v.notes.push({ pitches: keysOf(raw, `${v.name}, ${where}`), fingers, afterRest: v.rest, legato, where })
           v.rest = false
         }

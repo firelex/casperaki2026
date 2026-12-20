@@ -42,13 +42,8 @@ describe('the piano pieces', () => {
     }
   });
 
-  /** Pieces whose fingers are still being written (the Schubert Impromptus, added 2026-12-20, have none yet). Empty
-   *  this list as each one is fingered. */
-  const FINGERING_PENDING = new Set(['28-schubert-impromptu-c-minor-d899-1', '29-schubert-impromptu-e-flat-major-d899-2', '30-schubert-impromptu-g-flat-major-d899-3', '31-schubert-impromptu-a-flat-major-d899-4', '32-schubert-impromptu-f-minor-d935-1', '33-schubert-impromptu-a-flat-major-d935-2', '34-schubert-impromptu-b-flat-major-d935-3', '35-schubert-impromptu-f-minor-d935-4']);
-
   it('fingers every piece by the school\'s rules (FINGERING.md), both hands', () => {
     for (const p of PIECES) {
-      if (FINGERING_PENDING.has(p.slug)) continue;
       const tune = abcjs.parseOnly(p.abc)[0]!;
       tune.setUpAudio({});
       expect(checkPieceFingering(tune, p.hand), p.slug).toEqual([]);

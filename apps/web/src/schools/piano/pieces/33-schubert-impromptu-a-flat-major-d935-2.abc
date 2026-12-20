@@ -16,73 +16,73 @@ V:LH2 clef=bass
 V:LH3 clef=bass
 K:Ab
 %
-[V:RH] !pp!"^sempre ligato"E | A (A3/2 B/) | A (G3/2 B/) | (B A B) | c2 E |
+[V:RH] !pp!"^sempre ligato"!2!E | !4!A (A3/2 !5!B/) | A (!3!G3/2 B/) | (B A B) | !5!c2 E |
 [V:RH2] x | [CE] [CE]2 | [DE] [DE]2 | z E [DE] | [CE]2 x |
 [V:RH3] x | x3 | x3 | x3 | x3 |
-[V:LH] E, | E, E,2 | E, E,2 | E, E, E, | E,2 E, |
+[V:LH] !1!E, | E, E,2 | E, E,2 | E, E, E, | E,2 E, |
 [V:LH2] x | (A,,3 | B,,3) | (C,2 G,,) | A,,2 x |
 [V:LH3] x | x3 | x3 | x3 | x3 |
 %
-[V:RH] [CEc] ([CEc]3/2 [DEd]/) | [CEc] ([B,EB]3/2 [CEc]/) | !<(![B,EB] !<)![A,EA] !>(!e3/4!>)!d/4 | c2 e |
+[V:RH] !1!!2!!5![CEc] ([CEc]3/2 [DEd]/) | [CEc] (!1!!3!!5![B,EB]3/2 [CEc]/) | !<(![B,EB] !<)![A,EA] !>(!!5!e3/4!>)!!4!d/4 | c2 !2!e |
 [V:RH2] x3 | x3 | x2 [EB] | [EA]2 x |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] E, E,2 | E, E,2 | E, E, E, | E,2 E, |
 [V:LH2] (A,,3 | D,3) | (C,2 G,,) | A,,2 x |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] a (a3/2 b/) | a (g3/2 b/) | (b a b) | c'2 e |
+[V:RH] !4!a (a3/2 !5!b/) | a (!3!g3/2 b/) | (b a b) | !5!c'2 !2!e |
 [V:RH2] [ce] [ce]2 | [de] [de]2 | z e [de] | [ce]2 x |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] E, E,2 | E, E,2 | E, E, E, | E,2 E, |
 [V:LH2] (A,,3 | B,,3) | (C,2 G,, | A,,2) x |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] c' (!<(!c'3/2 !<)!d'/) | !>(!c' (b3/2 !>)!c'/) | b !turn!a c'3/4b/4 | a2 ::
+[V:RH] !4!c' (!<(!c'3/2 !<)!!5!d'/) | !>(!c' (!3!b3/2 !>)!c'/) | b !turn!!3!a !5!c'3/4b/4 | a2 ::
 [V:RH2] [ce] [ce]2 | [c=e] [ce]2 | [cf] [cf] [dg] | c2 ::
 [V:RH3] x3 | x3 | x3 | x2 ::
 [V:LH] E, E,2 | C, C,2 | C, C, _E, | E,2 ::
 [V:LH2] (A,,3 | G,,3) | (F,,2 _E,, | A,,2) ::
 [V:LH3] x3 | x3 | x3 | x2 ::
 %
-[V:RH] z/ !f![EAe]/ | (.!>![EAe] .[EAe]3/2) [CEc]/ | (.!>![CEc] .[CEc]3/2) [CFA]/ | .[CFA] .[DEB] .[DEGBd] | [CEAc]2- [CEAc]/!ff![FAf]/ |
+[V:RH] z/ !f!!1!!2!!5![EAe]/ | (.!>![EAe] .[EAe]3/2) [CEc]/ | (.!>![CEc] .[CEc]3/2) [CFA]/ | .[CFA] !1!!2!!5!.[DEB] !1!!2!!3!!4!!5!.[DEGBd] | !1!!2!!3!!5![CEAc]2- [CEAc]/!ff![FAf]/ |
 [V:RH2] x | x3 | x3 | x3 | x3 |
 [V:RH3] x | x3 | x3 | x3 | x3 |
-[V:LH] z/ [C,A,C]/ | (.[C,A,C] .[C,A,C]3/2) [A,,E,A,]/ | (.[A,,E,A,] .[A,,E,A,]3/2) [F,,F,]/ | .[F,,F,] .[G,,G,] .[E,,E,] | [A,,E,A,]2- [A,,E,A,]/[D,,A,,D,]/ |
+[V:LH] z/ !5!!2!!1![C,A,C]/ | (.[C,A,C] .[C,A,C]3/2) [A,,E,A,]/ | (.[A,,E,A,] .[A,,E,A,]3/2) [F,,F,]/ | .[F,,F,] .[G,,G,] .[E,,E,] | !5!!2!!1![A,,E,A,]2- [A,,E,A,]/!5!!3!!1![D,,A,,D,]/ |
 [V:LH2] x | x3 | x3 | x3 | x3 |
 [V:LH3] x | x3 | x3 | x3 | x3 |
 %
-[V:RH] (!>!.[FAf] .[FAf]3/2) [FAd]/ | (!>!.[FAd] .[FAd]3/2) [FA]/ | .[FA] .[_G__Bd] .[GBd_g] | [FAdf]2- [FAdf]/[_Gd_g]/ |
+[V:RH] (!>!.[FAf] .[FAf]3/2) !1!!2!!4![FAd]/ | (!>!.[FAd] .[FAd]3/2) [FA]/ | .[FA] !1!!2!!4!.[_G__Bd] !1!!2!!3!!5!.[GBd_g] | !1!!2!!3!!5![FAdf]2- [FAdf]/!1!!2!!5![_Gd_g]/ |
 [V:RH2] x3 | x3 | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] (.[D,,A,,D,] .[D,,A,,D,]3/2) [D,,A,,D,]/ | (.[D,,A,,D,] .[D,,A,,D,]3/2) [D,,D,]/ | .[D,,D,] .[__B,,,__B,,] .[_G,,,_G,,] | [D,,D,]2- [D,,D,]/[__B,,,__B,,]/ |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] (!>(!"_ffz"[_Gd_g]3 | (!p!!>)!_f) e d/!wedge!A/) | !>(!"_ffz"[DA]3 | {A}(!p!!>)!_c B A) |
+[V:RH] (!>(!"_ffz"[_Gd_g]3 | (!p!!>)!!4!_f) !3!e d/!wedge!!1!A/) | !>(!"_ffz"!1!!3![DA]3 | {A}(!p!!>)!!5!_c !4!B A) |
 [V:RH2] x3 | =G2- G/ D/ | x2 {BAGA}y0 x | [=DA]3 |
 [V:RH3] x3 | d2 x | x3 | x3 |
 [V:LH] [__B,,,__B,,]3- | [__B,,,__B,,]2- [B,,,B,,]/!wedge![_F,,_F,]/ | [_F,,_F,]3- | [_F,,_F,]3 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] (!pp!.E .E2) | (.E .!fermata!E) !pp!E | A (A3/2 B/) | A (G3/2 B/) |
+[V:RH] (!pp!!4!.E .E2) | (.E .!fermata!E) !pp!!2!E | A (A3/2 B/) | A (G3/2 B/) |
 [V:RH2] [A,=C]3 | !fermata![G,B,_D]2 x | [CE] [CE]2 | [DE] [DE]2 |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] (.E, .E,2) | (.E, .E,) .E, | E, E,2 | E, E,2 |
 [V:LH2] E,,3 | !fermata!E,,2 x | (A,,3 | B,,3) |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] B A B | c2 E | [CEc] ([CEc]3/2 [B,DB]/) | ([B,DB] !<(![=A,C=A]3/2) !<)![B,DB]/ |
+[V:RH] B A B | c2 E | !1!!2!!5![CEc] ([CEc]3/2 [B,DB]/) | ([B,DB] !<(![=A,C=A]3/2) !<)![B,DB]/ |
 [V:RH2] z E [DE] | [CE]2 x | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] E, E, E, | E,2 E, | E, E,2 | E, E,3/2 D,/ |
 [V:LH2] (C,2 G,, | A,,2) x | _G,,3 | F,,2- F,,/_F,,/ |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] ([B,DB] [_A,C_A]) .[G,B,G] | [A,CA]2 e | a (a3/2 b/) | a (g3/2 b/) |
+[V:RH] ([B,DB] [_A,C_A]) .[G,B,G] | [A,CA]2 !2!e | a (a3/2 b/) | a (g3/2 b/) |
 [V:RH2] x3 | x3 | [ce] [ce]2 | [de] [de]2 |
 [V:RH3] x3 | x3 | x3 | x3 |
-[V:LH] ([_F,,D,] [E,,E,]) .[E,,D,E,] | [A,,C,E,]2 E, | E, E,2 | E, E,2 |
+[V:LH] (!5!!1![_F,,D,] [E,,E,]) !5!!2!!1!.[E,,D,E,] | !5!!3!!1![A,,C,E,]2 E, | E, E,2 | E, E,2 |
 [V:LH2] x3 | x3 | A,,3 | B,,3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
@@ -100,10 +100,10 @@ K:Ab
 [V:LH2] _F,, E,, E,, | A,,2 :| [K:Db]
 [V:LH3] x3 | x2 :| [K:Db]
 %
-[V:RH] (!p!A, |: (3F,/)A,/D/ (3!>!F/D/A,/ (3F,/A,/D/ | (3A,/D/F/ (3!>!A/F/D/ (3A,/D/F/ | (3=D/F/A/ (3E/G/A/ (3!<(!E/G/!<)!=A/ | (3!>(!C/G/!>)!B/ (3C/F/_A/ (3C/E/G/ |
+[V:RH] (!p!!2!A, |: (3!1!F,/)A,/D/ (3!>!!5!F/D/A,/ (3F,/A,/D/ | (3!1!A,/D/F/ (3!>!!5!A/F/D/ (3A,/D/F/ | (3!1!=D/F/!4!A/ (3!1!E/G/A/ (3!<(!E/G/!<)!=A/ | (3!>(!!1!C/G/!>)!!5!B/ (3C/F/_A/ (3C/E/G/ |
 [V:RH2] x |: x3 | x3 | x3 | x3 |
 [V:RH3] x |: x3 | x3 | x3 | x3 |
-[V:LH] x |: z !>!A,,2- | A,, !>!A,,2- | A,, !>!A,,2- | A,, !>!A,,2- |
+[V:LH] x |: z !>!!1!A,,2- | A,, !>!A,,2- | A,, !>!A,,2- | A,, !>!A,,2- |
 [V:LH2] (A,, |: D,,3) | F,,3 | C,,3 | A,,,3 |
 [V:LH3] x |: x3 | x3 | x3 | x3 |
 %
@@ -114,10 +114,10 @@ K:Ab
 [V:LH2] D,,3 | F,,3 | C,,3 | A,,,3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] (3c/e/f/ (3"_decresc."B/d/f/ (3A/c/f/ | (3A/B/f/ (3G/B/e/ (3F/B/d/ | (3E/A/c/ (3!pp!F/A/d/ (3G/A/e/ | (3F/A/d/ (3A/F/D/ (3F/D/A,/ ::
+[V:RH] (3!1!c/e/f/ (3"_decresc."!1!B/d/!4!f/ (3!1!A/c/!5!f/ | (3!1!A/B/!5!f/ (3!1!G/B/e/ (3!1!F/B/d/ | (3E/A/c/ (3!pp!F/A/d/ (3G/A/e/ | (3F/A/d/ (3A/F/D/ (3F/D/A,/ ::
 [V:RH2] x3 | x3 | x3 | x3 ::
 [V:RH3] x3 | x3 | x3 | x3 ::
-[V:LH] (B,,, [B,,,B,,]2) | (E,, E, G,) | (A,, A,2-) | A,2 z ::
+[V:LH] (B,,, !5!!1![B,,,B,,]2) | (E,, E, G,) | (A,, A,2-) | A,2 z ::
 [V:LH2] x3 | (E,,2 G,,) | A,,- (A,,2 | D,2) x ::
 [V:LH3] x3 | x3 | x3 | x3 ::
 %
@@ -128,26 +128,26 @@ K:Ab
 [V:LH2] D,,3 | _F,,3 | C,,3 | A,,,3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] (3_F/A/d/ (3!>!_f/d/A/ (3F/A/d/ | (3A/d/_f/ (3!>!a/f/d/ (3A/d/f/ | (3e/g/a/ (3e/g/b/ (3"_cresc."e/g/c'/ | (3d/_f/d'/ (3e/g/e'/ (3_f/a/_f'/ || [K:C]
+[V:RH] (3_F/A/d/ (3!>!_f/d/A/ (3F/A/d/ | (3A/d/_f/ (3!>!a/f/d/ (3A/d/f/ | (3!1!e/g/a/ (3e/g/!4!b/ (3"_cresc."e/g/!5!c'/ | (3!1!d/_f/!5!d'/ (3e/g/e'/ (3_f/a/_f'/ || [K:C]
 [V:RH2] x3 | x3 | x3 | x3 || [K:C]
 [V:RH3] x3 | x3 | x3 | x3 || [K:C]
 [V:LH] A,, !>!A,,2- | A,, !>!A,,2- | A,, !>!A,,2- | A,, !>!A,,2 || [K:C]
 [V:LH2] D,,3 | _F,,3 | A,,,3 | D,,3 || [K:C]
 [V:LH3] x3 | x3 | x3 | x3 || [K:C]
 %
-[V:RH] (3^f/=a/^f'/ (3^g/b/^g'/ (3a/^c'/a'/ | (3^g/e'/^g'/ (3a/^f'/a'/ (3b/g'/b'/ | (3!ff!^c'/e'/a'/ (3"_fz"^c''/a'/e'/ (3a'/e'/c'/ | (3a/^c'/e'/ (3"_fz"a'/e'/c'/ (3e'/c'/a/ |
+[V:RH] (3!1!^f/=a/!5!^f'/ (3^g/b/^g'/ (3a/^c'/a'/ | (3!1!^g/e'/!5!^g'/ (3a/^f'/a'/ (3b/g'/b'/ | (3!ff!!1!^c'/e'/a'/ (3"_fz"!5!^c''/a'/e'/ (3a'/e'/c'/ | (3!1!a/^c'/e'/ (3"_fz"!5!a'/e'/c'/ (3e'/c'/a/ |
 [V:RH2] x3 | x3 | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] x3 | x3 | x3 | x3 |
-[V:LH2] (^F,,, !>![F,,,^F,,]2) | (=E,, !>![E,,E,]2) | [A,,,E,,A,,]/ z/ !>![A,,,E,,A,,]2 | [A,,,E,,A,,]/ z/ [A,,,E,,A,,]2 |
+[V:LH2] (!5!^F,,, !>!!5!!1![F,,,^F,,]2) | (=E,, !>![E,,E,]2) | !5!!2!!1![A,,,E,,A,,]/ z/ !>![A,,,E,,A,,]2 | [A,,,E,,A,,]/ z/ [A,,,E,,A,,]2 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] (3^c/e/a/ (3"_fz"^c'/a/e/ (3a/e/c/ | (3A/^c/e/ (3"_fz"a/e/c/ (3e/c/A/ | (3"_fz"e/^c/A/ (3"_fz"c/A/E/ (3"_fz"A/E/^C/ | (3A/E/^C/ (3E/C/A,/ x |
+[V:RH] (3!1!^c/e/a/ (3"_fz"!5!^c'/a/e/ (3a/e/c/ | (3!1!A/^c/e/ (3"_fz"!5!a/e/c/ (3e/c/A/ | (3"_fz"!5!e/^c/!1!A/ (3"_fz"!4!c/A/E/ (3"_fz"!4!A/E/^C/ | (3!4!A/E/^C/ (3!4!E/C/A,/ x |
 [V:RH2] x3 | x3 | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] x3 | x3 | x3 | x3 |
 [V:LH2] [A,,,E,,A,,]/ z/ [A,,,E,,A,,]2 | [A,,,E,,A,,]/ z/ [A,,,E,,A,,]2- | [A,,,E,,A,,] [A,,,E,,A,,] [A,,,E,,A,,] | [A,,,E,,A,,] [A,,,E,,A,,] [A,,,E,,A,,] |
-[V:LH3] x3 | x3 | x3 | x2 (3^C/A,/E,/ |
+[V:LH3] x3 | x3 | x3 | x2 (3!1!^C/!2!A,/!4!E,/ |
 %
 [V:RH] x3 | x3 || [K:Db]
 [V:RH2] x3 | x3 || [K:Db]
@@ -156,12 +156,12 @@ K:Ab
 [V:LH2] (!p!A,,,3 | !trill!^F,,,3) || [K:Db]
 [V:LH3] (3^C,/E,/A,/ (3^C/A,/E,/ (3C,/E,/A,/ | (3^C,/^F,/A,/ (3^C/A,/F,/ (3C,/F,/A,/ || [K:Db]
 %
-[V:RH] x3 | x3 | x3 | (3A,/D/F/ (3!>!A/F/D/ (3A,/D/F/ |
+[V:RH] x3 | x3 | x3 | (3!1!A,/D/F/ (3!>!!5!A/F/D/ (3A,/D/F/ |
 [V:RH2] x3 | x3 | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
-[V:LH] x3 | x3 | z !>!A,,2- | A,, A,,2- |
+[V:LH] x3 | x3 | z !>!!1!A,,2- | A,, A,,2- |
 [V:LH2] "_decresc."_A,,,3- | A,,,3 | D,,3 | F,,3 |
-[V:LH3] (3_D,/=F,/A,/ (3D/A,/F,/ (3D,/F,/A,/ | (3E,/G,/A,/ (3C/A,/G,/ (3E,/G,/A,/ | (3F,/A,/D/ (3!>!F/D/A,/ (3F,/A,/D/ | x3 |
+[V:LH3] (3!5!_D,/!3!=F,/!2!A,/ (3!1!D/A,/F,/ (3D,/F,/A,/ | (3E,/G,/A,/ (3C/A,/G,/ (3E,/G,/A,/ | (3!5!F,/!3!A,/!2!D/ (3!>!!1!F/D/A,/ (3F,/A,/D/ | x3 |
 %
 [V:RH] (3=D/F/A/ (3!<(!E/G/A/ (3E/G/!<)!=A/ | (3!>(!C/G/B/ (3C/!>)!F/_A/ (3C/E/G/ | (3F/A/d/ (3!>!f/d/A/ (3F/A/d/ | (3A/d/f/ (3!>!a/f/d/ (3A/d/f/ |
 [V:RH2] x3 | x3 | x3 | x3 |
@@ -189,14 +189,14 @@ K:Ab
 [V:RH3] x3 | x3 | x3 | x3 |
 [V:LH] x3 | x3 | x3 | x3 |
 [V:LH2] [D,,A,,D,]3- | [D,,A,,D,]3 | ("_decresc."[D,,D,]3 | [B,,,B,,]3) |
-[V:LH3] (3F,/A,/D/ (3F/D/A,/ (3F,/A,/D/ | (3F,/A,/D/ (3F/D/A,/ (3F,/A,/D/ | (3_F,/A,/D/ (3_F/D/A,/ (3F,/A,/D/ | (3_F,/B,/D/ (3_F/D/B,/ (3F,/B,/D/ |
+[V:LH3] (3!5!F,/!3!A,/!2!D/ (3!1!F/D/A,/ (3F,/A,/D/ | (3F,/A,/D/ (3F/D/A,/ (3F,/A,/D/ | (3_F,/A,/D/ (3_F/D/A,/ (3F,/A,/D/ | (3_F,/B,/D/ (3_F/D/B,/ (3F,/B,/D/ |
 %
-[V:RH] x3 | x3 | (.E .E .E | .E .E) || [K:Ab]
+[V:RH] x3 | x3 | (!2!.E .E .E | .E .E) || [K:Ab]
 [V:RH2] x3 | x3 | x3 | x2 || [K:Ab]
 [V:RH3] x3 | x3 | x3 | x2 || [K:Ab]
-[V:LH] x3 | x3 | [E,B,D]2 (.E, | .E, .E,) || [K:Ab]
+[V:LH] x3 | x3 | !5!!2!!1![E,B,D]2 (!1!.E, | .E, .E,) || [K:Ab]
 [V:LH2] [=G,,,E,,=G,,]3 | [=G,,,E,,=G,,]3 | [=G,,,E,,=G,,]2 x | x2 || [K:Ab]
-[V:LH3] (3E,/B,/D/ (3E/D/B,/ (3E,/B,/D/ | (3E,/B,/D/ (3E/D/B,/ (3E,/B,/D/ | x3 | x2 || [K:Ab]
+[V:LH3] (3!5!E,/!3!B,/!2!D/ (3!1!E/D/B,/ (3E,/B,/D/ | (3E,/B,/D/ (3E/D/B,/ (3E,/B,/D/ | x3 | x2 || [K:Ab]
 %
 [V:RH] !pp!"^sempre ligato"E | A (A3/2 B/) | A (G3/2 B/) | (B A B) | c2 E |
 [V:RH2] x | [CE] [CE]2 | [DE] [DE]2 | z E [DE] | [CE]2 x |
@@ -275,10 +275,10 @@ K:Ab
 [V:LH2] A,,2 E, | _G,,3 | F,,2- F,,/_F,,/ | _F,, E,, E,, |
 [V:LH3] x3 | x3 | x3 | x3 |
 %
-[V:RH] [Aca]2 z/ !>(![B,DB]/ | (!>)![B,DB] [A,CA]) .[G,B,G] | [A,CA]2- "_cresc."[A,CA]/[DBd]/ | (!>(![DBd] "_ritard."[CAc]) !p!!>)!.[B,GB] |
+[V:RH] [Aca]2 z/ !>(![B,DB]/ | (!>)![B,DB] [A,CA]) .[G,B,G] | [A,CA]2- "_cresc."[A,CA]/!1!!4!!5![DBd]/ | (!>(![DBd] "_ritard."[CAc]) !p!!>)!.[B,GB] |
 [V:RH2] x3 | x3 | x3 | x3 |
 [V:RH3] x3 | x3 | x3 | x3 |
-[V:LH] [A,,C,E,]2 z/ [_F,,D,]/ | ([F,,D,] [E,,E,]) .[E,,D,E,] | [A,,C,E,]2- [A,,C,E,]/[_F,,B,,D,]/ | ([_F,,B,,D,] [E,,C,E,]) .[E,,D,E,] |
+[V:LH] [A,,C,E,]2 z/ [_F,,D,]/ | ([F,,D,] [E,,E,]) .[E,,D,E,] | [A,,C,E,]2- [A,,C,E,]/!5!!2!!1![_F,,B,,D,]/ | ([_F,,B,,D,] [E,,C,E,]) .[E,,D,E,] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH3] x3 | x3 | x3 | x3 |
 %

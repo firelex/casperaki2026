@@ -13,51 +13,51 @@ V:LH2 clef=bass
 V:LH clef=bass
 K:Fm
 % bar 1
-[V:RH] !p!{d/}.c(c/d/.c) | {d/}.c(c/d/.c) | {c/}.=B(B/=d/c/B/) | .c !>!G2 |
+[V:RH] !p!!2!{d/}.c(c/d/.c) | {d/}.c(c/d/.c) | !1!{c/}.=B(B/!3!=d/c/B/) | .c !>!!1!G2 |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] .F,.[A,CF].F, | .[A,CF].F,.[A,CF] | .F,.[A,=B,=D].F, | .C,.[=E,G,C].C, |
+[V:LH] !5!.F,!3!!2!!1!.[A,CF].F, | .[A,CF].F,.[A,CF] | .F,!3!!2!!1!.[A,=B,=D].F, | .C,!5!!3!!1!.[=E,G,C].C, |
 % bar 5
-[V:RH] .c.G.c | !>!(BA/G/F) | G/B/G/B/=E/G/ | F/A/c/f/a/b/ |
+[V:RH] !5!.c!1!.G.c | !>!(!4!BA/G/F) | !2!G/B/G/B/!1!=E/G/ | !1!F/A/c/!1!f/!3!a/b/ |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] .[=E,G,C].C,.[E,G,C] | .D,.[F,D].D, | (B,,[G,B,]).[C,G,B,] | [F,A,]2 z |
+[V:LH] .[=E,G,C].C,.[E,G,C] | .D,!4!!1!.[F,D].D, | (B,,[G,B,])!5!!2!!1!.[C,G,B,] | [F,A,]2 z |
 % bar 9
-[V:RH] .c'(c'/d'/.c') | {d'/}.c'(c'/d'/.c') | (c'/=b/)(f'/b/f'/b/) | .c' !>!g2 |
+[V:RH] !2!.c'(c'/d'/.c') | {d'/}.c'(c'/d'/.c') | (c'/!1!=b/)(!4!f'/b/f'/b/) | .c' !>!!1!g2 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .F,.[A,CF].F, | .[A,CF].F,.[A,CF] | .F,.[A,=B,=D].F, | C,[=E,G,C]C, |
 % bar 13
-[V:RH] .c'.g.c' | !>!(ba/g/f) | g/b/g/b/=e/g/ | f |: !f!F/G/A/B/ |
+[V:RH] !5!.c'!1!.g.c' | !>!(!4!ba/g/f) | !2!g/b/g/b/!1!=e/g/ | f |: !f!!1!F/G/A/B/ |
 [V:LH2] x3 | x3 | x3 | x |: x2 |
 [V:LH] [=E,G,C]C,[E,G,C] | D,[F,D]D, | (B,,[G,B,])[C,G,B,] | [F,A,] |: z z |
 % bar 17
-[V:RH] !>!.c.C!>!.c | .C!>!.cC | !p!.[GB]([FA]/[=EG]/[FA]/[GB]/) | [=EG]3 |
+[V:RH] !>!!5!.c!1!.C!>!.c | .C!>!.cC | !p!!3!!5!.[GB](!2!!4![FA]/!1!!3![=EG]/[FA]/[GB]/) | [=EG]3 |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] !>!.C,,.C,!>!.C,, | .C,!>!.C,,.C, | .C,,.C,.C,, | .C,.C,,.C, |
+[V:LH] !>!!5!.C,,!1!.C,!>!.C,, | .C,!>!.C,,.C, | .C,,.C,.C,, | .C,.C,,.C, |
 % bar 21
-[V:RH] !f!.c.C(c | !>!d).D.d | !p![Ac]/[GB]/[FA]/[GB]/[FA]/[=EG]/ | F !f!(f/g/a/b/) |
+[V:RH] !f!!4!.c.C(c | !>!!5!d).D.d | !p!!3!!5![Ac]/[GB]/[FA]/[GB]/[FA]/!1!!2![=EG]/ | F !f!(!1!f/g/a/b/) |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .C,,.C,(C,, | !>!D,,).D,.D,, | .C,,.C,.C,, | F,, z z |
 % bar 25
-[V:RH] !>!.c'.c!>!.c' | .c!>!.c'c | !p!.[gb]([fa]/[=eg]/[fa]/[gb]/) | [=eg]3 |
+[V:RH] !>!!5!.c'.c!>!.c' | .c!>!.c'c | !p!!3!!5!.[gb]([fa]/[=eg]/[fa]/[gb]/) | [=eg]3 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] !>!C,C!>!C, | C!>!C,C | .=B,,.=B,.B,, | .C.C,.C |
 % bar 29
-[V:RH] !f!.c'.c(c' | !>!d').d.d' | !p!([Bd]/[A_c]/[_GB]/[Ac]/[GB]/[FA]/) | [_GB][GB][GB] |
+[V:RH] !f!!4!.c'.c(c' | !>!!5!d').d.d' | !p!(!3!!5![Bd]/[A_c]/[_GB]/[Ac]/[GB]/[FA]/) | [_GB][GB][GB] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .C,.C(C, | !>!D,).D.D, | .D,.D.D, | DD,D |
 % bar 33
-[V:RH] "_cresc."[FA=B][FAB][FAB] | [fa=b][fab][fab] | !f!([a'c'']/[g'_b']/[f'a']/[g'b']/[f'a']/[=e'g']/) | .f' :| "_fz"!trill!g'2- |
+[V:RH] "_cresc."!1!!2!!4![FA=B][FAB][FAB] | [fa=b][fab][fab] | !f!(!3!!5![a'c'']/[g'_b']/[f'a']/[g'b']/[f'a']/[=e'g']/) | .f' :| "_fz"!trill!!3!g'2- |
 [V:LH2] x3 | x3 | x3 | x :| x2 |
-[V:LH] D,DD, | DD,D | C,CC, | .F, :| [F,B,D=E]2- |
+[V:LH] !5!D,!1!DD, | DD,D | C,CC, | .F, :| !5!!3!!2!!1![F,B,D=E]2- |
 % bar 37
-[V:RH] g'3/2^f'/4g'/4 a'/g'/ | .=f' "_fz"!trill!g2- | g3/2^f/4g/4 a/g/ | .=f "_fz"!trill!(g'2 |
+[V:RH] g'3/2!2!^f'/4g'/4 !4!a'/g'/ | .=f' "_fz"!trill!!3!g2- | g3/2^f/4g/4 a/g/ | .=f "_fz"!trill!(!3!g'2 |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- |
+[V:LH] [F,B,D=E]3 | !5!!3!!2!!1!.[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- |
 % bar 41
-[V:RH] ^f'/4)(g'/4a'/4b'/4 c''/4_d''/4=e''/4=f''/4) ((6:4:6e''/4d''/4c''/4b'/4a'/4g'/4) | .f' "_fz"!trill!(g2 | (5:4:5^f/4)(g/4a/4b/4c'/4 !>(!(5:4:5d'/4=e'/4=f'/4g'/4f'/4 (7:4:7e'/4d'/4!>)!c'/4b/4a/4g/4=f/4) | !p!(=e/4_d/4c/4B/4 "_ritard."A/4G/4^F/4G/4 (6:4:6A/4=A/4B/4=B/4c/4d/4) |
+[V:RH] !2!^f'/4)(!1!g'/4a'/4b'/4 !1!c''/4_d''/4=e''/4!4!=f''/4) ((6:4:6e''/4d''/4!1!c''/4b'/4a'/4!1!g'/4) | .f' "_fz"!trill!(!3!g2 | (5:4:5!2!^f/4)(!1!g/4a/4b/4!1!c'/4 !>(!(5:4:5d'/4=e'/4=f'/4!5!g'/4f'/4 (7:4:7e'/4d'/4!>)!!1!c'/4!4!b/4a/4g/4!1!=f/4) | !p!(!3!=e/4_d/4!1!c/4B/4 "_ritard."A/4!1!G/4!2!^F/4G/4 (6:4:6!3!A/4!1!=A/4B/4!1!=B/4c/4d/4) |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3- | [F,B,D=E]3 |
 % bar 45
-[V:RH] "^a tempo".c(c/d/.c) | {d/}.c(c/d/.c) | (c/=B/)(B/=d/c/B/) | .c !>!G2 |
+[V:RH] "^a tempo"!2!.c(c/d/.c) | {d/}.c(c/d/.c) | (c/!1!=B/)(B/=d/c/B/) | .c !>!G2 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .F,.[A,CF].F, | .[A,CF].F,.[A,CF] | F,[A,=B,=D]F, | .C,.[=E,G,C].C, |
 % bar 49
@@ -69,15 +69,15 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .F,.[A,CF].F, | .[A,CF].F,.[A,CF] | .F,.[A,=B,=D].F, | .C,.[=E,G,C].C, |
 % bar 57
-[V:RH] .c'.g.c' | !>!(b"_cresc."a/g/f) | .b.f.b | !>!(ag/f/e) |
+[V:RH] .c'.g.c' | !>!(b"_cresc."a/g/f) | !5!.b!1!.f.b | !>!(!4!ag/f/e) |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .[=E,G,C].C,.[E,G,C] | D,[F,D]D, | .=D,.[B,=D]D, | .E,.[B,E].E, |
 % bar 61
-[V:RH] .a.e.a | .=a.e.a | !f!.b.[=df] "_fz".=d' | .[fb] "_fz".f'.[b=d'] |
+[V:RH] !5!.a!1!.e.a | .=a.e.a | !f!!1!.b!2!!4!.[=df] "_fz"!5!.=d' | !1!!3!.[fb] "_fz"!5!.f'!2!!4!.[b=d'] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .C,.C.C, | ._C,._C.C, | .B,,.[F,B,=D] .B,, | .[F,B,=D] .B,,.[F,B,D] |
 % bar 65
-[V:RH] "_fz"(a'/_g'/f'/g'/) .e' | .c'.=a._g | "_fz".b.[=df] "_fz".=d' | .[fb] "_fz".f'.[b=d'] |
+[V:RH] "_fz"(!5!a'/_g'/f'/g'/) .e' | !5!.c'!3!.=a._g | "_fz".b.[=df] "_fz".=d' | .[fb] "_fz".f'.[b=d'] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] B,,[_G,=A,E]B,, | [_G,=A,E]B,,[G,A,E] | B,,[F,B,=D] B,, | [F,B,=D] B,,[F,B,D] |
 % bar 69
@@ -85,31 +85,31 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] B,,[_G,=A,E]B,, | [_G,=A,E]B,,[G,A,E] | .B,,.[F,B,=D] ._A,, | .A, .G,,.G, |
 % bar 73
-[V:RH] "_fz".c'.[=eg] "_fz".=e' | .[g_d'] "_fz".g'.[bd'=e'] | "_fz".f'.[fc'] "_fz".b' | .b "_fz".c''.c' |
+[V:RH] "_fz"!5!.c'!1!!2!.[=eg] "_fz".=e' | !1!!4!.[g_d'] "_fz".g'!1!!2!!4!.[bd'=e'] | "_fz".f'!1!!4!.[fc'] "_fz".b' | !1!.b "_fz"!5!.c''.c' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .C,.C ._B,, | ._B, .G,,.G, | .A,,.A, .B,,, | .B,, .C,,.C, |
 % bar 77
-[V:RH] !wedge![f'f''] "_fz"!trill!g'2- | g'3/2(^f'/4g'/4 a'/g'/) | .=f' "_fz"!trill!g2- | g3/2(^f/4g/4 a/g/) |
+[V:RH] !wedge!!1!!5![f'f''] "_fz"!trill!g'2- | g'3/2(^f'/4g'/4 a'/g'/) | .=f' "_fz"!trill!g2- | g3/2(^f/4g/4 a/g/) |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] !wedge![F,,,F,,] [F,B,D=E]2- | [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 |
 % bar 81
-[V:RH] .=f "_fz"!trill!(g'2 | ^f'/4)(g'/4a'/4b'/4 !<(!c''/4_d''/4=e''/4=f''/4) !<)!!>(!((6:4:6e''/4d''/4c''/4b'/4a'/4!>)!g'/4) | .f' "_fz"!trill!(g2 | (5:4:5^f/4)(g/4a/4b/4c'/4 !<(!(5:4:5d'/4=e'/4=f'/4g'/4f'/4 !<)!!>(!(5:3:5e'/8d'/8c'/8b/8a/8(3g/8!>)!=f/8=e/8(5:3:5d/8c/8B/8A/8G/8 |
+[V:RH] .=f "_fz"!trill!(g'2 | ^f'/4)(g'/4a'/4b'/4 !<(!c''/4_d''/4=e''/4=f''/4) !<)!!>(!((6:4:6e''/4d''/4c''/4b'/4a'/4!>)!g'/4) | .f' "_fz"!trill!(g2 | (5:4:5^f/4)(g/4a/4b/4c'/4 !<(!(5:4:5d'/4=e'/4=f'/4g'/4f'/4 !<)!!>(!(5:3:5e'/8d'/8!1!c'/8b/8a/8(3g/8!>)!!1!=f/8=e/8(5:3:5d/8!1!c/8B/8A/8G/8 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 |
 % bar 85
-[V:RH] F) z z | "_fz"[GBd_eg] z !fermata!z || "^legato"!pp!a/b/c'/d'/e'/d'/ | c'/b/a/g/f/e/ | d/c/B/A/G/A/ |
+[V:RH] !1!F) z z | "_fz"!1!!2!!3!!4!!5![GBd_eg] z !fermata!z || "^legato"!pp!!2!a/b/!1!c'/d'/e'/d'/ | !1!c'/!4!b/a/g/!1!f/e/ | d/!1!c/B/A/G/A/ |
 [V:LH2] x3 | x3 || x3 | x3 | x3 |
-[V:LH] [F,A,C] z z | [_E,B,D_E] z !fermata!z || (.[A,CE].[A,CE].[A,CE]-) | ([A,-CE]3 | [A,DF]3-) |
+[V:LH] [F,A,C] z z | !5!!3!!2!!1![_E,B,D_E] z !fermata!z || (!5!!3!!1!.[A,CE].[A,CE].[A,CE]-) | ([A,-CE]3 | [A,DF]3-) |
 % bar 90
-[V:RH] B/c/d/e/f/g/ | a/b/c'/d'/f'/e'/ | d'/c'/b/a/g/f/ | e/f/d/e/c/e/ |
+[V:RH] B/!1!c/d/e/!1!f/g/ | a/b/!1!c'/d'/!4!f'/e'/ | d'/!1!c'/b/a/!1!g/f/ | !2!e/f/d/e/c/e/ |
 [V:LH2] x3 | x3 | x3 | DB,C |
 [V:LH] [A,DF]3 | [A,CE][A,CE][A,CE]- | [A,-CE-]3 | [A,E]3- |
 % bar 94
-[V:RH] B/e/A/e/G/e/ | a/b/_c'/d'/e'/d'/ | _c'/b/a/_g/_f/e/ | d/_c/B/A/=G/A/ |
+[V:RH] !3!B/e/A/e/!1!G/e/ | !2!a/b/!1!_c'/d'/e'/d'/ | _c'/!4!b/a/_g/!1!_f/e/ | d/!1!_c/B/A/=G/A/ |
 [V:LH2] DCB, | x3 | x3 | x3 |
-[V:LH] [A,E]3 | [A,_CE][A,CE][A,CE]- | ([A,-_CE]3 | [A,D_F]3-) |
+[V:LH] [A,E]3 | !5!!3!!1![A,_CE][A,CE][A,CE]- | ([A,-_CE]3 | [A,D_F]3-) |
 % bar 98
-[V:RH] B/_c/d/e/_f/=g/ | a/b/_c'/d'/_f'/e'/ | d'/_c'/b/a/_g/_f/ | e d/e/_c/e/ |
+[V:RH] B/!1!_c/d/e/!1!_f/=g/ | a/b/!1!_c'/d'/!4!_f'/e'/ | d'/_c'/!4!b/a/_g/!1!_f/ | e d/e/!1!_c/e/ |
 [V:LH2] x3 | x3 | x3 | DB,_C |
 [V:LH] [A,D_F]3 | [A,_CE][A,CE][A,CE]- | [A,-_CE-]3 | [A,E]3- |
 % bar 102
@@ -117,31 +117,31 @@ K:Fm
 [V:LH2] D_CB, | x3 | x3 | x3 |
 [V:LH] [A,E]3 | [A,=CE][A,CE][A,CE]- | ([A,-CE]3 | [A,DF]3-) |
 % bar 106
-[V:RH] B/c/d/e/f/g/ | a/b/c'/d'/e'/f'/ | g'/a'/b'/c''/d''/e''/ | f''/e''/d''/c''/b'/a'/ |
+[V:RH] B/!1!c/d/e/!1!f/g/ | a/b/!1!c'/d'/e'/!1!f'/ | g'/a'/b'/!1!c''/d''/e''/ | !4!f''/e''/d''/!1!c''/b'/a'/ |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [A,DF]3 | [A,CE][A,CE][A,CE]- | ([A,CE]3 | [G,B,DE]3-) |
 % bar 110
-[V:RH] g'/f'/e'/d'/c'/b/ | !f!a/b/_c'/d'/e'/d'/ | _c'/b/a/_g/_f/e/ | d/_c/B/A/=G/A/ |
+[V:RH] !1!g'/!4!f'/e'/d'/!1!c'/b/ | !f!a/b/_c'/d'/e'/d'/ | _c'/b/a/_g/_f/e/ | d/_c/B/A/=G/A/ |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [G,B,DE]3 | [A,_CE][A,CE][A,CE]- | ([A,-_CE]3 | [A,D_F]3-) |
 % bar 114
-[V:RH] B/_c/d/e/_f/=g/ | a/b/_c'/d'/e'/=f'/ | =g'/a'/b'/_c''/d''/e''/ | _f''/e''/d''/_c''/b'/a'/ | =g'/_f'/e'/d'/_c'/b/ |
+[V:RH] B/!1!_c/d/e/!1!_f/=g/ | a/b/!1!_c'/d'/e'/!1!=f'/ | =g'/a'/b'/!1!_c''/d''/e''/ | !4!_f''/e''/d''/!1!_c''/b'/a'/ | !1!=g'/!4!_f'/e'/d'/!1!_c'/b/ |
 [V:LH2] x3 | x3 | x3 | x3 | x3 |
 [V:LH] [A,D_F]3 | [A,_CE][A,CE][A,CE]- | [A,_CE]3 | ([G,-B,D_F]3 | [G,B,DE]3) |
 % bar 119
-[V:RH] !>(!e'/d'/_c'/b/a/!>)!_g/ | _f/e/d/_c/B/A/ | !p!(__B/d/B/d/ ._f) | (=G/_B/G/B/ .e) |
+[V:RH] !>(!!3!e'/d'/_c'/!4!b/a/!>)!_g/ | !1!_f/e/d/!1!_c/B/A/ | !p!(!1!__B/!3!d/B/d/ !5!._f) | (!1!=G/!3!_B/G/B/ !5!.e) |
 [V:LH2] x3 | x3 | z z [__B,D] | z z [_B,D] |
-[V:LH] [A,_CE]3 | [_C,E,A,]3 | D,3 | E,3 |
+[V:LH] !5!!3!!1![A,_CE]3 | [_C,E,A,]3 | D,3 | E,3 |
 % bar 123
-[V:RH] !f!!>(!e''/d''/_c''/b'/!>)!a'/_g'/ | _f'/e'/d'/_c'/b/a/ | !p!__b/d'/b/d'/ _f' | =g/_b/g/b/ e' |
+[V:RH] !f!!>(!!3!e''/d''/_c''/b'/!>)!a'/_g'/ | !1!_f'/e'/d'/!1!_c'/b/a/ | !p!!1!__b/d'/b/d'/ _f' | !1!=g/_b/g/b/ e' |
 [V:LH2] z z [E,A,_C]- | [E,A,_C]3 | z z [__B,D] | z z [_B,D] |
 [V:LH] _C,3- | _C,3 | D,3 | E,3 |
 % bar 127
-[V:RH] !f!!>(!a'/e'/d'/_c'/!>)!(3b/a/_g/ | _f/e/d/_c/B/A/ | !p!(__B/d/B/d/ _f- | !>(!_f!>)!e !fermata!=G) |
+[V:RH] !f!!>(!!5!a'/e'/d'/!1!_c'/!>)!(3!4!b/a/_g/ | !1!_f/e/d/!1!_c/B/A/ | !p!(!1!__B/d/B/d/ _f- | !>(!_f!>)!!4!e !fermata!=G) |
 [V:LH2] z z [E,A,_C]- | [E,A,_C]3 | z z [__B,D] | z z !fermata![_B,D] |
 [V:LH] _C,3- | _C,3 | (D,3 | E,3) |
 % bar 131
-[V:RH] "^con delicatezza"!pp!(A/_c/A/c/ !wedge!a) | (B/d/B/d/ !wedge!b) | (_c/e/c/e/ !wedge!_c') | .[Bdb].[Bdb].[A_ca] |
+[V:RH] "^con delicatezza"!pp!(!1!A/!2!_c/A/c/ !wedge!!5!a) | (B/d/B/d/ !wedge!b) | (_c/e/c/e/ !wedge!_c') | !1!!2!!5!.[Bdb].[Bdb].[A_ca] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] !>!A,, z !wedge![A,_C] | !>!A,, z !wedge![B,D] | A,, z !wedge![_CE] | .[B,DE].[B,DE].[A,_CE] |
 % bar 135
@@ -149,7 +149,7 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] E,2 !wedge![G,B,] | E,2 !wedge![A,_C] | (E,2 !wedge![B,D]) | .[E,A,_C].[E,A,C].[E,G,B,] |
 % bar 139
-[V:RH] A/_c/A/c/ a | B/d/B/d/ b | _c/e/c/e/ _c' | (.[d_fd'].[dfd']!>!.[e_ge']) |
+[V:RH] A/_c/A/c/ a | B/d/B/d/ b | _c/e/c/e/ _c' | (!1!!2!!5!.[d_fd'].[dfd']!>!.[e_ge']) |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] A,,2 [A,_C] | A,,2 [B,D] | A,,2 [_CE] | [_G,D_F][G,DF][G,B,_G] |
 % bar 143
@@ -157,107 +157,107 @@ K:Fm
 [V:LH2] z z [_CE] | x3 | z z [B,E] | z z [_CE] |
 [V:LH] _G,3 | [_G,D_F][G,DF][G,B,F] | G,3 | A,3 |
 % bar 147
-[V:RH] !>(!d/_f/d/!>)!f/ d' | (.[_cea_c'].[ceac'].[Begb]) | B/e/B/e/ b | _c/e/c/e/ _c' |
+[V:RH] !>(!d/_f/d/!>)!f/ d' | (!1!!2!!4!!5!.[_cea_c'].[ceac']!1!!2!!4!!5!.[Begb]) | B/e/B/e/ b | _c/e/c/e/ _c' |
 [V:LH2] x3 | x3 | z z [B,E] | z z [_CE] |
 [V:LH] D,2 [D_F] | [E,_CE][E,CE][E,B,E] | G,3 | A,3 |
 % bar 151
-[V:RH] !>(!d/_f/d/!>)!f/ d' | (.[_cea_c'].[ceac'].[Begb]) | d/b/d/b/ d' | e/_c'/e/c'/ e' |
+[V:RH] !>(!d/_f/d/!>)!f/ d' | (.[_cea_c'].[ceac'].[Begb]) | !1!d/!4!b/d/b/ d' | e/_c'/e/c'/ e' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] D,2 [D_F] | [E,_CE][E,CE][E,B,E] | E,2 [B,D] | E,2 [_CE] |
 % bar 155
-[V:RH] !<(!_f/d'/!<)!!>(!f/d'/ !>)!_f' | [dbd'][dbd'][Bgb] | !>(!_f/d'/f/d'/ !>)!_f' | [dbd'][dbd'][GBb] |
+[V:RH] !<(!!1!_f/d'/!<)!!>(!f/d'/ !>)!_f' | !1!!4!!5![dbd'][dbd'][Bgb] | !>(!_f/d'/f/d'/ !>)!_f' | [dbd'][dbd'][GBb] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] E,2 [D_F] | [E,B,D][E,B,D][E,G,B,] | E,2 [D_F] | [E,B,D][E,B,D][E,G,B,] |
 % bar 159
-[V:RH] _f/d'/f/d'/ _f' | g/"_cresc."_f'/g/f'/ g' | b/g'/b/g'/ !<(!b' | d'/b'/d'/!<)!b'/ d'' |
+[V:RH] _f/d'/f/d'/ _f' | !1!g/"_cresc."!4!_f'/g/f'/ g' | b/g'/b/g'/ !<(!b' | d'/b'/d'/!<)!b'/ d'' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] (E,2 [D_F]) | (E,2 [D_F]) | (E,2 [D_F]) | (E,2 [D_F]) |
 % bar 163
-[V:RH] !f!_f'/"_fz"d''/f'/d''/ !wedge!_f'' | !fermata!z3 || [K:C] !pp!e/^c'/e/c'/ e' | e/^c'/e/c'/ e' |
+[V:RH] !f!_f'/"_fz"d''/f'/d''/ !wedge!_f'' | !fermata!z3 || [K:C] !pp!!1!e/!4!^c'/e/c'/ e' | e/^c'/e/c'/ e' |
 [V:LH2] x3 | x3 || [K:C] x3 | x3 |
-[V:LH] (E,2 !wedge![D_F]) | !fermata!z3 || [K:C] (E,2 [^CE]) | (E,2 [^CE]) |
+[V:LH] (E,2 !wedge![D_F]) | !fermata!z3 || [K:C] (!5!E,2 !2!!1![^CE]) | (E,2 [^CE]) |
 % bar 167
-[V:RH] e/^c'/e/c'/ e' | .[dbd'].[dbd'].[^ca^c'] | d/b/d/b/ d' | d/b/d/b/ d' |
+[V:RH] e/^c'/e/c'/ e' | !1!!4!!5!.[dbd'].[dbd'].[^ca^c'] | d/b/d/b/ d' | d/b/d/b/ d' |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] (E,2 [^CE]) | .[E,B,D].[E,B,D].[E,A,^C] | (E,2 [B,D]) | (E,2 [B,D]) |
+[V:LH] (E,2 [^CE]) | !5!!2!!1!.[E,B,D].[E,B,D]!5!!3!!1!.[E,A,^C] | (E,2 [B,D]) | (E,2 [B,D]) |
 % bar 171
 [V:RH] d/b/d/b/ d' | .[^ca^c'].[cac'].[B^gb] | e/^c'/e/c'/ e' | e/^c'/e/c'/ e' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] (E,2 [B,D]) | .[E,A,^C].[E,A,C].[E,^G,B,] | (E,2 [^CE]) | (E,2 [^CE]) |
 % bar 175
-[V:RH] e/^c'/e/c'/ e' | !>!.[^ge'^g'].[ge'g'].[ae'a'] | d/b/d/b/ d' | d/b/d/b/ d' |
+[V:RH] e/^c'/e/c'/ e' | !>!!1!!4!!5!.[^ge'^g'].[ge'g'].[ae'a'] | d/b/d/b/ d' | d/b/d/b/ d' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] (E,2 [^CE]) | .[E,B,D].[E,B,D].[E,A,^C] | (E,2 [B,D]) | (E,2 [B,D]) |
 % bar 179
-[V:RH] d/b/d/b/ d' | !>!.[a^c'a'].[ac'a'].[bd'b'] | ^c/a/c/a/ ^c' | B/^g/"_cresc."B/g/ b |
+[V:RH] d/b/d/b/ d' | !>!!1!!2!!5!.[a^c'a'].[ac'a']!1!!2!!5!.[bd'b'] | ^c/a/c/a/ ^c' | B/^g/"_cresc."B/g/ b |
 [V:LH2] x3 | x3 | z z [A,^C] | z z [^G,B,] |
 [V:LH] (E,2 [B,D]) | .[E,A,^C].[E,A,C].[E,^G,B,] | E,3 | E,3 |
 % bar 183
-[V:RH] ^c/a/c/a/ ^c' | d/b/d/b/ d' || [K:Fm] "_fp"!>(!=c'/_e'/c'/!>)!e'/a'/g'/ | f'/e'/d'/c'/b/a/ |
+[V:RH] ^c/a/c/a/ ^c' | d/b/d/b/ d' || [K:Fm] "_fp"!>(!!1!=c'/_e'/c'/!>)!e'/!5!a'/g'/ | f'/e'/!1!d'/!3!c'/b/a/ |
 [V:LH2] z z [A,^C] | z z [B,D] || [K:Fm] x3 | x3 |
-[V:LH] E,3 | E,3 || [K:Fm] [_E,_A,=C_E][E,A,CE][E,A,CE]- | ([E,A,CE]3 |
+[V:LH] E,3 | E,3 || [K:Fm] !5!!3!!2!!1![_E,_A,=C_E][E,A,CE][E,A,CE]- | ([E,A,CE]3 |
 % bar 187
-[V:RH] g/f/e/d/c/B/ | A/G/F/_F/E | "_fp"e'/a'/e'/a'/c''/b'/ | a'/g'/f'/e'/d'/c'/ |
+[V:RH] !4!g/f/e/!1!d/!3!c/B/ | A/!3!G/F/_F/E | "_fp"!1!e'/a'/e'/a'/!5!c''/b'/ | a'/g'/!1!f'/e'/d'/!1!c'/ |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] [E,B,DE]3-) | [E,B,DE]3 | [E,A,CE][E,A,CE][E,A,CE]- | ([E,A,CE]3 |
+[V:LH] !5!!3!!2!!1![E,B,DE]3-) | [E,B,DE]3 | [E,A,CE][E,A,CE][E,A,CE]- | ([E,A,CE]3 |
 % bar 191
-[V:RH] b/a/g/f/e/d/ | c/B/A/G/F/E/ | a'/c''/a'/c''/e''/d''/ | c''/b'/"_cresc."a'/g'/f'/e'/ |
+[V:RH] b/a/!1!g/f/e/d/ | !1!c/B/A/!1!G/F/E/ | !1!a'/c''/a'/c''/!5!e''/d''/ | c''/b'/"_cresc."!1!a'/g'/f'/!1!e'/ |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [E,B,DE]3-) | [E,B,DE]3 | [E,A,CE][E,A,CE][E,A,CE]- | ([E,A,CE]3 |
 % bar 195
-[V:RH] d'/c'/!<(!b/a/g/f/ | !<)!(3e/d/c/ B/4A/4G/4F/4E/4D/4C/4B,/4 | A, !f!A,/C/E/D/ | x3 |
+[V:RH] d'/c'/!<(!!1!b/a/g/!1!f/ | !<)!(3e/d/!1!c/ !4!B/4A/4G/4!1!F/4E/4D/4!1!C/4B,/4 | !1!A, !f!!1!A,/C/!4!E/D/ | x3 |
 [V:LH2] x3 | x3 | x3 | C/B,/A,/G,/F,/E,/ |
-[V:LH] [E,B,DE]3-) | [E,B,DE] z z | z A,,/C,/E,/D,/ | C,/B,,/A,,/G,,/F,,/E,,/ |
+[V:LH] [E,B,DE]3-) | [E,B,DE] z z | z !5!A,,/C,/!2!E,/D,/ | C,/B,,/A,,/G,,/F,,/E,,/ |
 % bar 199
-[V:RH] x3 | x3 | x C/D/!<(!E/F/ | G/A/B/c/d/!<)!e/ |
+[V:RH] x3 | x3 | x !1!C/D/!<(!E/!1!F/ | G/A/B/!1!c/d/!<)!e/ |
 [V:LH2] D,/C,/B,,/A,,/G,,/A,,/ | B,,/C,/D,/E,/F,/G,/ | A,/B,/ x2 | x3 |
-[V:LH] D,,/C,,/B,,,/A,,,/G,,,/A,,,/ | B,,,/C,,/D,,/E,,/F,,/G,,/ | A,,/B,,/C,/D,/E,/F,/ | G,/A,/B,/C/D/E/ |
+[V:LH] D,,/C,,/B,,,/A,,,/G,,,/A,,,/ | B,,,/C,,/D,,/E,,/F,,/G,,/ | A,,/B,,/!1!C,/D,/E,/F,/ | !1!G,/A,/B,/!1!C/D/E/ |
 % bar 203
-[V:RH] !>(!f/e/d/c/B/!>)!A/ | G/F/E/D/C/B,/ | A, !p!A/c/e/d/ | c/B/A/G/F/E/ |
+[V:RH] !>(!!4!f/e/d/!1!c/B/!>)!A/ | !1!G/F/E/!1!D/C/B,/ | !1!A, !p!A/c/!4!e/d/ | c/!1!B/A/G/!1!F/E/ |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] F/E/D/C/B,/A,/ | G,/F,/E,/D,/C,/B,,/ | A,, A,/C/E/D/ | C/B,/A,/G,/F,/E,/ |
+[V:LH] F/E/D/!1!C/B,/A,/ | G,/!1!F,/E,/D,/!1!C,/B,,/ | !5!A,, !5!A,/C/E/D/ | !1!C/B,/A,/G,/!1!F,/E,/ |
 % bar 207
-[V:RH] D/C/B,/A,/G,/A,/ | B,/C/D/E/F/G/ | A/B/c/d/!<(!e/f/ | g/a/b/c'/d'/!<)!e'/ |
+[V:RH] D/!1!C/B,/A,/!1!G,/A,/ | B,/!1!C/D/E/!1!F/G/ | A/B/!1!c/d/!<(!e/!1!f/ | g/a/b/!1!c'/d'/!<)!e'/ |
 [V:LH2] x3 | x3 | x3 | [K:clef=treble] x3 |
-[V:LH] D,/C,/B,,/A,,/G,,/A,,/ | B,,/C,/D,/E,/F,/G,/ | A,/B,/C/D/E/F/ | [K:clef=treble] G/A/B/c/d/e/ |
+[V:LH] D,/!1!C,/B,,/A,,/G,,/A,,/ | B,,/!1!C,/D,/E,/F,/!1!G,/ | A,/B,/!1!C/D/E/F/ | [K:clef=treble] !1!G/A/B/!1!c/d/e/ |
 % bar 211
-[V:RH] !>(!f'/e'/d'/c'/b/!>)!a/ | g/f/e/d/c/B/ | A !f!A/_c/e/d/ | _c/B/A/_G/_F/E/ |
+[V:RH] !>(!!4!f'/e'/d'/!1!c'/b/!>)!a/ | !1!g/f/e/!1!d/c/B/ | !1!A !f!A/_c/e/d/ | _c/!1!B/A/_G/!1!_F/E/ |
 [V:LH2 clef=treble] x3 | x3 | x [K:clef=bass] x2 | x3 |
-[V:LH clef=treble] f/e/d/c/B/A/ | G/F/E/D/C/B,/ | A, [K:clef=bass] A,/_C/E/D/ | _C/B,/A,/_G,/_F,/E,/ |
+[V:LH clef=treble] f/e/d/!1!c/B/A/ | !4!G/!1!F/E/D/!1!C/B,/ | A, [K:clef=bass] !5!A,/_C/E/D/ | !1!_C/B,/A,/_G,/!1!_F,/E,/ |
 % bar 215
-[V:RH] D/_C/B,/A,/=G,/A,/ | B,/_C/D/E/=F/=G/ | !<(!A/B/_c/d/e/f/ | g/a/b/_c'/d'/e'/ |
+[V:RH] D/!1!_C/B,/A,/!1!=G,/A,/ | B,/!1!_C/D/E/!1!=F/=G/ | !<(!A/B/!1!_c/d/e/!1!f/ | g/a/b/!1!_c'/d'/e'/ |
 [V:LH2 clef=bass] x3 | x3 | x3 | [K:clef=treble] x3 |
-[V:LH clef=bass] D,/_C,/B,,/A,,/=G,,/A,,/ | B,,/_C,/D,/E,/=F,/=G,/ | A,/B,/_C/D/E/F/ | [K:clef=treble] G/A/B/_c/d/e/ |
+[V:LH clef=bass] D,/!1!_C,/B,,/A,,/=G,,/A,,/ | B,,/!1!_C,/D,/E,/=F,/!1!=G,/ | A,/B,/!1!_C/D/E/F/ | [K:clef=treble] !1!G/A/B/!1!_c/d/e/ |
 % bar 219
-[V:RH] !<)!!ff!!>(!=e'/=d'/^c'/=b/=a/!>)!^g/ | ^f/=e/=d/^c/=B/=A/ | ^G/^F/=E/=D/^C/=B,/ | x3 |
+[V:RH] !<)!!ff!!>(!!2!=e'/!1!=d'/^c'/=b/!1!=a/!>)!^g/ | ^f/=e/!1!=d/^c/=B/!1!=A/ | ^G/^F/=E/!1!=D/^C/=B,/ | x3 |
 [V:LH2 clef=treble] x3 | [K:clef=bass] x3 | x3 | =A,/^G,/^F,/=E,/(3=D,/^C,/=B,,/ |
-[V:LH clef=treble] =e/=d/^c/=B/=A/^G/ | [K:clef=bass] ^F/=E/=D/^C/=B,/=A,/ | ^G,/^F,/=E,/=D,/^C,/=B,,/ | =A,,/^G,,/^F,,/=E,,/(3=D,,/^C,,/=B,,,/ |
+[V:LH clef=treble] !1!=e/=d/^c/!1!=B/=A/^G/ | [K:clef=bass] ^F/!1!=E/=D/^C/!1!=B,/=A,/ | ^G,/^F,/!1!=E,/=D,/^C,/!1!=B,,/ | =A,,/^G,,/^F,,/=E,,/(3=D,,/^C,,/=B,,,/ |
 % bar 223
 [V:RH] x3 | x3 | x3 | x2 =E |
 [V:LH2 clef=bass] =A,,/^C,/A,,/C,/ =E, | ^C,/=E,/C,/E,/ =A, | =E,/=A,/E,/A,/ ^C | =A,/^C/A,/C/ x |
 [V:LH clef=bass] =A,,,3 | [=A,,,=A,,]3 | [=A,,,=A,,]3 | [=A,,,=A,,]3 |
 % bar 227
-[V:RH] ^C/=E/C/E/ =A | =E/=A/E/A/ ^c | =A/^c/A/c/ =e | =B/=d/B/d/ =b |
+[V:RH] !1!^C/=E/C/E/ !5!=A | !1!=E/=A/E/A/ ^c | =A/^c/A/c/ =e | =B/=d/B/d/ =b |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [=A,,,=A,,]3 | [=A,,^C,=E,]3 | [=A,,^C,=E,=A,]3 | [=E,^G,=B,]3 |
 % bar 231
-[V:RH] c/_e/c/e/ c' | e/c'/e/c'/ e' | _d/b/d/b/ d' | B/g/B/g/ b |
+[V:RH] !1!c/_e/c/e/ c' | !1!e/!4!c'/e/c'/ e' | _d/b/d/b/ d' | B/g/B/g/ b |
 [V:LH2] z z [A,C] | z z [CE] | z z [B,D] | z z [G,B,] |
 [V:LH] _E,3 | E,3 | E,3 | E,3 |
 % bar 235
-[V:RH] c/e/c/e/ c' | "_cresc."a/e'/a/e'/ "_fz"a' | g/d'/g/d'/ "_fz"g' | d/g/d/g/ "_fz"d' |
+[V:RH] c/e/c/e/ c' | "_cresc."!1!a/e'/a/e'/ "_fz"a' | g/d'/g/d'/ "_fz"g' | d/g/d/g/ "_fz"d' |
 [V:LH2] z z [A,C] | z z [CE] | z z [B,D] | z z [G,B,] |
 [V:LH] E,3 | E,3 | E,3 | E,3 |
 % bar 239
-[V:RH] c/a/c/a/ c' | e'/c''/e'/c''/ e'' | d'/b'/d'/b'/ d'' | b/g'/b/g'/ b' |
+[V:RH] c/a/c/a/ c' | !1!e'/c''/e'/c''/ e'' | d'/b'/d'/b'/ d'' | b/g'/b/g'/ b' |
 [V:LH2] z z [A,C] | z z [E,_G,=A,C] | z z [F,B,D] | z z [G,B,] |
 [V:LH] E,3 | C,3 | D,3 | E,3 |
 % bar 243
-[V:RH] !p!c/g/c/g/ c' | c/g/c/g/ c' | "_cresc."g/c'/g/c'/ g' | !f!!>(!c'/g'/c'/!>)!g'/ c'' |
+[V:RH] !p!!1!c/!3!g/c/g/ c' | c/g/c/g/ c' | "_cresc."!1!g/c'/g/c'/ g' | !f!!>(!!1!c'/g'/c'/!>)!g'/ c'' |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] =E,,2 [=E,G,C] | =E,,2 [=E,G,C] | =E,,2 [=E,G,C] | =E,,2 [=E,G,C] |
 % bar 247
-[V:RH] !p!c'/e'/c'/e'/a'/g'/ | f'/e'/d'/c'/b/a/ | g/f/e/d/c/B/ | A/G/F/_F/E |
+[V:RH] !p!!1!c'/e'/c'/e'/!5!a'/g'/ | f'/e'/!1!d'/c'/b/a/ | !4!g/f/e/!1!d/c/B/ | A/!3!G/F/_F/E |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] E,,2 [E,A,C]- | ([E,A,C]3 | [E,B,D]3-) | [E,B,D]3 |
 % bar 251
@@ -265,7 +265,7 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] =E,, z [=E,G,C] | =E,, z [=E,G,C] | =E,, z [=E,G,C] | =E,, z [=E,G,C] |
 % bar 255
-[V:RH] !p!e'/a'/e'/a'/c''/b'/ | a'/g'/f'/e'/d'/c'/ | b/a/g/f/e/d/ | c/B/(3A/G/F/ E |
+[V:RH] !p!!1!e'/a'/e'/a'/!5!c''/b'/ | a'/g'/!1!f'/e'/d'/!1!c'/ | b/a/!1!g/f/e/d/ | !1!c/B/(3A/G/F/ E |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] _E,, z [_E,A,C]- | ([E,A,C]3 | [E,G,D]3-) | [E,G,D]3 |
 % bar 259
@@ -273,77 +273,77 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] =E,,2 [=E,G,C] | =E,,2 [=E,G,C] | =E,,2 [=E,G,C] | =E,,2 [=E,G,C] |
 % bar 263
-[V:RH] !p!g'/c''/g'/c''/=e''/=d''/ | c''/=b'/=a'/g'/f'/=e'/ | =d'/c'/=b/=a/(3g/f/=e/ | =d/c/=B/=A/ G |
+[V:RH] !p!!1!g'/c''/g'/c''/!5!=e''/=d''/ | c''/=b'/!1!=a'/g'/f'/!1!=e'/ | =d'/c'/!1!=b/=a/(3g/!1!f/=e/ | =d/!1!c/=B/=A/ G |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] G,,2 [=E,G,C]- | ([=E,G,C]3 | [F,G,=B,]3-) | [F,G,=B,]3 |
 % bar 267
-[V:RH] !f!_a'/c''/a'/c''/_e''/_d''/ | c''/b'/a'/g'/f'/e'/ | d'/c'/b/a/g/f/ | (3e/d/c/(3B/A/G/ (5:4:5F/4E/4D/4C/4B,/4 |
+[V:RH] !f!!1!_a'/c''/a'/c''/!5!_e''/_d''/ | c''/b'/!1!a'/g'/f'/!1!e'/ | d'/c'/!1!b/a/g/!1!f/ | (3e/d/!1!c/(3B/A/!1!G/ (5:4:5F/4E/4!1!D/4C/4B,/4 |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] E,, z [E,A,C]- | ([E,A,C]3 | [E,G,B,D]3-) | [E,G,B,D]2 z |
 % bar 271
-[V:RH] A, !ff!A/c/e/d/ | c/B/A/G/F/E/ | [K:clef=bass] D/C/B,/A,/G,/F,/ | E,/F,/E,/D,/C,/B,,/ |
+[V:RH] A, !ff!!1!A/c/e/d/ | c/!1!B/A/G/!1!F/E/ | [K:clef=bass] D/!1!C/B,/A,/!1!G,/F,/ | E,/F,/E,/!1!D,/C,/B,,/ |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] A,, A,/C/E/D/ | C/B,/A,/G,/F,/E,/ | D,/C,/B,,/A,,/G,,/F,,/ | E,,/F,,/E,,/D,,/C,,/B,,,/ |
+[V:LH] A,, !5!A,/C/E/D/ | !1!C/B,/A,/G,/!1!F,/E,/ | D,/!1!C,/B,,/A,,/G,,/!1!F,,/ | E,,/F,,/E,,/D,,/!1!C,,/B,,,/ |
 % bar 275
-[V:RH clef=bass] A,,/C,/A,,/C,/ E, | A,,/C,/A,,/C,/ E, | A,,/C,/A,,/C,/ E, | A,,/C,/A,,/C,/ E, |
+[V:RH clef=bass] A,,/C,/A,,/C,/ E, | !1!A,,/C,/A,,/C,/ !4!E, | A,,/C,/A,,/C,/ E, | A,,/C,/A,,/C,/ E, |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] A,,,/C,,/A,,,/C,,/ E,, | A,,,/C,,/A,,,/C,,/ E,, | A,,,/C,,/A,,,/C,,/ E,, | A,,,/C,,/A,,,/C,,/ E,, |
+[V:LH] !5!A,,,/C,,/A,,,/C,,/ !1!E,, | A,,,/C,,/A,,,/C,,/ E,, | A,,,/C,,/A,,,/C,,/ E,, | A,,,/C,,/A,,,/C,,/ E,, |
 % bar 279
-[V:RH] A,,/C,/A,,/C,/ E, | "_decresc."C,/E,/C,/E,/ A, | E,/A,/E,/A,/ C | [K:clef=treble] A,/C/A,/C/ E |
+[V:RH] A,,/C,/A,,/C,/ E, | "_decresc."!1!C,/E,/C,/E,/ A, | !1!E,/A,/E,/A,/ C | [K:clef=treble] !1!A,/C/A,/C/ E |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] A,,,2 z | z3 | z3 | z3 |
 % bar 283
-[V:RH clef=treble] !p!A,/C/A,/C/E/D/ | C/ x2 x/ | x3 | x3 |
+[V:RH clef=treble] !p!!1!A,/C/A,/C/!4!E/D/ | C/ x2 x/ | x3 | x3 |
 [V:LH2] x3 | x/ B,/A,/G,/F,/E,/ | D,/C,/B,,/A,,/G,,/A,,/ | B,,/C,/D,/E,/F,/G,/ |
 [V:LH] z3 | z3 | z3 | z3 |
 % bar 287
-[V:RH] x C/D/E/_F/ | [B,D_F]3- | [B,D_F]3- | [B,D_F]3- |
+[V:RH] x !1!C/D/E/_F/ | !1!!3!!5![B,D_F]3- | [B,D_F]3- | [B,D_F]3- |
 [V:LH2] A,/B,/ x2 | x3 | x3 | x3 |
-[V:LH] z3 | z3 | G,,/B,,/G,,/B,,/ D, | G,,/B,,/G,,/B,,/ D, |
+[V:LH] z3 | z3 | !5!G,,/B,,/G,,/B,,/ !1!D, | G,,/B,,/G,,/B,,/ D, |
 % bar 291
-[V:RH] [B,D_F]3 | !fermata!z3 | !p!A/c/A/c/e/d/ | c/B/A/G/F/E/ |
+[V:RH] [B,D_F]3 | !fermata!z3 | !p!!1!A/c/A/c/e/d/ | c/!1!B/A/G/!1!F/E/ |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] G,,/B,,/G,,/B,,/ D, | !fermata!z3 | z3 | z3 |
 % bar 295
-[V:RH] D/C/B,/A,/G,/A,/ | B,/C/D/E/F/G/ | A/B/c/d/e/_f/ | [Bd_f]3- |
+[V:RH] D/!1!C/B,/A,/!1!G,/A,/ | B,/!1!C/D/E/!1!F/G/ | A/B/!1!c/d/e/_f/ | !1!!3!!5![Bd_f]3- |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] z3 | z3 | z3 | z3 |
 % bar 299
 [V:RH] [Bd_f]3- | [Bd_f]3- | [Bd_f]3 | !fermata!z3 |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] G,/B,/G,/B,/ D | G,/B,/G,/B,/ D | G,/B,/G,/B,/ D | !fermata!z3 |
+[V:LH] !5!G,/B,/G,/B,/ !1!D | G,/B,/G,/B,/ D | G,/B,/G,/B,/ D | !fermata!z3 |
 % bar 303
-[V:RH] !pp!g/b/d'/c'/b/a/ | g/f/=e/d/c/d/ | =e/f/g/a/b/c'/ | [gbd']3- |
+[V:RH] !pp!!1!g/b/!4!d'/c'/b/a/ | !3!g/f/!1!=e/!3!d/c/d/ | =e/!1!f/g/a/b/c'/ | !1!!2!!4![gbd']3- |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] z3 | z3 | z3 | z3 |
 % bar 307
-[V:RH] [gbd']3- | [gbd']3 | !fermata!z3 | !pp!=e'/g'/b'/a'/g'/f'/ |
+[V:RH] [gbd']3- | [gbd']3 | !fermata!z3 | !pp!!1!=e'/g'/!4!b'/a'/g'/!1!f'/ |
 [V:LH2 clef=treble] x3 | x3 | x3 | x3 |
-[V:LH clef=treble] =E/G/E/G/ B | =E/G/E/G/ B | !fermata!z3 | z3 |
+[V:LH clef=treble] !5!=E/G/E/G/ !1!B | =E/G/E/G/ B | !fermata!z3 | z3 |
 % bar 311
-[V:RH] =e'/d'/c'/b/=a/b/ | c'/d'/=e'/f'/g'/_a'/ | [=e'g'b']3- | [=e'g'b']3- |
+[V:RH] !3!=e'/d'/!1!c'/b/=a/b/ | !1!c'/d'/=e'/!1!f'/g'/_a'/ | !1!!2!!4![=e'g'b']3- | [=e'g'b']3- |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] z3 | z3 | z3 | c/g/c/g/ b |
+[V:LH] z3 | z3 | z3 | !5!c/g/c/g/ !1!b |
 % bar 315
-[V:RH] [=e'g'b']3 | z3 | "_dim."[f_a=b]3- | [fa=b]3- |
+[V:RH] [=e'g'b']3 | z3 | "_dim."!1!!2!!4![f_a=b]3- | [fa=b]3- |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] c/g/c/g/ b | z3 | z3 | C/A/C/A/ =B |
+[V:LH] c/g/c/g/ b | z3 | z3 | !5!C/A/C/A/ !1!=B |
 % bar 319
-[V:RH] [fa=b]3 | z3 | [=EGc]3- | [=EGc]3- |
+[V:RH] [fa=b]3 | z3 | !1!!2!!5![=EGc]3- | [=EGc]3- |
 [V:LH2] x3 | x3 | x3 | [K:clef=bass] x3 |
-[V:LH] C/A/C/A/ =B | z3 | z3 | [K:clef=bass] C,/G,/C,/G,/ C |
+[V:LH] C/A/C/A/ =B | z3 | z3 | [K:clef=bass] !5!C,/G,/C,/G,/ !1!C |
 % bar 323
-[V:RH] !fermata![=EGc]3 | "^a tempo".c.C.c | .C.c.C | z3 |
+[V:RH] !fermata![=EGc]3 | "^a tempo"!5!.c!1!.C.c | .C.c.C | z3 |
 [V:LH2 clef=bass] x3 | x3 | x3 | x3 |
 [V:LH clef=bass] C,/G,/C,/G,/ !fermata!C | z3 | z3 | .C,.C.C, |
 % bar 327
-[V:RH] z3 | !>!{d/}.c(c/d/c) | ccc | !>!{d/}.c(c/d/c) |
+[V:RH] z3 | !>!!2!{d/}.c(c/d/c) | !3!c!2!c!1!c | !>!{d/}.c(c/d/c) |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] .C.C,.C | [C,=E,]C[C,E,] | C[C,=E,]C | [D,F,]C[D,F,] |
+[V:LH] !1!.C!5!.C,.C | !5!!3![C,=E,]C[C,E,] | C[C,=E,]C | [D,F,]C[D,F,] |
 % bar 331
 [V:RH] ccc | !>!!<(!{d/}c!<)!(c/d/c) | !>!{d/}c(c/d/c) | !<(!(.c.c!<)!.c |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] C[D,F,]C | [=E,G,]C[E,G,] | [F,A,]C[F,A,] | (.[G,B,].[G,B,C].[G,B,D] |
+[V:LH] C[D,F,]C | !4!!2![=E,G,]C[E,G,] | [F,A,]C[F,A,] | (.[G,B,]!3!!2!!1!.[G,B,C]!5!!3!!1!.[G,B,D] |
 % bar 335
 [V:RH] !>(!.c.c!>)!.c) | !p!{d/}.c(c/d/.c) | {d/}.c(c/d/.c) | (c/=B/)(B/=d/c/B/) |
 [V:LH2] x3 | x3 | x3 | x3 |
@@ -429,27 +429,27 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- | [F,B,D=E]3 | .[F,A,CF] [F,B,D=E]2- |
 % bar 419
-[V:RH] (2:1:2^f/4g/4!<(!(8:4:8a/4b/4c'/4d'/4=e'/4=f'/4g'/4!<)!!>(!f'/4(5:3:5e'/4d'/4c'/4b/4a/4(8:4:8g/4!>)!=f/4=e/4d/4c/4B/4A/4G/4 | "_fp".F.C.F | .C.F.C | .F.C.F |
+[V:RH] (2:1:2!2!^f/4!1!g/4!<(!(8:4:8a/4b/4!1!c'/4d'/4=e'/4=f'/4!5!g'/4!<)!!>(!f'/4(5:3:5e'/4d'/4!1!c'/4b/4a/4(8:4:8g/4!>)!!1!=f/4=e/4d/4!1!c/4!3!B/4A/4G/4 | "_fp"!4!.F!1!.C.F | .C.F.C | .F.C.F |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [F,B,D=E]3 | .[F,A,C] z z | z3 | z3 |
 % bar 423
-[V:RH] .C.F.C | "_decresc.".[FA].[CF].[FA] | .[CF].[FA].[CF] | .[FA].[CF].[FA] |
+[V:RH] .C.F.C | "_decresc."!3!!5!.[FA]!1!!3!.[CF].[FA] | .[CF].[FA].[CF] | .[FA].[CF].[FA] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] z3 | z3 | z3 | z3 |
 % bar 427
-[V:RH] .[CF].[FA]!pp!.[CF] | .[FA].[DF].[FA] | [DF][FA][DF] | [FA][DF][FA] |
+[V:RH] .[CF].[FA]!pp!.[CF] | .[FA]!1!!3!.[DF].[FA] | [DF][FA][DF] | [FA][DF][FA] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] z3 | [D,,A,,D,]3- | [D,,A,,D,]3- | [D,,A,,D,]3- |
 % bar 431
-[V:RH] [DF][FA][DF] | [_GA][EG][GA] | [E_G][GA][EG] | .[_GA].[Ae].[e_g] |
+[V:RH] [DF][FA][DF] | !4!!5![_GA]!2!!4![EG][GA] | [E_G][GA][EG] | !1!!2!.[_GA]!2!!5!.[Ae]!3!!5!.[e_g] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [D,,A,,D,]3 | [C,,A,,C,]3- | [C,,A,,C,]3- | [C,,A,,C,]3- |
 % bar 435
-[V:RH] .[_ga].[ae'].[e'_g'] | [d'f'][fa][d'f'] | [fa][d'f'][fa] | [d'f'][ad'][fa] |
+[V:RH] .[_ga].[ae'].[e'_g'] | !3!!5![d'f']!1!!2![fa][d'f'] | [fa][d'f'][fa] | [d'f']!2!!4![ad'][fa] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [C,,A,,C,]3 | [D,,A,,D,]3- | [D,,A,,D,]3- | [D,,A,,D,]3- |
 % bar 439
-[V:RH] [df][Ad][FA] | [_GA][EG][GA] | !>![_G__B][EG][GB] | [_GA][Ae][e_g] |
+[V:RH] !3!!5![df]!2!!4![Ad]!1!!3![FA] | [_GA][EG][GA] | !>![_G__B][EG][GB] | [_GA][Ae][e_g] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [D,,A,,D,]3 | [C,,-A,,C,-]3 | [C,,-__B,,C,-]3 | [C,,A,,C,]3- |
 % bar 443
@@ -457,7 +457,7 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [C,,A,,C,]3 | [D,,-A,,D,-]3 | [D,,-B,,D,-]3 | [D,,A,,D,]3- |
 % bar 447
-[V:RH] [df][Ad][FA] | [ef][F=A][ef] | !>![_G=A][e_g][GA] | [ef][F=A][ef] |
+[V:RH] [df][Ad][FA] | !4!!5![ef]!1!!3![F=A][ef] | !>![_G=A][e_g][GA] | [ef][F=A][ef] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [D,,A,,D,]3 | [C,,-F,,C,-]3 | [C,,-_G,,C,-]3 | [C,,F,,C,]3- |
 % bar 451
@@ -465,27 +465,27 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [C,,F,,C,]3 | [B,,,-F,,B,,-]3 | [B,,,-_G,,B,,-]3 | [B,,,F,,B,,]3- |
 % bar 455
-[V:RH] [df][Bd][FB] | [Fd][DF][Fd] | [DF][Fd][DF] | [Fc][CF][Fc] |
+[V:RH] [df][Bd][FB] | !2!!5![Fd]!1!!2![DF][Fd] | [DF][Fd][DF] | !2!!5![Fc][CF][Fc] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [B,,,F,,B,,]3 | [B,,B,]3- | [B,,B,]3 | [A,,A,]3- |
 % bar 459
-[V:RH] [CF][Fc][CF] | "_fp"!>(![A=B]!>)![FA][AB] | [FA][A=B][Bf] | .[fa].[a=b].[fa] |
+[V:RH] [CF][Fc][CF] | "_fp"!>(!!3!!4![A=B]!>)!!1!!3![FA][AB] | [FA][A=B][Bf] | .[fa].[a=b].[fa] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [A,,A,]3 | [=D,,=D,]3- | [=D,,=D,]3- | [=D,,=D,]3- |
 % bar 463
-[V:RH] .[=Bf][AB][FA] | [G_B][DG][GB] | [DG][GB][DG] | [F=A][CF][FA] |
+[V:RH] .[=Bf][AB][FA] | !3!!5![G_B]!1!!3![DG][GB] | [DG][GB][DG] | [F=A][CF][FA] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [=D,,=D,]3 | [=E,,=E,]3- | [=E,,=E,]3 | [F,,F,]3- |
 % bar 467
-[V:RH] [CF][F=A][CF] | "_fp"!>(![F_A][=DF][FA] | [=DF][FA]!>)![DF] | [=DG][G,D][DG] |
+[V:RH] [CF][F=A][CF] | "_fp"!>(![F_A][=DF][FA] | [=DF][FA]!>)![DF] | !3!!5![=DG]!1!!3![G,D][DG] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [F,,F,]3 | [=B,,,=B,,]3- | [=B,,,=B,,]3- | [=B,,,=B,,]3- |
 % bar 471
-[V:RH] [=DF][A,D][DF] | !pp![CF][A,C][CF] | [A,C][CF][A,C] | [CF][G,C][CF] |
+[V:RH] !3!!5![=DF]!1!!3![A,D][DF] | !pp!!3!!5![CF]!1!!3![A,C][CF] | [A,C][CF][A,C] | [CF][G,C][CF] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [=B,,,=B,,]3 | [C,,C,]3- | [C,,C,]3- | [C,,C,]3- |
 % bar 475
-[V:RH] [G,C][C=E][E_A] | !f!!>(![FA][DF][FA] | !>)![DF][FA][DF] | !p![FG][DF][FG] |
+[V:RH] !1!!3![G,C]!2!!4![C=E]!3!!5![E_A] | !f!!>(!!3!!5![FA][DF][FA] | !>)![DF][FA][DF] | !p![FG][DF][FG] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [C,,C,]3 | [_B,,,_B,,]3- | [B,,,B,,]3- | [B,,,B,,]3 |
 % bar 479
@@ -497,23 +497,23 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] [C,,C,]3 | [C,,C,]3- | [C,,C,]3- | [C,,C,]3- |
 % bar 487
-[V:RH] [G,C][C=E][G,C] | z3 | z3 || "^Più presto"!>!!ff!fFf |
+[V:RH] [G,C][C=E][G,C] | z3 | z3 || "^Più presto"!>!!ff!!5!f!1!Ff |
 [V:LH2] x3 | x3 | x3 || x3 |
-[V:LH] [C,,C,]3 | z3 | z3 || F,,F,F,, |
+[V:LH] [C,,C,]3 | z3 | z3 || !5!F,,!1!F,F,, |
 % bar 491
 [V:RH] !>!aAa | !>!c'cc' | !>!gGg | !>!bBb |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] A,,A,A,, | C,CC, | G,,G,G,, | B,,B,B,, |
 % bar 495
-[V:RH] !>!fFf | !>![fa]A[fa] | !>![=eg]G[eg] | fFf |
+[V:RH] !>!fFf | !>!!3!!5![fa]!1!A[fa] | !>![=eg]G[eg] | fFf |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] F,,F,F,, | C,,C,C,, | C,,C,C,, | F,,F,F,, |
 % bar 499
-[V:RH] [fa]A[fa] | [ec']c[ec'] | [eg]B[eg] | [dfb]B[dfb] |
+[V:RH] [fa]A[fa] | !2!!5![ec']c[ec'] | [eg]B[eg] | !2!!3!!5![dfb]B[dfb] |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] D,,D,D,, | A,,,A,,A,,, | E,,E,E,, | B,,,B,,B,,, |
 % bar 503
-[V:RH] [Af]F[Af] | [fa]A[fa] | [=eg]G[eg] | !>!f'!ff!f/f'/f |
+[V:RH] [Af]F[Af] | [fa]A[fa] | [=eg]G[eg] | !>!!5!f'!ff!f/f'/f |
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] D,,D,D,, | C,,C,C,, | C,,C,C,, | F,F/F,/F |
 % bar 507
@@ -525,11 +525,11 @@ K:Fm
 [V:LH2] x3 | x3 | x3 | x3 |
 [V:LH] D,D/D,/D | C,C/C,/C | C,C/C,/C | C,C/C,/C |
 % bar 515
-[V:RH] [=e'g'c'']c'/[e'g'c'']/c' | [f'a'c'']c'/[f'a'c'']/c' | [g'c''=e'']=e'/[g'c''e'']/e' | {f'/4a'/4c''/4}f''/e''/d''/c''/b'/a'/ |
+[V:RH] !2!!3!!5![=e'g'c'']c'/[e'g'c'']/c' | [f'a'c'']c'/[f'a'c'']/c' | !2!!4!!5![g'c''=e'']=e'/[g'c''e'']/e' | {f'/4a'/4c''/4}!5!f''/e''/d''/c''/!1!b'/a'/ |
 [V:LH2] x3 | x3 | x3 | x3 |
-[V:LH] C,C/C,/C | C,C/C,/C | C,C/C,/C | [F,A,CF][F,A,CF][F,A,CF]- |
+[V:LH] C,C/C,/C | C,C/C,/C | C,C/C,/C | !5!!3!!2!!1![F,A,CF][F,A,CF][F,A,CF]- |
 % bar 519
-[V:RH] g'/f'/e'/d'/c'/b/ | a/g/f/e/d/c/ | B/A/G/F/E/D/ | x3 |
+[V:RH] g'/!1!f'/e'/d'/!1!c'/!4!b/ | a/g/!1!f/e/d/!1!c/ | B/A/!1!G/F/E/!1!D/ | x3 |
 [V:LH2] x3 | x3 | x3 | C/B,/A,/G,/F,/E,/ |
 [V:LH] [F,A,CF]3- | [F,A,CF]3- | [F,A,CF] z z | z3 |
 % bar 523
