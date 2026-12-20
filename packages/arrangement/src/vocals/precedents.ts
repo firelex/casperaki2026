@@ -1409,7 +1409,7 @@ function drapeAndPlace(
 export interface MergedSegmentBeat {
   /** Bar index within the segment (0-based). */
   readonly barIndex: number;
-  /** Bar-relative beat (0 ≤ beat < 4). */
+  /** Bar-relative beat (0 ≤ beat < the metre's beats in a bar). */
   readonly beat: number;
   readonly midi: number;
   readonly duration: number;

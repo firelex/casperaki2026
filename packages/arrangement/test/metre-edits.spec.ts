@@ -51,6 +51,7 @@ import {
 
 import {
   addLeadNote,
+  addSection,
   addUserAudioTrack,
   applyLyricsFirst,
   copyLeadMelody,
@@ -342,6 +343,16 @@ describe('empty songs in every metre', () => {
     expect(grown.songStructure.map((s) => s.name)).toEqual(['part1', 'part2']);
     expect(grown.timeSignature).toBe('6/8');
     for (const bar of grown.songStructure[1]!.bars) expect(bar.chords).toEqual(['A', 'A']);
+  });
+
+  it('a Casperaki Techno empty song in 3/4 or 6/8 is refused a written section (its four-four loops make no such song), typed; in 4/4 it takes one', () => {
+    for (const ts of ['3/4', '6/8'] as const) {
+      const song = emptySong({ genre: 'casperakiTechno', key: 'Am', bpm: 130, seed: `empty-techno-${ts}`, timeSignature: ts });
+      expect(() => addSection(song, 'verse', 1)).toThrow(TrackEditError);
+      expect(() => addSection(song, 'verse', 1)).toThrow(`Techno is made from four-four loops, so this ${ts} song cannot have sections written for it.`);
+    }
+    const common = emptySong({ genre: 'casperakiTechno', key: 'Am', bpm: 130, seed: 'empty-techno-44', timeSignature: FOUR_FOUR });
+    expect(addSection(common, 'verse', 1).song.songStructure).toHaveLength(2);
   });
 
   it('a four-four empty song stores no metre', () => {

@@ -6,7 +6,7 @@
 
 import { orchestrate } from '../orchestrate/index.js';
 import { SECTION_TYPES } from '../structure/index.js';
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { FOUR_FOUR, genreLabel, genreRecipe, parseSong, timeSignatureOf, type Song } from '@casperaki/song-schema';
 
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { CHILDREN_TUNES_PARAM } from '../vocals/catchy/children-tunes.js';
@@ -47,6 +47,12 @@ export function addSection(working: Song, type: string, index: number, bars?: nu
   if (!Number.isInteger(sectionBars) || sectionBars < 1 || sectionBars > 64) throw new TrackEditError(400, 'bad_bars', 'Bars must be 1..64.');
 
   const params = generatorParams(working);
+  // A recipe built on its four-four loops (Casperaki Techno) writes nothing in another metre (selection refuses it): an
+  // empty song of it in three-four or six-eight keeps its uploaded tracks but takes no generated section.
+  const ts = timeSignatureOf(working);
+  if (genreRecipe(params.genre)?.loops !== undefined && ts !== FOUR_FOUR) {
+    throw new TrackEditError(409, 'loops_out_of_metre', `${genreLabel(params.genre)} is made from four-four loops, so this ${ts} song cannot have sections written for it.`);
+  }
   const taken = new Set(working.songStructure.map((s) => s.name));
   const name = nextSectionName(type, taken);
   // The generator needs every name to start with a section type: sections the

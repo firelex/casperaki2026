@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createRng } from '@casperaki/music-theory';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 
 import {
   buildVocalScaffolding,
@@ -136,7 +137,7 @@ describe('selectSeedPhrasePlan rhyme-line-2 filter', () => {
     // lands on, line 1 must end in a word that rhymes - and BOTH pool
     // entries do, so the filter never falls back.
     const result = eightBarResult('verse1');
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const bank: SeedPhrasesBank = {
       $schemaVersion: 1,
       phrases: {
@@ -174,7 +175,7 @@ describe('selectSeedPhrasePlan rhyme-line-2 filter', () => {
     // different buckets, so line 1 NEVER finds a rhyme candidate and the
     // picker reports `usedFallback: true` on every seed.
     const result = eightBarResult('verse1');
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const bank: SeedPhrasesBank = {
       $schemaVersion: 1,
       phrases: {
@@ -205,7 +206,7 @@ describe('selectSeedPhrasePlan rhyme-line-2 filter', () => {
 
   it('same seed twice -> byte-identical plan + rhymeReport', () => {
     const result = eightBarResult('verse1');
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const make = () =>
       selectSeedPhrasePlanWithReport({
         scaffolding,
@@ -232,7 +233,7 @@ describe('selectSeedPhrasePlan rhyme-line-2 filter', () => {
         },
       ],
     };
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const lastWords = new Set<string>();
     for (const seed of ['v-a', 'v-b', 'v-c', 'v-d', 'v-e', 'v-f']) {
       const rng = createRng(seed).fork('vocals');
@@ -254,7 +255,7 @@ describe('selectSeedPhrasePlan rhyme-line-2 filter', () => {
 describe('lyric attach + backings still happy under rhyme-aware seed pick', () => {
   it('every emitted note carries non-empty syllable phonemes', () => {
     const result = eightBarResult('chorus1');
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const { plan } = selectSeedPhrasePlanWithReport({
       scaffolding,
       genre: 'brightPop',

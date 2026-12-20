@@ -99,7 +99,7 @@ export function laneWordsOnIn(ts: TimeSignature, section: string, laneBars: Voca
     (bar.notes[BarBeatSchema.parse(beatKeyIn(ts, n.start))] ??= []).push({ type: 'vocalNote', note: MidiNoteSchema.parse(n.midi), duration: n.duration });
   });
   const segment: VocalSegment = { segmentName: section, bars };
-  const scaffolding = buildVocalScaffolding({ segments: [segment] });
+  const scaffolding = buildVocalScaffolding({ segments: [segment] }, ts);
   const anyWords = laneLines.find((l) => l !== undefined && l.length > 0);
   // Lyrics not written yet: the notes stay without words.
   if (!anyWords) return [...notes].sort((a, b) => a.start - b.start).map((n) => ({ start: n.start, duration: n.duration, midi: MidiNoteSchema.parse(n.midi) }));

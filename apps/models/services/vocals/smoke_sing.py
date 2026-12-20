@@ -22,6 +22,7 @@ import soundfile as sf
 SERVICE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SERVICE_DIR))
 from pipeline import levels, paths, sing  # noqa: E402
+from pipeline.music import METRES  # noqa: E402
 
 sys.path.append(str(paths.SOULX_REPO))
 
@@ -47,14 +48,23 @@ class PrintingJob:
         return Step()
 
 
+def song_metre(song) -> str:
+    """The song file's metre: its timeSignature, or common time when it has none (a song file without one is in 4/4)."""
+    ts = song["timeSignature"] if "timeSignature" in song else "4/4"
+    if ts not in METRES:
+        raise ValueError(f"the song's timeSignature {ts!r} is not one of {list(METRES)}")
+    return ts
+
+
 def lane(song, segment, track, sung: bool):
     out = []
+    per = METRES[song_metre(song)]
     for bi, bar in enumerate(song["arrangement"][segment]["overrides"].get(track, {}).get("bars", [])):
         for pos, evs in bar.get("notes", {}).items():
             for e in evs:
                 if e.get("type") != "vocalNote":
                     continue
-                n = {"start": bi * 4 + float(pos), "duration": e["duration"], "midi": e["note"]}
+                n = {"start": bi * per + float(pos), "duration": e["duration"], "midi": e["note"]}
                 if sung:
                     n.update(word=e["fullWord"], phonemes=list(e["vocaloidPhonemes"]))
                 out.append(n)
@@ -88,7 +98,8 @@ def params_of(song):
                 continue
             d = backing_shift([n["midi"] for n in line], [n["midi"] for n in notes])
             backings.append({"track": track, "segment": s["name"], "notes": [{**n, "midi": n["midi"] + d} for n in line]})
-    return {"stage": "sing", "bpm": song["bpm"], "backing_db": -9, "formant_semitones": 0, "sections": sections, "backings": backings,
+    ts = song_metre(song)
+    return {"stage": "sing", "bpm": song["bpm"], "beats_per_bar": METRES[ts], "time_signature": ts, "backing_db": -9, "formant_semitones": 0, "sections": sections, "backings": backings,
             "voice": {"audio": str(paths.VOICE_AUDIO), "meta": str(paths.VOICE_META)}}  # Singer 1
 
 

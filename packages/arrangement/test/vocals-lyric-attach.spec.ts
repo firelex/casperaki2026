@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createRng } from '@casperaki/music-theory';
+import { FOUR_FOUR } from '@casperaki/song-schema';
 
 import {
   buildVocalScaffolding,
@@ -49,7 +50,7 @@ function makeFakeResult(): VocalResult {
 
 describe('buildVocalScaffolding', () => {
   it('classifies syllableType from duration and beat position', () => {
-    const scaffolding = buildVocalScaffolding(makeFakeResult());
+    const scaffolding = buildVocalScaffolding(makeFakeResult(), FOUR_FOUR);
     const seg = scaffolding[0]!;
     const line = seg.lines[0]!;
     expect(line.length).toBe(6);
@@ -65,7 +66,7 @@ describe('buildVocalScaffolding', () => {
   });
 
   it('marks endOfPhrase on the last note of every bar', () => {
-    const scaffolding = buildVocalScaffolding(makeFakeResult());
+    const scaffolding = buildVocalScaffolding(makeFakeResult(), FOUR_FOUR);
     const seg = scaffolding[0]!;
     const line = seg.lines[0]!;
     // Bar 0 last note is at index 3 (beat 2.0, dur 2).
@@ -90,7 +91,7 @@ describe('buildVocalScaffolding', () => {
         },
       ],
     };
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     expect(scaffolding[0]!.lines.length).toBe(2);
     expect(scaffolding[0]!.lines[0]!.length).toBe(4);
     expect(scaffolding[0]!.lines[1]!.length).toBe(4);
@@ -141,7 +142,7 @@ describe('selectSeedPhrasePlan', () => {
         },
       ],
     };
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const plan = selectSeedPhrasePlan({
       scaffolding,
       genre: 'brightPop',
@@ -162,7 +163,7 @@ describe('selectSeedPhrasePlan', () => {
         },
       ],
     };
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const tries = ['s1', 's2', 's3', 's4', 's5', 's6'];
     const picks = new Set<string>();
     for (const t of tries) {
@@ -180,7 +181,7 @@ describe('selectSeedPhrasePlan', () => {
 describe('applyLyricsToSegments', () => {
   it('assigns one syllable per note and preserves note count', () => {
     const result = makeFakeResult();
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const plan = {
       segments: [
         {
@@ -214,7 +215,7 @@ describe('applyLyricsToSegments', () => {
 
   it('cycles when phrase has fewer syllables than notes', () => {
     const result = makeFakeResult();
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const plan = {
       segments: [
         {
@@ -258,7 +259,7 @@ describe('applyLyricsToSegments', () => {
         },
       ],
     };
-    const scaffolding = buildVocalScaffolding(result);
+    const scaffolding = buildVocalScaffolding(result, FOUR_FOUR);
     const plan = {
       segments: [
         {

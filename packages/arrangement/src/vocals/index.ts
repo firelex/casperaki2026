@@ -155,7 +155,7 @@ export function writeVocals(
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
   const skeletonResult: VocalResult = { segments: skeleton };
-  const bankResult = markPhraseEnds(skeletonResult, buildVocalScaffolding(skeletonResult));
+  const bankResult = markPhraseEnds(skeletonResult, buildVocalScaffolding(skeletonResult, ctx.timeSignature));
   // Written lyrics (generator params `lyrics`, see written-lyrics.ts) replace the phrase bank's words in their
   // sections.
   const written = writtenLyricsOf(ctx.params.params);

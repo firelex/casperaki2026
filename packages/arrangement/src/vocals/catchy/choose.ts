@@ -137,6 +137,8 @@ const METRE_PER_SEMITONE_OFF_MEAN = 10;
 const SCALE_STEPS = 3;
 /** What a note that will have to move costs while the placements are compared. */
 const MISPLACED = 10;
+/** Three-four and six-eight: what each note of a placement outside the singing range costs, more than any other term. */
+const METRE_OUT_OF_RANGE = 1000;
 
 const sungType = (type: string): SungType => (type === 'break' ? 'bridge' : (type as SungType));
 
@@ -519,9 +521,13 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
   // Line endings: each line's drawn from the real songs' endings on the chord its ending sits on (the endings rule).
   const phrasing = drawn && profile ? { ...drawn, endings: weights!.endings > 0 && termOn('endings') ? drawEndingsOn(grid, profile, sungType(type), lines, r.chordAt, tonic, rng.fork('schlager/endings')) : undefined } : drawn;
   const reg = profile && weights!.register > 0 ? (r.not ? drawRegister(profile, rng.fork('schlager/register')) : songRegister(profile, ctx.params.seed)) : undefined;
-  // (in three-four and six-eight no higher than a verse can lie under at the profile's lifts: their real songs lift little)
+  // (in three-four and six-eight no higher than a verse can lie under at the profile's lifts: their real songs lift little.
+  // That holds whether or not this chorus weighs the register: the verse after it may, and then needs a lift under it.)
   const top = ceiling(ctx, 'chorus', undefined);
-  const chorusWindow = reg && type === 'chorus' && termOn('chorusMean') ? { min: reg.chorusMean - MEAN_WINDOW, max: metre ? Math.min(reg.chorusMean + MEAN_WINDOW, chorusMeanCeiling(profile!, top)) : reg.chorusMean + MEAN_WINDOW } : CHORUS_MEAN;
+  const metreCeiling = metre && type === 'chorus' && profile ? chorusMeanCeiling(profile, top) : undefined;
+  const chorusWindow = reg && type === 'chorus' && termOn('chorusMean')
+    ? { min: reg.chorusMean - MEAN_WINDOW, max: metreCeiling !== undefined ? Math.min(reg.chorusMean + MEAN_WINDOW, metreCeiling) : reg.chorusMean + MEAN_WINDOW }
+    : metreCeiling !== undefined ? { min: Math.min(CHORUS_MEAN.min, metreCeiling), max: Math.min(CHORUS_MEAN.max, metreCeiling) } : CHORUS_MEAN;
   const lift = profile && reg && type === 'verse' && chorus ? (r.not ? drawLiftUnder(profile, chorus.mean, top, rng.fork('schlager/lift')) : songLiftUnder(profile, ctx.params.seed, reg.lift, chorus.mean, top)) : undefined;
   const targets = profile ? drawShapeTargets(profile, sungType(type), rng.fork('schlager/targets')) : undefined;
   // Schlager variety: which lines repeat an earlier one's tune (and rhythm, with words), drawn from the bank's forms.
@@ -610,7 +616,10 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
       if (r.keep?.shape) best = { cost: 0, steps: 0, octaves: 0 };
       else for (const octaves of [middle - 1, middle, middle + 1]) for (let steps = -SCALE_STEPS; steps <= SCALE_STEPS; steps++) {
         const placedProbe = place(probe, steps, octaves);
-        const cost = costOf(placedProbe, 0) + clash(placedProbe) + Math.abs(steps) * 0.01;
+        // (three-four and six-eight: a placement with fewer notes out of the singing range always comes first: their banks
+        // are small, and a tune placed where it cannot be sung leaves the song without one)
+        const outside = metre ? placedProbe.filter((n) => n.midi < low || n.midi > high).length : 0;
+        const cost = METRE_OUT_OF_RANGE * outside + costOf(placedProbe, 0) + clash(placedProbe) + Math.abs(steps) * 0.01;
         if (!best || cost < best.cost) best = { cost, steps, octaves };
       }
       let cost = 0;
@@ -637,7 +646,7 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
         }
         // Three-four and six-eight: a chorus over the highest a verse can lie under (chorusMeanCeiling) leaves the song no
         // verse, so it is not one to choose (its real songs lift little or not at all).
-        if (metre && type === 'chorus' && !r.keep?.shape && reg && register(mended.notes).mean > chorusMeanCeiling(profile!, top)) {
+        if (metreCeiling !== undefined && !r.keep?.shape && register(mended.notes).mean > metreCeiling) {
           dropped.range++;
           break;
         }

@@ -15,7 +15,7 @@
 //
 //   noteScaffolding = {
 //     barIndex,       // bar index within the segment
-//     beat,           // bar-relative beat (0 ≤ beat < 4)
+//     beat,           // bar-relative beat (0 ≤ beat < the metre's beats in a bar)
 //     duration,       // beats
 //     syllableType,   // '+' | '-' | '0'  (legacy '+ / - / 0' stress slots)
 //     endOfPhrase,    // last note of its bar (legacy invariant)
@@ -43,7 +43,7 @@
 //      are computed and surfaced so the 17e rhyme-control layer can read
 //      them without re-walking the note grid.
 
-import { BarBeatSchema } from '@casperaki/song-schema';
+import { BarBeatSchema, beatsPerBar, type TimeSignature } from '@casperaki/song-schema';
 
 import type { VocalResult, VocalSegment } from './types.js';
 
@@ -93,12 +93,14 @@ function classifyStress(duration: number, beat: number): SyllableType {
   return approxInteger(beat * 2) ? '+' : '-';
 }
 
-/** Builds a per-segment, per-line scaffolding from a `VocalResult`. */
-export function buildVocalScaffolding(result: VocalResult): VocalScaffolding {
-  return result.segments.map(buildSegmentScaffolding);
+/** Builds a per-segment, per-line scaffolding from a `VocalResult` in bars of the metre `ts`. */
+export function buildVocalScaffolding(result: VocalResult, ts: TimeSignature): VocalScaffolding {
+  const per = beatsPerBar(ts);
+  return result.segments.map((segment) => buildSegmentScaffolding(segment, per));
 }
 
-function buildSegmentScaffolding(segment: VocalSegment): SegmentScaffolding {
+/** `per`: the beats in a bar of the song's metre. */
+function buildSegmentScaffolding(segment: VocalSegment, per: number): SegmentScaffolding {
   const lines: NoteScaffolding[][] = [];
   let currentLine: NoteScaffolding[] = [];
   let lastNoteHitPlusHitLength: number | undefined;
@@ -123,7 +125,7 @@ function buildSegmentScaffolding(segment: VocalSegment): SegmentScaffolding {
 
     for (let i = 0; i < flat.length; i++) {
       const { beat, ev } = flat[i]!;
-      const currentNoteHit = barIndex * 4 + beat;
+      const currentNoteHit = barIndex * per + beat;
       const isContinuation = lastNoteHitPlusHitLength !== undefined &&
         Math.abs(lastNoteHitPlusHitLength - currentNoteHit) < EPSILON;
       currentLine.push({

@@ -4,13 +4,14 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { beatsPerBar, beatStrength, lineBeats, lyricLines, parseSong, splitBeat, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, beatStrength, FOUR_FOUR, lineBeats, lyricLines, parseSong, splitBeat, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { freshParamsOfGenre } from '../src/context.js';
 import { generatorParams } from '../src/edits/track-edits.js';
 import { applyLyricsFirst, lyricsFirstParts, sungSections, writeMelody } from '../src/edits/vocal-edits.js';
 import { orchestrate } from '../src/orchestrate/index.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
+import { buildVocalScaffolding } from '../src/vocals/scaffolding.js';
 
 const SEEDS = 30;
 const LEAD = 'Vocal';
@@ -127,5 +128,45 @@ describe.each([
       expect(s.lines.length).toBe(bars / lineBars);
       for (const w of s.words) expect(words.map((x) => x.replace(/\s/gu, '').toLowerCase())).toContain(w.replace(/[\s-]/gu, '').toLowerCase());
     }
+  });
+});
+
+describe('the vocal scaffolding in bars of the metre', () => {
+  // A note held to the end of a three-beat bar, then one on the next downbeat: the second carries the melody on.
+  const result = {
+    segments: [
+      {
+        segmentName: 'verse1',
+        bars: [
+          { notes: { '2.0': [{ type: 'vocalNote', note: 60, duration: 1 }] } },
+          { notes: { '0.0': [{ type: 'vocalNote', note: 62, duration: 0.5 }] } },
+        ],
+      },
+    ],
+  } as unknown as Parameters<typeof buildVocalScaffolding>[0];
+  const second = (ts: TimeSignature) => buildVocalScaffolding(result, ts)[0]!.lines[0]![1]!;
+
+  it('counts a bar as three beats in 3/4 and 6/8 and four in 4/4', () => {
+    expect(second('3/4').noteIsContinuationOfMelody).toBe(true);
+    expect(second('6/8').noteIsContinuationOfMelody).toBe(true);
+    expect(second(FOUR_FOUR).noteIsContinuationOfMelody).toBe(false);
+  });
+});
+
+describe('EDM melodies in 3/4 and 6/8 (allowAnyMetre): a chorus a verse can lie under, placed where it can be sung', () => {
+  // Seeds of the task 21 sweep that failed: a chorus over the highest a verse can lie under (chosen without weighing the
+  // register, then a verse that weighs it had no lift), and charts whose best placement put the tune over EDM's top
+  // note, so no chorus could be sung.
+  const CASES = [
+    { ts: '3/4' as const, key: 'A', bpm: 142, seed: 'metre-sweep-edm-3/4-47' },
+    { ts: '3/4' as const, key: 'G', bpm: 119, seed: 'metre-sweep-edm-3/4-28' },
+    { ts: '6/8' as const, key: 'Eb', bpm: 145, seed: 'metre-sweep-edm-6/8-12' },
+    { ts: '6/8' as const, key: 'F', bpm: 137, seed: 'metre-sweep-edm-6/8-42' },
+  ];
+  it.each(CASES)('edm $ts in $key at $bpm ($seed) sings every section, its notes inside their bars', ({ ts, key, bpm, seed }) => {
+    const song = orchestrate(freshParamsOfGenre({ genre: 'edm', key, bpm, seed, timeSignature: ts, allowAnyMetre: true }));
+    const { keys } = leadOf(song, ts);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys) expect(k.beat).toBeLessThan(beatsPerBar(ts));
   });
 });

@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // The metre audit (docs/superpowers/plans/2026-12-19-three-four-six-eight): lists every line of non-test source that
-// looks like it assumes four beats a bar and is not in audit-allow.txt; exits 1 if there is any.
+// looks like it assumes four beats a bar (BEATS_PER_BAR, bars * 4, * 4, < 4, % 4, / 4, 4 * 60, 32, 192) and is not in
+// audit-allow.txt; exits 1 if there is any.
 //
-//   node scripts/metre/audit.mjs            check (exit 1 on any unlisted match)
-//   node scripts/metre/audit.mjs --write    rewrite audit-allow.txt from the current matches (reasons: kept where the
-//                                           entry exists, else "TODO(task N)" by path; only for the first listing)
+//   node scripts/metre/audit.mjs            check (exit 1 on any unlisted match, stale entry or reason left to do)
+//   node scripts/metre/audit.mjs --write    rewrite audit-allow.txt in the order of the current matches (reasons kept
+//                                           where the entry exists, else "TODO(task N)" by path, to be written)
 //
 // audit-allow.txt: one entry per line, `path:trimmed line text<TAB>reason`. Blank lines and lines starting with # are
 // ignored. An entry matches by file and line text (not line number), once per occurrence. A line in the list that no
-// longer matches anything is an error too (so each task deletes the lines it fixed). Task 21 requires the list empty.
+// longer matches anything is an error too (so a fix deletes its line). The list holds only lines that are not bar
+// maths, or are in a metre on purpose (common time only, metre-aware, reading the song file), each with its reason: a
+// reason still "TODO(" is an error.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ALLOW = join(dirname(fileURLToPath(import.meta.url)), 'audit-allow.txt');
-const PATTERN = /BEATS_PER_BAR|BAR_BEATS|LINE_BEATS|\bbars?\b[^\n]*\* ?4\b|% ?4\b|\/ ?4\b|4 ?\* ?60|\b(32|192)\b/;
+const PATTERN = /BEATS_PER_BAR|BAR_BEATS|LINE_BEATS|\* ?4\b|< ?4\b|% ?4\b|\/ ?4\b|4 ?\* ?60|\b(32|192)\b/;
 const DIRS = [
   ...['song-schema', 'music-theory', 'arrangement', 'engine-adapter', 'song-edit'].map((p) => `packages/${p}/src`),
   'apps/brain/src',
@@ -84,8 +87,8 @@ const found = matches();
 if (process.argv[2] === '--write') {
   const old = existsAllow() ? parseAllow() : new Map();
   const lines = [
-    '# Metre audit allow list: every line that still assumes 4 beats a bar. Format: path:trimmed line text<TAB>reason.',
-    '# Each task deletes the lines it fixes (TODO(task N) names the owner, per the code map). Task 21: this file is empty.',
+    '# Metre audit allow list: lines the audit pattern matches that are not bar maths, or are in a metre on purpose. Format:',
+    '# path:trimmed line text<TAB>reason. Every reason says why; a fix deletes its line.',
   ];
   for (const m of found) {
     const key = `${m.file}:${m.text}`;
@@ -111,7 +114,9 @@ for (const m of found) {
   else unlisted.push(`${m.file}:${m.line}: ${m.text}`);
 }
 const stale = [...left].filter(([, n]) => n > 0).map(([k, n]) => `${k}${n > 1 ? ` (x${n})` : ''}`);
+const todo = [...allowed].flatMap(([k, reasons]) => reasons.filter((r) => r.includes('TODO(') || r.trim() === '').map((r) => `${k}\t${r}`));
+if (todo.length > 0) console.error(`${todo.length} audit-allow.txt entries without a reason (write why the line is not bar maths):\n${todo.join('\n')}`);
 if (unlisted.length > 0) console.error(`${unlisted.length} metre-assuming lines not in audit-allow.txt:\n${unlisted.join('\n')}`);
 if (stale.length > 0) console.error(`${stale.length} audit-allow.txt entries match nothing now (delete them):\n${stale.join('\n')}`);
-if (unlisted.length + stale.length > 0) process.exit(1);
+if (unlisted.length + stale.length + todo.length > 0) process.exit(1);
 console.log(`metre audit clean: ${found.length} listed lines, none unlisted`);
