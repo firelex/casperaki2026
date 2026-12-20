@@ -1,0 +1,31 @@
+X:1
+T:Menuet in G major
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 116
+N:Source: Bach-Gesellschaft edition.
+N:Typeset by Allen Garvin for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=100
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:G
+%
+[V:RH] |: G/B/d/g/A/f/ | g G G | G/B/d/g/A/f/ | g G G | e e e/g/ | d d d/g/ |
+[V:LH] |: G,2 D, | G,,/B,,/D,/G,/D,/B,,/ | G,,2 D, | G,,/B,,/D,/G,/D,/B,,/ | C, G, C, | B,, G, B,, |
+%
+[V:RH] c d/c/B/c/ | A3 | G/B/d/g/A/f/ | g G G | G/B/d/g/A/f/ | g G G |
+[V:LH] A,, F, G, | D,/E,/F,/D,/E,/F,/ | G,2 D, | G,,/B,,/D,/G,/D,/B,,/ | G,,2 D, | G,,/B,,/D,/G,/D,/B,,/ |
+%
+[V:RH] e d/c/B/A/ | d c/B/A/G/ | ((3A/B/c/) D F | G3 :||: G/A/B/A/G/F/ | G E E | g/f/e/g/f/e/ |
+[V:LH] C, E, G, | B,, D, G, | C, C, D, | G, D, G,, :||: E, ^D, B,, | E, B,, E,, | E, G, B, |
+%
+[V:RH] f B B | g/f/e/g/f/e/ | f B e | ((3f/g/a/) B ^d | e ^d/e/ f | g g/f/e/d/ | e e/d/c/B/ |
+[V:LH] B,,/^D,/F,/B,/F,/D,/ | E, G, B, | B,, A, G, | A, B, B,, | E,3 | B,, D, G, | C, D, E, |
+%
+[V:RH] c c/B/A/G/ | F E/F/ D | A D D | B D D | c d/c/B/c/ | A3 | G/B/d/g/A/f/ |
+[V:LH] A,, B,, C, | D, A,, D,, | F,/D,/F,/D,/F,/D,/ | G,/D,/G,/D,/G,/D,/ | F, D, G, | D,/E,/F,/D,/E,/F,/ | G,2 D, |
+%
+[V:RH] g G G | G/B/d/g/A/f/ | g G G | e d/c/B/A/ | d c/B/A/G/ | A/B/ D F | G3 :|
+[V:LH] G,,/B,,/D,/G,/D,/B,,/ | G,,2 D, | G,,/B,,/D,/G,/D,/B,,/ | C, E, G, | B,, D, G, | C,2 D, | G, D, G,, :|

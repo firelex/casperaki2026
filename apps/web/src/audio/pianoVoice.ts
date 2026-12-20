@@ -161,6 +161,45 @@ export class PianoVoice {
     for (const pitch of [...this.sounding.keys()]) this.noteOff(pitch)
   }
 
+  /** The audio clock now (seconds), for `schedule`. */
+  get now(): number {
+    if (!this.ctx) throw new Error('PianoVoice: the clock was read before the piano was loaded')
+    return this.ctx.currentTime
+  }
+
+  /** A whole piece's notes laid on the audio clock at once (a piece played back): each struck at `at`, released after
+   *  `length` seconds. Returns the function that silences them all. Nothing is laid down before the page is tapped. */
+  schedule(notes: readonly { pitch: number; velocity: number; at: number; length: number }[]): () => void {
+    if (!this.zones || !this.ctx) throw new Error('PianoVoice: schedule before the piano was loaded')
+    if (this.needsTap) throw new Error('PianoVoice: schedule before the page was tapped')
+    const ctx = this.ctx
+    const zones = this.zones
+    const sources = notes.map((n) => {
+      const zone = zones.nearest(n.pitch)
+      const src = ctx.createBufferSource()
+      src.buffer = this.buffers.get(zone.url)!
+      src.playbackRate.value = 2 ** ((n.pitch - zone.root) / 12)
+      const gain = ctx.createGain()
+      const level = 0.25 + 0.75 * (n.velocity / 127)
+      gain.gain.setValueAtTime(level, n.at)
+      gain.gain.setValueAtTime(level, n.at + n.length)
+      gain.gain.linearRampToValueAtTime(0, n.at + n.length + RELEASE_SEC)
+      src.connect(gain).connect(ctx.destination)
+      src.start(n.at)
+      src.stop(n.at + n.length + RELEASE_SEC + 0.02)
+      return { src, gain }
+    })
+    return () => {
+      const t = ctx.currentTime
+      for (const { src, gain } of sources) {
+        gain.gain.cancelScheduledValues(t)
+        gain.gain.setValueAtTime(gain.gain.value, t)
+        gain.gain.linearRampToValueAtTime(0, t + RELEASE_SEC)
+        src.stop(t + RELEASE_SEC + 0.02)
+      }
+    }
+  }
+
   /** A key played for the child: struck, held `seconds`, released. Returns the function that cancels it. */
   play(pitch: number, seconds = 0.8): () => void {
     this.noteOn(pitch, 90)

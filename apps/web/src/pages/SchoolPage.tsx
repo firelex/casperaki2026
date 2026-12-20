@@ -46,6 +46,16 @@ export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCat
                   </div>
                 );
               })}
+              {(school.sections ?? []).map((s) => (
+                <Link key={s.to} to={s.to} className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white">
+                  <Card className="flex h-full flex-col gap-2 rounded-[12px] border-line bg-panel p-5 text-white transition-colors hover:border-white/50">
+                    <span className="text-[12px] font-semibold uppercase tracking-wide text-accent">Section</span>
+                    <span className="text-[17px] font-semibold text-white">{s.title}</span>
+                    <span className="text-[13px] leading-snug">{s.topic}</span>
+                    <span className="mt-auto pt-2 text-[13px] text-white/70">{s.note}</span>
+                  </Card>
+                </Link>
+              ))}
             </div>
         </div>
       </main>

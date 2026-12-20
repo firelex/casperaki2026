@@ -1,0 +1,28 @@
+X:1
+T:Musette in D major
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 126
+N:Source: Bach-Gesellschaft edition.
+N:Typeset by Allen Garvin for the Mutopia Project; public domain (CC0).
+M:2/4
+L:1/4
+Q:1/4=100
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:D
+%
+[V:RH] a g/4f/4e/4d/4 | a g/4f/4e/4d/4 | F/4G/4A/ G/F/ | E/A/F/D/ |
+[V:LH] D,,/D,/ D,,/D,/ | D,,/D,/ D,,/D,/ | F,/4G,/4A,/ G,/F,/ | E,/A,/F,/D,/ |
+%
+[V:RH] a g/4f/4e/4d/4 | a g/4f/4e/4d/4 | F/4G/4A/ G/F/ | E/A/ !fermata!D :|
+[V:LH] D,,/D,/ D,,/D,/ | D,,/D,/ D,,/D,/ | F,/4G,/4A,/ G,/F,/ | E,/A,/ !fermata!D, :|
+%
+[V:RH] |: c/4d/4e/ c/4d/4e/ | a/e/ e | a/e/ a/e/ | d/4c/4B/4A/4 B/E/ |
+[V:LH] |: A,,/A,/ A,,/A,/ | A,,/A,/ A,,/A,/ | A,,/A,/ A,,/A,/ | A,,/A,/ E,,/E,/ |
+%
+[V:RH] e/^d/E/=d/- | d/c/a/^g/ | e/^d/E/=d/- | d/c/a/^g/ |
+[V:LH] E,,/E,/ E,,/E,/ | E,,/E,/ E,,/E,/ | E,,/E,/ E,,/E,/ | E,,/E,/ E,,/E,/ |
+%
+[V:RH] e/4^d/4c/4d/4 e/4d/4c/4d/4 | e/^G/A/=d/ | c/4d/4e/ A/D/ | C/4D/4E/ A, :|
+[V:LH] E,,/E,/ E,,/E,/ | E,,/D,/ C,/D,/ | E, A,,/D,/ | C,/4D,/4E,/ A,, :|

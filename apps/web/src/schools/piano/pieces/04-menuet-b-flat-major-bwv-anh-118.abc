@@ -1,0 +1,25 @@
+X:1
+T:Menuet in B flat major
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 118
+N:Source: Bach-Gesellschaft edition, vol. 43 (1894).
+N:Typeset by Steven McDougall for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=100
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:Bb
+%
+[V:RH] |: B B F3/4G/4 | {F}E2 D | C (c3/2d/4e/4) | {B}A2 B | c F e | d/c/B/A/ B |
+[V:LH] |: B,,/C,/D,/C,/D,/B,,/ | C,/B,,/C,/F,,/ B,, | E,,/G,/F,/E,/D,/C,/ | F,/C,/E,/D,/C,/B,,/ | A,,/C,/B,,/A,,/G,,/F,,/ | B,, C, D, |
+%
+[V:RH] (e/4f/4g/) f/e/d/e/ |1 c3 :|2 c3 |: A A3/4B/4 (!trill!B3/4A/8B/8) | c B/A/G/F/ | B A/G/A/F/ | G/F/=E/D/E/C/ |
+[V:LH] G,, A,, B,, |1 F,,/E,,/F,,/G,,/A,,/F,,/ :|2 F,, A,, C, |: F,/E,/D,/C,/D,/B,,/ | F,/F,,/G,,/A,,/B,,/C,/ | D, =E, F, | C, C B, |
+%
+[V:RH] C/D/=E/F/G/A/ | B =e (e/4f/4g/) | c B/A/G/A/ | F3 | F B (B/4c/4d/) | F c (c/4d/4e/) |
+[V:LH] A, G, F, | =E,/D,/C,/B,,/A,,/G,,/ | A,, B,, C, | F,,/C,/F,/D,/E,/C,/ | D,/F,/E,/D,/C,/B,,/ | A,,/C,/B,,/A,,/G,,/F,,/ |
+%
+[V:RH] d/f/e/d/c/B/ | A G/A/ F | B B A | G F/E/ D | e d c |1 B3 :|2 B3 !fermata!|]
+[V:LH] B,, G,, E,, | F,,/F,/E,/D,/E,/C,/ | D,/C,/D,/B,,/C,/D,/ | E,/F,/G,/A,/B,/A,/ | G, E, F, |1 B,,/A,,/B,,/C,/D,/E,/ :|2 B,,3 !invertedfermata!|]

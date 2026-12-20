@@ -1,0 +1,36 @@
+X:1
+T:Old French Song
+C:Pyotr Ilyich Tchaikovsky
+O:Album for the Young, Op. 39 No. 16 (1878)
+N:Source: Schirmer, 1904.
+N:Typeset by David McNamara for the Mutopia Project; public domain (CC0).
+N:The sign <> above a note (espressivo) asks for a small swell and fade on that note.
+M:2/4
+L:1/4
+Q:"Moderato assai."
+%%score {(RH RH2) | (LH LH2)}
+V:RH clef=treble
+V:RH2 clef=treble
+V:LH clef=bass
+V:LH2 clef=bass
+K:Gm
+%
+[V:RH] !p!(D/ | G/A/B/c/ | d3/) (d/ | c/d/e/c/ | d3/) (d/ | c/d/e/c/ | d/e/4d/4c/B/ | A7/4 G/4 |
+[V:RH2] x/ | x2 | x2 | x2 | x2 | x2 | x2 | x2 |
+[V:LH] x/ | (B,/C/D/C/ | B,2) | (E C | B,) (G, | E C | B, G,) | "^<>"C2 |
+[V:LH2] x/ | G,2- | G, G,- | G,2- | G, G,- | G,2- | G, G, | ^F, D, |
+%
+[V:RH] G3/) !pp!(D/ | G/A/B/c/ | d3/) (d/ | c/d/e/c/ | d3/) (d/ | c/d/e/c/ | d/e/4d/4c/B/ | A7/4 G/4 |
+[V:RH2] x2 | x2 | x2 | x2 | x2 | x2 | x2 | x2 |
+[V:LH] B, x | (B,/C/D/C/ | B,2) | (E C | B,) (G, | E C | B, G,) | "^<>"C2 |
+[V:LH2] G, .G,, | G,2- | G, G,- | G,2- | G, G,- | G,2- | G, G, | ^F, D, |
+%
+[V:RH] G2) | !p!(G G/A/ | B3/) (B/ | c) (c | !<(!A3/) (A/ | d3/ !<)!d/ | !mf!e/f/4e/4 d/c/ | B !>(!A/G/ |
+[V:RH2] x2 | x2 | x2 | x2 | x2 | x2 | x2 | x2 |
+[V:LH] B,2 | .C,/.G,/.C/.E/ | .G,,/.G,/.C/.E/ | .C,/.G,/.C/.E/ | .D,/.A,/.C/.^F/ | ([G,B,]/D/G/) z/ | ([CEG]2 | [DG]) z |
+[V:LH2] G,2 | x2 | x2 | x2 | x2 | x2 | x2 | x2 |
+%
+[V:RH] [^FA]3/) !>)!!p!(D/ | G/A/B/c/ | d3/) (d/ | c/d/e/c/ | d3/) (d/ | c/d/e/c/ | d/e/4d/4c/B/ | A7/4 G/4 | G2) |]
+[V:RH2] x2 | x2 | x2 | x2 | x2 | x2 | x2 | E D | B,2 |]
+[V:LH] (D D,) | (B,/C/D/C/ | B,2) | (E C | B,) (G, | E C | B, G,) | "^<>"G, ^F, | D,2 |]
+[V:LH2] x2 | G,2- | G, G,- | G,2- | G, G,- | G,2- | G, G, | (C, D, | G,,2) |]

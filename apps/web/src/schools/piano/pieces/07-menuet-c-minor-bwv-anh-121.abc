@@ -1,0 +1,26 @@
+X:1
+T:Menuet in C minor
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 121
+N:Source: Bach-Gesellschaft edition, vol. 43 (1894).
+N:Typeset by Steven McDougall for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=100
+%%score {RH | (LH LH2)}
+V:RH clef=treble
+V:LH clef=bass
+V:LH2 clef=bass
+K:Cm
+%
+[V:RH] |: c c d | e e f | g g a | !trill!^f2 g- | g/a/=f/=e/ f- | f/g/_e/d/ e | c/=B/ c d |
+[V:LH] |: C,2 z | C, C, D, | E, E, C, | D, C, =B,, | _B,,2 =A,, | _A,,2 G,, | A,,2 F,, |
+[V:LH2] |: x3 | x3 | x3 | x3 | x3 | x3 | x3 |
+%
+[V:RH] G3 :||: G G A | B/A/G/A/ B | C =E (3G/A/B/ | A/G/ F2 | F F G | A/G/F/G/ A | B, D (3F/G/A/ |
+[V:LH] G,, G,/F,/E,/D,/ :||: z =E, F, | G, =E, C, | =E, C, E, | F,3/2 G,/F,/_E,/ | D,2 E, | F, D, C, | D, B,, D, |
+[V:LH2] x3 :||: C,3 | x3 | x3 | x3 | z B,,2 | x3 | x3 |
+%
+[V:RH] G/F/ E2 | G A =A | B =B c | =B c d | e =e f | d _e =e | f ^f g | G =f/e/d/e/ | c3 !fermata!:|
+[V:LH] E,3/2 F,/E,/D,/ | C, F, E, | D, G, E, | D, C, =B,, | C, _B,, =A,, | =B,, C, _B,, | =A,, _A,, G,, | E, F, G, | C,3 !invertedfermata!:|
+[V:LH2] x3 | x3 | x3 | x3 | x3 | x3 | x3 | x3 | x3 :|

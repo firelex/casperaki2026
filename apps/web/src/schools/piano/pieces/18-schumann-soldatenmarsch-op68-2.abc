@@ -1,0 +1,29 @@
+X:1
+T:Soldatenmarsch (Soldiers' March)
+C:Robert Schumann
+O:Album für die Jugend, Op. 68 No. 2
+N:Source: Peters edition.
+N:Typeset by Philippe Hézaine for the Mutopia Project;
+N:licence CC BY-SA 4.0; this ABC file is a derived work under the same licence.
+M:2/4
+L:1/4
+Q:"Gaiement et bien rythmé"
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:G
+%
+[V:RH] !f![GB]3/4[Gc]/4 [Gd]/ z/ | [Ge]/ z/ [Gd]/ z/ | [Fc]/ z/ [GB]/ z/ | [FA]/ z/ G/ z/ | !f![GB]3/4[Gc]/4 [Gd]/ z/ | [Ge]/ z/ [Gd]/ z/ |
+[V:LH] G,3/4A,/4 B,/ z/ | C/ z/ B,/ z/ | A,/ z/ G,/ z/ | [D,C]/ z/ [G,B,]/ z/ | G,3/4A,/4 B,/ z/ | C/ z/ B,/ z/ |
+%
+[V:RH] [eg]/ z/ [df]/ z/ | [^ce]/ z/ d/ z/ | !f![GB]3/4[Gc]/4 [Gd]/ z/ | [Ge]/ z/ [Gd]/ z/ | [Fc]/ z/ [GB]/ z/ | [FA]/ z/ G/ z/ |
+[V:LH] ^C/ z/ D/ z/ | [K:clef=treble] [A,G]/ z/ [DF]/ z/ [K:clef=bass] | G,3/4A,/4 B,/ z/ | C/ z/ B,/ z/ | A,/ z/ G,/ z/ | [D,C]/ z/ [G,B,]/ z/ |
+%
+[V:RH] !f![GB]3/4[Gc]/4 [Gd]/ z/ | [Ge]/ z/ [Gd]/ z/ | [eg]/ z/ [df]/ z/ | [^ce]/ z/ d/ z/ |: !f!D3/4E/4 F | E D |
+[V:LH] G,3/4A,/4 B,/ z/ | C/ z/ B,/ z/ | ^C/ z/ D/ z/ | [K:clef=treble] [A,G]/ z/ [DF]/ z/ [K:clef=bass] |: D,3/4E,/4 F, | E, D, |
+%
+[V:RH] [Fe]/ z/ [Gd]/ z/ | [Ac]/ z/ [GB]/ z/ | !f![DFA]3/4E/4 F | E D | [Ac]/ z/ [GB]/ z/ | [FA]/ z/ [GB]/ z/ |
+[V:LH] C/ z/ B,/ z/ | [F,D]/ z/ [G,D]/ z/ | D,3/4E,/4 F, | E, D, | [F,D]/ z/ [G,D]/ z/ | [D,D]/ z/ [G,D]/ z/ |
+%
+[V:RH] !f![GB]3/4[Gc]/4 [Gd]/ z/ | [Ge]/ z/ [Gd]/ z/ | [Fc]/ z/ [GB]/ z/ | [FA]/ z/ G/ z/ | C3/4D/4 E | D C | D !f![Adf]/ z/ | !f![Bdg]/ z/ z :|
+[V:LH] G,3/4A,/4 B,/ z/ | C/ z/ B,/ z/ | A,/ z/ G,/ z/ | [D,C]/ z/ [G,B,]/ z/ | C,3/4D,/4 E, | D, C, | D, D/ z/ | G,/ z/ z :|

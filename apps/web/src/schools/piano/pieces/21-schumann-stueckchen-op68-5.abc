@@ -1,0 +1,35 @@
+X:1
+T:Stückchen (Little Piece)
+C:Robert Schumann
+O:Album für die Jugend, Op. 68 No. 5
+N:Source: Peters edition.
+N:Typeset by Philippe Hézaine for the Mutopia Project;
+N:licence CC BY-SA 4.0; this ABC file is a derived work under the same licence.
+M:C
+L:1/4
+Q:"pas vite"
+%%score {RH | (LH LH2)}
+V:RH clef=treble
+V:LH clef=treble
+V:LH2 clef=treble
+K:C
+%
+[V:RH] x !p!(!2!e f | g a !1!d e | f2) (!1!c d | e !4!e d A | c B) (!2!e f |
+[V:LH] x (!5!C/G/ D/G/ | E/G/ F/G/ !5!B,/G/ C/G/ | D/G/ D/G/) (!5!A,/G/ B,/G/ | C/G/ C/G/ !2!D/!1!^F/ D/^F/ | G,/G/ G,/G/) (!5!C/G/ D/G/ |
+[V:LH2] x3 | x4 | x4 | x4 | x4 |
+%
+[V:RH] g a d e | f2) (c d | e e d B | !3!d c) || (B c | d e c d |
+[V:LH] E/G/ F/G/ !5!B,/G/ C/G/ | D/G/ D/G/) (!5!A,/G/ B,/G/ | C/G/ E/G/ F,/F/ !5!G,/!2!D/) | (!1!F !2!E) || (!5!G,/G/ A,/G/ | B,/G/ C/G/ !5!A,/G/ B,/G/ |
+[V:LH2] x4 | x4 | x4 | "_4"C2 || x2 | x4 |
+%
+[V:RH] e2) (c d | e f d e | f d) (e f | g a d e | f2) (c d |
+[V:LH] C/G/ C/G/) (!5!A,/G/ B,/G/ | C/G/ D/G/ !5!B,/G/ C/G/ | D/G/ B,/G/) (!5!C/G/ D/G/ | E/G/ F/G/ !5!B,/G/ !4!^C/G/ | !3!D/G/ D/G/) (!5!A,/G/ B,/G/ |
+[V:LH2] x4 | x4 | x4 | x4 | x4 |
+%
+[V:RH] e e d B | d c) (B c | d e c d | e2) (c d | e f d e |
+[V:LH] C/G/ E/G/ F,/F/ G,/D/) | (!1!F !2!E) (G,/G/ A,/G/ | B,/G/ C/G/ A,/G/ B,/G/ | C/G/ C/G/) (A,/G/ B,/G/ | C/G/ D/G/ B,/G/ C/G/ |
+[V:LH2] x4 | "_4"C2 x2 | x4 | x4 | x4 |
+%
+[V:RH] f d) (e f | g a d e | f2) (c d | e e d B | d c) |]
+[V:LH] D/G/ B,/G/) (C/G/ D/G/ | E/G/ F/G/ B,/G/ ^C/G/ | D/G/ D/G/) (A,/G/ B,/G/ | C/G/ E/G/ F,/F/ G,/D/) | (F E) |]
+[V:LH2] x4 | x4 | x4 | x4 | C2 |]

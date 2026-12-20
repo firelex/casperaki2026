@@ -16,6 +16,7 @@ import { readSchoolMode } from './settings';
 import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';
 import { usePianoListen } from './usePianoListen';
+import { PIECES } from './pieces';
 import { PIANO_SCHOOL } from './volumes';
 
 /** The key the tutor shows, and the keys a Learn page points at. */
@@ -40,6 +41,14 @@ export const PIANO: School<Exercise> = {
   itemName: 'exercise',
   cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,
   volumes: PIANO_SCHOOL,
+  sections: [
+    {
+      to: '/schools/piano/pieces',
+      title: 'Pieces',
+      topic: 'Short pieces for both hands: the Anna Magdalena Bach notebook, Handel, Mozart, Schumann, Tchaikovsky and Burgmüller.',
+      note: `${PIECES.length} pieces`,
+    },
+  ],
   request: exerciseRequest,
   song: async (body, signal) => {
     const out = await schoolsApi.pianoExercise(body as ReturnType<typeof exerciseRequest>, signal);

@@ -48,6 +48,17 @@ export interface SchoolCatalogue<I extends SchoolItem> {
   cardNote(item: I): string;
   /** The school's own settings, shown on its page (the piano school: who does the talking, the keyboard's sound). */
   readonly Settings?: ComponentType;
+  /** Sections beside the volumes, shown after them as cards (the piano school: Pieces). */
+  readonly sections?: readonly SchoolSection[];
+}
+
+/** A section of a school beside its volumes: a card on the school's page linking to its own pages. */
+export interface SchoolSection {
+  readonly to: string;
+  readonly title: string;
+  readonly topic: string;
+  /** The small print at the card's foot, e.g. "27 pieces". */
+  readonly note: string;
 }
 
 /** A school that listens to the child (the piano school with a MIDI keyboard): while `following`, the score and the

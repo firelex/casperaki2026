@@ -1,0 +1,22 @@
+X:1
+T:Menuet I in D minor
+C:George Frideric Handel
+O:Aylesford Pieces, No. 9
+N:Source: Edition Schott 1930.
+N:Typeset by Bas Wassink for the Mutopia Project; public domain (CC0).
+M:3/8
+L:1/8
+Q:"Andantino"
+%%score {(RH RH2) | LH}
+V:RH clef=treble
+V:RH2 clef=treble
+V:LH clef=bass
+K:Dm
+%
+[V:RH] |: [Fd]A.[Af] | [Ae]A.[Ag] | .[Af][Bg]/f/[Ge]/d/ | [A^c]/d/e.A | A/B/.[F=c].[EB] | [FA].[Gc][Af] | .AB/A/G/A/ | F3 :|
+[V:RH2] |: x3 | x3 | x3 | x3 | x3 | x3 | FDE | x3 :|
+[V:LH] |: .D,.F,.D, | .^C,.^C.A, | .D.G,.B, | .A,.A,,.G, | .F,.A,.G, | .F,.E,.D, | .C,.B,,.C, | .F,,.F,.E, :|
+%
+[V:RH] |: [Af]c.[ca] | [cg]c.[cb] | .[ca]b/a/g/f/ | e/f/.g.[Gc] | [Ad]/e/.[df].[ce] | [Fd][dg].[Adf] | .[GBe].[FAd].[EA^c] |1 [FAd]3 :|2 !fermata![FAd]3 |]
+[V:RH2] |: x3 | x3 | x3 | x3 | x3 | x3 | x3 |1 x3 :|2 x3 |]
+[V:LH] |: .F,.A,.F, | .E,.E.C | .F.E.D | .C.C,.E, | .F,.D,.A, | .B,.B,,.F, | .G,.A,.A,, |1 .D,.A,.G, :|2 !invertedfermata!D,3 |]

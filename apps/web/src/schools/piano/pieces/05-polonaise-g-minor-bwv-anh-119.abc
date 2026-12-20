@@ -1,0 +1,25 @@
+X:1
+T:Polonaise in G minor
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 119
+N:Source: Bach-Gesellschaft edition, vol. 43 (1894).
+N:Typeset by Steven McDougall for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=100
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:Gm
+%
+[V:RH] |: G3/4A/4 B c | A/A/4B/4 c2 | B/B/4c/4 d/g/c/g/ | B/A/4B/4 G2 :|
+[V:LH] |: G, G, G, | G, ^F,/=E,/F,/D,/ | G, G,, C, | D, G,/G,,/B,,/D,/ :|
+%
+[V:RH] |: B3/4c/4 d f | d/c/4B/4A/4B/4c/4A/4 F | f/d/B/f/ g/4f/4e/4d/4 | e/c/A/e/ f/4e/4d/4c/4 |
+[V:LH] |: G,3/4A,/4 B, A, | B, F, F,/E,/ | D, F, E, | C, F, D, |
+%
+[V:RH] d/c/4d/4 e/d/c/B/ | A/4B/4c/4A/4 B B, | !wedge!d !wedge!e !wedge!G | ^F/F/4G/4 A/D/F/A/ |
+[V:LH] B,, G, E, | F,/E,/D,/E,/D,/C,/ | B,, C, E, | D, D, C, |
+%
+[V:RH] !wedge!d !wedge!e !wedge!G | ^F/F/4G/4 A/D/F/A/ | d/d/4e/4 d/d/4e/4 d/g/ | B/A/4B/4 G G, !fermata!:|
+[V:LH] B,, C, E, | D,2 C, | B,, G,, B,, | D, G,,2 !invertedfermata!:|

@@ -1,0 +1,31 @@
+X:1
+T:La Candeur
+T:Sincerity
+C:Johann Friedrich Franz Burgmüller
+O:25 Easy and Progressive Studies, Op. 100 No. 1
+N:Source: Collection Litolff, 19th century.
+N:Typeset by Bas Wassink for the Mutopia Project; public domain (CC0).
+M:C
+L:1/4
+Q:"Allegro moderato"
+%%score {(RH RH2) | LH}
+V:RH clef=treble
+V:RH2 clef=treble
+V:LH clef=bass
+K:C
+%
+[V:RH] !p!(!5!g/!3!e/d/c/) (g/e/d/c/) | !>(!(!5!c'/a/g/!>)!f/) (c'/a/g/f/) | (!5!g/e/d/c/ !2!B/!1!c/!3!e/f/) | (g/e/d/c/ !2!B/!1!c/d/e/) | "_cresc."(g/f/e/d/) (g/f/e/d/) |
+[V:RH2] x4 | x4 | x4 | x4 | x4 |
+[V:LH] "^dolce"[C,E,G,]4 | [C,F,A,]4 | [C,E,G,]4- | [C,E,G,]4 | [B,,F,G,]4 |
+%
+[V:RH] (!4!f/e/d/c/) (f/e/d/c/) | !<(!(!3!B/A/!4!c/!<)!B/ d/c/B/A/ | G/B/c/d/ g) z :: !p!(!5!f/d/c/B/ f/d/c/B/ | ([!2!c!4!e]4) | !5!f/d/c/B/ f/d/c/B/ |
+[V:RH2] x4 | x4 | x4 :: x4 | x4 | x4 |
+[V:LH] [C,E,G,]4 | [D,^F,C]4 | [G,B,]3 z :: (!5!G,/B,/C/D/) (G,/B,/C/D/) | (!5!G,/A,/B,/C/ D/!2!C/!1!E/!2!C/) | (!5!G,/B,/C/D/) (G,/B,/C/D/) |
+%
+[V:RH] !<(![!2!c!4!e]4) | !<)!!>(!!5!g2 !>)!!>(!^f2 | !>)!!>(!!sfz!(!5!a/g/) (!1!c/!>)!d/ !5!f/(e/) !1!G/A/ | !p!!4!c/("_dolce e poco rit."B/) G/A/ !4!c/!1!B/!5!e/d/ |1 e3) z :|2 !3!c/ (B/ !3!c/d/ e/f/g/!1!c/ ||
+[V:RH2] x4 | z/ (_e/d/c/) z/ (e/d/c/) | x4 | x4 |1 x4 :|2 x4 ||
+[V:LH] (!5!G,/A,/B,/C/ D/!2!C/!1!E/!2!C/) | A,2 [A,C]2 | [G,CE]4 | [K:clef=treble] [G,F]2 [G,F]2 |1 (!5!C/E/F/G/ C) z :|2 [CE]2 z2 ||
+%
+[V:RH] !>(!!5!f/d/c/!>)!B/ !>(!f/d/c/!>)!B/ | !3!c/(B/) !1!c/d/ e/f/g/c/ | !>(!!5!f/d/c/!>)!B/ !>(!f/d/c/!>)!B/ | c) z !p!z2 | "_dim. e poco rit."[Gce]2 z2 | !pp![Ec]4 |]
+[V:RH2] x4 | x4 | x4 | x4 | x4 | x4 |]
+[V:LH clef=treble] [CF_A]2 [CFA]2 | [CEG]4 | [CF_A]2 [CFA]2 | [CEG] z [K:clef=bass] (!5!C,/E,/F,/G,/ | C,2) (C,/E,/F,/G,/- | [C,G,]4) |]

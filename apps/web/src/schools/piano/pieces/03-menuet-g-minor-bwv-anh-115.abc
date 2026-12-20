@@ -1,0 +1,25 @@
+X:1
+T:Menuet in G minor
+C:Johann Sebastian Bach (attributed to Christian Petzold)
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 115
+N:Source: Bach-Gesellschaft edition, vol. 43 (1894).
+N:Typeset by Allen Garvin for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=120
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:Gm
+%
+[V:RH] |: b a g | a d d | g G/A/B/c/ | d3 | e f/e/d/c/ | d e/d/c/B/ | c d/c/B/c/ | !uppermordent!A3 |
+[V:LH] |: G,3 | F,3 | E,3 | D, D/C/B,/A,/ | [G,B,]2 A, | B,2 G, | A, ^F, G, | D, D/C/B,/A,/ |
+%
+[V:RH] b !uppermordent!a g | a d d | g G/A/B/c/ | d3 | !mordent!f g/f/e/d/ | e f/e/d/c/ | d g !uppermordent!c | [DFB]3 :|
+[V:LH] G,3 | F,3 | E,3 | D, D/C/=B,/A,/ | [=B,D]2 G, | C A, F, | B, E, [F,A,] | B, B,,2 :|
+%
+[V:RH] |: d B/c/d/=e/ | f g a | b g/a/b/g/ | a g/a/ f | F/G/A/B/c/d/ | e !mordent!d c | f B A | B3 |
+[V:LH] |: B,3 | A, G, F, | G, =E, C, | F,2 z | A, G, F, | G, F, E, | D, E, F, | B,, D C |
+%
+[V:RH] G d/c/ d | G e/d/ e | G/d/^F/c/G/B/ | A2 z | D/=E/^F/G/A/B/ | c B A | !uppermordent!B/c/4d/4 G ^F | [B,DG]3 :|
+[V:LH] [=B,D]3 | C3 | B, A, G, | D A,/G,/^F,/=E,/ | D,2 z | E, D, C, | B,, C, D, | G, G,,2 :|

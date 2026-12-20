@@ -1,0 +1,30 @@
+X:1
+T:Wilder Reiter (The Wild Horseman)
+C:Robert Schumann
+O:Album für die Jugend, Op. 68 No. 8
+N:Source: Peters edition.
+N:Typeset by Philippe Hézaine for the Mutopia Project;
+N:licence CC BY-SA 4.0; this ABC file is a derived work under the same licence.
+M:6/8
+L:1/8
+Q:"vif"
+%%annotationfont "Times New Roman" 15 bold italic
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:C
+%
+[V:RH] |: !mf!.E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E |
+[V:LH] |: z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z |
+%
+[V:RH] .A .E .c .B z .E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E | .A .E .^G .A z :| z | .[CFA] z z .[CFA] z z |
+[V:LH] .[A,C] z .[A,C] .[E,^G,B,] z z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | .[A,C] z .[E,B,] .[A,C] z :| .C, | .F, .C, .F, .A, .F, .A, |
+%
+[V:RH] [FA]2 [FA] [FA] z z | [EGc]2 [EGc] [EGc] z z | .[FAc] .A .F .[EG] z z | .[CFA] z z .[CFA] z z | [FA]2 [FA] [FA] z z |
+[V:LH] ("^sf"C A,) .D .C .A, .F, | ("^sf"G, E,) .A, .G, .E, .C, | .F, .C, .A, .[C,G,] z .C, | .F, .C, .F, .A, .F, .A, | ("^sf"C A,) .D .C .A, .F, |
+%
+[V:RH] [EGc]2 [EGc] [EGc] z z | .[CFA] z .[CG] .F z || !mf!.E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E |
+[V:LH] (G, E,) .A, .G, .E, .C, | .F, .C, .E, .F, z || z | .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [E,^G,B,]2 [E,A,C] [E,^G,B,] z z |
+%
+[V:RH] .A .E .c .B z .E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E | .A .E .^G .A z |]
+[V:LH] .[A,C] z .[A,C] .[E,^G,B,] z z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | .[A,C] z .[E,B,] .[A,C] z |]

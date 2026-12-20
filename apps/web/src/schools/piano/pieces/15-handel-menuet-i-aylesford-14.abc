@@ -1,0 +1,30 @@
+X:1
+T:Menuet I in F major
+C:George Frideric Handel
+O:Aylesford Pieces, No. 14
+N:Source: Edition Schott 1930.
+N:Typeset by Bas Wassink for the Mutopia Project; public domain (CC0).
+M:3/8
+L:1/8
+Q:"Allegretto"
+%%score {(RH RH2) | LH}
+V:RH clef=treble
+V:RH2 clef=treble
+V:LH clef=bass
+K:F
+%
+[V:RH] |: c | A3/4B/4c.c | A3/4B/4c.c | d.f.e | fe/d/c | .dc/=B/A/G/ | gf/e/d/c/ |
+[V:RH2] |: A | FA.A | FA.A | F.B.G | cAG | AF2 | cGE |
+[V:LH] |: F, | F,,F,.F, | F,,F,.F, | B,.G,.C | .A,.F,.E, | .F,.D,.G, | .E,.G,.A, |
+%
+[V:RH] ce/d/c/d/ | c2 :| c | .ff/e/f/d/ | .gcB | .AB/A/G/F/ | .cf/e/f |
+[V:RH2] AGD | E2 :| E | .F.G.A | [Gc]G2 | FC2 | .E.d.c |
+[V:LH] .F,.G,.G,, | .C,.C :| .B, | .A,.G,.F, | .E,C,/D,/E,/C,/ | .F,.E,.D, | .[C,C].[B,,B,].[A,,A,] |
+%
+[V:RH] .dc/B/A/G/ | F/E/F.B | A/G/G3/2F/ | F2 || c | .ff/e/f/d/ | .gcB |
+[V:RH2] .F.D.E | .D.B,.C | FFE | A,2 || .E | .F.G.A | [Gc]G2 |
+[V:LH] [B,,B,].B,,.C, | .D,.D,.E, | .F,.C,.C,, | F,,2 || .[B,,B,] | .[A,,A,].[G,,G,].[F,,F,] | .[E,,E,]C,/D,/E,/C,/ |
+%
+[V:RH] .AB/A/G/F/ | .cf/e/f | .dc/B/A/G/ | F/E/F.B | A/G/G3/2F/ | !fermata!F3 |]
+[V:RH2] FC2 | .E.d.c | .F.D.E | .D.B,.C | FFE | A,3 |]
+[V:LH] .F,.E,.D, | .C,.[B,,B,].[A,,A,] | .[B,,B,].[B,,,B,,].[C,,C,] | .[D,,D,].[D,,D,].[E,,E,] | .[F,,F,].[C,,C,].C,, | !fermata![F,,,F,,]3 |]

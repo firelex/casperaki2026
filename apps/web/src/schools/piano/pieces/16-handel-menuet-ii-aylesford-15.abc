@@ -1,0 +1,30 @@
+X:1
+T:Menuet II (Trio) in F minor
+C:George Frideric Handel
+O:Aylesford Pieces, No. 15
+N:Source: Edition Schott 1930.
+N:Typeset by Bas Wassink for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:"Tranquillo"
+%%score {(RH RH2) | (LH LH2)}
+V:RH clef=treble
+V:RH2 clef=treble
+V:LH clef=bass
+V:LH2 clef=bass
+K:Fm
+%
+[V:RH] |: A c a | g c f | F F G | C F =E | F A c | F B A | c d/c/ B/A/ | G3 :|
+[V:RH2] |: x3 | x3 | D C B, | A,2 G, | C3 | D B, C | A F G/F/ | =E3 :|
+[V:LH] |: C2 C | C2 A, | B, A, G, | F, F,, C, | A,, F,, A,, | B,, D, F, | F,, A,, B,, | C, =E, C, :|
+[V:LH2] |: F, A, F, | =E, C, F, | x3 | x3 | x3 | x3 | x3 | x3 :|
+%
+[V:RH] F c =A | F =A [DB] | e d c | f e/d/ c/B/ | e E d | c3/2 B/ A | G A B | =E3 |
+[V:RH2] F3 | x3 | _G =G =A/G/ | F2 E | x2 E | E2 C | D C B, | C z z |
+[V:LH] C2 C | D C B, | C B, =A, | B,2 B, | C A, F,/G,/ | A,2 A, | B,, C, D, | C, C B, |
+[V:LH2] =A, F, F, | B, F, _G, | E, =E, F, | D, B,, =G, | A, C, E, | A,, E, F, | x3 | x3 |
+%
+[V:RH] c d/e/ f | F/G/=A/B/c/d/ | e/d/ d/c/ c | f e/d/ c/B/ | g c a | g B A | B/A/ A G3/4F/4 | !fermata!F3 |]
+[V:RH2] F3 | x3 | _G =G =A/G/ | F2 F | G A A3/4B/4 | c G F | D C [C=E] | [A,C]3 |]
+[V:LH] C2 C | D C B, | C B, =A, | B,2 D | C2 C | =E, C2 | G, F, [C,,C,] | !fermata![F,,,F,,]3 |]
+[V:LH2] =A, F, A, | B, F, _G, | E, =E, F, | D, B,, B, | =E, F, F, | C, =E, F, | B,, C, x | x3 |]

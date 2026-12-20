@@ -1,0 +1,25 @@
+X:1
+T:Polonaise in D minor
+C:Johann Sebastian Bach
+O:Notebook for Anna Magdalena Bach (1725), BWV Anh. 128
+N:Source: Bach-Gesellschaft edition, vol. 43 (1894).
+N:Typeset by Steven McDougall for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=72
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:Dm
+%
+[V:RH] d/d/4^c/4 !mordent!d d/8e/8f3/4 | {f}e/4d/4e/ A2 | e/e/4d/4 !mordent!e e/8f/8g3/4 | f/f/4e/4 f/f/4e/4 !mordent!d |
+[V:LH] D, F, D, | A,, A, E, | ^C, A,, C, | D, A,, D,, |
+%
+[V:RH] f/ (3f/4g/4a/4 g/e/ {d}c | g/g/4a/4 b/a/ b | a/g/4f/4 !mordent!g !trill!e | f/f/4e/4 !mordent!f F :|
+[V:LH] D, E, E, | C, C, E, | F, B,, C, | F,,3 :|
+%
+[V:RH] |: a/a/4g/4 !mordent!a a/8b/8c'3/4 | a/a/4g/4 a/a/4g/4 !mordent!f | c/B/4A/4 d/c/ !trill!B/A/ | G/g/ {f}!trill!e2 | G/4c/4e/4c/4 G/4c/4e/4c/4 G/4c/4e/4d/4 |
+[V:LH] |: F,, F, E, | F, C, F,, | A, B, G, | B, C C, | C, C, C, |
+%
+[V:RH] c/ (3e/4f/4g/4 !mordent!B2 | {c}B/4A/4B/4G/4 !mordent!A2 | A3/4d/4 {d}!trill!^c2 | d3/4e/4 f/a/ d'/a/ | g/4f/4e/4f/4 !mordent!d D :|
+[V:LH] C, E, D, | C, F, E, | D, A, G, | F, D, F, | A, D,2 :|

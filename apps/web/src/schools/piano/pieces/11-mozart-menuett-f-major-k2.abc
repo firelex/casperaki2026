@@ -1,0 +1,31 @@
+X:1
+T:Menuet in F major
+C:Wolfgang Amadeus Mozart
+O:Written at the age of six (Salzburg, January 1762), K. 2
+N:Source: Leipzig: Breitkopf & Härtel, 1877-1910. Plate W.A.M. 2.4.
+N:Typeset by Nicolas Morant for the Mutopia Project; public domain (CC0).
+M:3/4
+L:1/4
+Q:1/4=100
+%%score {RH | LH}
+V:RH clef=treble
+V:LH clef=bass
+K:F
+%
+[V:RH] (f/a/) c c | (d/f/) B B | (A/c/) F E | (E2 F) |
+[V:LH] F,2 A, | B,2 B, | C2 C, | F, C, F,, |
+%
+[V:RH] (C/E/) G G | (C/F/) A A | (3(C/E/)G/ B A | (A2 G) :|
+[V:LH] C,3 | C,3 | C, E, F, | C G, C, :|
+%
+[V:RH] (c/_e/) A A | (B/d/) G G | (A/c/) ^F F | (^F2 G) |
+[V:LH] ^F,3 | G,3 | C D D, | G, D, G,, |
+%
+[V:RH] (B/d/) G G | (A/c/) F F | (G/B/) E E | (E2 F) |
+[V:LH] E,3 | F,3 | B, C C, | F, C, F,, |
+%
+[V:RH] (f/a/) c c | (d/f/) B B | (A/c/) F E | (E2 !fermata!F) |
+[V:LH] A,3 | B,3 | C2 C, | !fermata!D,3 |
+%
+[V:RH] (f/a/) c c | (d/f/) B B | (A/c/) F E | (E2 F) |]
+[V:LH] A,3 | B,3 | C2 C, | F, C, F,, |]

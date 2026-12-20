@@ -1,0 +1,61 @@
+// The piano school's Pieces: every piece's ABC reads (title, composer, origin, source and licence, a tempo), plays
+// notes, has its PDF, and the pages list and open them.
+
+import { existsSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import abcjs from 'abcjs';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
+vi.mock('../src/audio/useLivePlayer', () => ({
+  useLiveState: () => ({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [], looping: false, loopRange: undefined }),
+  useLivePosition: () => 0,
+}));
+
+const { PIECES, findPiece, pieceNotes, readPiece } = await import('../src/schools/piano/pieces');
+const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
+
+const at = (path: string): string =>
+  renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null, createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }))));
+
+describe('the piano pieces', () => {
+  it('has all 27, each with its header, a tempo and its PDF', () => {
+    expect(PIECES).toHaveLength(27);
+    for (const p of PIECES) {
+      expect(p.title.length, p.slug).toBeGreaterThan(0);
+      expect(p.composer.length, p.slug).toBeGreaterThan(0);
+      expect(p.notes.join(' '), p.slug).toMatch(/public domain|CC BY-SA/iu);
+      expect(p.bpm, p.slug).toBeGreaterThan(40);
+      expect(existsSync(`public${p.pdf}`), p.pdf).toBe(true);
+    }
+  });
+
+  it('plays every piece: notes in quarter beats, every one written in the score', () => {
+    for (const p of PIECES) {
+      const tune = abcjs.parseOnly(p.abc)[0]!;
+      const notes = pieceNotes(tune.setUpAudio({}).tracks);
+      expect(notes.length, p.slug).toBeGreaterThan(40);
+      for (const n of notes) if (n.startChar !== undefined) expect(tune.getElementFromChar(n.startChar), `${p.slug} @${n.startChar}`).not.toBeNull();
+    }
+  });
+
+  it('refuses a piece with a tempo word and no speed for it, or with no source line', () => {
+    const abc = (q: string, n = 'N:Public domain.\n') => `X:1\nT:A\nC:B\nO:C\n${n}M:3/4\nL:1/4\nQ:${q}\nK:C\nC D E|\n`;
+    expect(() => readPiece('x', abc('"Allegro"'))).toThrow(/word table has no speed/u);
+    expect(() => readPiece('x', abc('1/4=90', ''))).toThrow(/no N: line/u);
+    expect(readPiece('x', abc('1/4=90')).bpm).toBe(90);
+    expect(findPiece('nope')).toEqual({ error: 'The piano school has no piece "nope".' });
+  });
+
+  it('shows Pieces on the piano school page, lists every piece, and opens one', () => {
+    expect(at('/schools/piano')).toContain('href="/schools/piano/pieces"');
+    const list = at('/schools/piano/pieces');
+    for (const p of PIECES) expect(list).toContain(`href="/schools/piano/pieces/${p.slug}"`);
+    const one = at('/schools/piano/pieces/27-der-kuckuck-und-der-esel');
+    expect(one).toContain('Der Kuckuck und der Esel');
+    expect(one).toContain('href="/schools/piano/pieces/27-der-kuckuck-und-der-esel.pdf"');
+    expect(at('/schools/piano/pieces/nope')).toContain('has no piece');
+  });
+});
