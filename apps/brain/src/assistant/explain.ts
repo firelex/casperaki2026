@@ -138,8 +138,9 @@ function linesOf(notes: readonly SungNote[]): SungNote[][] {
   return lines;
 }
 
-/** A beat's place in its bar, counted from 1 in quarter notes (`per` beats a bar: 4, or 3 in three-four and six-eight). */
-const beatOf = (per: number, start: number) => String(Number(((start % per) + 1).toFixed(2)));
+/** A beat's place in its bar, counted from 1 in quarter notes (`per` beats a bar: 4, or 3 in three-four and six-eight); a
+ *  pickup (a negative beat) is in bar 0, the bar before the section. */
+const beatOf = (per: number, start: number) => String(Number((((start % per) + per) % per + 1).toFixed(2)));
 const placeIn = (per: number, start: number) => `bar ${Math.floor(start / per) + 1} beat ${beatOf(per, start)}`;
 const range = (notes: readonly SungNote[]) => {
   const pitches = notes.map((n) => n.midi);
@@ -163,8 +164,22 @@ export function explainMelody(song: Song, section?: string): string {
   const seg = song.songStructure.find((s) => s.name === section)!;
   const per = beatsPerBar(timeSignatureOf(song));
   const place = (start: number) => placeIn(per, start);
-  // a bar's chords spread evenly over it (a chord a pulse of the metre, or fewer in common time)
+  // a bar's chords spread evenly over it (a chord a pulse of the metre, or fewer in common time). A pickup (a note at a
+  // negative beat, sung before the section's first bar) sounds over the last bar of the section before it; a first
+  // section's pickup, with no bar before it, over the section's first chord (as the engine plays it: chord index 0)
+  const before = song.songStructure[song.songStructure.indexOf(seg) - 1];
   const chordAt = (start: number) => {
+    if (start < 0 && before !== undefined) {
+      const last = before.bars.at(-1);
+      const chord = last?.chords[Math.min(last.chords.length - 1, Math.floor(((per + start) / per) * last.chords.length))];
+      if (chord === undefined) throw new Error(`${before.name} has no chord in its last bar under the pickup of ${section} at beat ${start}`);
+      return keyedChord(String(chord), spelling);
+    }
+    if (start < 0) {
+      const first = seg.bars[0]?.chords[0];
+      if (first === undefined) throw new Error(`${section} has no chord in its first bar under its pickup`);
+      return keyedChord(String(first), spelling);
+    }
     const bar = seg.bars[Math.floor(start / per)];
     const chord = bar?.chords[Math.min(bar.chords.length - 1, Math.floor(((start % per) / per) * bar.chords.length))];
     if (chord === undefined) throw new Error(`${section} has no chord under its melody at ${place(start)}`);

@@ -8,7 +8,7 @@
 
 import { addSection, editTrack, rapLyricsOf, writeAdlibs, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
-import { ACE_INSTRUMENTS, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
+import { ACE_INSTRUMENTS, beatsPerBar, FOUR_FOUR, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema, timeSignatureOf } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -483,12 +483,18 @@ export const TOOLS = [
   }),
   tool({
     name: 'set_drum_hits',
-    description: `Turn drum hits on or off in sections (the drums play one repeating bar per section). drum: a part name (${Object.keys(DRUM_PITCH).join(', ')}). steps: positions in 32nd notes from the start of the bar (0 = beat 1, 8 = beat 2, 16 = beat 3, 24 = beat 4).`,
+    description: `Turn drum hits on or off in sections (the drums play one repeating bar per section). drum: a part name (${Object.keys(DRUM_PITCH).join(', ')}). steps: positions in 32nd notes from the start of the bar (0 = beat 1, 8 = beat 2, 16 = beat 3, 24 = beat 4). A song in three-four or six-eight time has three beats a bar: steps 0 to 23 (in six-eight the second pulse, the fourth eighth note, is step 12).`,
     params: z.object({ sections: z.array(z.string()).min(1), drum: z.string(), steps: z.array(z.number().int().min(0).max(31)).min(1), on: z.boolean() }).strict(),
     run: (a, ctx) => {
       for (const s of a.sections) requireSection(ctx.song, s);
       const pitch = DRUM_PITCH[a.drum];
       if (pitch === undefined) throw new ToolError(`Unknown drum part "${a.drum}". Parts: ${Object.keys(DRUM_PITCH).join(', ')}.`);
+      // a bar of three beats has 24 steps: a step past it is the model's mistake, said back to it (the edit itself
+      // throws a plain error, which would end the chat)
+      const ts = timeSignatureOf(ctx.song);
+      const steps = 8 * beatsPerBar(ts);
+      const outside = a.steps.filter((step) => step >= steps);
+      if (ts !== FOUR_FOUR && outside.length > 0) throw new ToolError(`This song is in ${ts}: a bar has three beats, steps 0 to ${steps - 1} (0 = beat 1, 8 = beat 2, 16 = beat 3${ts === '6/8' ? '; the second pulse is step 12' : ''}). Step ${outside.join(', ')} is past the bar.`);
       let song = ctx.song;
       for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on });
       return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}.`);

@@ -226,6 +226,21 @@ describe('the assistant on a waltz and a jig', () => {
     instrumentDefinitions: ['Vocal'].map((name) => ({ id: name, name, type: name.toLowerCase() })),
   });
 
+  // task 19: a pickup (a note at a negative beat) was looked up in bar -1 and threw, in every metre
+  it('a pickup is in bar 0, before the section, set against the last chord of the section before it (common time too)', async () => {
+    const withPickup = (ts?: '3/4'): Song => parseSong({
+      key: 'C', bpm: 96, genre: 'ballad', ...(ts ? { timeSignature: ts } : {}),
+      songStructure: [
+        { name: 'verse1', bars: [{ chords: Array<string>(ts ? 3 : 4).fill('G') }] },
+        { name: 'chorus1', bars: [{ chords: Array<string>(ts ? 3 : 4).fill('F') }] },
+      ],
+      arrangement: { chorus1: { instruments: { Vocal: true }, overrides: { Vocal: { bars: [sing([['-1.0', 71, 1, 'Oh'], ['0.0', 72, 2, 'round']])] } } } },
+      instrumentDefinitions: ['Vocal'].map((name) => ({ id: name, name, type: name.toLowerCase() })),
+    });
+    expect(await ask('explain_melody', { section: 'chorus1' }, ctx({ song: withPickup('3/4') }))).toContain('Line 1, from bar 0 beat 3: Oh B4 (7 of the key, in the chord), round C5 (1 of the key, in the chord)');
+    expect(await ask('explain_melody', { section: 'chorus1' }, ctx({ song: withPickup() }))).toContain('Line 1, from bar 0 beat 4: Oh B4 (7 of the key, in the chord), round C5 (1 of the key, in the chord)');
+  });
+
   it('places a note of the second bar in bar 2 and sets it against that beat\'s chord', async () => {
     const text = await ask('explain_melody', { section: 'chorus1' }, ctx({ song: waltz }));
     expect(text).toContain('now A4 (6 of the key, in the chord)');

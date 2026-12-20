@@ -11,6 +11,8 @@ const SLOW = [
   'test/casting-soundtrack.spec.ts',
   'test/transcribe-task.spec.ts',
   'test/drop-lead.spec.ts',
+  // every feature on a 3/4 and a 6/8 song: Sing, vocal FX, renders and exports (about 80 s)
+  'test/metre-features.spec.ts',
 ];
 const ALL = ['test/**/*.spec.ts', 'test/**/*.test.ts'];
 const set = process.env.TEST_SET;

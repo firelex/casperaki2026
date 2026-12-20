@@ -113,7 +113,10 @@ function lyricsFirstAnswer(brief: string, call: number): string {
       const groupSize = Math.min(4, n - (i - inGroup));
       const rhymes = groupSize === 4 ? inGroup === 1 || inGroup === 3 : groupSize === 3 ? inGroup !== 1 : groupSize === 2;
       const end = rhymes ? family[rhyme++]! : freeEnds[free++]!;
-      // Two words of two syllables: as long as "Oh la la <end>", which line 3 echoes.
+      // Two words of two syllables: as long as "Oh la la <end>", which line 3 echoes. A first line that must rhyme (a
+      // section of two or three lines, as a 3/4 verse of 8 bars has: two lines of four bars) keeps one opening word and
+      // ends on its rhyme.
+      if (p === 0 && i === 0 && rhymes) return `${OPENING_WORDS[(call * 2) % OPENING_WORDS.length]!} la ${end}`;
       if (p === 0 && i === 0) return Array.from({ length: 2 }, (_, k) => OPENING_WORDS[(call * 2 + k) % OPENING_WORDS.length]!).join(' ');
       // Songs made with phrasing: a sub-phrase mark, as the brief asks.
       return brief.includes("put ' / ' between them") ? `Oh la la / ${end}` : `Oh la la ${end}`;
