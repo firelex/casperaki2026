@@ -6,16 +6,18 @@ import { copyFile, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 
 const BASE = 'http://127.0.0.1:16500';
+// The demo login opens only for a visitor the gateway names (X-Gateway-Login); this script talks to the brain directly.
+const GATEWAY = { 'x-gateway-login': 'songs-to-app' };
 const TAKES = `${homedir()}/casperaki-data`;
 const [folder, ...songs] = process.argv.slice(2);
 if (!folder || songs.length === 0) throw new Error('usage: songs-to-app.mjs <folder> "<name>=<title>" ...');
 const login = /DEMO_CREDENTIALS = \{\s*email: '([^']+)',\s*password: '([^']+)'/u.exec(await readFile(new URL('../apps/brain/src/auth/demoAuth.ts', import.meta.url), 'utf8'));
 if (!login) throw new Error('the demo login is not in demoAuth.ts');
-const signedIn = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: login[1], password: login[2] }) });
+const signedIn = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { ...GATEWAY, 'content-type': 'application/json' }, body: JSON.stringify({ email: login[1], password: login[2] }) });
 if (!signedIn.ok) throw new Error(`sign-in: ${signedIn.status}`);
 const cookie = signedIn.headers.get('set-cookie').split(';')[0];
 async function json(method, path, body) {
-  const res = await fetch(BASE + path, { method, headers: { cookie, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const res = await fetch(BASE + path, { method, headers: { ...GATEWAY, cookie, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${(await res.text()).slice(0, 800)}`);
   return res.json();
 }
