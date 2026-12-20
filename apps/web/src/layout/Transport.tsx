@@ -21,7 +21,6 @@ import { useSession } from '../state/session';
 export function Transport() {
   const { viewSong, editorDirty } = useSession();
   const { liveKey, live, isThisSong, playing, loading, currentSeconds, fetchPayload, playPause, seek, stop, toggleLoop } = useLiveTransport();
-  const bpm = viewSong?.bpm ?? 120;
   const loaded = Boolean(liveKey) && isThisSong && live.status !== 'loading' && live.status !== 'idle';
   // Where each section starts (seconds), for the previous / next buttons.
   const sectionStarts = useMemo(() => {
@@ -129,7 +128,7 @@ export function Transport() {
           <LoopIcon />
         </button>
       </div>
-      {viewSong ? <Lcd seconds={currentSeconds} bpm={bpm} timeSignature={timeSignatureOf(viewSong)} songKey={viewSong.key} status={isThisSong ? live.status : 'idle'} /> : null}
+      {viewSong ? <Lcd seconds={currentSeconds} bpm={viewSong.bpm} timeSignature={timeSignatureOf(viewSong)} songKey={viewSong.key} status={isThisSong ? live.status : 'idle'} /> : null}
     </>
   );
 }

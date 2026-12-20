@@ -369,7 +369,12 @@ export class LivePlayer {
     if (loop && this.anchorPos < loop.end && pos >= loop.end) {
       pos = loop.start + ((pos - loop.end) % (loop.end - loop.start));
     }
-    return Math.min(this.state.durationSec, Math.max(0, pos));
+    const at = Math.min(this.state.durationSec, Math.max(0, pos));
+    // Math.max(0, NaN) is NaN: a broken clock is named here, not handed on to the play bar.
+    if (!Number.isFinite(at)) {
+      throw new Error(`live player: the song position is ${at} seconds (anchored at ${this.anchorPos} s at context time ${this.anchorTime}, now ${this.ctx.currentTime}, song ${this.state.durationSec} s long)`);
+    }
+    return at;
   }
 
   /** Set (or clear) the loop range. Applies live; kept across songs. */
@@ -956,6 +961,7 @@ export class LivePlayer {
 
   /** Jump to `seconds` into the loaded song (playing or paused). */
   seek(seconds: number): void {
+    if (!Number.isFinite(seconds)) throw new Error(`seek: ${seconds} is not a time in the song`);
     if (!this.node || !this.ctx) return;
     const target = Math.min(Math.max(0, seconds), this.state.durationSec);
     this.node.port.postMessage({ type: 'seek', frame: Math.round(target * this.ctx.sampleRate) });
