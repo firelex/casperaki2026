@@ -284,6 +284,9 @@ export function selectVirtualGuitaristPattern(
     throw new DataAssetError(MAIN_META, `invalid bpm "${bpm}" — must be a positive finite number`);
   }
   const bank = loadBank();
+  if (choice && 'fingerPicked' in choice) {
+    throw new DataAssetError(MAIN_META, `a finger-picked guitar (genre="${genre}") plays its named picking styles, never the Virtual Guitarist bank`);
+  }
   if (choice && 'families' in choice) {
     const { families } = choice;
     const named = filterStyleMap(bank, genreParse.data, bpm).filter((n) => families.some((f) => n.includes(`-${f}-`)));

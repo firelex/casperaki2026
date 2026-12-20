@@ -87,6 +87,13 @@ export function authoredStylesFor(family: InstrumentFamily, genre: string, dir: 
   return all.filter((s) => s.family === family && s.genres.includes(genre));
 }
 
+/** Every approved style of one family, whatever its genres (a recipe that names its styles: the children's
+ *  finger-picked guitar). */
+export function authoredStylesOfFamily(family: InstrumentFamily, dir: string = AUTHORED_BANK_DIR): AuthoredStyle[] {
+  const all = dir === AUTHORED_BANK_DIR ? (cached ??= load(dir)) : load(dir);
+  return all.filter((s) => s.family === family);
+}
+
 /** The approved styles a song's lane may take: its (base) genre's, and a genre recipe's own (Casperaki Pop's, owner
  *  2026-11-28). */
 export function authoredStylesForSong(family: InstrumentFamily, ctx: Pick<GeneratorContext, 'params' | 'recipeGenre'>, dir: string = AUTHORED_BANK_DIR): AuthoredStyle[] {

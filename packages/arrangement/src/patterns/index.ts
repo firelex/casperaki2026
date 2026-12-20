@@ -199,6 +199,8 @@ function authoredPattern(
   // A recipe whose guitar only strums (Casperaki Pop, owner 2026-11-28: "no finger-picking") takes only the lab styles
   // that strum throughout.
   const choice = laneCtx.recipe?.guitarPatterns;
+  // A recipe whose guitar is finger-picked plays its named styles' picked patterns (guitar.ts, tonal-metre.ts): no lab draw.
+  if (family === 'guitar' && choice !== undefined && 'fingerPicked' in choice) return undefined;
   const strummedOnly = family === 'guitar' && choice !== undefined && 'strummed' in choice;
   const styles = authoredStylesForSong(family, laneCtx)
     .filter((s) => familyTakesKind(family, s.patterns.kind))

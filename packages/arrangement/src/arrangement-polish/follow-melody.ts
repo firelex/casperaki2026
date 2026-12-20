@@ -224,7 +224,7 @@ export function followsMelodyTrack(song: Song, track: string): boolean {
   return Object.values(song.arrangement).some((a) => (a.overrides[track]?.bars ?? []).some((bar) => followsMelody(family, { notes: bar.notes ?? {} } as BarPattern)));
 }
 
-/** `keepHits`: no hit is left out where the voice is busy (the children's wind-down keys, owner 2026-12-19: "the notes
+/** `keepHits`: no hit is left out where the voice is busy (the children's keys, every kind since 2026-12-20; owner 2026-12-19: "the notes
  *  in all the instruments are very long, so there's overall no movement in the accompaniment"); hits still move onto
  *  the vocal's accents. */
 export function followKeysBar(bar: BarPattern, shape: VocalShape, keepHits = false): BarPattern {
@@ -304,8 +304,9 @@ export function followBrassBar(bar: BarPattern, shape: VocalShape): BarPattern {
   return barOf(out);
 }
 
-/** The children's wind-down kind: its keys keep every hit under the voice (followKeysBar keepHits). */
-const WIND_DOWN = 'childrenWindDown';
+/** The children's genre, every kind: its keys keep every hit under the voice (followKeysBar keepHits; owner 2026-12-20:
+ *  "Just plain chords is probably never a great arrangement"). */
+const CHILDREN = 'children';
 
 /** Guitar, keys, strings, brass and playful-written parts of a song with the mark follow the lead vocal of each section. */
 export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult, vocals: VocalResult | undefined): PatternResult {
@@ -342,7 +343,7 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
             const shape = vocalShape(sung, b, ctx.timeSignature);
             if (!followsMelody(family, bar)) return bar;
             if (family === 'popBrass') return followBrassBar(bar, shape);
-            if (family !== 'guitar') return followKeysBar(bar, shape, family === 'keys' && ctx.recipeGenre === WIND_DOWN);
+            if (family !== 'guitar') return followKeysBar(bar, shape, family === 'keys' && ctx.params.genre === CHILDREN);
             // A guitar lane plays strum patterns (virtual guitarist) or notes; only strums are followed here.
             const strums = Object.values(bar.notes).some((evs) => (evs ?? []).some((e) => e.type === 'virtualGuitarist'));
             return strums ? followGuitarBar(bar, shape, rng, b, slideInto(b)) : bar;

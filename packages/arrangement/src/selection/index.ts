@@ -974,10 +974,12 @@ export function selectInstruments(
   });
 
   const instruments = builder.lanes;
+  // A finger-picked guitar (the children's quiet kinds) plays in the verse beside the keys.
+  const fingerPickedGuitar = ctx.recipe?.guitarPatterns !== undefined && 'fingerPicked' in ctx.recipe.guitarPatterns;
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
   const planned =
     plan === 'pop'
-      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentials, baseNonEssential, ctx.recipe?.padUnderGuitar === true, ctx.recipe?.fullBreaks === true, genre === 'children'))
+      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentials, baseNonEssential, ctx.recipe?.padUnderGuitar === true, ctx.recipe?.fullBreaks === true, genre === 'children', fingerPickedGuitar))
       : plan === 'techno'
         ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
@@ -1111,13 +1113,21 @@ function rollOrganicRoster(rng: Rng): RosterRoll {
  *  under the pop rules: no pad (no synths of any kind), the kids keys, an orchestral track (harp, solo woodwinds or
  *  fiddle) for the answers between sung lines.
  *   - action: drums, bass, kids keys, an acoustic guitar, orchestral;
- *   - listening: drums (percussion), bass, kids keys, orchestral, strings in half the songs;
+ *   - listening: drums (percussion), bass, kids keys, orchestral, strings in half the songs, a finger-picked acoustic
+ *     guitar in half;
  *   - wind-down: soft percussion (shaker and a heartbeat kick; owner 2026-12-19), kids keys, orchestral, strings, a
- *     bass in half the songs.
+ *     bass in half the songs, a finger-picked acoustic guitar in half (owner 2026-12-20).
+ *  The keys move in every kind (keys.ts, tonal-metre.ts: never plain held chords); the quiet kinds' guitar plays in
+ *  the verse beside them (pop-parts.ts).
  *  The keys are the kids keys, or a soft acoustic piano in 1 song of 4. Listening songs with a chorus always get the
  *  strings (the chorus, where they join, must be bigger than the verse, which keeps the orchestral answers).
  *  `kind` is the song's own genre key; the base genre `children` itself (a song made as plain `children`, not one of
  *  its kinds: the all-genre checks, hand-made params) draws one of the three kinds' rosters with equal chance. */
+/** The children's quiet kinds (listening, wind-down) get a finger-picked acoustic guitar beside the keys in this share
+ *  of songs (owner 2026-12-20: "Quiet liveliness could come from keys or finger-picked acoustic guitars"; the recipes'
+ *  guitarPatterns keep it picked). */
+const QUIET_KIND_GUITAR_SHARE = 0.5;
+
 function rollChildrenRoster(rng: Rng, kind: string, withChorus: boolean): RosterRoll {
   const own = kind === 'children' ? rng.pick(['childrenAction', 'childrenListening', 'childrenWindDown']) : kind;
   const keys = rng.next() < 0.25 ? KIDS_PIANO : KIDS_KEYS;
@@ -1126,10 +1136,14 @@ function rollChildrenRoster(rng: Rng, kind: string, withChorus: boolean): Roster
       return { padSpec: null, nonEssential: [keys, ACOUSTIC_GUITAR, ORCHESTRAL_KIDS] };
     case 'childrenListening': {
       const strings = rng.next() < 0.5 || withChorus;
-      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, ...(strings ? [STRINGS_LEGATO] : [])] };
+      const guitar = rng.next() < QUIET_KIND_GUITAR_SHARE;
+      return { padSpec: null, nonEssential: [keys, ...(guitar ? [ACOUSTIC_GUITAR] : []), ORCHESTRAL_KIDS, ...(strings ? [STRINGS_LEGATO] : [])] };
     }
-    case 'childrenWindDown':
-      return { padSpec: null, nonEssential: [keys, ORCHESTRAL_KIDS, STRINGS_LEGATO], ...(rng.next() < 0.5 ? { without: { bass: true as const } } : {}) };
+    case 'childrenWindDown': {
+      const without = rng.next() < 0.5 ? { without: { bass: true as const } } : {};
+      const guitar = rng.next() < QUIET_KIND_GUITAR_SHARE;
+      return { padSpec: null, nonEssential: [keys, ...(guitar ? [ACOUSTIC_GUITAR] : []), ORCHESTRAL_KIDS, STRINGS_LEGATO], ...without };
+    }
     default:
       throw new Error(`rollChildrenRoster: "${kind}" is not the children's genre or one of its kinds`);
   }
@@ -1144,7 +1158,7 @@ interface EssentialLanes {
 
 /** The lanes the pop rules work with, by family. The drums, bass and pad are required but in the children's genre,
  *  whose rosters may go without them; its orchestral track is a colour part, the answers between sung lines. */
-function popLanes(instruments: readonly { lane: string; family: string }[], essentials: EssentialLanes, baseNonEssential: readonly string[], padUnderGuitar = false, fullBreaks = false, children = false): PopLanes {
+function popLanes(instruments: readonly { lane: string; family: string }[], essentials: EssentialLanes, baseNonEssential: readonly string[], padUnderGuitar = false, fullBreaks = false, children = false, verseHarmonies = false): PopLanes {
   const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
   const of = (f: string) => baseNonEssential.find((l) => familyOf.get(l) === f);
   const need = (name: string | undefined, what: string): string => {
@@ -1174,6 +1188,7 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
     ...(orchestral ? { orchestral } : {}),
     ...(padUnderGuitar && of('guitar') ? { padUnder: of('guitar')! } : {}),
     ...(fullBreaks ? { fullBreaks: true } : {}),
+    ...(verseHarmonies ? { verseHarmonies: true } : {}),
   };
 }
 

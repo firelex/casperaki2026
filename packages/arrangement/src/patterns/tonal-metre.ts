@@ -30,6 +30,7 @@ import {
   emitAuthoredPatterns,
   energyCoverageProblem,
   GuitarPickPatternSchema,
+  guitarStyleFingerPicked,
   guitarStyleStrummed,
   shortNoteStyle,
   GuitarStrumPatternSchema,
@@ -320,11 +321,12 @@ export interface MetreLane {
  *  forces such a lead to its monophonic rhythmic style the same way). */
 export const MONO_LEAD_METRE_STYLE: MetreStyle = 'synths/lead';
 
-/** The children's wind-down kind's keys move in every metre (owner 2026-12-19: "the notes in all the instruments are
- *  very long, so there's overall no movement in the accompaniment"; common time: keys.ts): only styles whose every
- *  pattern starts a note on every beat's worth of the bar (3 starts a bar in three-four and six-eight), never a chord
- *  held through the bar. */
-const WIND_DOWN = 'childrenWindDown';
+/** The children's keys move in every kind and metre (owner 2026-12-19 on a wind-down song: "the notes in all the
+ *  instruments are very long, so there's overall no movement in the accompaniment"; 2026-12-20: "Just plain chords is
+ *  probably never a great arrangement"; common time: keys.ts): only styles whose every pattern starts a note on every
+ *  beat's worth of the bar (3 starts a bar in three-four and six-eight), never a chord held through the bar. */
+const CHILDREN = 'children';
+
 
 /** Whether every bar of every pattern of the style starts at least a bar's beats of notes (a chord counts once). */
 export function movingStyle(ts: TimeSignature, style: Exclude<MetreBankFile, { kind: 'bassPatterns' }>): boolean {
@@ -338,7 +340,7 @@ export function movingStyle(ts: TimeSignature, style: Exclude<MetreBankFile, { k
  * lead's own for a monophonic lead) drawn from the lane's `patterns/<family>` stream, its pattern for the section type
  * (by energy) looped over the section, every note on the chord of its pulse. The owner's sound rules of the common-time
  * path apply: a slowly fading-in sound gets no short-note style, a recipe whose guitar only strums gets only strummed
- * styles, the wind-down keys only moving styles (movingStyle); when none of the genre's styles is left, it throws. The common-time styles are never drawn here.
+ * styles, a recipe whose guitar is finger-picked only finger-picked styles of the bank (guitarStyleFingerPicked), the children's keys only moving styles (movingStyle); when none of the genre's styles is left, it throws. The common-time styles are never drawn here.
  */
 export function generateMetreTonalPattern(ctx: GeneratorContext, segment: Segment, family: Exclude<MetreLaneFamily, 'bass'>, lane: MetreLane): FamilyPattern {
   const ts = ctx.timeSignature;
@@ -347,15 +349,19 @@ export function generateMetreTonalPattern(ctx: GeneratorContext, segment: Segmen
   const rng = ctx.rng.fork(`patterns/${family}`);
   const files = (lane.monoLead ? [MONO_LEAD_METRE_STYLE] : metreStylesFor(family, ctx.params.genre, ts)).map((s) => metreBankFile(ts, s));
   const choice = ctx.recipe?.guitarPatterns;
-  const moving = family === 'keys' && ctx.recipeGenre === WIND_DOWN;
+  const moving = family === 'keys' && ctx.params.genre === CHILDREN;
   const strummedOnly = family === 'guitar' && choice !== undefined && 'strummed' in choice;
-  const fit = files.filter((f): f is Exclude<MetreBankFile, { kind: 'bassPatterns' }> => {
+  // A recipe whose guitar is finger-picked (the children's listening and wind-down kinds) plays the metre bank's
+  // finger-picked styles, whichever its genre's table lists.
+  const pickedOnly = family === 'guitar' && choice !== undefined && 'fingerPicked' in choice;
+  const candidates = pickedOnly ? (METRE_BANK_STYLES.guitar[tonalMetre(ts)] as readonly string[]).map((name) => metreBankFile(ts, `guitar/${name}`)) : files;
+  const fit = candidates.filter((f): f is Exclude<MetreBankFile, { kind: 'bassPatterns' }> => {
     if (f.kind === 'bassPatterns') throw new Error(`the ${family} lane drew the bass style "${f.style}"`);
-    return (!strummedOnly || guitarStyleStrummed(f)) && (!lane.slowAttack || !shortNoteStyle(f)) && (!moving || movingStyle(ts, f));
+    return (!strummedOnly || guitarStyleStrummed(f)) && (!pickedOnly || guitarStyleFingerPicked(f)) && (!lane.slowAttack || !shortNoteStyle(f)) && (!moving || movingStyle(ts, f));
   });
   if (fit.length === 0) {
-    const why = [strummedOnly ? "the recipe's guitar only strums" : '', lane.slowAttack ? 'the sound fades in slowly (no short notes)' : '', moving ? 'the wind-down keys move (a note start every beat)' : ''].filter((w) => w !== '').join(' and ');
-    throw new Error(`no ${ts} ${family} style of genre "${ctx.params.genre}" suits this lane: ${why} (its styles: ${files.map((f) => f.style).join(', ')})`);
+    const why = [strummedOnly ? "the recipe's guitar only strums" : '', pickedOnly ? "the recipe's guitar is finger-picked" : '', lane.slowAttack ? 'the sound fades in slowly (no short notes)' : '', moving ? "the children's keys move (a note start every beat)" : ''].filter((w) => w !== '').join(' and ');
+    throw new Error(`no ${ts} ${family} style of genre "${ctx.params.genre}" suits this lane: ${why} (its styles: ${candidates.map((f) => f.style).join(', ')})`);
   }
   const style = fit.length === 1 ? fit[0]! : rng.pick(fit);
   return emitAuthoredPatterns(rng, segment, style, ts);

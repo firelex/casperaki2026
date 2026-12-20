@@ -4,7 +4,7 @@
 // the verses follow one stored tune, most lyric lines end on a strong beat, and New melody and Write melody work on
 // every sung section type. A seed whose draw lands on 4/4 makes the song it made before the metres were listed.
 import { describe, expect, it } from 'vitest';
-import { beatsPerBar, beatStrength, CHILDREN_KINDS, lyricLines, splitBeat, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
+import { beatsPerBar, beatsPerPulse, beatStrength, CHILDREN_KINDS, lyricLines, splitBeat, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
 import { applyLyricsFirst, childrenTunes, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, TrackEditError, tuneChanges, writeMelody } from '../src/index.js';
 import { drawTimeSignature, freshParamsWithMetres } from '../src/context.js';
@@ -272,19 +272,22 @@ describe("children's songs in 3/4 and 6/8", () => {
     }
   });
 
-  it('wind-down songs: the keys move: a note start on every beat of every bar they play, never a chord held through the bar', () => {
+  it('wind-down songs: the keys move: a note start on every beat of every bar they play (on every pulse beside the finger-picked guitar), never a chord held through the bar', () => {
     let bars = 0;
     for (const ts of METRES) {
       const per = beatsPerBar(ts);
       for (const song of songsOf('childrenWindDown', ts)) {
         for (const s of song.songStructure) {
           const keys = (song.arrangement[s.name]!.overrides.Keys as { bars?: { notes?: Record<string, Ev[]> }[] } | undefined)?.bars ?? [];
+          // Where the guitar picks the same rolling eighths, the clash rules (arrangement-polish/clashes.ts) calm the keys
+          // to one note a pulse; the guitar moves for them (children-lively.spec.ts).
+          const need = song.arrangement[s.name]!.instruments.Guitar === true ? per / beatsPerPulse(ts) : per;
           for (const [b, bar] of keys.entries()) {
             const starts = Object.entries(bar.notes ?? {}).filter(([, evs]) => (evs ?? []).length > 0);
             if (starts.length === 0) continue;
             bars++;
             const where = `${label(song)} ${s.name} bar ${b + 1}`;
-            expect(starts.length, where).toBeGreaterThanOrEqual(per);
+            expect(starts.length, where).toBeGreaterThanOrEqual(need);
             for (const [, evs] of starts) if (evs!.length >= 2) expect(Math.max(...evs!.map((e) => e.duration ?? 0)), where).toBeLessThan(per - EPS);
           }
         }

@@ -191,6 +191,17 @@ export function shortNoteStyle(patterns: AuthoredPatterns): boolean {
   return durations[durations.length >> 1]! < 1;
 }
 
+/** A guitar-picks pattern finger-picked throughout: single strings only (a hit on two strings or more plays as a
+ *  recorded strum, emitAuthoredPatterns) and no effect samples. */
+export function fingerPickedPattern(p: GuitarPickPattern): boolean {
+  return p.hits.every(([, strings]) => strings.length === 1) && (p.fx ?? []).length === 0;
+}
+
+/** Whether a guitar style is finger-picked throughout (fingerPickedPattern): never a strum. */
+export function guitarStyleFingerPicked(patterns: AuthoredPatterns): boolean {
+  return patterns.kind === 'guitarPicks' && patterns.patterns.every(fingerPickedPattern);
+}
+
 export function guitarStyleStrummed(patterns: AuthoredPatterns): boolean {
   if (patterns.kind === 'chordTones') return false;
   return patterns.patterns.every((p) => {

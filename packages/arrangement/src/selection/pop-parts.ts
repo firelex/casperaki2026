@@ -38,6 +38,9 @@ export interface PopLanes {
   readonly padUnder?: string;
   /** Breaks keep a low end (a recipe's fullBreaks): the pad and the bass, sometimes a harmony instrument. */
   readonly fullBreaks?: boolean;
+  /** The verse plays both harmony instruments (the children's quiet kinds: the moving keys and a finger-picked guitar
+   *  together, owner 2026-12-20), not only the first. */
+  readonly verseHarmonies?: boolean;
 }
 
 /** The chorus carries at most this many melodic parts (everything but drums, bass and voice). */
@@ -60,6 +63,8 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
       break;
     case 'verse':
       add(l.drums, l.bass, first);
+      // (no draw, so a song without the mark draws as before)
+      if (l.verseHarmonies) add(second);
       if (chance(rng, 0.35)) add(l.pluck);
       if (chance(rng, 0.3)) add(l.pad);
       add(l.orchestral);

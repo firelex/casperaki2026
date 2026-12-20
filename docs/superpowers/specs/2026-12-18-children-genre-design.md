@@ -15,6 +15,8 @@ song is one of three kinds, drawn by chance:
   There's no drums or percussion - the notes in all the instruments are very long, so there's overall no movement in the
   accompaniment." So since then: a soft shaker and heartbeat kick; keys only from patterns with 4 or more note starts in
   every bar at the song's tempo; and the keys keep every hit under the singing (they still move onto its accents).
+  Since 2026-12-20 the moving keys hold for every kind, and the quiet kinds get a finger-picked guitar in half their
+  songs (see "Sounds and tracks").
 
 Casperaki is for the education sector; toddler songs are a natural part of that.
 
@@ -96,6 +98,7 @@ Casperaki is for the education sector; toddler songs are a natural part of that.
 | Tempo | 100–126 bpm | 84–108 bpm | 60–76 bpm |
 | Rhythm section | shaker or claps plus woodblock; a light kit allowed; bouncy bass | hand percussion only, soft bass | soft shaker eighths and a heartbeat kick on 1 (sometimes 1 and 3), owner 2026-12-19; bass optional, very soft |
 | Lead sounds | toy piano, xylophone, glockenspiel, acoustic guitar | music box, celesta, harp, flute, glockenspiel | music box, harp, soft strings, celesta |
+| Harmony parts (built 2026-12-20) | moving kids keys; an acoustic guitar, picked or strummed | moving kids keys; a finger-picked acoustic guitar in half the songs, beside the keys in the verse; legato strings in half (always with a chorus) | moving kids keys; a finger-picked acoustic guitar in half the songs, beside the keys in the verse, 4 dB down; legato strings as a soft bed |
 | Answering lines (between sung lines) | recorder, clarinet, harmonica, fiddle | flute, oboe, clarinet | flute or strings, sparse |
 | Lyric brief | the action in the line, a gap after it | a little story or picture (animals, colours) | sleepy things (moon, stars, cuddles), very repetitive |
 
@@ -145,6 +148,27 @@ ends on I. A `children` entry in `data/progressions.json`.
 - Keys: the kids mallets and toy keys (catalogue style `kids`), plus a soft acoustic piano.
 - Guitar: acoustic guitar from the existing catalogue (light strums or picking). No ukulele exists; if the owner wants
   one, it comes in the producer's next delivery.
+- **No song is plain held chords** (owner 2026-12-20: "Just plain chords is probably never a great arrangement. Quiet
+  liveliness could come from keys or finger-picked acoustic guitars"; built the same day). In every kind and metre:
+  - The keys move: in 4/4 only piano-library patterns with 4 or more note starts in every bar at the song's tempo
+    (`packages/arrangement/src/patterns/keys.ts`), in 3/4 and 6/8 only metre styles with a note start on every beat
+    (`tonal-metre.ts` `movingStyle`; the 6/8 root-and-fifth keys style is left out), and under the singing they keep every
+    hit (`follow-melody.ts` `followKeysBar` keepHits). Before, this held for wind-down songs only (2026-12-19).
+  - Listening and wind-down songs get an acoustic guitar in half their songs (`rollChildrenRoster`), finger-picked only,
+    never a strum: the recipes' `guitarPatterns: { fingerPicked }`. In 4/4 it plays the single-string patterns (no
+    effect samples) of three approved pattern-lab picking styles, travis picking, the ballad arpeggio and the folk
+    forward roll (`guitar.ts` `fingerPickedPatterns`), never the Virtual Guitarist bank, whose picking patterns strum a
+    chord now and then; in 3/4 the fingerpicked waltz (`guitar/picks-broken`), in 6/8 the rolling six-eight
+    (`guitar/picks-rolling`). It plays in the verse beside the keys (`pop-parts.ts` `verseHarmonies`) and wherever the
+    pop rules put a second harmony part; the wind-down recipe's starting mix trims it 4 dB.
+  - Action songs keep their guitar as before: in 4/4 the Virtual Guitarist bank's children's patterns (picked or
+    strummed by the style map), in 3/4 and 6/8 the bass-and-strum or strummed metre styles. A strummed guitar counts as
+    moving.
+  - Every section's parts include the keys or the guitar (the pop rules put a harmony instrument in every section
+    type), so the legato strings are only ever a bed under a moving part. The legacy per-section "add one" sets
+    (`ADD_ONE_SPECS`, `BREAK_ADD_ONE_SPECS`) never run for a children's song: every children's genre key has a recipe
+    with the pop parts plan, which picks the parts itself.
+  - Checked by `packages/arrangement/test/children-lively.spec.ts` over 300 fresh songs in every kind and metre.
 - Bass: a soft acoustic or round electric bass, simple root–fifth patterns.
 - Strings: the kids string ensemble (`popStrings`), soft, mainly in listening and wind-down songs.
 - Percussion: the drum kit's existing parts only in this first version **(my call, after the builder check)**:
@@ -187,8 +211,8 @@ the rules for that section (none in the 300), and weighed with the owner's tunes
 find a tune other than the one the song has (the walk only when nothing else fits). New rhythm on a 3/4 or 6/8 song
 draws the rhythms of its metre's bank and keeps an action song's gaps on the metre's lines. A tune does not end its
 section on a pickup into a line that is not there. The kinds keep their drums: action the children's kit, listening a
-shaker and a clap, wind-down a soft shaker and a heartbeat kick (no masks or re-rolls), and the wind-down keys play only
-styles with a note start on every beat of the bar.
+shaker and a clap, wind-down a soft shaker and a heartbeat kick (no masks or re-rolls), and the keys (wind-down only
+until 2026-12-20, every kind since) play only styles with a note start on every beat of the bar.
 
 Open for the owner's listen: whether derived tunes are wanted at all (New melody and Write melody would then only offer
 the other owner tunes, a handful a metre, and refuse once they run out), and whether the 3/4 and 6/8 step share should

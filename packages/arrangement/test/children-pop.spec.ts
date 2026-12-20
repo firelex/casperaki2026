@@ -1,6 +1,7 @@
 // The children's genre generates (docs/superpowers/specs/2026-12-18-children-genre-design.md, "Sounds and tracks"):
 // each kind's roster (action: drums, bass, kids keys, acoustic guitar, orchestral; listening: drums, bass, kids keys,
-// orchestral, strings in half; wind-down: soft percussion, kids keys, orchestral, strings, bass in half), no synths or brass,
+// orchestral, strings in half, a finger-picked guitar in half; wind-down: soft percussion, kids keys, orchestral, strings,
+// bass in half, a finger-picked guitar in half), no synths or brass,
 // the kids sounds on the keys and orchestral tracks.
 import { describe, expect, it } from 'vitest';
 import { CHILDREN_KINDS } from '@casperaki/song-schema';
@@ -81,9 +82,14 @@ describe("children's songs (new songs)", () => {
     for (const kind of ['childrenAction', 'childrenListening', 'childrenWindDown']) expect(byKind.get(kind)!.every((s) => drumEvents(s) > 0), kind).toBe(true);
   });
 
-  it("each kind's roster: action a guitar, no guitar elsewhere; strings in wind-down", () => {
+  it("each kind's roster: action a guitar, listening and wind-down a (finger-picked) guitar in some songs and not others; strings in wind-down", () => {
     for (const song of byKind.get('childrenAction')!) expect(familiesOf(song)).toContain('guitar');
-    for (const kind of ['childrenListening', 'childrenWindDown']) for (const song of byKind.get(kind)!) expect(familiesOf(song)).not.toContain('guitar');
+    // (owner 2026-12-20: about half; children-lively.spec.ts measures the share and the picking)
+    for (const kind of ['childrenListening', 'childrenWindDown']) {
+      const withGuitar = byKind.get(kind)!.filter((song) => familiesOf(song).includes('guitar')).length;
+      expect(withGuitar, kind).toBeGreaterThan(0);
+      expect(withGuitar, kind).toBeLessThan(40);
+    }
     for (const song of byKind.get('childrenWindDown')!) expect(familiesOf(song)).toContain('popStrings');
   });
 

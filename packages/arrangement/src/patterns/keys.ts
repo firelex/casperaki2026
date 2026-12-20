@@ -69,7 +69,7 @@ export function generateKeysPattern(
         style.library as PianoLibrary,
         ctx.params.genre,
         ctx.params.bpm,
-        ctx.recipeGenre === WIND_DOWN,
+        ctx.params.genre === CHILDREN,
       );
   }
 }
@@ -189,10 +189,11 @@ function emitKeysAlgo(
   return { bars };
 }
 
-/** The children's wind-down kind's keys move (owner 2026-12-19: "the notes in all the instruments are very long, so
- *  there's overall no movement in the accompaniment"): only library patterns with at least 4 note starts in every bar at
- *  the song's tempo, never a chord held through the bar. */
-const WIND_DOWN = 'childrenWindDown';
+/** The children's keys move, in every kind (owner 2026-12-19 on a wind-down song: "the notes in all the instruments are
+ *  very long, so there's overall no movement in the accompaniment"; 2026-12-20: "Just plain chords is probably never a
+ *  great arrangement"): only library patterns with at least 4 note starts in every bar at the song's tempo, never a
+ *  chord held through the bar. */
+const CHILDREN = 'children';
 const MOVING_ONSETS_PER_BAR = 4;
 
 /** Legacy port of `library` / `altLibrary` (LibraryPianoPatternGeneratorClass)

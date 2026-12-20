@@ -24,6 +24,13 @@ export type GuitarPatternChoice =
       readonly minShortShare?: number;
       /** Pattern families left out ("Country" → "…-Country-03"). */
       readonly notFamilies?: readonly string[];
+    }
+  | {
+      /** Finger-picked only, never a strum (the children's listening and wind-down kinds, owner 2026-12-20: "Quiet
+       *  liveliness could come from keys or finger-picked acoustic guitars"): in common time the picked-string patterns
+       *  of these approved pattern-lab guitar styles (arrangement data/patterns/authored), in three-four and six-eight
+       *  the metre bank's finger-picked styles. */
+      readonly fingerPicked: { readonly styles: readonly string[] };
     };
 
 export interface GenreRecipe {
@@ -45,8 +52,9 @@ export interface GenreRecipe {
   readonly drumStyles: Readonly<Record<string, readonly string[]>>;
   /** Lanes that play in every section. */
   readonly alwaysPlays: readonly AlwaysPlayingLane[];
-  /** The guitar's patterns: Virtual Guitarist pattern families of these names ("Funk" → "…-Funk-03"), or strummed
-   *  patterns only (recorded strums, no single-string picking; arrangement virtual-guitarist-bank.ts). */
+  /** The guitar's patterns: Virtual Guitarist pattern families of these names ("Funk" → "…-Funk-03"), strummed
+   *  patterns only (recorded strums, no single-string picking; arrangement virtual-guitarist-bank.ts), or finger-picked
+   *  patterns only. */
   readonly guitarPatterns?: GuitarPatternChoice;
   /** The hi-hats of these section types from this drum style (laid over the section's own kick, snare and the rest);
    *  other sections keep their own. */
@@ -405,6 +413,15 @@ const childrenDrums = (style: string) =>
 
 const [CHILDREN_COMMON, CHILDREN_WALTZ, CHILDREN_LILT] = TIME_SIGNATURES;
 
+/** The finger-picked guitar of the children's quiet kinds (listening, wind-down): in common time the picked-string
+ *  patterns of these approved folk and ballad picking styles (travis picking, a broken-chord arpeggio, a forward roll),
+ *  in three-four and six-eight the metre bank's fingerpicked waltz and rolling six-eight. */
+const CHILDREN_PICKED_GUITAR = {
+  fingerPicked: { styles: ['authored-guitar-travis-picking', 'authored-guitar-ballad-arpeggio', 'authored-g2-folk-forward-roll'] },
+} as const satisfies GuitarPatternChoice;
+/** The wind-down guitar's starting trim: it sits under the keys. */
+export const CHILDREN_WIND_DOWN_GUITAR_DB = -4;
+
 /** What every children's song shares, its base recipe and its three kinds alike (docs/superpowers/specs/
  *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
  *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
@@ -742,6 +759,8 @@ export const GENRE_RECIPES = {
     ...CHILDREN_SHARED,
     // Shaker eighths and a clap on 2 and 4, nothing else (children-shaker.json).
     drumStyles: childrenDrums('childrenShaker'),
+    // The acoustic guitar of half the songs is finger-picked, never strummed (owner 2026-12-20).
+    guitarPatterns: CHILDREN_PICKED_GUITAR,
     // No kick to lock to: the bass holds the chords' roots.
     bassLines: Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, ['held']])),
     tempoRange: { min: 84, max: 108, defaultBpm: 96, legacyStyle: 'popLoose' },
@@ -753,6 +772,10 @@ export const GENRE_RECIPES = {
     // Owner 2026-12-19 ("no drums or percussion ... overall no movement in the accompaniment"): a soft shaker in
     // eighths and a heartbeat kick on 1 (sometimes 1 and 3), nothing else (children-lullaby.json).
     drumStyles: childrenDrums('childrenLullaby'),
+    // The acoustic guitar of half the songs is finger-picked, never strummed, and quiet under the keys (owner
+    // 2026-12-20: "Quiet liveliness could come from keys or finger-picked acoustic guitars").
+    guitarPatterns: CHILDREN_PICKED_GUITAR,
+    mix: { lanes: { Guitar: { volumeDb: CHILDREN_WIND_DOWN_GUITAR_DB } }, buses: {} },
     tempoRange: { min: 60, max: 76, defaultBpm: 68, legacyStyle: 'popLoose' },
   },
 } as const satisfies Record<string, GenreRecipe>;
