@@ -14,17 +14,17 @@ V:LH clef=bass
 V:LH2 clef=bass
 K:Fm
 %
-[V:RH] |: A c a | g c f | F F G | C F =E | F A c | F B A | c d/c/ B/A/ | G3 :|
-[V:RH2] |: x3 | x3 | D C B, | A,2 G, | C3 | D B, C | A F G/F/ | =E3 :|
-[V:LH] |: C2 C | C2 A, | B, A, G, | F, F,, C, | A,, F,, A,, | B,, D, F, | F,, A,, B,, | C, =E, C, :|
+[V:RH] |: !1!A c !5!a | g !1!c !4!f | !4!F F G | !3!C !5!F =E | !3!F A !5!c | !3!F !5!B A | !4!c d/c/ !5!B/A/ | G3 :|
+[V:RH2] |: x3 | x3 | D !1!C !2!B, | A,2 !1!G, | C3 | D B, !1!C | A !1!F G/F/ | !2!=E3 :|
+[V:LH] |: !1!C2 C | C2 A, | B, A, G, | F, !5!F,, !1!C, | !4!A,, F,, A,, | B,, !2!D, !1!F, | !5!F,, A,, B,, | C, !1!=E, C, :|
 [V:LH2] |: F, A, F, | =E, C, F, | x3 | x3 | x3 | x3 | x3 | x3 :|
 %
-[V:RH] F c =A | F =A [DB] | e d c | f e/d/ c/B/ | e E d | c3/2 B/ A | G A B | =E3 |
-[V:RH2] F3 | x3 | _G =G =A/G/ | F2 E | x2 E | E2 C | D C B, | C z z |
-[V:LH] C2 C | D C B, | C B, =A, | B,2 B, | C A, F,/G,/ | A,2 A, | B,, C, D, | C, C B, |
+[V:RH] !1!F !5!c =A | !2!F =A !1!!5![DB] | !5!e d c | f !5!e/d/ !4!c/B/ | !5!e !1!E !5!d | !4!c3/2 B/ !4!A | G A B | !3!=E3 |
+[V:RH2] F3 | x3 | _G !1!=G =A/G/ | !1!F2 E | x2 E | E2 C | !1!D C !1!B, | C z z |
+[V:LH] !1!C2 !2!C | D C B, | C !1!B, =A, | B,2 !2!B, | C !2!A, !3!F,/G,/ | A,2 !2!A, | !5!B,, C, D, | !5!C, !1!C B, |
 [V:LH2] =A, F, F, | B, F, _G, | E, =E, F, | D, B,, =G, | A, C, E, | A,, E, F, | x3 | x3 |
 %
-[V:RH] c d/e/ f | F/G/=A/B/c/d/ | e/d/ d/c/ c | f e/d/ c/B/ | g c a | g B A | B/A/ A G3/4F/4 | !fermata!F3 |]
-[V:RH2] F3 | x3 | _G =G =A/G/ | F2 F | G A A3/4B/4 | c G F | D C [C=E] | [A,C]3 |]
-[V:LH] C2 C | D C B, | C B, =A, | B,2 D | C2 C | =E, C2 | G, F, [C,,C,] | !fermata![F,,,F,,]3 |]
+[V:RH] !3!c d/e/ !5!f | !1!F/G/!1!=A/B/c/d/ | e/d/ !5!d/c/ c | f !5!e/d/ c/B/ | !5!g !3!c !5!a | g B A | B/A/ !5!A G3/4F/4 | !fermata!!5!F3 |]
+[V:RH2] F3 | x3 | !1!_G =G =A/G/ | !1!F2 F | G A A3/4B/4 | !1!c !3!G F | !1!D C !1!!2![C=E] | [A,C]3 |]
+[V:LH] C2 !2!C | D C B, | C !1!B, =A, | B,2 !2!D | C2 C | !4!=E, !1!C2 | !1!G, F, !5!!1![C,,C,] | !fermata!!5!!1![F,,,F,,]3 |]
 [V:LH2] =A, F, A, | B, F, _G, | E, =E, F, | D, B,, B, | =E, F, F, | C, =E, F, | B,, C, x | x3 |]

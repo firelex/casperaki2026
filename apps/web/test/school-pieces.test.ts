@@ -16,6 +16,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
 
 const { COMPOSERS, LEVELS, PIECES, findPiece, henleWord, parseLevel, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
+const { checkPieceFingering, pieceVoices } = await import('../src/schools/piano/pieceFingering');
 
 const at = (path: string): string =>
   renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null, createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }))));
@@ -38,6 +39,18 @@ describe('the piano pieces', () => {
       const notes = pieceNotes(tune.setUpAudio({}).tracks);
       expect(notes.length, p.slug).toBeGreaterThan(40);
       for (const n of notes) if (n.startChar !== undefined) expect(tune.getElementFromChar(n.startChar), `${p.slug} @${n.startChar}`).not.toBeNull();
+    }
+  });
+
+  it('fingers every piece by the school\'s rules (FINGERING.md), both hands', () => {
+    for (const p of PIECES) {
+      const tune = abcjs.parseOnly(p.abc)[0]!;
+      tune.setUpAudio({});
+      expect(checkPieceFingering(tune), p.slug).toEqual([]);
+      for (const hand of ['right', 'left'] as const) {
+        const fingered = pieceVoices(tune).filter((v) => v.hand === hand).some((v) => v.notes.some((n) => n.fingers.length > 0));
+        expect(fingered, `${p.slug}: the ${hand} hand has no fingers`).toBe(true);
+      }
     }
   });
 
