@@ -12,14 +12,14 @@ V:RH clef=treble
 V:LH clef=bass
 K:Am
 %
-[V:RH] |: E | A3/4B/4 c B | c A e- | e e/d/c/B/ | c A f- | f e ^d | e B e- | e =d ^c |
-[V:LH] |: z | z z E, | A,3/4B,/4 C B, | C A, E- | E E/D/C/B,/ | A, A, A, | ^G, G, G, | =G, G, G, |
+[V:RH] |: !1!E | !2!A3/4B/4 c B | c A !5!e- | e e/d/c/B/ | c !1!A !5!f- | f e !3!^d | e !1!B !5!e- | e =d !3!^c |
+[V:LH] |: z | z z !5!E, | !3!A,3/4B,/4 C B, | C A, !1!E- | E E/D/C/!1!B,/ | !2!A, A, A, | !3!^G, G, G, | !1!=G, G, G, |
 %
-[V:RH] d A d- | d =c B | c G c | B/c/d/B/f/A/ | ^G2 x :||: =G | c3/4d/4 e d | e c g- |
-[V:LH] ^F, F, F, | =F, F, F, | E, E, E, | D, D, D, | E, E,, x :||: z | z z G, | C3/4D/4 E D |
+[V:RH] !4!d !1!A !4!d- | d =c !2!B | c !1!G !3!c | !1!B/c/d/B/!5!f/!3!A/ | !2!^G2 x :||: !1!=G | !2!c3/4d/4 e d | e c !5!g- |
+[V:LH] !2!^F, F, F, | =F, F, F, | !4!E, E, E, | !5!D, D, D, | !4!E, !5!E,, x :||: z | z z !5!G, | !3!C3/4D/4 E D |
 %
-[V:RH] g g/f/e/d/ | e c a- | a g ^f | g d e | =f d2 | c2 e | f !trill!^f3/2e/4f/4 |
-[V:LH] E C G- | G G/F/E/D/ | C C C | B, G, C | A, F, G, | C, C,, z | z z A,, |
+[V:RH] g g/f/e/d/ | e !1!c !5!a- | a g !3!^f | g !1!d e | =f !1!d2 | !2!c2 !1!e | !2!f !trill!!3!^f3/2e/4f/4 |
+[V:LH] E C !1!G- | G G/F/E/!1!D/ | !2!C C C | !3!B, !5!G, !2!C | !3!A, !5!F, !4!G, | !5!C, !5!C,, z | z z !5!A,, |
 %
-[V:RH] g d ^f | g !trill!^g3/2^f/4g/4 | a e a | =f e d | e E A | d !trill!B2 | A2 x !fermata!:|
-[V:LH] _B,, !trill!=B,,3/4A,,/8B,,/8 C, | B,, E,, B,, | C, !trill!^C,3/4B,,/8C,/8 A,, | D, E, F, | C,2 F, | D, E, E,, | A,,2 x !invertedfermata!:|
+[V:RH] !4!g !2!d !1!^f | !2!g !trill!!3!^g3/2^f/4g/4 | !4!a !1!e !4!a | !3!=f e !1!d | !2!e !1!E !2!A | !5!d !trill!!3!B2 | !2!A2 x !fermata!:|
+[V:LH] !4!_B,, !trill!!3!=B,,3/4A,,/8B,,/8 !2!C, | !3!B,, !5!E,, !4!B,, | !3!C, !trill!!2!^C,3/4B,,/8C,/8 !5!A,, | !3!D, E, !1!F, | !4!C,2 !1!F, | !3!D, E, !5!E,, | !2!A,,2 x !invertedfermata!:|

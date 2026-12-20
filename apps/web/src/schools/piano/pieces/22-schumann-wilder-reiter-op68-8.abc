@@ -14,17 +14,17 @@ V:RH clef=treble
 V:LH clef=bass
 K:C
 %
-[V:RH] |: !mf!.E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E |
-[V:LH] |: z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z |
+[V:RH] |: !mf!!1!.E | !2!.A .E .A !3!.c .A .c | ("_sf"!4!e !2!c) !5!.f .e .c !1!.A | ("_sf"!4!B !2!^G) !5!.c .B .^G !1!.E |
+[V:LH] |: z | [K:clef=treble] !5!!3!.[A,C] z z !5!!3!!1!.[A,CE] z z | [A,CE]2 !5!!2!!1![A,DF] !5!!3!!1![A,CE] z z | [K:clef=bass] !5!!3!!1![E,^G,B,]2 !5!!2!!1![E,A,C] !5!!3!!1![E,^G,B,] z z |
 %
-[V:RH] .A .E .c .B z .E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E | .A .E .^G .A z :| z | .[CFA] z z .[CFA] z z |
-[V:LH] .[A,C] z .[A,C] .[E,^G,B,] z z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | .[A,C] z .[E,B,] .[A,C] z :| .C, | .F, .C, .F, .A, .F, .A, |
+[V:RH] !3!.A !1!.E !5!.c .B z !1!.E | !2!.A .E .A .c .A .c | ("_sf"!4!e c) .f .e .c .A | ("_sf"!4!B ^G) .c .B .^G .E | !3!.A !1!.E !2!.^G .A z :| z | !1!!3!!5!.[CFA] z z .[CFA] z z |
+[V:LH] !5!!3!.[A,C] z .[A,C] !5!!3!!1!.[E,^G,B,] z z | [K:clef=treble] !5!!3!.[A,C] z z !5!!3!!1!.[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | !5!!3!.[A,C] z !5!!2!.[E,B,] !3!!1!.[A,C] z :| !5!.C, | !3!.F, .C, .F, !2!.A, .F, .A, |
 %
-[V:RH] [FA]2 [FA] [FA] z z | [EGc]2 [EGc] [EGc] z z | .[FAc] .A .F .[EG] z z | .[CFA] z z .[CFA] z z | [FA]2 [FA] [FA] z z |
-[V:LH] ("^sf"C A,) .D .C .A, .F, | ("^sf"G, E,) .A, .G, .E, .C, | .F, .C, .A, .[C,G,] z .C, | .F, .C, .F, .A, .F, .A, | ("^sf"C A,) .D .C .A, .F, |
+[V:RH] !3!!5![FA]2 [FA] [FA] z z | !1!!2!!5![EGc]2 [EGc] [EGc] z z | !2!!3!!5!.[FAc] !3!.A !2!.F !1!!3!.[EG] z z | !1!!3!!5!.[CFA] z z .[CFA] z z | !3!!5![FA]2 [FA] [FA] z z |
+[V:LH] ("^sf"!2!C !3!A,) !1!.D .C .A, !5!.F, | ("^sf"!2!G, !3!E,) !1!.A, .G, .E, !5!.C, | !2!.F, !5!.C, !1!.A, !5!!2!.[C,G,] z !5!.C, | .F, .C, .F, .A, .F, .A, | ("^sf"!2!C A,) .D .C .A, .F, |
 %
-[V:RH] [EGc]2 [EGc] [EGc] z z | .[CFA] z .[CG] .F z || !mf!.E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E |
-[V:LH] (G, E,) .A, .G, .E, .C, | .F, .C, .E, .F, z || z | .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [E,^G,B,]2 [E,A,C] [E,^G,B,] z z |
+[V:RH] !1!!2!!5![EGc]2 [EGc] [EGc] z z | !1!!3!!5!.[CFA] z !1!!4!.[CG] !3!.F z || !mf!!1!.E | !2!.A .E .A !3!.c .A .c | ("_sf"!4!e c) .f .e .c !1!.A | ("_sf"!4!B ^G) .c .B .^G .E |
+[V:LH] (!2!G, E,) .A, .G, .E, .C, | !2!.F, !5!.C, !3!.E, !2!.F, z || z | !5!!3!.[A,C] z z !5!!3!!1!.[A,CE] z z | [A,CE]2 !5!!2!!1![A,DF] [A,CE] z z | !5!!3!!1![E,^G,B,]2 [E,A,C] [E,^G,B,] z z |
 %
-[V:RH] .A .E .c .B z .E | .A .E .A .c .A .c | ("_sf"e c) .f .e .c .A | ("_sf"B ^G) .c .B .^G .E | .A .E .^G .A z |]
-[V:LH] .[A,C] z .[A,C] .[E,^G,B,] z z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | .[A,C] z .[E,B,] .[A,C] z |]
+[V:RH] !3!.A !1!.E !5!.c .B z !1!.E | !2!.A .E .A .c .A .c | ("_sf"!4!e c) .f .e .c .A | ("_sf"!4!B ^G) .c .B .^G .E | !3!.A !1!.E !2!.^G .A z |]
+[V:LH] !5!!3!.[A,C] z .[A,C] !5!!3!!1!.[E,^G,B,] z z | [K:clef=treble] .[A,C] z z .[A,CE] z z | [A,CE]2 [A,DF] [A,CE] z z | [K:clef=bass] [E,^G,B,]2 [E,A,C] [E,^G,B,] z z | !5!!3!.[A,C] z !5!!2!.[E,B,] !3!!1!.[A,C] z |]

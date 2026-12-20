@@ -14,22 +14,22 @@ V:RH2 clef=treble
 V:LH clef=treble
 K:C
 %
-[V:RH] !p!(!3!e d c d | e f g2) | (!4!f g e f | d f c d) |
+[V:RH] !p!(!3!e d c d | e f g2) | (!4!f g e f | !2!d f !1!c d) |
 [V:RH2] x4 | x4 | x4 | x4 |
 [V:LH] (!3!C/G/ !4!B,/G/ !5!A,/G/ B,/G/ | !4!C/G/ !3!D/G/ !2!E/G/ E/G/) | (!3!D/G/ !5!B,/G/ !3!C/G/ !5!A,/G/ | !4!B,/G/ !2!D/G/ !5!A,/G/ !4!B,/G/) |
 %
-[V:RH] (!3!e d c d | e f g2) | (!4!f g e f | d2 c) z || (!5!B A G A |
+[V:RH] (!3!e d c d | e f g2) | (!4!f g e f | !2!d2 c) z || (!5!B A G A |
 [V:RH2] x4 | x4 | x4 | x4 || B/D/ A/D/ G/D/ A/D/ |
-[V:LH] (!3!C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ E/G/) | (D/G/ B,/G/ C/G/ A,/G/ | B,/G/ B,/F/ !2!!4![CE]) z || [K:clef=bass] (!3!G, ^F, E, ^F, |
+[V:LH] (!3!C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ E/G/) | (D/G/ B,/G/ C/G/ A,/G/ | B,/G/ B,/F/ !4!!2![CE]) z || [K:clef=bass] (!3!G, ^F, E, ^F, |
 %
-[V:RH] !5!B !4!c d2) | (!4!c d B c | !3!A !5!c !3!G A) | (!5!B A G A | !5!B !3!c d e |
+[V:RH] !3!B !4!c d2) | (!4!c d B c | !3!A !5!c !3!G A) | (!5!B A G A | !2!B !3!c d e |
 [V:RH2] B/!1!G/ c/G/ d/G/ ^F/G/ | c/G/ d/A/ B/G/ c/G/ | A/D/ c/D/ G/D/ A/D/ | B/D/ A/D/ G/D/ A/D/ | B/G/ c/G/ d/G/ e/G/ |
-[V:LH clef=bass] G, A, B,2) | (!4!E, ^F, G, E, | ^F, A, E, ^F,) | (!2!G, ^F, E, ^F, | G, A, !2!B, C |
+[V:LH clef=bass] G, A, B,2) | (!4!E, ^F, G, E, | ^F, A, !4!E, ^F,) | (!2!G, ^F, E, ^F, | G, A, !2!B, C |
 %
-[V:RH] c d B c) | ([^FA]2 !1!G/) B/ c/ d/ | (e d c d | e f g2) | (f g e f |
+[V:RH] !3!c d B c) | (!2!!4![^FA]2 !1!G/) B/ c/ d/ | (!3!e d c d | e f g2) | (!4!f g e f |
 [V:RH2] c/G/ d/!1!^F/ B/!1!G/ c/G/ | x4 | x4 | x4 | x4 |
-[V:LH clef=bass] !2!A, B, !2!G, !4!E,) | ([D,C]2 [G,B,]/) G,/(A,/B,/) | [K:clef=treble] (!3!C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ E/G/) | (D/G/ B,/G/ C/G/ A,/G/ |
+[V:LH clef=bass] !2!A, B, !2!G, !4!E,) | (!5!!1![D,C]2 !3!!1![G,B,]/) G,/(A,/B,/) | [K:clef=treble] (!3!C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ E/G/) | (D/G/ B,/G/ C/G/ A,/G/ |
 %
-[V:RH] d f c d) | (e d c d | e f g a) | (f g e f | d2 c) z |]
+[V:RH] !2!d f !1!c d) | (!3!e d c d | !1!e f g a) | (!3!f g e f | !2!d2 c) z |]
 [V:RH2] x4 | x4 | x4 | x4 | x4 |]
-[V:LH] B,/G/ D/G/ A,/G/ B,/G/) | (C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ F/G/) | (D/G/ B,/G/ C/G/ A,/G/ | B,/G/ G,/F/ [CE]) z |]
+[V:LH] B,/G/ D/G/ A,/G/ B,/G/) | (C/G/ B,/G/ A,/G/ B,/G/ | C/G/ D/G/ E/G/ !2!F/G/) | (D/G/ B,/G/ C/G/ A,/G/ | B,/G/ !5!G,/!1!F/ !4!!2![CE]) z |]

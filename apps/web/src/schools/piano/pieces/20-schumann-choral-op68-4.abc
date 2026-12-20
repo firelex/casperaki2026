@@ -15,22 +15,22 @@ V:T clef=bass stem=up
 V:B clef=bass stem=down
 K:G
 %
-[V:S] G2 A2 | B2 A2 | G2 F2 | E2 !fermata!D2 | G2 A2 | B2 c2 | B2 A2 | !fermata!G4 |
-[V:A] !p!D2 D2 | D2 D2 | ^C2 D2 | ^C2 D2 | B,2 D2 | D2 G2 | D2- D C | B,4 |
-[V:T] B,2 A,2 | G,2 A,2 | A,2 A,2 | A,2 F,2 | E,2 F,2 | G,2 G,2 | G,2 F,2 | G,4 |
-[V:B] G,2 F,2 | G,2 F,2 | E,2 D,2 | A,,2 !invertedfermata!D,2 | E,2 D,2 | G,2 E,2 | D,2 D,2 | !invertedfermata!G,,4 |
+[V:S] !3!G2 A2 | B2 A2 | !5!G2 F2 | E2 !fermata!D2 | !4!G2 A2 | !4!B2 c2 | B2 !5!A2 | !fermata!G4 |
+[V:A] !p!D2 D2 | D2 D2 | ^C2 D2 | !1!^C2 D2 | B,2 D2 | D2 G2 | D2- D !2!C | B,4 |
+[V:T] !2!B,2 !1!A,2 | !2!G,2 A,2 | A,2 A,2 | A,2 !2!F,2 | !3!E,2 F,2 | !1!G,2 G,2 | G,2 F,2 | G,4 |
+[V:B] !3!G,2 F,2 | G,2 F,2 | E,2 D,2 | !5!A,,2 !invertedfermata!D,2 | E,2 D,2 | G,2 E,2 | D,2 D,2 | !5!!invertedfermata!G,,4 |
 %
-[V:S] G2 A2 | B2 A2 | G2 F2 | E2 !fermata!D2 | G2 A2 | B2 c2 | B2 A2 | !fermata!G4 ||
-[V:A] D2 D2 | D2 D2 | ^C2 D2 | ^C2 D2 | B,2 D2 | D2 G2 | D2- D C | B,4 ||
-[V:T] B,2 A,2 | G,2 A,2 | A,2 A,2 | A,2 F,2 | E,2 F,2 | G,2 G,2 | G,2 F,2 | G,4 ||
-[V:B] G,2 F,2 | G,2 F,2 | E,2 D,2 | A,,2 !invertedfermata!D,2 | E,2 D,2 | G,2 E,2 | D,2 D,2 | !invertedfermata!G,,4 ||
+[V:S] !3!G2 A2 | B2 A2 | !5!G2 F2 | E2 !fermata!D2 | !4!G2 A2 | !4!B2 c2 | B2 !5!A2 | !fermata!G4 ||
+[V:A] D2 D2 | D2 D2 | ^C2 D2 | !1!^C2 D2 | B,2 D2 | D2 G2 | D2- D !2!C | B,4 ||
+[V:T] !2!B,2 !1!A,2 | !2!G,2 A,2 | A,2 A,2 | A,2 !2!F,2 | !3!E,2 F,2 | !1!G,2 G,2 | G,2 F,2 | G,4 ||
+[V:B] !3!G,2 F,2 | G,2 F,2 | E,2 D,2 | !5!A,,2 !invertedfermata!D,2 | E,2 D,2 | G,2 E,2 | D,2 D,2 | !5!!invertedfermata!G,,4 ||
 %
-[V:S] B2 c2 | d2 c2 | B2 A2 | !fermata!B4 | d2 d2 | e2 d2 | c2 B2 | !fermata!A4 |
-[V:A] G2 F2 | G2 F2 | G2 (G F) | G4 | G2 G2 | G2 G2 | F2 G2 | F4 |
-[V:T] D2 C2 | B,2 C2 | D2 (E D) | D4 | B,2 D2 | C2 D2 | D2 D2 | D4 |
+[V:S] !3!B2 c2 | !5!d2 c2 | B2 A2 | !fermata!B4 | !4!d2 d2 | e2 d2 | !5!c2 B2 | !fermata!A4 |
+[V:A] G2 !2!F2 | G2 F2 | G2 (G !1!F) | G4 | G2 G2 | G2 G2 | F2 G2 | F4 |
+[V:T] !2!D2 !1!C2 | !2!B,2 C2 | !2!D2 (!1!E D) | D4 | !2!B,2 !1!D2 | !2!C2 D2 | !1!D2 D2 | D4 |
 [V:B] G,2 A,2 | B,2 A,2 | G,2 (C D) | !invertedfermata!G,4 | G,2 B,2 | C2 B,2 | A,2 G,2 | !invertedfermata!D,4 |
 %
-[V:S] (B c d2) | c2 B2 | G2 A2 | !fermata!B2 !fermata!G2 | (B c d2) | c2 B2 | A2 A2 | G4 |]
+[V:S] (!3!B c d2) | c2 B2 | !2!G2 A2 | !fermata!B2 !fermata!G2 | (!3!B c d2) | c2 B2 | A2 !3!A2 | !1!G4 |]
 [V:A] G2 G2 | G2 G2 | E2 F2 | G2 E2 | G2 G2 | F2 G2 | E2 F2 | G4 |]
-[V:T] D2 D2 | E2 D2 | C2 C2 | D2 C2 | D2 D2 | D2 D2 | C2 C2 | B,4 |]
+[V:T] !2!D2 D2 | E2 D2 | !3!C2 C2 | D2 !1!C2 | !2!D2 D2 | D2 D2 | !1!C2 C2 | B,4 |]
 [V:B] (G, A, B,2) | C2 G,2 | C2 A,2 | !invertedfermata!G,2 !invertedfermata!C,2 | (G, A, B,2) | A,2 G,2 | C,2 D,2 | !invertedfermata!G,4 |]

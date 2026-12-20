@@ -15,6 +15,58 @@ export interface Piece {
   readonly bpm: number
   readonly abc: string
   readonly pdf: string
+  /** The publisher G. Henle's difficulty level (1 easy to 9 very difficult) and the page it is given on; absent when
+   *  Henle grades no edition of the piece. */
+  readonly henle?: HenleLevel
+}
+
+export interface HenleLevel {
+  readonly level: number
+  /** Henle's page for the edition that grades it. */
+  readonly url: string
+}
+
+/** Henle's words for its levels (https://www.henle.de/en/levels-of-difficulty/): 1-3 easy, 4-6 medium, 7-9 difficult. */
+export function henleWord(level: number): 'easy' | 'medium' | 'difficult' {
+  if (!Number.isInteger(level) || level < 1 || level > 9) throw new Error(`henleWord: ${level} is not a Henle level (1 to 9)`)
+  return level <= 3 ? 'easy' : level <= 6 ? 'medium' : 'difficult'
+}
+
+const HN_349 = 'https://www.henle.de/en/Notebook-for-Anna-Magdalena-Bach/HN-349'
+const HN_45 = 'https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45'
+const HN_22 = 'https://www.henle.de/en/Piano-Pieces/HN-22'
+const HN_1726 = 'https://www.henle.de/en/25-Etudes-op.-100/HN-1726'
+
+/** Henle's level for every piece, read on Henle's pages on 2026-12-20; null where Henle publishes no graded edition
+ *  (Handel's Aylesford pieces, Tchaikovsky's Op. 39, Zelter's song). Every piece must be listed. */
+const HENLE: Readonly<Record<string, HenleLevel | null>> = {
+  '01-menuet-f-major-bwv-anh-113': { level: 2, url: HN_349 },
+  '02-menuet-g-major-bwv-anh-116': { level: 2, url: HN_349 },
+  '03-menuet-g-minor-bwv-anh-115': { level: 1, url: HN_349 },
+  '04-menuet-b-flat-major-bwv-anh-118': { level: 2, url: HN_349 },
+  '05-polonaise-g-minor-bwv-anh-119': { level: 2, url: HN_349 },
+  '06-menuet-a-minor-bwv-anh-120': { level: 2, url: HN_349 },
+  '07-menuet-c-minor-bwv-anh-121': { level: 2, url: HN_349 },
+  '08-musette-d-major-bwv-anh-126': { level: 1, url: HN_349 },
+  '09-polonaise-d-minor-bwv-anh-128': { level: 2, url: HN_349 },
+  '10-air-bwv-anh-131': { level: 1, url: HN_349 },
+  '11-mozart-menuett-f-major-k2': { level: 1, url: HN_22 },
+  '12-handel-menuet-i-aylesford-9': null,
+  '13-handel-menuet-ii-aylesford-10': null,
+  '14-handel-menuet-aylesford-12': null,
+  '15-handel-menuet-i-aylesford-14': null,
+  '16-handel-menuet-ii-aylesford-15': null,
+  '17-schumann-melodie-op68-1': { level: 2, url: HN_45 },
+  '18-schumann-soldatenmarsch-op68-2': { level: 2, url: HN_45 },
+  '19-schumann-traellerliedchen-op68-3': { level: 2, url: HN_45 },
+  '20-schumann-choral-op68-4': { level: 3, url: HN_45 },
+  '21-schumann-stueckchen-op68-5': { level: 2, url: HN_45 },
+  '22-schumann-wilder-reiter-op68-8': { level: 3, url: HN_45 },
+  '23-tchaikovsky-old-french-song': null,
+  '24-burgmuller-la-candeur': { level: 1, url: HN_1726 },
+  '25-burgmuller-la-pastorale': { level: 1, url: HN_1726 },
+  '26-menuett-g-major-bwv-anh-114': { level: 1, url: HN_349 },
+  '27-der-kuckuck-und-der-esel': null,
 }
 
 /** Play-back speeds (quarter notes a minute) for the pieces whose score gives a tempo word, not a number. Chosen by
@@ -63,7 +115,15 @@ export function readPiece(slug: string, abc: string): Piece {
     bpm: numeric ? Number(numeric[1]) : word!,
     abc,
     pdf: `/schools/piano/pieces/${slug}.pdf`,
+    ...henleOf(slug),
   }
+}
+
+function henleOf(slug: string): { henle?: HenleLevel } {
+  const h = HENLE[slug]
+  if (h === undefined) throw new Error(`Piece ${slug}: the Henle table does not list it (give its level, or null when Henle grades none)`)
+  if (h !== null) henleWord(h.level)
+  return h === null ? {} : { henle: h }
 }
 
 const FILES = import.meta.glob<string>('./pieces/*.abc', { query: '?raw', import: 'default', eager: true })
@@ -77,6 +137,9 @@ export const PIECES: readonly Piece[] = Object.entries(FILES)
   })
   .sort((a, b) => a.slug.localeCompare(b.slug))
 
+for (const slug of Object.keys(HENLE)) {
+  if (!PIECES.some((p) => p.slug === slug)) throw new Error(`Pieces: the Henle table names "${slug}", which is no piece`)
+}
 for (const slug of Object.keys(TEMPO_FOR_WORD)) {
   if (!PIECES.some((p) => p.slug === slug)) throw new Error(`Pieces: the word table names "${slug}", which is no piece`)
 }
@@ -87,10 +150,27 @@ export const COMPOSERS: readonly string[] = [...new Set(PIECES.map((p) => p.comp
 /** Letters only, lower case, accents dropped ("Burgmüller" → "burgmuller"), so a name matches however it is typed. */
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-/** The pieces whose composer contains what was typed (every piece when nothing was). */
-export function piecesBy(typed: string): readonly Piece[] {
+/** The Henle levels the pieces have, lowest first. */
+export const LEVELS: readonly number[] = [...new Set(PIECES.flatMap((p) => (p.henle ? [p.henle.level] : [])))].sort((a, b) => a - b)
+
+/** A level filter: any level, one Henle level, or the pieces Henle does not grade. */
+export type LevelFilter = 'any' | 'ungraded' | number
+
+/** The pieces whose composer contains what was typed (every piece when nothing was) and that pass the level filter. */
+export function piecesBy(typed: string, level: LevelFilter = 'any'): readonly Piece[] {
   const want = plain(typed.trim())
-  return PIECES.filter((p) => plain(p.composer).includes(want))
+  return PIECES.filter(
+    (p) => plain(p.composer).includes(want) && (level === 'any' || (level === 'ungraded' ? p.henle === undefined : p.henle?.level === level)),
+  )
+}
+
+/** The level filter an address gives (?level=2, ?level=ungraded; none: any), or an error naming what is wrong. */
+export function parseLevel(value: string | null): LevelFilter | { error: string } {
+  if (value === null || value === '') return 'any'
+  if (value === 'ungraded') return 'ungraded'
+  const n = Number(value)
+  if (LEVELS.includes(n)) return n
+  return { error: `No piece has the level "${value}".` }
 }
 
 export function findPiece(slug: string): Piece | { error: string } {

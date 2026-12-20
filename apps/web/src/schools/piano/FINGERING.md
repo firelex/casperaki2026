@@ -50,7 +50,8 @@ run of steps after "1" goes 2, 3, 4. A page with a number over every note is har
    hand moves on purpose.
 5. **Crossing.**
    - Fingers cross only with the thumb: the thumb passes under, or a finger goes over the thumb.
-   - A crossing spans at most 5 semitones.
+   - A crossing in a slur spans at most 5 semitones. Detached notes further apart than that are not a crossing: the
+     hand jumps to a new place, and any finger may start there.
    - The fifth finger never crosses.
 6. **Smooth reach.** Inside a slur, two notes in a row that don't cross lie within the stretch of their two fingers.
 

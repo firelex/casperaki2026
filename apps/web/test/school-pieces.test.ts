@@ -14,7 +14,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
   useLivePosition: () => 0,
 }));
 
-const { COMPOSERS, PIECES, findPiece, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
+const { COMPOSERS, LEVELS, PIECES, findPiece, henleWord, parseLevel, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 
 const at = (path: string): string =>
@@ -45,7 +45,8 @@ describe('the piano pieces', () => {
     const abc = (q: string, n = 'N:Public domain.\n') => `X:1\nT:A\nC:B\nO:C\n${n}M:3/4\nL:1/4\nQ:${q}\nK:C\nC D E|\n`;
     expect(() => readPiece('x', abc('"Allegro"'))).toThrow(/word table has no speed/u);
     expect(() => readPiece('x', abc('1/4=90', ''))).toThrow(/no N: line/u);
-    expect(readPiece('x', abc('1/4=90')).bpm).toBe(90);
+    expect(readPiece('01-menuet-f-major-bwv-anh-113', abc('1/4=90')).bpm).toBe(90);
+    expect(() => readPiece('x', abc('1/4=90'))).toThrow(/Henle table does not list it/u);
     expect(findPiece('nope')).toEqual({ error: 'The piano school has no piece "nope".' });
   });
 
@@ -59,6 +60,21 @@ describe('the piano pieces', () => {
     const html = at('/schools/piano/pieces?composer=Handel');
     expect(html).toContain('5 of 27 pieces');
     expect(html).not.toContain('href="/schools/piano/pieces/01-menuet-f-major-bwv-anh-113"');
+  });
+
+  it('filters by Henle level, alone or with a composer, and refuses a level no piece has', () => {
+    expect(LEVELS).toEqual([1, 2, 3]);
+    expect(piecesBy('', 3).map((p) => p.slug)).toEqual(['20-schumann-choral-op68-4', '22-schumann-wilder-reiter-op68-8']);
+    expect(piecesBy('Bach', 1)).toHaveLength(4);
+    expect(piecesBy('', 'ungraded').map((p) => p.composer)).toEqual([...Array(5).fill('George Frideric Handel'), 'Pyotr Ilyich Tchaikovsky', 'Carl Friedrich Zelter']);
+    expect(parseLevel(null)).toBe('any');
+    expect(parseLevel('2')).toBe(2);
+    expect(parseLevel('9')).toEqual({ error: 'No piece has the level "9".' });
+    expect(henleWord(6)).toBe('medium');
+    expect(() => henleWord(10)).toThrow(/not a Henle level/u);
+    const html = at('/schools/piano/pieces?composer=Schumann&level=3');
+    expect(html).toContain('2 of 27 pieces');
+    expect(html).toContain('Henle level 3 · easy');
   });
 
   it('shows Pieces on the piano school page, lists every piece, and opens one', () => {

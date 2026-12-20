@@ -102,8 +102,12 @@ export function checkFingering(hand: 'right' | 'left', voice: string, notes: rea
         if (crossing) {
           // Rule 5: the hand's fingers cross only with the thumb (thumb under, or a finger over the thumb), and not
           // far; the fourth and fifth fingers never cross.
-          if (finger !== 1 && prev.finger !== 1) problems.push(`${at}: fingers ${prev.finger} then ${finger} cross without the thumb (${prev.pitch} then ${pitch})`)
-          else if (apart > CROSSING_REACH) problems.push(`${at}: the thumb crosses ${apart} semitones (${prev.pitch} then ${pitch}); at most ${CROSSING_REACH}`)
+          // Detached and further than a crossing reaches, it is no crossing: the hand jumps to a new place.
+          const jump = apart > CROSSING_REACH && (!n.legato || n.afterRest)
+          if (jump) {
+            // the hand is lifted and put down elsewhere: any finger may start the new place
+          } else if (finger !== 1 && prev.finger !== 1) problems.push(`${at}: fingers ${prev.finger} then ${finger} cross without the thumb (${prev.pitch} then ${pitch})`)
+          else if (apart > CROSSING_REACH) problems.push(`${at}: the thumb crosses ${apart} semitones smoothly (${prev.pitch} then ${pitch}); at most ${CROSSING_REACH}`)
           else if (finger === 5 || prev.finger === 5) problems.push(`${at}: the fifth finger crosses the thumb (${prev.pitch} then ${pitch})`)
         } else if (n.legato && !n.afterRest) {
           // Rule 6: played smoothly without crossing, the two keys lie within the stretch of the two fingers.

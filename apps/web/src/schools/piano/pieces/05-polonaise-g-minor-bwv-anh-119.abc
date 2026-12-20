@@ -12,14 +12,14 @@ V:RH clef=treble
 V:LH clef=bass
 K:Gm
 %
-[V:RH] |: G3/4A/4 B c | A/A/4B/4 c2 | B/B/4c/4 d/g/c/g/ | B/A/4B/4 G2 :|
-[V:LH] |: G, G, G, | G, ^F,/=E,/F,/D,/ | G, G,, C, | D, G,/G,,/B,,/D,/ :|
+[V:RH] |: !1!G3/4A/4 B c | !2!A/A/4B/4 c2 | !1!B/B/4c/4 d/!5!g/!2!c/g/ | !3!B/A/4B/4 G2 :|
+[V:LH] |: !1!G, G, G, | G, !2!^F,/=E,/F,/!4!D,/ | !1!G, !5!G,, !3!C, | !2!D, !1!G,/!5!G,,/B,,/D,/ :|
 %
-[V:RH] |: B3/4c/4 d f | d/c/4B/4A/4B/4c/4A/4 F | f/d/B/f/ g/4f/4e/4d/4 | e/c/A/e/ f/4e/4d/4c/4 |
-[V:LH] |: G,3/4A,/4 B, A, | B, F, F,/E,/ | D, F, E, | C, F, D, |
+[V:RH] |: !2!B3/4c/4 d !5!f | !4!d/c/4B/4!1!A/4B/4c/4!2!A/4 !1!F | !4!f/!2!d/!1!B/f/ !5!g/4f/4e/4d/4 | !4!e/!2!c/!1!A/e/ f/4e/4d/4c/4 |
+[V:LH] |: !3!G,3/4A,/4 !1!B, A, | B, !3!F, F,/!4!E,/ | !5!D, F, E, | !5!C, F, !4!D, |
 %
-[V:RH] d/c/4d/4 e/d/c/B/ | A/4B/4c/4A/4 B B, | !wedge!d !wedge!e !wedge!G | ^F/F/4G/4 A/D/F/A/ |
-[V:LH] B,, G, E, | F,/E,/D,/E,/D,/C,/ | B,, C, E, | D, D, C, |
+[V:RH] !4!d/c/4d/4 !5!e/d/c/!2!B/ | !1!A/4B/4c/4!1!A/4 !2!B !1!B, | !wedge!!3!d !wedge!!4!e !wedge!!1!G | !2!^F/F/4G/4 !4!A/!1!D/!2!F/!3!A/ |
+[V:LH] !5!B,, !1!G, !3!E, | !1!F,/E,/D,/E,/D,/!4!C,/ | !5!B,, C, !1!E, | !2!D, D, !3!C, |
 %
-[V:RH] !wedge!d !wedge!e !wedge!G | ^F/F/4G/4 A/D/F/A/ | d/d/4e/4 d/d/4e/4 d/g/ | B/A/4B/4 G G, !fermata!:|
-[V:LH] B,, C, E, | D,2 C, | B,, G,, B,, | D, G,,2 !invertedfermata!:|
+[V:RH] !wedge!!3!d !wedge!e !wedge!!1!G | !2!^F/F/4G/4 A/!1!D/F/A/ | !3!d/d/4e/4 d/d/4e/4 d/!5!g/ | !3!B/A/4B/4 G !1!G, !fermata!:|
+[V:LH] !4!B,, C, !1!E, | !2!D,2 !3!C, | !4!B,, !5!G,, B,, | !1!D, !5!G,,2 !invertedfermata!:|

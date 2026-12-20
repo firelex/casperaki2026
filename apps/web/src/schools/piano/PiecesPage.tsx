@@ -8,7 +8,7 @@ import { Card } from '@teamsuzie/ui'
 
 import { pianoVoice } from '../../audio/pianoVoice'
 import { SchoolHeader } from '../../layout/SchoolHeader'
-import { COMPOSERS, findPiece, pieceNotes, PIECES, piecesBy, type Piece, type PieceNote } from './pieces'
+import { COMPOSERS, findPiece, henleWord, LEVELS, parseLevel, pieceNotes, PIECES, piecesBy, type LevelFilter, type Piece, type PieceNote } from './pieces'
 import { pianoPayload } from './pianoSound'
 
 const ON = 'cs-note-on'
@@ -42,16 +42,37 @@ function Back({ to, label }: { to: string; label: string }) {
 export function PiecesPage() {
   const [params, setParams] = useSearchParams()
   const composer = params.get('composer') ?? ''
-  const shown = piecesBy(composer)
-  const setComposer = (value: string) => setParams(value === '' ? {} : { composer: value }, { replace: true })
+  const level = parseLevel(params.get('level'))
+  const shown = typeof level === 'object' ? [] : piecesBy(composer, level)
+  const set = (key: 'composer' | 'level', value: string) => {
+    const next = new URLSearchParams(params)
+    if (value === '' || value === 'any') next.delete(key)
+    else next.set(key, value)
+    setParams(next, { replace: true })
+  }
+  const setComposer = (value: string) => set('composer', value)
+  const chosen: LevelFilter | undefined = typeof level === 'object' ? undefined : level
+  const CHIP = 'min-h-[44px] rounded-full border px-4 text-[14px]'
+  const chip = (value: LevelFilter, label: string) => (
+    <button
+      key={String(value)}
+      type="button"
+      role="radio"
+      aria-checked={chosen === value}
+      onClick={() => set('level', String(value))}
+      className={`${CHIP} ${chosen === value ? 'border-white/60 bg-white/10 text-white' : 'border-line text-white/70 hover:border-white/40'}`}
+    >
+      {label}
+    </button>
+  )
   return (
     <Page>
       <Back to="/schools/piano" label="Piano school" />
       <div className="-mt-4">
         <h1 className="text-[22px] font-semibold">Pieces</h1>
         <p className="mt-1 max-w-[70ch] text-[14px] text-white/55">
-          Short pieces for both hands from the Anna Magdalena Bach notebook, Handel, Mozart, Schumann's Album for the Young, Tchaikovsky and Burgmüller. Each one plays at three speeds, and
-          its score prints on one page.
+          Short pieces for both hands from the Anna Magdalena Bach notebook, Handel, Mozart, Schumann's Album for the Young, Tchaikovsky and Burgmüller. Each one plays at three speeds and
+          prints from its PDF. The levels are the publisher Henle's, from 1 (easy) to 9 (very difficult).
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -82,7 +103,23 @@ export function PiecesPage() {
           </button>
         ) : null}
       </div>
-      {shown.length === 0 ? <p className="text-[14px] text-white/60">No composer matches "{composer}".</p> : null}
+      <div className="-mt-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Henle level">
+        <span className="mr-1 text-[14px] text-white/70">
+          <a href="https://www.henle.de/en/levels-of-difficulty/" target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:text-white">
+            Henle level
+          </a>
+        </span>
+        {chip('any', 'Any')}
+        {LEVELS.map((l) => chip(l, String(l)))}
+        {chip('ungraded', 'Not graded')}
+      </div>
+      {typeof level === 'object' ? (
+        <p className="text-[15px] text-err" role="alert">
+          {level.error}
+        </p>
+      ) : shown.length === 0 ? (
+        <p className="text-[14px] text-white/60">No piece matches this composer and level.</p>
+      ) : null}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
         {shown.map((p) => (
           <Link key={p.slug} to={`/schools/piano/pieces/${p.slug}`} className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white">
@@ -90,6 +127,7 @@ export function PiecesPage() {
               <span className="text-[17px] font-semibold">{p.title}</span>
               <span className="text-[13px] text-white/70">{p.composer}</span>
               <span className="mt-auto pt-2 text-[12px] leading-snug text-white/45">{p.origin}</span>
+              <span className="text-[12px] font-semibold text-white/60">{p.henle ? `Henle level ${p.henle.level} · ${henleWord(p.henle.level)}` : 'Not graded by Henle'}</span>
             </Card>
           </Link>
         ))}
@@ -194,6 +232,15 @@ function PieceView({ piece }: { piece: Piece }) {
         <p className="mt-1 text-[14px] text-white/70">{piece.composer}</p>
         <p className="mt-1 text-[13px] text-white/45">
           {piece.origin}. {piece.notes.join(' ')}
+        </p>
+        <p className="mt-1 text-[13px] text-white/60">
+          {piece.henle ? (
+            <a href={piece.henle.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:text-white">
+              Henle level {piece.henle.level} ({henleWord(piece.henle.level)})
+            </a>
+          ) : (
+            'Not graded by Henle'
+          )}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

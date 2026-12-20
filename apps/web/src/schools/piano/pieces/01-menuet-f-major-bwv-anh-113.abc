@@ -12,17 +12,17 @@ V:RH clef=treble
 V:LH clef=bass
 K:F
 %
-[V:RH] |: c d/4e/4f/ e | ((3f/e/d/) c2 | (3d/_e/d/ (3c/d/c/ (3B/c/B/ | {B}A2 G | A/c/F/c/G/c/ |
-[V:LH] |: F, A, G, | A, F,/G,/A,/F,/ | B, C C, | F, C,/D,/E,/C,/ | F, A,, G,, |
+[V:RH] |: !1!c d/4e/4f/ e | ((3f/e/d/) c2 | (3!3!d/_e/d/ (3c/d/c/ (3!1!B/c/B/ | {B}!3!A2 G | !3!A/!5!c/!1!F/c/G/c/ |
+[V:LH] |: !5!F, A, G, | A, F,/G,/A,/F,/ | !2!B, !1!C !5!C, | !2!F, !5!C,/D,/E,/C,/ | !1!F, !2!A,, G,, |
 %
-[V:RH] A/c/B/c/G/c/ | A/c/F/c/G/c/ | A/c/B/c/G/c/ | A/c/d/e/f/d/ | c/=B/A/G/ (c/4d/4c/4B/4) | c/f/ e !trill!d/4c/4d/ |
-[V:LH] F,, G,, E,, | F,, A,, G,, | F,, G,, E,, | F,, F, D, | G, E, A, | F, G, G,, |
+[V:RH] !3!A/c/!4!B/c/G/c/ | A/c/F/c/G/c/ | A/c/B/c/G/c/ | !1!A/c/d/e/!5!f/d/ | !2!c/!1!=B/!3!A/G/ (!4!c/4d/4c/4B/4) | !1!c/!4!f/ e !trill!d/4c/4d/ |
+[V:LH] !4!F,, G,, !5!E,, | F,, !2!A,, G,, | F,, G,, E,, | !4!F,, !1!F, !4!D, | !2!G, !4!E, !1!A, | !2!F, !1!G, !5!G,, |
 %
-[V:RH] c3 :||: g f/e/f/d/ | e/g/ b z | a g/f/e/d/ | {d}^c3 | ^c/d/e/c/d/e/ | A A A |
-[V:LH] C,3 :||: C, G, G,, | C, E,/D,/E,/C,/ | F, B, G, | A, E, ^C, | A,, A, E, | ^C,/D,/E,/C,/D,/E,/ |
+[V:RH] c3 :||: !5!g f/e/f/d/ | !1!e/!3!g/ !5!b z | !5!a g/f/e/!1!d/ | {d}!3!^c3 | ^c/d/e/c/d/e/ | !1!A A A |
+[V:LH] !5!C,3 :||: !5!C, !1!G, !5!G,, | !5!C, !3!E,/D,/E,/C,/ | !5!F, !1!B, G, | !1!A, !2!E, !4!^C, | !5!A,, !1!A, E, | !3!^C,/D,/E,/C,/D,/E,/ |
 %
-[V:RH] ^c/d/e/c/d/e/ | G G G | ^c/d/e/c/d/e/ | A/d/=c/B/A/G/ | F G E | D3 | c/f/e/f/_e/f/ |
-[V:LH] A,, A,, A,, | ^C,/D,/E,/C,/D,/E,/ | G,, G,, G,, | F,, F, G, | A,2 A,, | D,/D/C/B,/A,/G,/ | A,2 G, |
+[V:RH] !3!^c/d/e/c/d/e/ | !1!G G G | ^c/d/e/c/d/e/ | !1!A/!5!d/=c/B/A/!1!G/ | !3!F G !2!E | D3 | !1!c/!3!f/e/f/_e/f/ |
+[V:LH] !5!A,, A,, A,, | !3!^C,/D,/E,/C,/D,/E,/ | !4!G,, G,, G,, | !5!F,, !3!F, !2!G, | !1!A,2 !5!A,, | !5!D,/!1!D/C/B,/A,/!5!G,/ | !3!A,2 G, |
 %
-[V:RH] a/f/d/f/c/f/ | d/g/^f/g/=f/g/ | b/g/e/g/c/B/ | A/f/g/a/g/f/ | B/g/a/b/a/g/ | c/c'/b/a/g/a/ | {g}f3 :|
-[V:LH] F, B, A, | B,2 A, | G, C E, | F, z z | G, z z | A, B, C | F,3 :|
+[V:RH] !5!a/f/d/f/!1!c/f/ | !1!d/!4!g/^f/g/=f/g/ | !5!b/!3!g/!2!e/g/!1!c/!2!B/ | !1!A/!2!f/g/a/g/f/ | !1!B/!2!g/a/b/a/g/ | !1!c/!5!c'/b/a/g/a/ | {g}!1!f3 :|
+[V:LH] !5!F, !1!B, !2!A, | B,2 A, | !3!G, !1!C !5!E, | !4!F, z z | !4!G, z z | !3!A, B, C | !5!F,3 :|

@@ -39,7 +39,9 @@ describe('fingering rules', () => {
   it('crosses only with the thumb, not far, and never with the fifth finger', () => {
     expect(right([n([64], [3]), n([65], [1])])).toEqual([]);
     expect(right([n([64], [4]), n([65], [3])])[0]).toMatch(/cross without the thumb/u);
-    expect(right([n([60], [3]), n([69], [1])])[0]).toMatch(/thumb crosses 9 semitones/u);
+    expect(right([n([60], [3]), n([69], [1], { legato: true })])[0]).toMatch(/thumb crosses 9 semitones smoothly/u);
+    // Detached, a move that far is a jump to a new place, not a crossing.
+    expect(right([n([62], [1]), n([54], [2])])).toEqual([]);
     expect(right([n([65], [1]), n([64], [5])])[0]).toMatch(/fifth finger crosses/u);
     expect(left([n([53], [3]), n([52], [1])])).toEqual([]);
   });

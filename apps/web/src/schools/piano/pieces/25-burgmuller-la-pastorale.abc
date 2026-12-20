@@ -14,17 +14,17 @@ V:LH2 clef=bass
 K:G
 %
 [V:RH] !p!(!1!G!2!"_dolce cantabile"Bc d!1!B!3!e | d!5!g!3!e dB!2!c |: !p!(d3) !1!B!2!d{/f}e | d3 g)(d!1!B | !2!A3 {AB}cAB | G3) (!1!G!2!Bc | d3 !1!B!2!d{/f}e |
-[V:LH] z6 | z6 |: [!5!G,!3!B,!1!D][G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 | [G,CD][G,CD][G,CD] [G,CD]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 |
+[V:LH] z6 | z6 |: [!5!G,!3!B,!1!D][G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 | !5!!2!!1![G,CD][G,CD][G,CD] [G,CD]3 | !5!!3!!1![G,B,D][G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 |
 [V:LH2] x6 | x6 |: x6 | x6 | x6 | x6 | x6 |
 %
-[V:RH] d3 d)(Bg | "_cresc."f3 efe | d3 d'2) z :| !mf!(a3 !1!c!4!ed | !1!B3) (d^c!1!d | a3 !1!c!4!ed | B3) (ded | !2!^c6 |
-[V:LH] [G,B,D][G,B,D][G,B,D] [G,B,D]3 | [K:clef=treble] (A,A)A (GAG) | (FAF) D2 z :| [K:clef=bass] zDD D3 | zDD D3 | zDD D3 | zDD D3 | [K:clef=treble] z!>(!!2!_B!2!B (!2!B!1!AG!>)! |
-[V:LH2] x6 | [K:clef=treble] x6 | x6 :| [K:clef=bass] [F,C]6 | [G,B,]6 | [F,C]6 | [G,B,]6 | [K:clef=treble] x6 |
+[V:RH] d3 d)(!1!B!5!g | "_cresc."!4!f3 efe | !1!d3 !5!d'2) z :| !mf!(!5!a3 !1!c!4!ed | !1!B3) (!3!d^c!1!d | a3 !1!c!4!ed | B3) (!3!ded | !2!^c6 |
+[V:LH] [G,B,D][G,B,D][G,B,D] [G,B,D]3 | [K:clef=treble] (!5!A,!1!A)A (!2!GAG) | (!3!FAF) !5!D2 z :| [K:clef=bass] z!1!DD D3 | zDD D3 | zDD D3 | zDD D3 | [K:clef=treble] z!>(!!2!_B!2!B (!2!B!1!A!2!G!>)! |
+[V:LH2] x6 | [K:clef=treble] x6 | x6 :| [K:clef=bass] !5!!2![F,C]6 | !5!!3![G,B,]6 | [F,C]6 | [G,B,]6 | [K:clef=treble] x6 |
 %
-[V:RH] d)!>(!!3!_e!3!e (!3!edc!>)! | !>(!!2!=B!1!cd!>)! !>(!!4!fe!1!c!>)! | !2!B3 !1!A)!4!d!3!d | !p!(d3 Bd{/f}e | d3 g)(d!1!B | !2!A3 {AB}cAB | G3) (!1!G!2!Bc |
-[V:LH] F6) | G3 [CE]3 | zGG F2 z | [K:clef=bass] [G,B,D]"^dolce"[G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 | [G,CD][G,CD][G,CD] [G,CD]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 |
-[V:LH2] x6 | x6 | D3- D2 x | [K:clef=bass] x6 | x6 | x6 | x6 |
+[V:RH] d)!>(!!3!_e!3!e (!3!edc!>)! | !>(!!2!=B!1!cd!>)! !>(!!4!fe!1!c!>)! | !2!B3 !1!A)!4!d!3!d | !p!(d3 !1!B!2!d{/f}e | d3 g)(d!1!B | !2!A3 {AB}cAB | G3) (!1!G!2!Bc |
+[V:LH] !3!F6) | !2!G3 !5!!3![CE]3 | z!1!GG !2!F2 z | [K:clef=bass] !5!!3!!1![G,B,D]"^dolce"[G,B,D][G,B,D] [G,B,D]3 | [G,B,D][G,B,D][G,B,D] [G,B,D]3 | !5!!2!!1![G,CD][G,CD][G,CD] [G,CD]3 | !5!!3!!1![G,B,D][G,B,D][G,B,D] [G,B,D]3 |
+[V:LH2] x6 | x6 | !5!D3- D2 x | [K:clef=bass] x6 | x6 | x6 | x6 |
 %
-[V:RH] !4!d3 !1!B!2!de | d3 (!>(!c)e.g!>)! | !>(!gd!1!B)!>)! (B2A | !p!G3) {/B}(AEF | G3) {/B}(AEF | !1!.G)!2!.B!3!.d !1!.g.b.d' | !pp!g'2 z z2 z |]
-[V:LH] "^cresc."[=F,G,B,D][F,G,B,D][F,G,B,D] [F,G,B,D]3 | [E,G,C][E,G,C][E,G,C] [E,G,C]3 | [D,G,B,]3 (D,DC) | [G,B,][G,B,D][G,B,D] [G,CD]3 | [G,B,D][G,B,D][G,B,D] [G,CD]3 | "^dim. e poco rall."[G,B,D]2 z [G,B,D]2 z | G,,2 z z2 z |]
+[V:RH] !4!d3 !1!B!2!de | d3 (!>(!!1!c)e!5!.g!>)! | !>(!gd!1!B)!>)! (!3!B2A | !p!!1!G3) {/B}(!4!A!1!EF | !3!G3) {/B}(!4!AEF | !1!.G)!2!.B!3!.d !1!.g.b.d' | !pp!g'2 z z2 z |]
+[V:LH] "^cresc."!5!!4!!2!!1![=F,G,B,D][F,G,B,D][F,G,B,D] [F,G,B,D]3 | !5!!3!!1![E,G,C][E,G,C][E,G,C] [E,G,C]3 | !5!!2!!1![D,G,B,]3 (!5!D,!1!DC) | !5!!3![G,B,]!5!!3!!1![G,B,D][G,B,D] !5!!2!!1![G,CD]3 | [G,B,D][G,B,D][G,B,D] [G,CD]3 | "^dim. e poco rall."[G,B,D]2 z [G,B,D]2 z | !5!G,,2 z z2 z |]
 [V:LH2] x6 | x6 | x6 | x6 | x6 | x6 | x6 |]

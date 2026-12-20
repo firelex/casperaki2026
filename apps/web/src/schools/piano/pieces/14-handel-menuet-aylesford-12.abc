@@ -13,18 +13,18 @@ V:RH2 clef=treble
 V:LH clef=bass
 K:D
 %
-[V:RH] |: .A | d .e f/g/ | .e .d .a | e .f .g | .f e/f/d/e/ | c/d/ e/4d/4e/4d/4 e/4d/4c/4d/4 | e A/B/ .c/.A/ |
+[V:RH] |: !2!.A | !4!d .e !3!f/g/ | !4!.e .d !5!.a | !3!e .f .g | !4!.f !3!e/f/!4!d/e/ | !3!c/!4!d/ !5!e/4d/4e/4d/4 e/4d/4!3!c/4d/4 | !5!e !1!A/B/ .c/.A/ |
 [V:RH2] |: F | F A d | c B [Ad] | [Bd]2 [Ac] | [Ad] c F | G A2 | [Ac] x2 |
-[V:LH] |: .D, | D .C .D | .A, .B, .F, | G, .E, .A, | .D .A, .B, | .E, .F, .D, | A,2 G, |
+[V:LH] |: !5!.D, | !1!D !2!.C .D | !4!.A, !3!.B, !5!.F, | G, .E, !2!.A, | !1!.D !3!.A, .B, | !5!.E, !4!.F, !5!.D, | !1!A,2 G, |
 %
-[V:RH] d .e .f | .e .d .a | .e .f .g | .f e/f/ .d | g f/4g/4f/4g/4 (3f/g/f/ | e2 :| .e | e c .A |
+[V:RH] !2!d .e .f | !5!.e !4!.d !5!.a | !3!.e .f .g | !4!.f !3!e/!4!f/ !3!.d | !5!g !4!f/4g/4f/4g/4 (3f/g/f/ | !3!e2 :| !5!.e | e !3!c !1!.A |
 [V:RH2] A3 | A F [Ad] | B2 [Ac] | [Ad] [Ac] [FB] | B/c/ d2 | [Ac]2 :| [Ec] | [Ec] A A |
-[V:LH] F, .E, .D, | .C .D .F, | G, .F, .E, | .D, .A, .B, | .E, .F, .D, | A,,2 :| .A,, | A,,2 G, |
+[V:LH] F, .E, .D, | !2!.C !1!.D !3!.F, | !2!G, .F, .E, | !5!.D, !2!.A, !1!.B, | !5!.E, !4!.F, !5!.D, | !5!A,,2 :| !5!.A,, | A,,2 !1!G, |
 %
-[V:RH] a2 .f | f e/d/c/B/ | g2 .g | g .f .e | .a g/f/e/d/ | e .A .c | d2 .e |
+[V:RH] !5!a2 !4!.f | f !5!e/d/c/B/ | !5!g2 .g | g .f .e | !5!.a !4!g/f/!5!e/d/ | !5!e !2!.A .c | !4!d2 .e |
 [V:RH2] [Ad]2 d | d F2 | [Be]2 [Be] | [Ac]2 [Ac] | [Ad] c F | B F [EA] | [FA]2 c |
-[V:LH] F, .E, .D, | B,2 A, | G, .F, .E, | A,2 G, | .F, .A, .B, | G, .A, A,, | .D, .F, .A, |
+[V:LH] !2!F, .E, .D, | !1!B,2 A, | !3!G, .F, .E, | !2!A,2 G, | !4!.F, !2!.A, !1!.B, | !2!G, !1!.A, !5!A,, | !5!.D, !3!.F, !1!.A, |
 %
-[V:RH] e .A .e | f2 .f | f .e .d | g2 .g | g .f .e | .f g/f/e/d/ | .e c/4d/4c/4d/4 .c/z/4d/4 | !fermata!d2 |]
+[V:RH] e !1!.A !3!.e | !5!f2 .f | f .e .d | !5!g2 .g | g .f .e | !4!.f !5!g/f/!5!e/d/ | !5!.e !3!c/4!4!d/4c/4d/4 .c/z/4d/4 | !fermata!d2 |]
 [V:RH2] c A c | [Ad]2 d | d c B | B2 B | c2 A | [Ad] [Ad] [FB] | [GB] [EA]2 | [FA]2 |]
-[V:LH] A,2 .A,, | D, .F, .D, | B, .C .D | E, .F, .G, | A,2 .C | .D .[F,,F,] .[B,,B,] | .[G,,G,] .[A,,A,] [A,,,A,,] | !fermata![D,,D,]2 |]
+[V:LH] !1!A,2 !5!.A,, | !5!D, !3!.F, .D, | !3!B, .C .D | !4!E, .F, .G, | !1!A,2 !2!.C | !1!.D !5!!1!.[F,,F,] .[B,,B,] | .[G,,G,] .[A,,A,] [A,,,A,,] | !fermata![D,,D,]2 |]

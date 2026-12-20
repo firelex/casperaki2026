@@ -12,14 +12,14 @@ V:RH clef=treble
 V:LH clef=bass
 K:Dm
 %
-[V:RH] d/d/4^c/4 !mordent!d d/8e/8f3/4 | {f}e/4d/4e/ A2 | e/e/4d/4 !mordent!e e/8f/8g3/4 | f/f/4e/4 f/f/4e/4 !mordent!d |
-[V:LH] D, F, D, | A,, A, E, | ^C, A,, C, | D, A,, D,, |
+[V:RH] !3!d/d/4!2!^c/4 !mordent!!3!d !2!d/8e/8f3/4 | {f}!3!e/4d/4e/ !1!A2 | !4!e/e/4!3!d/4 !mordent!!4!e !3!e/8f/8g3/4 | f/f/4e/4 f/f/4e/4 !mordent!!2!d |
+[V:LH] !2!D, !1!F, D, | !5!A,, !1!A, !3!E, | !4!^C, A,, C, | D, !5!A,, !5!D,, |
 %
-[V:RH] f/ (3f/4g/4a/4 g/e/ {d}c | g/g/4a/4 b/a/ b | a/g/4f/4 !mordent!g !trill!e | f/f/4e/4 !mordent!f F :|
-[V:LH] D, E, E, | C, C, E, | F, B,, C, | F,,3 :|
+[V:RH] !3!f/ (3f/4g/4a/4 g/!2!e/ {d}!1!c | !3!g/g/4a/4 b/a/ b | a/g/4f/4 !mordent!!3!g !trill!!2!e | f/f/4e/4 !mordent!f !1!F :|
+[V:LH] !3!D, E, E, | !4!C, C, !2!E, | !1!F, !5!B,, !4!C, | !5!F,,3 :|
 %
-[V:RH] |: a/a/4g/4 !mordent!a a/8b/8c'3/4 | a/a/4g/4 a/a/4g/4 !mordent!f | c/B/4A/4 d/c/ !trill!B/A/ | G/g/ {f}!trill!e2 | G/4c/4e/4c/4 G/4c/4e/4c/4 G/4c/4e/4d/4 |
-[V:LH] |: F,, F, E, | F, C, F,, | A, B, G, | B, C C, | C, C, C, |
+[V:RH] |: !3!a/a/4!2!g/4 !mordent!!3!a a/8!4!b/8!5!c'3/4 | !4!a/a/4g/4 a/a/4g/4 !mordent!!2!f | !1!c/!4!B/4A/4 !5!d/c/ !trill!!3!B/A/ | !1!G/!5!g/ {f}!trill!!2!e2 | !1!G/4!2!c/4!4!e/4c/4 G/4c/4e/4c/4 G/4c/4e/4d/4 |
+[V:LH] |: !5!F,, !1!F, E, | F, !2!C, !5!F,, | !2!A, !1!B, !3!G, | !2!B, !1!C !5!C, | C, C, C, |
 %
-[V:RH] c/ (3e/4f/4g/4 !mordent!B2 | {c}B/4A/4B/4G/4 !mordent!A2 | A3/4d/4 {d}!trill!^c2 | d3/4e/4 f/a/ d'/a/ | g/4f/4e/4f/4 !mordent!d D :|
-[V:LH] C, E, D, | C, F, E, | D, A, G, | F, D, F, | A, D,2 :|
+[V:RH] !2!c/ (3e/4f/4!5!g/4 !mordent!!3!B2 | {c}B/4A/4B/4!1!G/4 !mordent!!2!A2 | !1!A3/4!3!d/4 {d}!trill!!2!^c2 | !3!d3/4e/4 !1!f/!3!a/ !5!d'/!5!a/ | !4!g/4f/4e/4f/4 !mordent!!2!d !1!D :|
+[V:LH] !5!C, !3!E, D, | C, !2!F, E, | !4!D, !1!A, G, | F, !5!D, F, | !1!A, !5!D,2 :|

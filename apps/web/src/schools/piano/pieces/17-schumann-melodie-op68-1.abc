@@ -14,22 +14,22 @@ V:RH2 clef=treble
 V:LH clef=treble
 K:C
 %
-[V:RH] |: !p!(!5!e d c B | A/c/B/d/ c G) | (!5!g f e c | !1!B !2!!3![^FA] !1!G) z :|
+[V:RH] |: !p!(!5!e d c B | A/c/B/d/ c !1!G) | (!5!g f e !2!c | !1!B !2!!3![^FA] !1!G) z :|
 [V:RH2] |: x4 | x4 | x4 | x4 :|
-[V:LH] |: (!5!C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/D/) | (!3!E/G/D/G/ C/G/E/G/ | D/G/C/D/ B,/D/ G,) :|
+[V:LH] |: (!5!C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/D/) | (!3!E/G/D/G/ C/G/E/G/ | !2!D/G/C/D/ B,/D/ !5!G,) :|
 %
 [V:RH] ("^<>"!3!d c B) z | ("^<>"!3!f e d) z | ("^<>"!5!!>(!a g f !>)!e | d/f/e/g/ "^4-5"f3/2 d/) |
 [V:RH2] x4 | x4 | x4 | x2 A/c/B/d/ |
-[V:LH] (!2!=F/G/E/G/ D/G/^F/G/) | (!3!D/G/C/G/ B,/G/^F/G/) | (!2!=F/G/E/G/ D/G/C/G/ | B,/G/C/^C/ D G) |
+[V:LH] (!2!=F/G/E/G/ D/G/^F/G/) | (!3!D/G/C/G/ B,/G/^F/G/) | (!2!=F/G/E/G/ D/G/C/G/ | !5!B,/G/C/!3!^C/ D G) |
 %
-[V:RH] ([ce] d c B | A/c/B/d/ c G) | (!5!a "^4-5"g "^4-5"[Bf] [ce] | !3!d/!5!f/!1!B/!3!d/ !2!c) z |
+[V:RH] (!3!!5![ce] d c B | A/c/B/d/ c !1!G) | (!5!a "^4-5"g "^4-5"[Bf] [ce] | !3!d/!5!f/!1!B/!3!d/ !2!c) z |
 [V:RH2] x4 | x4 | x4 | x4 |
-[V:LH] (!5!C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/C/) | (F/c/E/c/ D/G/C/G/ | F/A/G/F/ E/G/C/E/) |
+[V:LH] (!5!C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/C/) | (!3!F/!1!c/E/c/ !2!D/G/C/G/ | F/!1!A/G/F/ E/G/!5!C/E/) |
 %
 [V:RH] ("^<>"!3!d c B) z | ("^<>"!3!f e d) z | ("^<>"!5!!>(!a g f !>)!e | d/f/e/g/ f3/2 d/) |
 [V:RH2] x4 | x4 | x4 | x2 A/c/B/d/ |
-[V:LH] (F/G/E/G/ D/G/^F/G/) | (D/G/C/G/ B,/G/^F/G/) | (=F/G/E/G/ D/G/C/G/ | B,/G/C/^C/ D G) |
+[V:LH] (!2!F/G/E/G/ D/G/^F/G/) | (D/G/C/G/ B,/G/^F/G/) | (=F/G/E/G/ D/G/C/G/ | !5!B,/G/C/!3!^C/ D G) |
 %
-[V:RH] ([ce] d c B | A/c/B/d/ c G) | (a g [Bf] [ce] | d/f/B/d/ c) z |]
+[V:RH] (!3!!5![ce] d c B | A/c/B/d/ c !1!G) | (a g [Bf] [ce] | !3!d/!5!f/!1!B/d/ c) z |]
 [V:RH2] x4 | x4 | x4 | x4 |]
-[V:LH] (C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/C/) | (F/c/E/c/ D/G/C/G/ | F/A/G/F/ E/G/ C) |]
+[V:LH] (!5!C/G/F/G/ E/G/C/E/ | F/D/G/F/ E/F/E/C/) | (!3!F/!1!c/E/c/ !2!D/G/C/G/ | F/!1!A/G/F/ E/G/ !5!C) |]

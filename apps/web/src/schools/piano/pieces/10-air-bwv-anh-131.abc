@@ -13,8 +13,8 @@ V:RH clef=treble
 V:LH clef=bass
 K:F
 %
-[V:RH] z3 !mf!c | f2 e2 | f (A B c) | !>(!(A2 !>)!G) c | !<(!A2 d2 | (=B A/G/) !<)!g f | !f!(e d/c/) (d c/=B/) | !>(!c/4=B/4c/-!>)!c2 :|
-[V:LH] z4 | z F, C C, | A, F, G, E, | F, A,, E, z | F,2 D,2 | G,2 E, F, | G,2 G,,2 | C, G,, C,, :|
+[V:RH] z3 !mf!!1!c | !4!f2 e2 | f (!1!A B c) | !>(!(!2!A2 !>)!G) !4!c | !<(!!1!A2 !4!d2 | (!3!=B A/G/) !<)!!5!g f | !f!(e d/!1!c/) (!3!d c/=B/) | !>(!!2!c/4!1!=B/4c/-!>)!c2 :|
+[V:LH] z4 | z !5!F, !1!C !5!C, | !1!A, !3!F, G, !4!E, | F, !5!A,, !1!E, z | !2!F,2 !4!D,2 | !1!G,2 E, F, | G,2 !5!G,,2 | !1!C, !3!G,, !5!C,, :|
 %
-[V:RH] !p!(E/F/) | !<(!G3 A | B3 !<)!c | (A G/F/) (d B/A/) | G3 c | !<(!d2 e2 | !<)!!f!(f e/d/) !tenuto!c !tenuto!B | A2 A/4G/4A/4G/4 A/4G/4F/4G/4 | F3 :|
-[V:LH] z | z !tenuto!.C, C,,2 | z !tenuto!.C, C,,2 | F,2 B,, B,, | C, G,, C,, A,, | B,,2 G,,2 | A,,2 z B,, | C,2 C,,2 | F,, C, F, :|
+[V:RH] !p!(!2!E/!1!F/) | !<(!G3 A | !4!B3 !<)!c | (!3!A G/F/) (!5!d !4!B/A/) | !2!G3 !1!c | !<(!d2 e2 | !<)!!f!(!4!f e/d/) !tenuto!!1!c !tenuto!!4!B | !3!A2 A/4G/4A/4G/4 A/4G/4!1!F/4G/4 | F3 :|
+[V:LH] z | z !tenuto!!1!.C, !5!C,,2 | z !tenuto!.C, C,,2 | !1!F,2 !4!B,, B,, | C, !5!G,, !5!C,, !2!A,, | B,,2 !3!G,,2 | A,,2 z !2!B,, | C,2 !5!C,,2 | !5!F,, !2!C, F, :|
