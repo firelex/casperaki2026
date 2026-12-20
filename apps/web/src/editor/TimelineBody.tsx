@@ -156,19 +156,18 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   const defs = useMemo(() => indexInstrumentDefinitions(viewSong), [viewSong]);
   const { currentSeconds, playing, isThisSong, seek, liveKey, fetchPayload, editorDirty, live, playPause } = useLiveTransport();
   // The Tightening and Dry buttons (they act on every vocal track): on the first vocal track's header and the mixer's Vocal strip.
-  const firstVocal = model ? firstVocalTrack(model.tracks) : undefined;
-  const vocalSwitches = (inline: boolean) =>
-    viewSong ? (
-      <VocalSwitches
-        inline={inline}
-        available={vocalSwitchesAvailable(viewSong)} // from the song on screen, so the buttons work before Play
-        tightening={isTighteningOn(viewSong)}
-        dry={live.dryVocals}
-        showTightening={tightenedVocals(viewSong.genre)}
-        onTightening={(on) => applyEdit({ kind: 'replaceSong', song: { ...viewSong, vocals: { tightening: on } } })}
-        onDry={(on) => void livePlayer.setDryVocals(on)}
-      />
-    ) : undefined;
+  const firstVocal = firstVocalTrack(model.tracks);
+  const vocalSwitches = (inline: boolean) => (
+    <VocalSwitches
+      inline={inline}
+      available={vocalSwitchesAvailable(viewSong)} // from the song on screen, so the buttons work before Play
+      tightening={isTighteningOn(viewSong)}
+      dry={live.dryVocals}
+      showTightening={tightenedVocals(viewSong.genre)}
+      onTightening={(on) => applyEdit({ kind: 'replaceSong', song: { ...viewSong, vocals: { tightening: on } } })}
+      onDry={(on) => void livePlayer.setDryVocals(on)}
+    />
+  );
   const edits = useTrackEdits(liveKey);
   const [meters, setMeters] = useState<LaneMeters | undefined>(undefined);
   const [metersError, setMetersError] = useState<string | undefined>(undefined);
@@ -183,13 +182,13 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     if (activeSong) openProMix(activeSong.id, activeSong.project.mixOverrides);
   }, [activeSong]);
   // Pro mode shows the vocal effects on the Vocal track and its sends in a strip under it (vocalFxTimeline.ts).
-  const leadInModel = model?.tracks.some((t) => t.name === LEAD_VOCAL_NAME) ?? false;
+  const leadInModel = model.tracks.some((t) => t.name === LEAD_VOCAL_NAME);
   const fxBlocks = useMemo(
-    () => (pro.pro && leadInModel && viewSong && stale.data ? vocalFxBlocks(viewSong, stale.data) : undefined),
+    () => (pro.pro && leadInModel && stale.data ? vocalFxBlocks(viewSong, stale.data) : undefined),
     [pro.pro, leadInModel, viewSong, stale.data],
   );
   const sendSections = useMemo(
-    () => (pro.pro && leadInModel && viewSong && stale.data ? vocalSendSections(viewSong, stale.data, pro.mix) : undefined),
+    () => (pro.pro && leadInModel && stale.data ? vocalSendSections(viewSong, stale.data, pro.mix) : undefined),
     [pro.pro, leadInModel, viewSong, stale.data, pro.mix],
   );
   const sendStripH = sendSections && sendSections.length > 0 ? SEND_STRIP_H : 0;
@@ -230,30 +229,28 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     }
     return m;
   }, [mix]);
-  const soundNames = useSoundNames((model?.tracks ?? []).map((t) => ({ name: t.name, catalogId: catalogIdOf(defs.get(t.name)?.id) })));
+  const soundNames = useSoundNames(model.tracks.map((t) => ({ name: t.name, catalogId: catalogIdOf(defs.get(t.name)?.id) })));
   const detailSound = useSoundName(dialog?.kind === 'detail' ? catalogIdOf(defs.get(dialog.track)?.id) : undefined);
   // The drum kit (each drum's sound), while a drum pattern is open.
   const drumsOpen = (dialog?.kind === 'detail' && dialog.track.toLowerCase().startsWith('drum')) || dialog?.kind === 'kit';
   const drumsDef = drumsOpen ? defs.get(dialog.track) : undefined;
   const drumKit = useQuery({
-    queryKey: ['drum-kit', viewSong?.genre, JSON.stringify(drumsDef ?? null)],
+    queryKey: ['drum-kit', viewSong.genre, JSON.stringify(drumsDef ?? null)],
     queryFn: ({ signal }) => {
-      if (!viewSong) throw new Error('No song is open.');
       return tracksApi.drumKit(viewSong, signal);
     },
-    enabled: Boolean(drumsOpen && viewSong),
+    enabled: drumsOpen,
     staleTime: Infinity,
   });
   const [drumDialog, setDrumDialog] = useState<DrumKitRow | undefined>(undefined);
   // Every section's transitions with their sounds, while the transitions window is open.
   const transitionsOpen = sectionDialog?.kind === 'transitions';
   const transitionState = useQuery({
-    queryKey: ['transition-state', JSON.stringify(viewSong ? Object.fromEntries(Object.entries(viewSong.arrangement).map(([k, v]) => [k, v.transitions ?? {}])) : null), viewSong?.songStructure.map((x) => x.name).join(',')],
+    queryKey: ['transition-state', JSON.stringify(Object.fromEntries(Object.entries(viewSong.arrangement).map(([k, v]) => [k, v.transitions ?? {}]))), viewSong.songStructure.map((x) => x.name).join(',')],
     queryFn: ({ signal }) => {
-      if (!viewSong) throw new Error('No song is open.');
       return tracksApi.transitionState(viewSong, signal);
     },
-    enabled: Boolean(transitionsOpen && viewSong),
+    enabled: transitionsOpen,
     staleTime: Infinity,
     placeholderData: (prev) => prev,
   });
@@ -300,7 +297,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     setAreaH(el.clientHeight);
     return () => ro.disconnect();
   }, [viewSong]);
-  const trackCount = model?.tracks.length ?? 0;
+  const trackCount = model.tracks.length;
   // Vertical zoom scales the fitted height (1 = every track fits).
   const [vZoom, setVZoom] = useState(1);
   const fittedRowH = trackCount
@@ -409,16 +406,12 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   });
 
   const bpm = viewSong.bpm;
-  // The song's bar, from the model (its metre): its beats and its length in seconds (the handlers ask for it with needBar).
-  const songBar = model ? { beats: model.beatsPerBar, seconds: secondsPerBarOf(model.timeSignature, bpm) } : undefined;
-  const needBar = (): { beats: number; seconds: number } => {
-    if (!songBar) throw new Error('No song is open: the timeline has no bar length.');
-    return songBar;
-  };
+  // The song's bar, from the model (its metre): its beats and its length in seconds.
+  const songBar = { beats: model.beatsPerBar, seconds: secondsPerBarOf(model.timeSignature, bpm) };
 
   const fit = useCallback(() => {
     const el = scrollerRef.current;
-    if (!el || !model || model.totalBars === 0) return;
+    if (!el || model.totalBars === 0) return;
     const fitted = (el.clientWidth - HEADER_W - 24) / model.totalBars;
     setPxPerBar(Math.min(MAX_PX_PER_BAR, Math.max(MIN_PX_PER_BAR, fitted)));
   }, [model]);
@@ -429,7 +422,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   }, [fit, pxPerBar]);
 
   const px = pxPerBar ?? 24;
-  const playheadBar = isThisSong && songBar ? currentSeconds / songBar.seconds : 0;
+  const playheadBar = isThisSong ? currentSeconds / songBar.seconds : 0;
   const playheadX = HEADER_W + playheadBar * px;
 
   // Keep the playhead in view while playing.
@@ -441,29 +434,29 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     if (playheadX < left || playheadX > right) el.scrollLeft = Math.max(0, playheadX - HEADER_W - 120);
   }, [playheadX, follow, playing]);
 
-  const range: BarRange | undefined = live.loopRange && songBar
+  const range: BarRange | undefined = live.loopRange
     ? { start: live.loopRange.start / songBar.seconds, end: live.loopRange.end / songBar.seconds }
     : undefined;
   const setRange = useCallback(
-    (r: BarRange | undefined) => livePlayer.setLoopRange(r ? { start: r.start * needBar().seconds, end: r.end * needBar().seconds } : undefined),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar reads songBar, whose length is the dependency
-    [songBar?.seconds],
+    (r: BarRange | undefined) => livePlayer.setLoopRange(r ? { start: r.start * songBar.seconds, end: r.end * songBar.seconds } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callback reads songBar, whose length is the dependency
+    [songBar.seconds],
   );
 
   const selectionBase: Omit<SelectionActions, 'aceLayer'> = {
-    label: range && model ? `Selection ${fmtBar(model.timeSignature, range.start)} – ${fmtBar(model.timeSignature, range.end)}` : '',
+    label: range ? `Selection ${fmtBar(model.timeSignature, range.start)} – ${fmtBar(model.timeSignature, range.end)}` : '',
     looping: live.looping,
     onLoop: () => {
       if (!range) return;
       livePlayer.setLooping(true);
       if (!playing) {
         if (liveKey && livePlayer.isLoaded(liveKey)) playPause();
-        else seek(range.start * needBar().seconds);
+        else seek(range.start * songBar.seconds);
       }
     },
     onPlay: () => {
       if (!range) return;
-      seek(range.start * needBar().seconds);
+      seek(range.start * songBar.seconds);
       if (!playing && liveKey && livePlayer.isLoaded(liveKey)) playPause();
     },
     onClear: () => setRange(undefined),
@@ -476,11 +469,11 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
    *  the preview plays at it; undefined: the song's. */
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
   /** A bar of the detail window's pattern in seconds, at the practice tempo (a song must be open). */
-  const previewBarSeconds = (): number => (needBar().beats * 60) / (practiceBpm ?? bpm);
+  const previewBarSeconds = (): number => (songBar.beats * 60) / (practiceBpm ?? bpm);
   // The open track's pattern in the open section, as a song of its own: what
   // the detail window plays. Drums: exactly the bar shown (the bar the engine repeats).
   const preview = useMemo(() => {
-    if (!viewSong || !model || !detailOpen) return undefined;
+    if (!detailOpen) return undefined;
     const sec = model.sections[detailOpen.section];
     const t = model.tracks.find((x) => x.name === detailOpen.track);
     const clip = t?.clips.find((c) => c.section === detailOpen.section);
@@ -530,15 +523,15 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
    *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
   const [solo, setSolo] = useSolo();
-  const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
+  const detailTrackIsDrums = detailOpen ? model.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
   const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });
-  const detailSection = detailOpen ? model?.sections[detailOpen.section] : undefined;
+  const detailSection = detailOpen ? model.sections[detailOpen.section] : undefined;
   // The lead's line takes in the open section: which sung lines are out of date (grey) and what Re-sing sends.
   const leadDetailSection = detailOpen?.track === LEAD_VOCAL_NAME ? detailSection?.name : undefined;
   const sectionLines = useQuery({
-    queryKey: ['stale-lines', viewSong ? fnv1a(JSON.stringify(viewSong)) : undefined, leadDetailSection],
+    queryKey: ['stale-lines', fnv1a(JSON.stringify(viewSong)), leadDetailSection],
     queryFn: () => staleLinesOf(viewSong!, leadDetailSection!),
-    enabled: Boolean(viewSong && leadDetailSection),
+    enabled: Boolean(leadDetailSection),
   });
   // The song's player is the view's only once the view started it (R25): the timeline playing when the view opens is
   // not the view's playback, and the view leaves it alone; what the view started it gives back as it was.
@@ -560,7 +553,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   // resolver's notes, so the piano roll shows chord voicings exactly as heard.
   const [engineNotes, setEngineNotes] = useState<{ key: string; notes: SeqNote[] } | { key: string; error: string } | undefined>(undefined);
   useEffect(() => {
-    if (!preview || !detailOpen || model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums) return;
+    if (!preview || !detailOpen || model.tracks.find((t) => t.name === detailOpen.track)?.isDrums) return;
     let cancelled = false;
     patternPlayer
       .payloadOf(notesKey!, fetchNotesPayload)
@@ -601,7 +594,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   const overviewTrack = dialog?.kind === 'overview' ? dialog.track : undefined;
   const [overviewNotes, setOverviewNotes] = useState<{ track: string; notes: SeqNote[] } | { track: string; error: string } | undefined>(undefined);
   useEffect(() => {
-    if (!viewSong || !overviewTrack) return;
+    if (!overviewTrack) return;
     let cancelled = false;
     const song = trackSong(viewSong, overviewTrack);
     livePlayer
@@ -633,7 +626,6 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
       label: 'MIDI',
       hint: 'as played',
       run: async () => {
-        if (!viewSong) throw new Error('No song is open.');
         const events = await resolveEngineEvents(await player.payloadOf(key, fetch));
         const bytes = buildSongMidi(events, { title: what.fileName, key: viewSong.key, timeSignature: timeSignatureOf(viewSong), instruments: [what.track], sections: what.sections });
         downloadBytes(bytes, `${fileStem(what.fileName)}.mid`, 'audio/midi');
@@ -651,7 +643,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
 
   const grand = useMemo(() => {
     // (Drums keep their kit: Learn for drums plays the bar as it is.)
-    if (!preview || preview.isVocal || !learnMode || model?.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
+    if (!preview || preview.isVocal || !learnMode || model.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
     // (Guitar and bass are learnt on their own sound, on the fretboard.)
     if (learnKind(defs.get(preview.track)?.lowLevelType) !== 'piano') return undefined;
     if (!engineNotes || !('notes' in engineNotes) || engineNotes.key !== preview.key) return undefined;
@@ -671,7 +663,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   const playPreview = useCallback(
     (fromBeat: number, toBeat: number, resume = false) => {
       if (!detailSection) throw new Error('No section is open.');
-      const bar = needBar();
+      const bar = songBar;
       const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewBarSeconds(), songSecondsPerBar: bar.seconds, beatsPerBar: bar.beats });
       // One thing plays at a time: the other player pauses where it is.
       startDetailPlay(plan, resume, {
@@ -679,8 +671,8 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar and previewBarSeconds read the bar and tempos listed
-    [songLoan, alone, detailSection, songBar?.beats, songBar?.seconds, practiceBpm, bpm, playKey, playFetch, liveKey, fetchPayload],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- songBar and previewBarSeconds are read by their parts and tempos listed
+    [songLoan, alone, detailSection, songBar.beats, songBar.seconds, practiceBpm, bpm, playKey, playFetch, liveKey, fetchPayload],
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
@@ -700,13 +692,13 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         other: livePlayer,
         key: playKey,
         fetch: playFetch,
-        secOf: (beat) => (beat / needBar().beats) * previewBarSeconds(),
+        secOf: (beat) => (beat / songBar.beats) * previewBarSeconds(),
         lead: { lane: 'Keys' },
         muteMemo: patternMuteMemo,
       });
     }
     if (!liveKey || !detailSection) return undefined;
-    const bar = needBar();
+    const bar = songBar;
     const sectionAt = detailSection.startBar * bar.seconds;
     return heldRecorder({
       player: livePlayer,
@@ -718,8 +710,8 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
       muteMemo: songMuteMemo,
       loan: songLoan,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar and previewBarSeconds read the bar and tempos listed
-  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, songBar?.beats, songBar?.seconds, practiceBpm, bpm, liveKey, fetchPayload, detailSection]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- songBar and previewBarSeconds are read by their parts and tempos listed
+  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, songBar.beats, songBar.seconds, practiceBpm, bpm, liveKey, fetchPayload, detailSection]);
 
   /** Leaving the detail window: stop its player. The song's is untouched, unless the window started it (Solo off):
    *  then it pauses and the timeline's loop is put back as it was. */
@@ -758,18 +750,18 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
       setActiveSegment(sec.name);
       if (!playing) {
         if (liveKey && livePlayer.isLoaded(liveKey)) {
-          livePlayer.seek(sec.startBar * needBar().seconds);
+          livePlayer.seek(sec.startBar * songBar.seconds);
           playPause();
-        } else seek(sec.startBar * needBar().seconds);
+        } else seek(sec.startBar * songBar.seconds);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar reads songBar, whose length is listed
-    [setRange, setActiveSegment, playing, liveKey, songBar?.seconds, playPause, seek],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callback reads songBar, whose length is listed
+    [setRange, setActiveSegment, playing, liveKey, songBar.seconds, playPause, seek],
   );
 
   // The song's bar, the detail window's at the practice tempo and at the tempo of the audio
   // playing (practiceTempo.ts).
-  const { beats: beatsInBar, seconds: secondsPerBar } = needBar();
+  const { beats: beatsInBar, seconds: secondsPerBar } = songBar;
   const previewSecondsPerBar = previewBarSeconds();
   const previewAudioSecondsPerBar = (beatsInBar * 60) / previewAudioBpm;
 
@@ -828,14 +820,13 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     (t) => t.songId === activeSong?.id && t.state === 'failed' && t.finishedAt !== undefined && Date.now() - Date.parse(t.finishedAt) < 10 * 60_000 && !dismissedFailures.has(t.id),
   );
   const failedNotice = failedTask ? `${TASK_LABELS[failedTask.kind]} failed: ${failedTask.message ?? 'no reason given'}` : undefined;
-  const melodyShown = viewSong ? !vocalMelodyHidden(viewSong) : false;
+  const melodyShown = !vocalMelodyHidden(viewSong);
   const lyricsTask = tasks?.find((t) => t.kind === 'writeLyrics' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   // Write melody asks the way (Casperaki, AI or Hum: owner 2026-12-19) and which kinds of section (owner 2026-11-28: it
   // had overwritten the whole melody); Casperaki on a song without a melody writes it everywhere.
   // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12); every chorus shares the melody.
   const [choosingMelody, setChoosingMelody] = useState<{ types: string[]; ticked: string[]; shown: boolean } | undefined>(undefined);
   const writeMelody = (clicked: number | undefined) => {
-    if (!model || !viewSong) return;
     const lead = model.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model.sections[c.section]!.name);
     const shown = melodyShown && sung.length > 0;
@@ -881,12 +872,12 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   const transcribeTask = tasks?.find((t) => t.kind === 'transcribe' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const menu = vocalMenu({
     melodyShown,
-    lyricsWritten: viewSong ? lyricsWritten(viewSong) : false,
-    hasSungTakes: viewSong ? sungTakes(viewSong).length > 0 : false,
+    lyricsWritten: lyricsWritten(viewSong),
+    hasSungTakes: sungTakes(viewSong).length > 0,
     singTask,
     lyricsTask,
     transcribeTask,
-    sungSections: viewSong ? transcribeSections(viewSong).length : 0,
+    sungSections: transcribeSections(viewSong).length,
   });
   /** Transcribe melody's dialog, open on the clicked section (if any). */
   const [transcribing, setTranscribing] = useState<{ section: string | undefined } | undefined>(undefined);
@@ -898,11 +889,11 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   const [lastCheck, setLastCheck] = useState<{ songId: string; song: Song; result: LoudnessCheckResult } | undefined>(undefined);
   /** Each section's effect on all its tracks (a filter sweep or a fade), for the section menu's tick. */
   const sectionEffects = useMemo(
-    () => (viewSong ? Object.fromEntries(viewSong.songStructure.map((x) => [x.name, sectionEffectOf(viewSong, x.name)])) : {}),
+    () => Object.fromEntries(viewSong.songStructure.map((x) => [x.name, sectionEffectOf(viewSong, x.name)])),
     [viewSong],
   );
   const checkBadges = useMemo(() => {
-    if (!lastCheck || !activeSong || lastCheck.songId !== activeSong.id || !viewSong) return undefined;
+    if (!lastCheck || !activeSong || lastCheck.songId !== activeSong.id) return undefined;
     const verse = verseOf(lastCheck.result.check.againstVerse);
     const text = Object.fromEntries(lastCheck.result.check.againstVerse.map((v) => [v.section, sectionBadge(v, v.section === verse)]));
     const same = (a: Song, b: Song) => a === b || (JSON.stringify(a.arrangement) === JSON.stringify(b.arrangement) && JSON.stringify(a.songStructure) === JSON.stringify(b.songStructure) && JSON.stringify(a.aiArtifacts) === JSON.stringify(b.aiArtifacts) && a.bpm === b.bpm);
@@ -910,13 +901,13 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   }, [lastCheck, activeSong, viewSong]);
   const startOnSavedSong = useStartOnSaved();
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
-    if (!activeSong || !viewSong) throw new Error('No song is open.');
+    if (!activeSong) throw new Error('No song is open.');
     return startOnSavedSong(start);
   };
   /** The Lyrics window (owner 2026-12-05): opens as Write lyrics starts, and from the Vocal track's menu. */
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const startTask = async (kind: 'writeLyrics', label: string, types?: string[], about?: string) => {
-    if (!activeSong || !viewSong) throw new Error('No song is open.');
+    if (!activeSong) throw new Error('No song is open.');
     setTaskError(undefined);
     try {
       // on the saved song (unsaved edits saved first), like Sing and Rap
@@ -1051,7 +1042,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     return bus !== undefined && (USER_AUDIO_GROUPS as readonly string[]).includes(bus) ? (bus as UserAudioGroup) : undefined;
   };
   /** An empty song (no generated tracks): only uploaded and recorded tracks can be added. */
-  const emptySong = viewSong ? isEmptySong(viewSong) : false;
+  const emptySong = isEmptySong(viewSong);
   const openUserTrack = (kind: 'upload' | 'record', after: string | undefined) => setUserTrack({ kind, after, group: after === undefined ? undefined : groupOf(after) });
   const secondsOfSection = (name: string) => {
     const sec = model.sections.find((x) => x.name === name);
@@ -1059,7 +1050,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     return sec.startBar * secondsPerBar;
   };
   const recordUserTrack = (o: { section: string; countIn: boolean; click: boolean }) => {
-    if (!viewSong || !liveKey) throw new Error('No song is open.');
+    if (!liveKey) throw new Error('No song is open.');
     const key = liveKey;
     return startTrackRecording({
       startSec: secondsOfSection(o.section),
@@ -1089,7 +1080,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     });
   };
   const addUserTrack = async (audio: Blob, choice: UserTrackChoice) => {
-    if (!viewSong || !userTrack) throw new Error('No song is open.');
+    if (!userTrack) throw new Error('No song is open.');
     const up = await uploadTrackAudio(audio, choice.group);
     const op = {
       kind: 'addUserAudio' as const,
@@ -1106,7 +1097,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   };
   // An uploaded vocal is transcribed on the saved song once it is in the working song.
   useEffect(() => {
-    if (!toTranscribe || !viewSong || !userAudioTracks(viewSong).some((a) => a.attachedTo.instrument === toTranscribe)) return;
+    if (!toTranscribe || !userAudioTracks(viewSong).some((a) => a.attachedTo.instrument === toTranscribe)) return;
     const track = toTranscribe;
     setToTranscribe(undefined);
     void (async () => {
@@ -1133,15 +1124,15 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   /** Ad-libs sung by SoulX (docs/superpowers/specs/2026-12-13-soulx-adlibs-design.md): Add / Edit ad-libs… writes
    *  them on the Ad-libs lane (one undo) and then sings them; Sing ad-libs again when a take is missing or stale. */
   const [adlibbing, setAdlibbing] = useState(false);
-  const adlibStored = viewSong ? adlibsOf(viewSong) : undefined;
+  const adlibStored = adlibsOf(viewSong);
   const adlibTask = tasks?.find((t) => t.kind === 'adlibs' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const adlibSections = useMemo(
     // the sections the lead sings in (its lane has notes there)
-    () => (viewSong ? viewSong.songStructure.map((x) => x.name).filter((n) => (viewSong.arrangement[n]?.overrides?.['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0)) : []),
+    () => viewSong.songStructure.map((x) => x.name).filter((n) => (viewSong.arrangement[n]?.overrides?.['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0)),
     [viewSong],
   );
   const leadSingers = useMemo(
-    () => [...new Set((viewSong?.aiArtifacts ?? []).flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal' && typeof a.singerId === 'string' ? [a.singerId] : [])))],
+    () => [...new Set(viewSong.aiArtifacts.flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal' && typeof a.singerId === 'string' ? [a.singerId] : [])))],
     [viewSong],
   );
   const singAdlibs = async () => {
@@ -1157,7 +1148,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   // It waits for the written lanes themselves: the same settings sung again are already on the page before the rewrite.
   const [pendingAdlibs, setPendingAdlibs] = useState<string | undefined>(undefined);
   useEffect(() => {
-    if (!pendingAdlibs || !viewSong) return;
+    if (!pendingAdlibs) return;
     if (adlibLanes(viewSong) !== pendingAdlibs) return;
     setPendingAdlibs(undefined);
     void singAdlibs();
@@ -1218,7 +1209,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   /** The vocal chops window (double-click a chops clip; owner 2026-12-13), by its track. */
   /** Chops muted, unmuted or deleted (owner 2026-12-13): the section's chops cut again without them. */
   const changeChops = (section: string, keys: readonly string[], action: ChopAction): Promise<void> => {
-    const stored = viewSong ? sectionChopsOf(viewSong, section) : undefined;
+    const stored = sectionChopsOf(viewSong, section);
     if (stored?.options === undefined) throw new Error(`The vocal chops of ${section} have no options to cut them again with`);
     const verb: Record<ChopAction, string> = { mute: 'Muting', unmute: 'Unmuting', delete: 'Deleting', overlap: 'Running into the next word:', clean: 'Cutting clean:' };
     return cutChops(section, chopEdit(stored.options, keys, action), stored.withSinging, stored.track, `${verb[action]} ${keys.length === 1 ? 'a chop' : `${keys.length} chops`} in ${section}`);
@@ -1232,8 +1223,8 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   };
   const adlibItems: (AceLayerItem & { label: string; hint: string })[] = adlibsMenu({
     has: adlibStored !== undefined,
-    sections: adlibStored?.sections.filter((x) => viewSong?.arrangement[x]?.overrides?.[ADLIBS_TRACK] !== undefined) ?? [],
-    sung: new Set((viewSong?.aiArtifacts ?? []).flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK ? [a.attachedTo.segment] : []))),
+    sections: adlibStored?.sections.filter((x) => viewSong.arrangement[x]?.overrides?.[ADLIBS_TRACK] !== undefined) ?? [],
+    sung: new Set(viewSong.aiArtifacts.flatMap((a) => (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === ADLIBS_TRACK ? [a.attachedTo.segment] : []))),
     stale: stale.data ?? new Set(),
   }).map((i) => ({
     label: i.label,
@@ -1266,7 +1257,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     },
   };
   const writeRapLyrics = async (style: string, chosen: string[]) => {
-    if (!activeSong || !viewSong) throw new Error('No song is open.');
+    if (!activeSong) throw new Error('No song is open.');
     setWritingRap(false);
     setTaskError(undefined);
     try {
@@ -1298,9 +1289,9 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   };
   const vocalFxTask = tasks?.find((t) => t.kind === 'vocalFx' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const vocalFxItems = vocalFxMenu({
-    genre: viewSong?.genre,
-    freshLeadTake: viewSong !== undefined && stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
-    hasVocalFx: viewSong?.aiArtifacts.some((a) => a.kind === 'vocal-fx') ?? false,
+    genre: viewSong.genre,
+    freshLeadTake: stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
+    hasVocalFx: viewSong.aiArtifacts.some((a) => a.kind === 'vocal-fx'),
     task: vocalFxTask,
   });
   const addVocalFx = async () => {
@@ -1321,7 +1312,6 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   /** The song's sung lines for the piano roll's Add vocal effect menu, or why there are none (a sung note without a
    *  word: linesOf says which). */
   const sungLines = useMemo((): { lines: Line[] } | { error: string } | undefined => {
-    if (!viewSong) return undefined;
     try {
       return { lines: linesOf(viewSong) };
     } catch (err) {
@@ -1362,8 +1352,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
    *  generated track's clip is muted in the song (mutes). Here or in every section of its kind with a clip of the same
    *  sort; the clicked clip says whether they are muted or unmuted. */
   const clipMute = (track: SeqTrack, section: number): ClipMute | undefined => {
-    if (!viewSong) return undefined;
-    const name = model?.sections[section]?.name;
+    const name = model.sections[section]?.name;
     const clip = track.clips.find((c) => c.section === section);
     if (!name || !clip) return undefined;
     const withTakes = (n: string) => clipTakes(viewSong, track.name, n).length > 0;
@@ -1391,8 +1380,8 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
    *  vocal chops (under it); the brain cuts them from the section's own take onto a track of their own. A section with
    *  chops: Chops only / Chops and singing, and Remove vocal chops (deletes that track). */
   const sectionChops = (track: SeqTrack, section: number): SectionChopsItem[] => {
-    if (!viewSong || track.name !== LEAD_VOCAL_NAME) return [];
-    const name = model?.sections[section]?.name;
+    if (track.name !== LEAD_VOCAL_NAME) return [];
+    const name = model.sections[section]?.name;
     const clip = track.clips.find((c) => c.section === section);
     if (!name || !clip || clipTakes(viewSong, track.name, name).length === 0) return [];
     const has = sectionChopsOf(viewSong, name);
@@ -1424,7 +1413,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
   // It starts with only the kind of the section right-clicked ticked (owner 2026-12-12: to be selective in rewriting).
   const [choosingLyrics, setChoosingLyrics] = useState<{ types: string[]; ticked: string[] } | undefined>(undefined);
   const writeLyrics = (clicked: number | undefined) => {
-    const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
+    const lead = model.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
     if (sung.length === 0) return startTask('writeLyrics', 'Write lyrics');
     const types = lyricsPartsOf(sung);
@@ -1450,7 +1439,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
     }
   };
   const transcribe = async (section: string, file: File, hasBacking: boolean) => {
-    if (!activeSong || !viewSong) throw new Error('No song is open.');
+    if (!activeSong) throw new Error('No song is open.');
     setTranscribing(undefined);
     setTaskError(undefined);
     try {
@@ -1512,7 +1501,6 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           <button
             type="button"
             onClick={() => setBandOpen(true)}
-            disabled={!viewSong}
             title="The whole band playing: the lead's melody on the piano with its words, the drums, the guitar and the bass"
             className="mr-2 h-8 rounded-full border border-white/30 px-3.5 text-[13px] font-semibold text-white hover:border-white/60 disabled:opacity-40"
           >
@@ -1673,12 +1661,12 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
               onNewPattern={() => newPattern(t.name)}
               onNewMelody={t.name === LEAD_VOCAL_NAME ? (s) => newMelody(model.sections[s]!.name) : undefined}
               onNewRhythm={
-                t.name === LEAD_VOCAL_NAME && viewSong
+                t.name === LEAD_VOCAL_NAME
                   ? (s) => (lyricsFirstType(viewSong, model.sections[s]!.name) ? () => newRhythm(model.sections[s]!.name) : undefined)
                   : undefined
               }
               onCopyMelody={
-                t.name === LEAD_VOCAL_NAME && viewSong
+                t.name === LEAD_VOCAL_NAME
                   ? (s) => (melodyCopyable(viewSong, model.sections[s]!.name) ? () => copyMelody(model.sections[s]!.name) : undefined)
                   : undefined
               }
@@ -1922,7 +1910,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         </div>
       </div>
 
-      {checkingLoudness && activeSong && viewSong ? (
+      {checkingLoudness && activeSong ? (
         <LoudnessWindow
           last={lastCheck?.songId === activeSong.id ? lastCheck.result : undefined}
           onCheck={async (groups) => {
@@ -1953,7 +1941,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         </div>
       ) : null}
 
-      {bandOpen && viewSong ? (
+      {bandOpen ? (
         <BandView
           song={viewSong}
           model={model}
@@ -2008,7 +1996,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
                 secondsPerBar={secondsPerBar}
                 beatsPerBar={beatsInBar}
                 echoSec={(() => {
-                  const delay = viewSong ? sectionChopsOf(viewSong, section)?.options?.delay : undefined;
+                  const delay = sectionChopsOf(viewSong, section)?.options?.delay;
                   return delay ? (CHOP_ECHO_BEATS[delay] * 60) / bpm : undefined;
                 })()}
                 playing={chopsPlaying}
@@ -2033,7 +2021,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
                 onChange={(keys, action) => changeChops(section, keys, action)}
                 onEditAll={() => {
                   setChopsWindow(undefined);
-                  const has = viewSong ? sectionChopsOf(viewSong, section) : undefined;
+                  const has = sectionChopsOf(viewSong, section);
                   if (!has) throw new Error(`${section} has no vocal chops`);
                   setChopsAsk({ section, place: has.withSinging ? 'under' : 'replace', changing: has.track, ...(has.options ? { made: has.options } : {}) });
                 }}
@@ -2042,7 +2030,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
             );
           })()
         : null}
-      {chopsAsk && viewSong ? (
+      {chopsAsk ? (
         <ChopsDialog
           song={viewSong}
           section={chopsAsk.section}
@@ -2056,7 +2044,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
             const withSinging = place !== 'replace';
             const label = changing !== undefined ? `Remaking the vocal chops of ${name}` : withSinging ? `Adding vocal chops to ${name}` : `Turning ${name} into vocal chops`;
             // changing: the chops muted or deleted one by one stay so, unless the riff changed
-            const kept = changing !== undefined && viewSong ? sectionChopsOf(viewSong, name)?.options : undefined;
+            const kept = changing !== undefined ? sectionChopsOf(viewSong, name)?.options : undefined;
             void cutChops(name, changing !== undefined ? carryChopEdits(kept, options) : options, withSinging, changing, label);
           }}
         />
@@ -2106,7 +2094,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           onClose={() => setDeleting(undefined)}
         />
       ) : null}
-      {vocalFxOpen && viewSong && activeSong ? (
+      {vocalFxOpen && activeSong ? (
         <VocalFxWindow
           song={viewSong}
           songId={activeSong.id}
@@ -2121,7 +2109,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         />
       ) : null}
       {cleaning ? <CleanUpDialog track={cleaning.track} vocal={cleaning.vocal} onStart={(steps) => void startCleanUp(cleaning.track, steps)} onClose={() => setCleaning(undefined)} /> : null}
-      {userTrack && viewSong ? (
+      {userTrack ? (
         <UserTrackDialog
           kind={userTrack.kind}
           sections={model.sections.map((x) => x.name)}
@@ -2133,7 +2121,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           onClose={() => setUserTrack(undefined)}
         />
       ) : null}
-      {choosingMelody && viewSong ? (
+      {choosingMelody ? (
         <MelodyDialog
           genre={viewSong.genre ?? ''}
           types={choosingMelody.types}
@@ -2156,7 +2144,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
         />
       ) : null}
       {choosingLyrics ? <LyricsDialog types={choosingLyrics.types} ticked={choosingLyrics.ticked} about={activeSong?.project.lyricsAbout ?? null} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
-      {lyricsOpen && viewSong && activeSong ? (
+      {lyricsOpen && activeSong ? (
         <LyricsWindow
           song={viewSong}
           songId={activeSong.id}
@@ -2167,10 +2155,10 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           applySong={(song) => applyEdit({ kind: 'replaceSong', song })}
         />
       ) : null}
-      {choosingSinger && viewSong ? (
+      {choosingSinger ? (
         <SingerDialog preselected={lastSinger} sections={transcribeSections(viewSong)} onClose={() => setChoosingSinger(false)} onStart={(id, secs) => void startSing(id, secs)} />
       ) : null}
-      {adlibbing && viewSong ? (
+      {adlibbing ? (
         <AdlibsDialog
           song={viewSong}
           sections={adlibSections}
@@ -2192,7 +2180,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           }}
         />
       ) : null}
-      {writingRap && viewSong ? (
+      {writingRap ? (
         <WriteRapLyricsDialog
           sections={model.sections.map((s) => ({ name: s.name, bars: s.bars }))}
           hasSung={sungTakes(viewSong).length > 0}
@@ -2200,7 +2188,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           onStart={(st, ch) => void writeRapLyrics(st, ch)}
         />
       ) : null}
-      {rapping && viewSong ? (
+      {rapping ? (
         <RapDialog
           sections={model.sections.map((s) => ({ name: s.name, bars: s.bars }))}
           rapLyrics={rapLyricsIn(viewSong)}
@@ -2217,7 +2205,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
           onStart={(instrument, words, bars, kinds, hears) => void addAceLayer(instrument, words, bars, kinds, hears)}
         />
       ) : null}
-      {transcribing && viewSong ? (
+      {transcribing ? (
         <TranscribeDialog
           sections={transcribeSections(viewSong)}
           initialSection={transcribing.section}
@@ -2400,7 +2388,6 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
                     // Detect chords fits the melody as the song has it now (the view locks it while edits are on
                     // their way); Apply is one undoable edit.
                     chordFit: (name: string, signal: AbortSignal) => {
-                      if (!viewSong) throw new Error('Detect chords: no song is open.');
                       return tracksApi.chordFit(viewSong, name, signal);
                     },
                     onSetSectionChords: (op: SetSectionChords) => edits.run(op, `Setting the chords of ${section}`, activeSong?.id),
@@ -2409,7 +2396,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
               : undefined
           }
           vocalFx={
-            detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
+            detailTrack.name === LEAD_VOCAL_NAME && sungLines
               ? {
                   menu: (starts) =>
                     'error' in sungLines
@@ -2434,7 +2421,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
                     : sectionLines.data,
                   singing: singTask !== undefined,
                   resinging: resingingRanges(pendingResings, tasks, model.sections[detail.section]!.name),
-                  sharedBy: viewSong ? sectionsSharingTake(viewSong, model.sections[detail.section]!.name) : [],
+                  sharedBy: sectionsSharingTake(viewSong, model.sections[detail.section]!.name),
                   // A lines re-sing sings with the take's own singer (recorded on the take).
                   onResing: async (indexes: readonly number[]) => {
                     const section = model.sections[detail.section]!.name;
@@ -2447,7 +2434,7 @@ export function TimelineBody({ viewSong, model, stale }: { viewSong: Song; model
                       if (!r) throw new Error(`${section} has no line ${i}`);
                       return r;
                     });
-                    const sections = viewSong ? sectionsSharingTake(viewSong, section) : [section];
+                    const sections = sectionsSharingTake(viewSong, section);
                     setPendingResings((p) => [...p, { taskId: task.id, sections, ranges }]);
                     await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
                   },
