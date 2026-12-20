@@ -208,7 +208,6 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     if (!parsed.success) return res.status(400).json({ error: 'invalid_body', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
     const { title, timeSignature, ...o } = parsed.data;
     const seed = randomUUID();
-    // A request without a metre is a common-time song (as a song file without one is).
     // The request boundary is a reader like the song file: a request without a metre is common time, the documented request contract.
     const metre: TimeSignature = timeSignature === undefined ? FOUR_FOUR : timeSignature;
     let made: GeneratedProject;

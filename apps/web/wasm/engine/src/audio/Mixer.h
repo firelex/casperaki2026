@@ -1106,6 +1106,8 @@ private:
     // and only common-time songs draw them, so a loop in a song of any other bar is an error.
     long loopPeriodFrames(const SampleData& d, bool isStub, const std::string& source) const {
         if (isStub) return d.frames;
+        if (beatsPerBar_ == 0.0)
+            throw std::runtime_error("Mixer: loop '" + source + "' laid before the song's bar is known (build() sets beatsPerBar_ from the resolved events)");
         if (beatsPerBar_ != 4.0)
             throw std::runtime_error("Mixer: loop '" + source + "' in a song of " + std::to_string((int)beatsPerBar_)
                                      + " beats a bar: loops are common-time recordings, only a common-time song plays them");

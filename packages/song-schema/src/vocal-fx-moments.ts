@@ -39,7 +39,7 @@ export const TAKE_DELAY_MS = 6;
 
 /** A sung line: a run of notes of one section, split where the gap after a note is at least 1 beat (the rule of
  *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
- *  song before it (every bar is 4 beats). `sungEnds[i]` is the beat where the voice stops singing `notes[i]` (sung.ts:
+ *  song before it (beats are quarter notes; a bar is beatsPerBar(timeSignature) of them). `sungEnds[i]` is the beat where the voice stops singing `notes[i]` (sung.ts:
  *  at or after its written end). */
 export type Line = { segment: string; index: number; notes: SungNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number; timeSignature: TimeSignature };
 
