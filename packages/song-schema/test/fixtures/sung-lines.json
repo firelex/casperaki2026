@@ -1,11 +1,13 @@
 [
   {
     "name": "no notes",
+    "timeSignature": "4/4",
     "notes": [],
     "groups": []
   },
   {
     "name": "one 4-bar block, notes running on",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -57,6 +59,7 @@
   },
   {
     "name": "a split at a rest of exactly one beat",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -89,6 +92,7 @@
   },
   {
     "name": "no split at a rest of 0.99 beats",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -112,6 +116,7 @@
   },
   {
     "name": "a block boundary at beat 16 splits without any rest",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 14,
@@ -151,6 +156,7 @@
   },
   {
     "name": "a note crossing beat 16 stays with its own block, the next note starts the new one",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 15,
@@ -183,6 +189,7 @@
   },
   {
     "name": "a long note running past the next block start with a rest after it",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -224,6 +231,7 @@
   },
   {
     "name": "an overlapping previous note never makes a negative rest",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -247,6 +255,7 @@
   },
   {
     "name": "a held note (\"-\") at the same pitch straight on over beat 16 stays in its word's line; the next note starts the new one",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 12,
@@ -279,6 +288,7 @@
   },
   {
     "name": "\"Li-\" going on into \"ving\" at the same pitch straight on over beat 16 stays in the line; the next note starts the new one",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 14,
@@ -318,6 +328,7 @@
   },
   {
     "name": "a word going on at another pitch over beat 16 splits there",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 14,
@@ -357,6 +368,7 @@
   },
   {
     "name": "a run's last end is the rest it is measured from, its first start the block",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 15,
@@ -398,6 +410,7 @@
   },
   {
     "name": "a held note after a rest is not run on",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 0,
@@ -423,6 +436,7 @@
   },
   {
     "name": "a pickup into the next block is sung with the line it leads into (I'd | Bring my teddy, owner 2026-12-13)",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 10.5,
@@ -476,6 +490,7 @@
   },
   {
     "name": "two short pickup notes running on go together into the next block",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 12,
@@ -522,6 +537,7 @@
   },
   {
     "name": "a pickup that is the whole of its block stays a line of its own",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 15.5,
@@ -554,6 +570,7 @@
   },
   {
     "name": "a long note into the block line is not a pickup",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 13,
@@ -586,6 +603,7 @@
   },
   {
     "name": "no pickup when the next block starts late, or after a rest",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": 12,
@@ -647,6 +665,7 @@
   },
   {
     "name": "a pickup before the section goes with the first block",
+    "timeSignature": "4/4",
     "notes": [
       {
         "start": -1.5,
@@ -688,6 +707,440 @@
       ],
       [
         4
+      ]
+    ]
+  },
+  {
+    "name": "3/4: a block boundary at beat 12 (4 bars) splits without any rest",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": 10,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 11,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 13,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "3/4: no split at beat 16 (the 4/4 block line), inside the second block",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "3/4: a split at a rest of exactly one beat",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": 0,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 2.5,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "name": "3/4: a pickup into the next block (beats 10.5 and 11) is sung with the line it leads into",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": 6,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 10.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 11,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "3/4: a pickup before the section goes with the first block",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": -1.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": -1,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 0,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "name": "3/4: a held note (\"-\") at the same pitch straight on over beat 12 stays in its word's line",
+    "timeSignature": "3/4",
+    "notes": [
+      {
+        "start": 9,
+        "duration": 3,
+        "midi": 60,
+        "word": "oh"
+      },
+      {
+        "start": 12,
+        "duration": 2,
+        "midi": 60,
+        "word": "-"
+      },
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "name": "6/8: a block boundary at beat 12 (4 bars) splits without any rest",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": 10,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 11,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 13,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "6/8: no split at beat 16 (the 4/4 block line), inside the second block",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 15,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 16,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 17,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "6/8: a split at a rest of exactly one beat",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": 0,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 2.5,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "name": "6/8: a pickup into the next block (beats 10.5 and 11) is sung with the line it leads into",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": 6,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 10.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 11,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 1.5,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "6/8: a pickup before the section goes with the first block",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": -1.5,
+        "duration": 0.5,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": -1,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 0,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      },
+      {
+        "start": 12,
+        "duration": 2,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "name": "6/8: a held note (\"-\") at the same pitch straight on over beat 12 stays in its word's line",
+    "timeSignature": "6/8",
+    "notes": [
+      {
+        "start": 9,
+        "duration": 3,
+        "midi": 60,
+        "word": "oh"
+      },
+      {
+        "start": 12,
+        "duration": 2,
+        "midi": 60,
+        "word": "-"
+      },
+      {
+        "start": 14,
+        "duration": 1,
+        "midi": 60,
+        "word": "la"
+      }
+    ],
+    "groups": [
+      [
+        0,
+        1
+      ],
+      [
+        2
       ]
     ]
   }
