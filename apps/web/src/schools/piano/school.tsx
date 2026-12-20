@@ -45,7 +45,7 @@ export const PIANO: School<Exercise> = {
     {
       to: '/schools/piano/pieces',
       title: 'Pieces',
-      topic: 'Short pieces for both hands: the Anna Magdalena Bach notebook, Handel, Mozart, Schumann, Tchaikovsky and Burgmüller.',
+      topic: 'Pieces for both hands: the Anna Magdalena Bach notebook, Handel, Mozart, Schumann, Tchaikovsky and Burgmüller, and Schubert\'s Impromptus.',
       note: `${PIECES.length} pieces`,
     },
   ],

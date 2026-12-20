@@ -35,16 +35,35 @@ export const STRETCH: Readonly<Record<string, number>> = {
   '4-5': 4,
 }
 
+/** The same for a grown pianist's hand (the concert pieces, Henle level 5 and up): a ninth from thumb to little
+ *  finger, a seventh from thumb to index finger. */
+export const ADULT_STRETCH: Readonly<Record<string, number>> = {
+  '1-2': 10,
+  '1-3': 11,
+  '1-4': 12,
+  '1-5': 14,
+  '2-3': 5,
+  '2-4': 7,
+  '2-5': 10,
+  '3-4': 5,
+  '3-5': 7,
+  '4-5': 5,
+}
+
+/** Whose hand a piece is fingered for: a child's (the school's pieces) or a grown pianist's (the concert pieces). */
+export type HandSize = 'child' | 'adult'
+
 /** The furthest the thumb passes under a finger, or a finger over the thumb, between two notes (semitones). */
 export const CROSSING_REACH = 5
+export const ADULT_CROSSING_REACH = 7
 
 /** The distance (semitones) from a lower to a higher key that the fingers a and b can hold at once, or reach without
  *  lifting the hand; Infinity for the same finger (it cannot hold two keys). */
-function stretch(a: number, b: number): number {
+function stretch(a: number, b: number, size: HandSize): number {
   if (a === b) return 0
   const lo = Math.min(a, b)
   const hi = Math.max(a, b)
-  const s = STRETCH[`${lo}-${hi}`]
+  const s = (size === 'adult' ? ADULT_STRETCH : STRETCH)[`${lo}-${hi}`]
   if (s === undefined) throw new Error(`fingering: no stretch for fingers ${lo} and ${hi}`)
   return s
 }
@@ -53,8 +72,10 @@ function stretch(a: number, b: number): number {
 const up = (hand: 'right' | 'left') => (hand === 'right' ? 1 : -1)
 
 /** Every rule the fingers of one hand's voice break, as messages naming where. `voice` names it ("right hand"). */
-export function checkFingering(hand: 'right' | 'left', voice: string, notes: readonly FingeredNote[], opts: { firstNeedsFinger: boolean }): string[] {
+export function checkFingering(hand: 'right' | 'left', voice: string, notes: readonly FingeredNote[], opts: { firstNeedsFinger: boolean; size: HandSize }): string[] {
   const problems: string[] = []
+  const reachOf = (a: number, b: number) => stretch(a, b, opts.size)
+  const crossingReach = opts.size === 'adult' ? ADULT_CROSSING_REACH : CROSSING_REACH
   const dir = up(hand)
   const first = notes[0]
   // Rule 1: the hand's first note has its finger, so the child knows where to put the hand.
@@ -82,7 +103,7 @@ export function checkFingering(hand: 'right' | 'left', voice: string, notes: rea
     for (let i = 0; i < n.fingers.length; i++) {
       for (let j = i + 1; j < n.fingers.length; j++) {
         const apart = n.pitches[j]! - n.pitches[i]!
-        const reach = stretch(n.fingers[i]!, n.fingers[j]!)
+        const reach = reachOf(n.fingers[i]!, n.fingers[j]!)
         if (apart > reach) problems.push(`${at}: fingers ${n.fingers[i]} and ${n.fingers[j]} cannot hold keys ${apart} semitones apart (at most ${reach})`)
       }
     }
@@ -103,15 +124,15 @@ export function checkFingering(hand: 'right' | 'left', voice: string, notes: rea
           // Rule 5: the hand's fingers cross only with the thumb (thumb under, or a finger over the thumb), and not
           // far; the fourth and fifth fingers never cross.
           // Detached and further than a crossing reaches, it is no crossing: the hand jumps to a new place.
-          const jump = apart > CROSSING_REACH && (!n.legato || n.afterRest)
+          const jump = apart > crossingReach && (!n.legato || n.afterRest)
           if (jump) {
             // the hand is lifted and put down elsewhere: any finger may start the new place
           } else if (finger !== 1 && prev.finger !== 1) problems.push(`${at}: fingers ${prev.finger} then ${finger} cross without the thumb (${prev.pitch} then ${pitch})`)
-          else if (apart > CROSSING_REACH) problems.push(`${at}: the thumb crosses ${apart} semitones smoothly (${prev.pitch} then ${pitch}); at most ${CROSSING_REACH}`)
+          else if (apart > crossingReach) problems.push(`${at}: the thumb crosses ${apart} semitones smoothly (${prev.pitch} then ${pitch}); at most ${crossingReach}`)
           else if (finger === 5 || prev.finger === 5) problems.push(`${at}: the fifth finger crosses the thumb (${prev.pitch} then ${pitch})`)
         } else if (n.legato && !n.afterRest) {
           // Rule 6: played smoothly without crossing, the two keys lie within the stretch of the two fingers.
-          const reach = stretch(prev.finger, finger)
+          const reach = reachOf(prev.finger, finger)
           if (apart > reach) problems.push(`${at}: fingers ${prev.finger} then ${finger} cannot reach ${apart} semitones smoothly (at most ${reach})`)
         }
       }

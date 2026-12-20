@@ -71,8 +71,8 @@ export function PiecesPage() {
       <div className="-mt-4">
         <h1 className="text-[22px] font-semibold">Pieces</h1>
         <p className="mt-1 max-w-[70ch] text-[14px] text-white/55">
-          Short pieces for both hands from the Anna Magdalena Bach notebook, Handel, Mozart, Schumann's Album for the Young, Tchaikovsky and Burgmüller. Each one plays at three speeds and
-          prints from its PDF. The levels are the publisher Henle's, from 1 (easy) to 9 (very difficult).
+          Short pieces for both hands from the Anna Magdalena Bach notebook, Handel, Mozart, Schumann's Album for the Young, Tchaikovsky and Burgmüller, and
+          Schubert's Impromptus for advanced players. Each one plays at three speeds and prints from its PDF. The levels are the publisher Henle's, from 1 (easy) to 9 (very difficult).
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { checkFingering, type FingeredNote } from '../src/schools/piano/fingering';
 
 const n = (pitches: number[], fingers: number[], extra: Partial<FingeredNote> = {}): FingeredNote => ({ pitches, fingers, afterRest: false, legato: false, where: 'bar 1', ...extra });
-const right = (notes: FingeredNote[]) => checkFingering('right', 'right hand', notes, { firstNeedsFinger: true });
-const left = (notes: FingeredNote[]) => checkFingering('left', 'left hand', notes, { firstNeedsFinger: true });
+const right = (notes: FingeredNote[]) => checkFingering('right', 'right hand', notes, { firstNeedsFinger: true, size: 'child' });
+const left = (notes: FingeredNote[]) => checkFingering('left', 'left hand', notes, { firstNeedsFinger: true, size: 'child' });
 
 describe('fingering rules', () => {
   it('lets through a C major scale with the thumb passing under after 3, and back over it', () => {
@@ -44,6 +44,13 @@ describe('fingering rules', () => {
     expect(right([n([62], [1]), n([54], [2])])).toEqual([]);
     expect(right([n([65], [1]), n([64], [5])])[0]).toMatch(/fifth finger crosses/u);
     expect(left([n([53], [3]), n([52], [1])])).toEqual([]);
+  });
+
+  it('lets a grown pianist\'s hand reach further (the concert pieces)', () => {
+    const adult = (notes: FingeredNote[]) => checkFingering('right', 'right hand', notes, { firstNeedsFinger: true, size: 'adult' });
+    expect(right([n([60, 74], [1, 5])])[0]).toMatch(/at most 12/u);
+    expect(adult([n([60, 74], [1, 5])])).toEqual([]);
+    expect(adult([n([60, 76], [1, 5])])[0]).toMatch(/at most 14/u);
   });
 
   it('keeps slurred notes within the stretch of their two fingers', () => {

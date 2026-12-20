@@ -2,6 +2,8 @@
 // each written by hand in ABC (pieces/*.abc) from a public-domain or Mutopia Project edition and checked note for note
 // against that edition's MIDI. The score is the ABC itself; the printable copy is public/schools/piano/pieces/<slug>.pdf.
 
+import type { HandSize } from './fingering'
+
 export interface Piece {
   /** The file's name without .abc, e.g. "01-menuet-f-major-bwv-anh-113": the page's address and the PDF's name. */
   readonly slug: string
@@ -18,6 +20,8 @@ export interface Piece {
   /** The publisher G. Henle's difficulty level (1 easy to 9 very difficult) and the page it is given on; absent when
    *  Henle grades no edition of the piece. */
   readonly henle?: HenleLevel
+  /** Whose hand its fingers are for: a grown pianist's from Henle level 5 (the concert pieces), else a child's. */
+  readonly hand: HandSize
 }
 
 export interface HenleLevel {
@@ -36,6 +40,7 @@ const HN_349 = 'https://www.henle.de/en/Notebook-for-Anna-Magdalena-Bach/HN-349'
 const HN_45 = 'https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45'
 const HN_22 = 'https://www.henle.de/en/Piano-Pieces/HN-22'
 const HN_1726 = 'https://www.henle.de/en/25-Etudes-op.-100/HN-1726'
+const HN_4 = 'https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-4'
 
 /** Henle's level for every piece, read on Henle's pages on 2026-12-20; null where Henle publishes no graded edition
  *  (Handel's Aylesford pieces, Tchaikovsky's Op. 39, Zelter's song). Every piece must be listed. */
@@ -67,6 +72,12 @@ const HENLE: Readonly<Record<string, HenleLevel | null>> = {
   '25-burgmuller-la-pastorale': { level: 1, url: HN_1726 },
   '26-menuett-g-major-bwv-anh-114': { level: 1, url: HN_349 },
   '27-der-kuckuck-und-der-esel': null,
+  '28-schubert-impromptu-c-minor-d899-1': { level: 6, url: HN_4 },
+  '29-schubert-impromptu-e-flat-major-d899-2': { level: 6, url: HN_4 },
+  '30-schubert-impromptu-g-flat-major-d899-3': { level: 6, url: HN_4 },
+  '31-schubert-impromptu-a-flat-major-d899-4': { level: 6, url: HN_4 },
+  '32-schubert-impromptu-f-minor-d935-1': { level: 7, url: HN_4 },
+  '33-schubert-impromptu-a-flat-major-d935-2': { level: 5, url: HN_4 },
 }
 
 /** Play-back speeds (quarter notes a minute) for the pieces whose score gives a tempo word, not a number. Chosen by
@@ -88,6 +99,12 @@ const TEMPO_FOR_WORD: Readonly<Record<string, number>> = {
   '25-burgmuller-la-pastorale': 84,
   '26-menuett-g-major-bwv-anh-114': 108,
   '27-der-kuckuck-und-der-esel': 108,
+  '28-schubert-impromptu-c-minor-d899-1': 92,
+  '29-schubert-impromptu-e-flat-major-d899-2': 168,
+  '30-schubert-impromptu-g-flat-major-d899-3': 96,
+  '31-schubert-impromptu-a-flat-major-d899-4': 152,
+  '32-schubert-impromptu-f-minor-d935-1': 96,
+  '33-schubert-impromptu-a-flat-major-d935-2': 104,
 }
 
 /** The first value of a header field ("T:"), or an error naming the piece and the field. */
@@ -116,6 +133,8 @@ export function readPiece(slug: string, abc: string): Piece {
     abc,
     pdf: `/schools/piano/pieces/${slug}.pdf`,
     ...henleOf(slug),
+    // An ungraded piece (null in the table) is one of the school's own, for a child's hand.
+    hand: HENLE[slug] !== null && HENLE[slug]!.level >= 5 ? 'adult' : 'child',
   }
 }
 

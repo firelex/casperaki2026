@@ -4,7 +4,7 @@
 
 import type abcjs from 'abcjs'
 
-import { checkFingering, type FingeredNote } from './fingering'
+import { checkFingering, type FingeredNote, type HandSize } from './fingering'
 
 const FINGER = /^[1-5]$/u
 const ORNAMENTS = new Set(['trill', 'mordent', 'lowermordent', 'uppermordent', 'pralltriller', 'turn', 'turnx', 'invertedturn', 'invertedturnx'])
@@ -83,10 +83,10 @@ export function pieceVoices(tune: abcjs.TuneObject): { hand: 'right' | 'left'; n
 }
 
 /** Every fingering rule a tune breaks (FINGERING.md). */
-export function checkPieceFingering(tune: abcjs.TuneObject): string[] {
+export function checkPieceFingering(tune: abcjs.TuneObject, size: HandSize): string[] {
   const voices = pieceVoices(tune).filter((v) => v.notes.length > 0)
   // Each hand's main voice (the one with the most notes) must start with a finger; a second voice that comes in for a
   // few bars goes on from where the hand already is.
   const main = new Set((['right', 'left'] as const).map((h) => voices.filter((v) => v.hand === h).sort((a, b) => b.notes.length - a.notes.length)[0]))
-  return voices.flatMap((v) => checkFingering(v.hand, v.name, v.notes, { firstNeedsFinger: main.has(v) }))
+  return voices.flatMap((v) => checkFingering(v.hand, v.name, v.notes, { firstNeedsFinger: main.has(v), size }))
 }
