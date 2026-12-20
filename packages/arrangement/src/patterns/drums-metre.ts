@@ -7,7 +7,8 @@
 //   three-four: kick on 1, snare (or hats) on 2 and 3 (oom-pah-pah) and variants.
 //   six-eight: kick on eighth 1, snare on eighth 4, hats on the eighths; plus a rolling ballad feel.
 //
-// Which feels a genre uses is DRUM_METRE_STYLES, by base genre (a recipe draws its base genre's). The common-time styles
+// Which feels a genre uses is DRUM_METRE_STYLES, by base genre (a recipe draws its base genre's, unless it has its own in
+// DRUM_METRE_RECIPE_STYLES: the children's kinds). The common-time styles
 // (bank-index.json, the legacy and authored generators) are four-beat grooves and are never drawn in these metres.
 
 import { readFileSync } from 'node:fs';
@@ -26,8 +27,8 @@ const [COMMON, THREE_FOUR, SIX_EIGHT] = TIME_SIGNATURES;
 /** The metres with their own drum banks (common time has the legacy bank). */
 export type DrumMetre = typeof THREE_FOUR | typeof SIX_EIGHT;
 
-const THREE_FOUR_FEELS = ['soft', 'steady', 'driving', 'children'] as const;
-const SIX_EIGHT_FEELS = ['soft', 'steady', 'driving', 'children', 'rolling'] as const;
+const THREE_FOUR_FEELS = ['soft', 'steady', 'driving', 'children', 'children-shaker', 'children-lullaby'] as const;
+const SIX_EIGHT_FEELS = ['soft', 'steady', 'driving', 'children', 'rolling', 'children-shaker', 'children-lullaby'] as const;
 type ThreeFourFeel = (typeof THREE_FOUR_FEELS)[number];
 type SixEightFeel = (typeof SIX_EIGHT_FEELS)[number];
 export type DrumMetreFeel = ThreeFourFeel | SixEightFeel;
@@ -50,6 +51,25 @@ export const DRUM_METRE_STYLES: Readonly<Record<Genre, { readonly [THREE_FOUR]: 
   urban: { [THREE_FOUR]: ['steady', 'driving'], [SIX_EIGHT]: ['steady', 'driving'] },
   children: { [THREE_FOUR]: ['children'], [SIX_EIGHT]: ['children'] },
 };
+
+/** The children's kinds play their common-time drums' intent in three-four and six-eight too (docs/superpowers/specs/
+ *  2026-12-18-children-genre-design.md): the action kind the children's kit (kick, a soft snare or clap, shaker), the
+ *  listening kind a shaker and a clap only, the wind-down kind a soft shaker and a heartbeat kick only (owner
+ *  2026-12-19). A recipe without an entry plays its base genre's feels. */
+export const DRUM_METRE_RECIPE_STYLES: Readonly<Record<string, { readonly [THREE_FOUR]: readonly ThreeFourFeel[]; readonly [SIX_EIGHT]: readonly SixEightFeel[] }>> = {
+  childrenAction: { [THREE_FOUR]: ['children'], [SIX_EIGHT]: ['children'] },
+  childrenListening: { [THREE_FOUR]: ['children-shaker'], [SIX_EIGHT]: ['children-shaker'] },
+  childrenWindDown: { [THREE_FOUR]: ['children-lullaby'], [SIX_EIGHT]: ['children-lullaby'] },
+};
+
+/** Whether the recipe has metre drum feels of its own (DRUM_METRE_RECIPE_STYLES): they are its groove, which the
+ *  section variety (arrangement-polish overrides.ts: masks, four on the floor, re-rolls) leaves alone. */
+export const hasOwnDrumMetreFeels = (recipeGenre: string | undefined): boolean => recipeGenre !== undefined && Object.prototype.hasOwnProperty.call(DRUM_METRE_RECIPE_STYLES, recipeGenre);
+
+/** The feels a song draws from in `ts`: its recipe's own (DRUM_METRE_RECIPE_STYLES), or its base genre's. */
+export function songDrumMetreFeels(genre: string, recipeGenre: string | undefined, ts: TimeSignature): readonly DrumMetreFeel[] {
+  return hasOwnDrumMetreFeels(recipeGenre) ? DRUM_METRE_RECIPE_STYLES[recipeGenre!]![drumMetre(ts)] : drumMetreFeels(genre, ts);
+}
 
 function drumMetre(ts: TimeSignature): DrumMetre {
   if (ts === THREE_FOUR || ts === SIX_EIGHT) return ts;
@@ -104,10 +124,10 @@ export function metreDrumBank(ts: TimeSignature, feel: DrumMetreFeel): readonly 
   return bank;
 }
 
-/** One blueprint for a `genre` (base genre) song in `ts`: a feel of the genre (no draw when it has one), then a
- *  blueprint of that feel's bank. */
-export function selectMetreDrumBlueprint(rng: Rng, ts: TimeSignature, genre: string): DrumBankSelection {
-  const feels = drumMetreFeels(genre, ts);
+/** One blueprint for a `genre` (base genre) song in `ts`, of the recipe `recipeGenre` when it is one: a feel of the
+ *  song (songDrumMetreFeels; no draw when it has one), then a blueprint of that feel's bank. */
+export function selectMetreDrumBlueprint(rng: Rng, ts: TimeSignature, genre: string, recipeGenre: string | undefined): DrumBankSelection {
+  const feels = songDrumMetreFeels(genre, recipeGenre, ts);
   const feel = feels.length === 1 ? feels[0]! : rng.pick(feels);
   const bank = metreDrumBank(ts, feel);
   const blueprintIndex = rng.int(0, bank.length - 1);

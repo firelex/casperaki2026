@@ -70,8 +70,7 @@ describe('a song\'s metre at the brain', () => {
   });
 
   it('regenerating a 3/4 song keeps it in 3/4: the replay is the same song', async () => {
-    // No genre lists 3/4 yet (the children's metres come in task 20), so the song is made as an empty song or a test sweep
-    // would make it: a ballad in 3/4 with any metre allowed.
+    // (a ballad, which lists no metres, made in 3/4 as an empty song or a test sweep would make it: any metre allowed)
     const song = orchestrate(freshGenerateParams({ genre: 'ballad', key: 'C', bpm: 80, seed: 'metre-replay-34', timeSignature: '3/4', allowAnyMetre: true }));
     expect(song.timeSignature).toBe('3/4');
     const made = await generateProject({ store: h.store, clock: () => '2026-12-19T23:00:00.000Z' }, 'local-dev', { genre: 'ballad', key: 'C', bpm: 80, seed: 'metre-replay-34' }, 'Waltz', song);
@@ -96,6 +95,21 @@ describe('a song\'s metre at the brain', () => {
     expect(body.genres.find((g) => g.genre === 'brightPop')).toEqual({ genre: 'brightPop', label: 'Bright pop', metres: ['4/4'] });
     for (const g of body.genres) expect(g.metres[0]).toBe('4/4');
   });
+
+  it("GET /api/genres lists the children's metres (task 20): the bare genre and every kind 4/4, 3/4 and 6/8", async () => {
+    const { genres } = (await (await fetch(`${h.url}/api/genres`)).json()) as { genres: { genre: string; metres: string[] }[] };
+    for (const genre of ['children', 'childrenAction', 'childrenListening', 'childrenWindDown']) expect(genres.find((g) => g.genre === genre)!.metres, genre).toEqual(['4/4', '3/4', '6/8']);
+  });
+
+  it("POST /api/songs/generate: a children's song in 6/8 is made (201) in 6/8, and regenerates the same", async () => {
+    const res = await post(`${h.url}/api/songs/generate`, { genre: 'children', key: 'G', bpm: 100, seed: 'metre-route-children', timeSignature: '6/8' });
+    expect(res.status).toBe(201);
+    const made = (await res.json()) as { id: string; hash: string; song: { genre: string; timeSignature?: string } };
+    expect(made.song.timeSignature).toBe('6/8');
+    expect(made.song.genre.startsWith('children')).toBe(true);
+    const replay = (await (await post(`${h.url}/api/songs/${made.id}/replay`)).json()) as { ok: boolean; replayHash: string };
+    expect(replay).toMatchObject({ ok: true, replayHash: made.hash });
+  }, 60_000);
 
   it('GET /api/songs: a 3/4 or 6/8 song\'s project names its metre (the song card shows it); a 4/4 project has none', async () => {
     await post(`${h.url}/api/songs/empty`, { genre: 'ballad', key: 'C', bpm: 100, timeSignature: '3/4', title: 'Waltz' });

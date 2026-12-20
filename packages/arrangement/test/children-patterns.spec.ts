@@ -12,7 +12,7 @@ const KEYS = ['C', 'G', 'F', 'D'];
 const PER_KIND = 20;
 const byKind = new Map<string, ReturnType<typeof orchestrate>[]>();
 for (let i = 0; byKind.size < 3 || [...byKind.values()].some((s) => s.length < PER_KIND); i++) {
-  const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `chp-${i}` }));
+  const song = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: KEYS[i % 4]!, bpm: 100, seed: `chp-${i}` }));
   const list = byKind.get(song.genre) ?? [];
   if (list.length < PER_KIND) list.push(song);
   byKind.set(song.genre, list);
@@ -207,7 +207,7 @@ describe("children's patterns", () => {
 });
 
 describe('generateAnsweringLine', () => {
-  const ctx = generatorContext(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: 'answer-1' }));
+  const ctx = generatorContext(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: 'answer-1' }));
   const bars = (n: number) => Array.from({ length: n }, () => ({ chords: ['C', 'C', 'G', 'G'] }));
   const segment = { name: 'verse1', bars: bars(8) };
 
@@ -230,7 +230,7 @@ describe('generateAnsweringLine', () => {
   });
 
   it('wind-down: one answer per gap, about every other gap, and every 2 bars at most where nobody sings', () => {
-    const wind = generatorContext({ ...freshGenerateParams({ genre: 'children', key: 'C', bpm: 70, seed: 'answer-1' }), genre: 'childrenWindDown' });
+    const wind = generatorContext({ ...freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 70, seed: 'answer-1' }), genre: 'childrenWindDown' });
     expect(wind.recipeGenre).toBe('childrenWindDown');
     const onsets = (p: ReturnType<typeof generateAnsweringLine>) => p.bars.flatMap((bar, b) => Object.keys(bar.notes).map((k) => b * 4 + Number.parseFloat(k))).sort((x, y) => x - y);
     // Four 2-beat gaps (after each 6-beat line): two answered.

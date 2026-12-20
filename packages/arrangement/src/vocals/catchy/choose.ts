@@ -30,7 +30,8 @@ import { layShapeOn, repeatedLines, shapeOf, shapeOfOn, type Shape } from './sha
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
-import { ACTION_GAP_BEATS, actionGapsOkOn, CHILDREN_DRAWS, childrenMelodyOk, isChildren, withActionGapsOn } from './children-rules.js';
+import { childrenLineShapes, STEPPED, WALK } from './children-metre-shapes.js';
+import { ACTION_GAP_BEATS, actionGapsOkOn, CHILDREN_DRAWS, childrenMelodyOk, isChildren, withActionGapsOn, withoutClosingPickup } from './children-rules.js';
 import { drawRuleWeights, inOwnStyle, isMetreProfile, RuleWeightsSchema, type AnyMelodyProfile, type MetreMelodyProfile, type RuleWeights } from './melody-profile.js';
 import { isMetreSong, metreHabits, metreRhythmHabits, metreRhythms, metreShapes, notesPerSecond, songGrid, songProfile } from './metre-melody.js';
 import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCostOn, chorusMeanCeiling, drawEndingsOn, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythmOn, JOINED_LEAP_COST, JOINED_LEAPS_PARAM, joinedLeaps, jumpCostOn, mendJoinedLeaps, strongBeatsOnChordsOn, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnoughOn, pitchRuleCostOn, shapeTargetCostOn, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
@@ -179,7 +180,15 @@ function mainHooks(ctx: GeneratorContext, type: SungType): Precedent[] {
 function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   const own = sungType(type);
   // three-four and six-eight: the metre bank's sections of the type are the shapes (metre-melody.ts metreShapes)
-  if (isMetreSong(ctx)) return drawSome(rng, metreShapes(metreProfileOf(ctx), own), SHAPES).map((p) => shapeOfOn(songGrid(ctx), p));
+  if (isMetreSong(ctx)) {
+    const real = drawSome(rng, metreShapes(metreProfileOf(ctx), own), SHAPES).map((p) => shapeOfOn(songGrid(ctx), p));
+    // A children's song: its few nursery tunes, every one, the tunes made from their lines that step (walked and
+    // stepped), and others made from them up to SHAPES more (children-metre-shapes.ts)
+    if (!isChildren(songGenre(ctx))) return real;
+    const made = childrenLineShapes(real);
+    const always = made.filter((s) => s.id.endsWith(WALK) || s.id.endsWith(STEPPED));
+    return [...real, ...always, ...drawSome(rng.fork('children-lines'), made.filter((s) => !always.includes(s)), SHAPES - real.length)];
+  }
   const index = loadBankIndex();
   const weights = index.recipes?.[own];
   if (!weights || !index.hooks) throw new Error(`catchy: the bank index has no recipes for the ${own}`);
@@ -348,7 +357,10 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
   let wordFit = 0;
   for (const { part, lines: words } of parts) {
     if (!words) {
-      out[part] = { notes: tiled(grid, p, bars) };
+      // A children's tune in three-four or six-eight ends its section on its line's last strong note: a pickup into a
+      // next line the section does not have is left out (children-rules.ts withoutClosingPickup).
+      const notes = tiled(grid, p, bars);
+      out[part] = { notes: isChildren(songGenre(ctx)) && isMetreSong(ctx) ? withoutClosingPickup(ctx.timeSignature, notes, bars) : notes };
       continue;
     }
     const lines = words;
@@ -417,6 +429,9 @@ export type Chosen = Readonly<Record<string, ChosenMelody & { readonly recut?: R
 
 const isRecutError = (err: unknown): err is Error => err instanceof Error && err.message.startsWith('recut:');
 
+/** Whether a melody is sung on a walked tune (children-metre-shapes.ts). */
+const isWalked = (melodies: Chosen): boolean => Object.values(melodies).some((m) => m.shape.id.endsWith(WALK));
+
 /** A section type's melody. A children's song's is drawn again until it keeps the toddler rules (children-rules.ts):
  *  a narrow range, mostly steps, and in an action song the gap at the end of every line of the repeated tune; after
  *  CHILDREN_DRAWS draws it is an error naming the last reason. */
@@ -427,8 +442,17 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const tune = r.sungTypes.includes('verse') ? 'verse' : 'chorus';
   const gap = genre === 'childrenAction' && r.type === tune;
   let why = '';
+  // (three-four and six-eight: a draw with no melody that keeps the rules, NoMelodyError, gives way to the next draw;
+  // the last draw's stands)
+  const metre = isMetreSong(r.ctx);
   for (let draw = 0; draw < CHILDREN_DRAWS; draw++) {
-    const chosen = chooseOnce(draw === 0 ? r : { ...r, stream: `${r.stream}/children-${draw}` }, gap);
+    let chosen: Chosen;
+    try {
+      chosen = chooseOnce(draw === 0 ? r : { ...r, stream: `${r.stream}/children-${draw}` }, gap);
+    } catch (err) {
+      if (!metre || !(err instanceof NoMelodyError) || draw === CHILDREN_DRAWS - 1) throw err;
+      continue;
+    }
     // Every melody keeps the rules, a kept shape on a new rhythm too (words go on the tune without choosing again:
     // children-words.ts); the gap is the rhythm's.
     why = Object.entries(chosen).flatMap(([part, m]) => [childrenMelodyOk(m.notes), ...(gap ? [actionGapsOkOn(songGrid(r.ctx), m.notes, m.bars)] : [])].filter((c) => !c.ok).map((c) => `${part}: ${c.why}`))[0] ?? '';
@@ -500,7 +524,8 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
   const keptMidi = r.keep?.shape?.lines.flat().map((n) => n.midi);
   const low = Math.min(MIN_NOTE + LEGACY_INDEX_TO_MIDI, ...(keptMidi ?? []));
   const high = Math.max(lift !== undefined ? verseCeiling(chorus!.mean, lift, top) : ceiling(ctx, type, chorus), ...(keptMidi ?? []));
-  const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
+  const dropped = { recut: 0, range: 0, copies: 0, same: 0, toddler: 0 };
+  const toddler = metre && isChildren(songGenre(ctx));
 
   // (a metre song's chorus is a shape of its bank on one of its rhythms, as its other sections are: the metre banks have
   // two or three choruses, too few to sing each only on its own rhythm)
@@ -618,6 +643,12 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
         melodies[part] = { shape: placed, rhythm: rhythm.id, bars, notes: mended.notes, ...(weights ? { rules: weights } : {}), ...(recut ? { recut } : {}) };
       }
       if (Object.keys(melodies).length < laid.length) continue;
+      // A children's song in three-four or six-eight: only melodies that keep the toddler rules are weighed (its banks
+      // are small, so the cheapest might break them in every draw chooseMelody makes).
+      if (toddler && Object.values(melodies).some((m) => !childrenMelodyOk(m.notes).ok || (gap && !actionGapsOkOn(grid, m.notes, m.bars).ok))) {
+        dropped.toddler++;
+        continue;
+      }
       const pitches = (m: ChosenMelody) => JSON.stringify(m.notes.map((n) => [n.start, n.midi]));
       if (r.not && Object.entries(melodies).every(([part, m]) => r.not![part] && pitches(r.not![part]!) === pitches(m))) {
         dropped.same++;
@@ -633,10 +664,13 @@ function chooseOnce(r: ChooseRequest, gap: boolean): Chosen {
     }
   }
   if (made.length === 0) {
-    throw new NoMelodyError(type, `catchy: no ${type} melody for this ${songGenre(ctx)} song in ${ctx.params.key}: of ${shapes.length} shapes on ${rhythms.length} rhythms, ${dropped.range} could not be sung over the chords between ${low} and ${high}, ${dropped.copies} copied a known song, ${dropped.same} were the melody it has; ${dropped.recut} rhythms did not take the words`);
+    throw new NoMelodyError(type, `catchy: no ${type} melody for this ${songGenre(ctx)} song in ${ctx.params.key}: of ${shapes.length} shapes on ${rhythms.length} rhythms, ${dropped.range} could not be sung over the chords between ${low} and ${high}, ${dropped.copies} copied a known song, ${dropped.same} were the melody it has; ${dropped.recut} rhythms did not take the words${toddler ? `; ${dropped.toddler} broke the toddler melody rules` : ''}`);
   }
   // A shape counts once among the best few, so one good shape on many rhythms does not crowd out the rest.
-  const ranked = made.sort((a, b) => a.cost - b.cost);
+  // A children's song in three-four or six-eight sings a walked tune (children-metre-shapes.ts) only when no other keeps
+  // the toddler rules.
+  const tunes = toddler && made.some((m) => !isWalked(m.melodies)) ? made.filter((m) => !isWalked(m.melodies)) : made;
+  const ranked = tunes.sort((a, b) => a.cost - b.cost);
   const seen = new Set<string>();
   const perShape = ranked.filter((m) => {
     const id = `${Object.values(m.melodies)[0]!.shape.id}`;

@@ -11,7 +11,7 @@ import { loadValidatedCatalog } from '../src/catalog/validated-catalog.js';
 const KEYS = ['C', 'G', 'F', 'D'];
 const byKind = new Map<string, ReturnType<typeof orchestrate>[]>();
 for (let i = 0; byKind.size < 3 || [...byKind.values()].some((s) => s.length < 40); i++) {
-  const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `ch-${i}` }));
+  const song = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: KEYS[i % 4]!, bpm: 100, seed: `ch-${i}` }));
   const list = byKind.get(song.genre) ?? [];
   if (list.length < 40) list.push(song);
   byKind.set(song.genre, list);

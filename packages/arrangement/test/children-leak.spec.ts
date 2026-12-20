@@ -37,7 +37,7 @@ describe("the children's genre does not leak", () => {
   // last: the profile is cached once read, so a read before the other genres would hide theirs
   it('a children song does read the children profile (the spy sees it)', () => {
     read.length = 0;
-    orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: 'leak-probe' }));
+    orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: 'leak-probe' }));
     expect(read.some((p) => p.endsWith('profiles/children.json'))).toBe(true);
     // and the catalogue has children's sounds to leak
     expect([...loadValidatedCatalog().byId.values()].some((e) => e.mainStyle === 'kids')).toBe(true);

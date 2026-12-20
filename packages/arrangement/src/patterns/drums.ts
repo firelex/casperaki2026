@@ -97,7 +97,7 @@ export function generateDrumPattern(
 
 /**
  * A section's drums in three-four or six-eight: a blueprint of the metre banks (drums-metre.ts) for the song's base
- * genre, looped over the section's bars. A recipe's drum styles, hi-hats and half time are four-beat grooves and do not
+ * genre (or its recipe's own feels), looped over the section's bars. A recipe's drum styles, hi-hats and half time are four-beat grooves and do not
  * apply; a section given drum styles by hand is refused (they name four-beat grooves). A pattern-lab preview plays when
  * it is in the song's metre and is refused otherwise.
  */
@@ -108,7 +108,7 @@ function generateMetreDrumPattern(ctx: GeneratorContext, segment: Segment): Fami
   if (preview?.kind === 'algo') throw new Error(`the pattern lab previews a ${FOUR_FOUR} drum generator; this song is in ${ctx.timeSignature}`);
   if (preview && timeSignatureOf(preview) !== ctx.timeSignature) throw new Error(`the pattern lab previews a ${timeSignatureOf(preview)} drum pattern; this song is in ${ctx.timeSignature}`);
   const rng = ctx.rng.fork('patterns/drums');
-  const selection = preview ? selectMetrePreviewDrumBlueprint(rng, ctx.timeSignature, preview.blueprints) : selectMetreDrumBlueprint(rng, ctx.timeSignature, ctx.params.genre);
+  const selection = preview ? selectMetrePreviewDrumBlueprint(rng, ctx.timeSignature, preview.blueprints) : selectMetreDrumBlueprint(rng, ctx.timeSignature, ctx.params.genre, ctx.recipeGenre);
   const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
   emitBlueprint(bars, selection, () => true, 1, beatsPerBar(ctx.timeSignature));
   return { bars };

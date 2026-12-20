@@ -17,7 +17,7 @@ describe('section types a song can be given', () => {
       let song: ReturnType<typeof orchestrate> | undefined;
       for (let i = 0; !song; i++) {
         if (i > 200) throw new Error(`no ${kind} song in 200 seeds`);
-        const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `st-${kind}-${i}` }));
+        const s = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: `st-${kind}-${i}` }));
         if (s.genre === kind) song = s;
       }
       for (const type of sectionTypesForGenre(kind)) {

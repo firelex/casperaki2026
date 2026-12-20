@@ -33,7 +33,7 @@ import {
   patternMetre,
   type AuthoredPatterns,
 } from './chord-tones.js';
-import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, metreDrumBank, type DrumMetreFeel } from './drums-metre.js';
+import { DRUM_METRE_FEELS, DRUM_METRE_RECIPE_STYLES, DRUM_METRE_STYLES, metreDrumBank, type DrumMetreFeel } from './drums-metre.js';
 import { METRE_BANK_STYLES, METRE_BANKS, metreBankFile, METRE_STYLES_BY_FAMILY, MONO_LEAD_METRE_STYLE, type MetreBank, type MetreLaneFamily, type MetreStyle } from './tonal-metre.js';
 import { BassHitSchema, BassPatternSchema } from './bass-bank.js';
 import { drumLaneNames, type DrumPreview } from './drums-bank.js';
@@ -225,6 +225,8 @@ const DRUM_FEEL_RATIONALE: Readonly<Record<DrumMetreFeel, string>> = {
   driving: 'A busier, louder groove for full choruses: more kicks, the snare on the backbeat and hi-hats throughout.',
   children: "A simple kit for children's songs: the downbeat and the backbeat clearly marked, nothing busy.",
   rolling: 'A rolling six-eight ballad feel: the kick on eighth 1, the snare on eighth 4 and every eighth on the hi-hat.',
+  'children-shaker': "A listening children's song: a shaker on the eighths and a soft clap on the weak beats, no kick.",
+  'children-lullaby': 'A wind-down lullaby: a soft shaker and a heartbeat kick on the downbeat (sometimes the bar\'s second pulse too), nothing else.',
 };
 
 const metreId = (ts: TimeSignature) => `metre-${ts.replace('/', '-')}`;
@@ -249,7 +251,8 @@ export function metreLabPatterns(): PatternProposal[] {
       }
     }
     for (const feel of DRUM_METRE_FEELS[ts] as readonly DrumMetreFeel[]) {
-      const genres = GenreSchema.options.filter((g) => (DRUM_METRE_STYLES[g][ts] as readonly string[]).includes(feel));
+      const recipes = Object.entries(DRUM_METRE_RECIPE_STYLES).filter(([, row]) => (row[ts] as readonly string[]).includes(feel)).map(([g]) => SongGenreSchema.parse(g));
+      const genres = [...GenreSchema.options.filter((g) => (DRUM_METRE_STYLES[g][ts] as readonly string[]).includes(feel)), ...recipes];
       if (genres.length === 0) throw new Error(`the ${ts} drum feel "${feel}" is drawn by no genre`);
       out.push(PatternProposalSchema.parse({ id: `${metreId(ts)}-drums-${feel}`, family: 'drums', name: `${feel[0]!.toUpperCase()}${feel.slice(1)} drums (${ts})`, genres, rationale: DRUM_FEEL_RATIONALE[feel], timeSignature: ts, kind: 'blueprints', blueprints: metreDrumBank(ts, feel) }));
     }

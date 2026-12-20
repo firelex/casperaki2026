@@ -1,7 +1,7 @@
 // A new song in a genre that lists other metres (task 16 of docs/superpowers/plans/2026-12-19-three-four-six-eight).
-// No genre lists 3/4 or 6/8 yet (the children's metres come in task 20), so the arrangement's metresOfGenre is wrapped
-// here to give the ballad 4/4 and 3/4 and urban all three, and freshGenerateParams lets those genres make the metres
-// so listed, as a genre listing them in its recipe would.
+// Only the children's genre lists 3/4 and 6/8 (task 20; songs-metre.spec.ts), so the arrangement's metresOfGenre is
+// wrapped here to give the ballad 4/4 and 3/4 and urban all three, and freshGenerateParams lets those genres make the
+// metres so listed, as a genre listing them in its recipe would.
 
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

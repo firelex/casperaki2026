@@ -34,7 +34,7 @@ import { chordsOf, cutChildrenWords, NoMelodyError } from '../vocals/catchy/choo
 import { profileOf } from '../vocals/catchy/melody-profile.js';
 import { pitchMeasures, strongBeatsOnChords } from '../vocals/catchy/profile-rules.js';
 import { termOn } from '../vocals/catchy/rule-audit.js';
-import { childrenTunes, fitWordsToTune, lineSyllableCount, TuneFitError } from '../vocals/catchy/children-words.js';
+import { childrenTunes, fitWordsToTuneIn, lineSyllableCount, TuneFitError } from '../vocals/catchy/children-words.js';
 import { withChildrenTune } from '../vocals/catchy/children-tunes.js';
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
@@ -760,7 +760,7 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
       const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(tune.rhythm, tune.bars, tune.notes);
       const melodies: Record<string, typeof tune> = {};
       for (const part of parts) {
-        const notes = fitWordsToTune(tune, lyrics[part]!, part);
+        const notes = fitWordsToTuneIn(timeSignatureOf(generated), tune, lyrics[part]!, part);
         melodies[part] = { ...tune, notes };
         recuts[part] = { pattern: tune.rhythm, source, bars, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
         written = { ...written, ...linesBySection(generated, part, lyrics[part]!) };
@@ -890,7 +890,7 @@ function newChildrenMelody(working: Song, params: GenerateParams, current: Song,
     const recuts: Record<string, RecutRhythm> = {};
     try {
       for (const part of worded) {
-        const notes = fitWordsToTune(drawn, words[part]!, part);
+        const notes = fitWordsToTuneIn(timeSignatureOf(current), drawn, words[part]!, part);
         melodies[part] = { ...drawn, notes };
         recuts[part] = { ...cut[part]!, notes: notes.map((n) => ({ start: n.start, duration: n.duration })) };
       }
@@ -1002,7 +1002,7 @@ function newChildrenRhythm(
     const recuts: Record<string, RecutRhythm> = { [first!]: cut };
     try {
       for (const part of later) {
-        const fitted = fitWordsToTune(tune, lines[part]!, part);
+        const fitted = fitWordsToTuneIn(timeSignatureOf(current), tune, lines[part]!, part);
         melodies[part] = { ...own, rhythm: String(rhythm.id), notes: fitted };
         recuts[part] = { pattern: cut.pattern, source: cut.source, bars, notes: fitted.map((n) => ({ start: n.start, duration: n.duration })) };
       }

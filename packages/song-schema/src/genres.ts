@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { GENRE_TEMPO_RANGES, GenreSchema, registerDerivedGenre, type Genre, type GenreTempoRange } from './schemas/common.js';
 import { EMPTY_MIX_OVERRIDES, isEmptyMixOverrides, pruneMixOverrides, type MixOverrides } from './schemas/mix-overrides.js';
-import type { TimeSignature } from './time-signature.js';
+import { TIME_SIGNATURES, type TimeSignature } from './time-signature.js';
 import { isSongSectionType, SONG_SECTION_TYPES, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
@@ -403,6 +403,8 @@ const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
 const childrenDrums = (style: string) =>
   Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, [style]]));
 
+const [CHILDREN_COMMON, CHILDREN_WALTZ, CHILDREN_LILT] = TIME_SIGNATURES;
+
 /** What every children's song shares, its base recipe and its three kinds alike (docs/superpowers/specs/
  *  2026-12-18-children-genre-design.md, "Sounds and tracks"): the pop picker by role (its roster per kind:
  *  arrangement selection rollChildrenRoster), the kids sounds first, a soft bass (acoustic or electric, never a synth
@@ -425,6 +427,10 @@ const CHILDREN_SHARED = {
   },
   bassSounds: ['bassesAcoustic', 'bassesElectric'],
   refuseFamilies: ['synths', 'pluckedSynths', 'pad', 'popBrass'],
+  // Half the fresh songs in common time, the waltzes (Rock-a-bye Baby) 3 in 10 and the lilting six-eight songs (Row Row
+  // Row Your Boat) 2 in 10 (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md; a proposal for the
+  // owner's listen). Every kind shares them, and the bare children's genre too (its variants list its metres).
+  metres: { [CHILDREN_COMMON]: 0.5, [CHILDREN_WALTZ]: 0.3, [CHILDREN_LILT]: 0.2 },
 } as const satisfies Omit<GenreRecipe, 'label' | 'blurb'>;
 
 export const GENRE_RECIPES = {

@@ -66,7 +66,7 @@ describe('6/8 chord changes at beat 1.5', () => {
   });
 
   it('answering lines: every answer note takes the chord of its own half of the bar', () => {
-    const base = generatorContext(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: 'answer-1' }));
+    const base = generatorContext(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: 'answer-1' }));
     let afterChange = 0;
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const ctx = { ...base, rng: createRng(seed), timeSignature: '6/8' as const };

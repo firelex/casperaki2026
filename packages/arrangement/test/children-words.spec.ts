@@ -90,7 +90,7 @@ function songsOf(kind: string, n = 4, from = 'cw'): Song[] {
   const out: Song[] = [];
   for (let i = 0; out.length < n; i++) {
     if (i > 40 * n) throw new Error(`children words: not enough ${kind} songs in ${40 * n} seeds`);
-    const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `${from}-${kind}-${i}` }));
+    const song = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: KEYS[i % 4]!, bpm: 100, seed: `${from}-${kind}-${i}` }));
     if (song.genre === kind) out.push(song);
   }
   return out;
@@ -175,7 +175,7 @@ describe("a children's song's forms and New rhythm", () => {
   });
 
   it('New rhythm on the verses of 30 songs never fails, keeps later verses within 2 splits or merges a line of the first, and keeps the strong beats on their chords', () => {
-    const mean = profileOf(generatorContext(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: 'mean' })))!.pitch.strongChordTone.mean;
+    const mean = profileOf(generatorContext(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: 'mean' })))!.pitch.strongChordTone.mean;
     const strongOf = (song: Song) => {
       const first = song.songStructure.find((s) => typeOf(s.name) === 'verse')!;
       const chosen = chosenMelodiesOf(generatorParams(song).params);
@@ -186,7 +186,7 @@ describe("a children's song's forms and New rhythm", () => {
       const songs: Song[] = [];
       for (let i = 0; songs.length < 10; i++) {
         if (i > 400) throw new Error(`no 10 ${kind} songs with verse lines of at most 11 notes in 400 seeds`);
-        const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `nr-${kind}-${i}` }));
+        const song = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: KEYS[i % 4]!, bpm: 100, seed: `nr-${kind}-${i}` }));
         if (song.genre === kind && Math.max(...childrenTuneSyllables(song).verse!) <= 10) songs.push(song);
       }
       for (const song of songs) {
@@ -214,7 +214,7 @@ describe("a children's song's forms and New rhythm", () => {
     let song: Song | undefined;
     for (let i = 0; !song; i++) {
       if (i > 400) throw new Error('no children song with a verse line of more than 11 notes in 400 seeds');
-      const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `nl-${i}` }));
+      const s = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: `nl-${i}` }));
       if (Math.max(...childrenTuneSyllables(s).verse!) > 11) song = s;
     }
     const written = applyLyricsFirst(song, wordsFor(song));

@@ -161,7 +161,7 @@ describe("Write lyrics on a children's song", () => {
       let made: { id: string; song: Song } | undefined;
       for (let i = 0; !made; i++) {
         if (i > 40) throw new Error('no children song with two verses in 40 seeds');
-        const r = await send('POST', `${url}/api/songs/generate`, { genre: 'children', key: 'C', bpm: 100, seed: `cl-${i}`, title: 'Play Day' });
+        const r = await send('POST', `${url}/api/songs/generate`, { genre: 'children', key: 'C', bpm: 100, seed: `cl-${i}`, title: 'Play Day', timeSignature: '4/4' });
         const song = r.body.song as Song;
         if (song.songStructure.filter((x) => /^verse/u.test(x.name)).length >= 2) made = { id: r.body.id as string, song };
       }
@@ -206,7 +206,7 @@ describe("Write lyrics of one verse of a children's song", () => {
     let song: Song | undefined;
     for (let i = 0; !song; i++) {
       if (i > 60) throw new Error('no children song with two verses and a line that can split and merge in 60 seeds');
-      const s = orchestrate(freshGenerateParams({ genre: 'children', key: 'C', bpm: 100, seed: `kv-${i}` }));
+      const s = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: 'C', bpm: 100, seed: `kv-${i}` }));
       const room = childrenTuneBounds(s).verse?.some((b) => b.max >= b.target + 1 && b.min <= b.target - 1);
       if (s.songStructure.filter((x) => /^verse/u.test(x.name)).length >= 2 && room) song = s;
     }

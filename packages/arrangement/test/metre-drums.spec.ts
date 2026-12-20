@@ -12,7 +12,10 @@ import { synthesizeFloorPattern } from '../src/arrangement-polish/overrides.js';
 import { generateChords } from '../src/chords/index.js';
 import { freshParamsOfGenre, generatorContext } from '../src/context.js';
 import { generateDrumPattern } from '../src/patterns/drums.js';
-import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, drumMetreFeels, metreBlueprintBars, metreDrumBank } from '../src/patterns/drums-metre.js';
+import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, drumMetreFeels, metreBlueprintBars, metreDrumBank, songDrumMetreFeels } from '../src/patterns/drums-metre.js';
+
+/** The listening and wind-down kinds' feels: no full kit (no kick, or no snare), as their common-time drums. */
+const SOFT_CHILDREN_FEELS = ['children-shaker', 'children-lullaby'] as const;
 import { generateSongStructure } from '../src/structure/index.js';
 
 const METRES = ['3/4', '6/8'] as const;
@@ -25,8 +28,8 @@ function structureIn(genre: string, ts: TimeSignature, seed: string) {
 }
 
 describe('the metre drum banks', () => {
-  it('every 6/8 pattern has its kick on step 0 and a snare on step 12 (eighth 4) in every bar', () => {
-    for (const feel of DRUM_METRE_FEELS['6/8']) {
+  it('every 6/8 pattern has its kick on step 0 and a snare on step 12 (eighth 4) in every bar (but the soft children\'s feels)', () => {
+    for (const feel of DRUM_METRE_FEELS['6/8'].filter((f) => !(SOFT_CHILDREN_FEELS as readonly string[]).includes(f))) {
       for (const [i, bp] of metreDrumBank('6/8', feel).entries()) {
         const bars = metreBlueprintBars('6/8', bp);
         for (let b = 0; b < bars; b++) {
@@ -38,8 +41,8 @@ describe('the metre drum banks', () => {
     }
   });
 
-  it('every 3/4 pattern has its kick on 1 and a hit on 2 and on 3 (oom-pah-pah) in every bar', () => {
-    for (const feel of DRUM_METRE_FEELS['3/4']) {
+  it('every 3/4 pattern has its kick on 1 and a hit on 2 and on 3 (oom-pah-pah) in every bar (but the soft children\'s feels)', () => {
+    for (const feel of DRUM_METRE_FEELS['3/4'].filter((f) => !(SOFT_CHILDREN_FEELS as readonly string[]).includes(f))) {
       for (const [i, bp] of metreDrumBank('3/4', feel).entries()) {
         const bars = metreBlueprintBars('3/4', bp);
         for (let b = 0; b < bars; b++) {
@@ -49,6 +52,23 @@ describe('the metre drum banks', () => {
         }
       }
     }
+  });
+
+  it("the soft children's feels: listening a shaker in every bar and a clap at most; wind-down a shaker in every bar and a kick on the downbeat at most", () => {
+    const only = { 'children-shaker': ['shaker', 'clap'], 'children-lullaby': ['shaker', 'bassDrum1'] } as const;
+    for (const ts of METRES) {
+      for (const feel of SOFT_CHILDREN_FEELS) {
+        for (const [i, bp] of metreDrumBank(ts, feel).entries()) {
+          expect(Object.keys(bp).filter((l) => !(only[feel] as readonly string[]).includes(l)), `${ts} ${feel} #${i}`).toEqual([]);
+          for (let b = 0; b < metreBlueprintBars(ts, bp); b++) expect(bp['shaker']!.some((p) => p >= b * 3 && p < (b + 1) * 3), `${ts} ${feel} #${i} bar ${b} shaker`).toBe(true);
+          if (feel === 'children-lullaby') expect(bp['bassDrum1']!.includes(0), `${ts} ${feel} #${i} kick`).toBe(true);
+        }
+      }
+    }
+    expect(drumMetreFeels('children', '3/4')).toEqual(['children']);
+    expect(songDrumMetreFeels('children', 'childrenListening', '6/8')).toEqual(['children-shaker']);
+    expect(songDrumMetreFeels('children', 'childrenWindDown', '3/4')).toEqual(['children-lullaby']);
+    expect(songDrumMetreFeels('ballad', undefined, '3/4')).toEqual(drumMetreFeels('ballad', '3/4'));
   });
 
   it('each feel has 1-bar and 2-bar forms, every hit inside its bars', () => {

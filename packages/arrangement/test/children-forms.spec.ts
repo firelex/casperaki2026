@@ -18,7 +18,7 @@ const typeOf = (name: string) => name.replace(/[0-9]+$/u, '');
 const songs = CHILDREN_KINDS.flatMap((kind) => {
   const out: ReturnType<typeof orchestrate>[] = [];
   for (let i = 0; out.length < 30; i++) {
-    const song = orchestrate(freshGenerateParams({ genre: 'children', key: KEYS[i % 4]!, bpm: 100, seed: `cf-${kind}-${i}` }));
+    const song = orchestrate(freshGenerateParams({ genre: 'children', timeSignature: '4/4', key: KEYS[i % 4]!, bpm: 100, seed: `cf-${kind}-${i}` }));
     if (song.genre === kind) out.push(song);
     if (i > 600) throw new Error(`children forms: ${kind} not drawn 30 times in 600 seeds`);
   }

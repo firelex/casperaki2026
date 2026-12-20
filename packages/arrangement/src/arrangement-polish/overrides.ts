@@ -19,6 +19,7 @@
 import { bass808Section, bassHeldHere } from '../patterns/bass.js';
 import { parseChord, type Rng } from '@casperaki/music-theory';
 import { nearestRootDelta } from '../patterns/pad.js';
+import { hasOwnDrumMetreFeels } from '../patterns/drums-metre.js';
 import { beatsPerBar, beatsPerPulse, chordAtBeat, FOUR_FOUR, MidiNoteSchema, parseTimeSignature, pulsesPerBar, TIME_SIGNATURES, type Segment, type SongStructure, type TimeSignature } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
@@ -613,8 +614,10 @@ function applyDrumDecision(
   // A genre recipe's own drum styles for this section type (Casperaki Pop's hip-hop verses) are its groove: the legacy
   // section variety (masks, four-on-the-floor, re-rolls) leaves it alone (owner 2026-11-28: "not sure it always gets
   // that hip hop rhythm in the verse").
-  // (In three-four and six-eight no recipe styles play: the section's drums are the metre bank's, so the section variety applies.)
+  // (In three-four and six-eight no recipe styles play: the section's drums are the metre bank's, so the section variety
+  // applies; but a recipe with its own metre feels, a children's kind, keeps them as its groove there too.)
   if (ctx.timeSignature === FOUR_FOUR && drumStylesFor(ctx, segment.name)) return base;
+  if (ctx.timeSignature !== FOUR_FOUR && hasOwnDrumMetreFeels(ctx.recipeGenre)) return base;
   return applyLegacyDrumDecision(ctx, segment, base, decision);
 }
 

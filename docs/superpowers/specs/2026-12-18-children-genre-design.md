@@ -173,6 +173,15 @@ A separate project after this genre works: teach the converter, melody profiles,
 the engine to write and play 6/8 and 3/4, then add the waltz and lilting nursery songs. Christmas and ballads also gain
 from it.
 
+Built 2026-12-20 (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md): every kind draws its metre, half
+4/4, 3 in 10 3/4, 2 in 10 6/8 (a proposal for the owner's listen). In 3/4 and 6/8 the melody follows the owner's
+nursery tunes in those metres (the children-3-4 and children-6-8 profiles); because they are few and leap more than the
+toddler rules allow, each tune's lines also make new tunes (rotated, mirrored, two tunes' halves joined, the lines'
+rises and falls a step at a time), and only melodies that keep the toddler rules are weighed. A tune does not end its
+section on a pickup into a line that is not there. The kinds keep their drums: action the children's kit, listening a
+shaker and a clap, wind-down a soft shaker and a heartbeat kick (no masks or re-rolls), and the wind-down keys play only
+styles with a note start on every beat of the bar.
+
 ## Open work alongside (does not block the build)
 
 - 13 more traditional nursery tunes in 4/4 (the target is 30 to 40 nursery songs), read from published notation or

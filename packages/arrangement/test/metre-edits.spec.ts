@@ -3,7 +3,33 @@
 // melodies, empty songs and the school songs keep every note inside its bar of the song's metre.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The refusal path of New melody and Write melody (409 no_other_melody) is proven on an empty melody bank: while
+// `bank.empty` is set, every edit's request for another chorus melody finds none (NoMelodyError, as chooseMelody throws
+// when every shape is dropped), however many melodies the real banks hold. Generation (choose.ts songMelodies) is not
+// touched.
+const bank = vi.hoisted(() => ({ empty: false }));
+vi.mock('../src/vocals/catchy/choose.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/vocals/catchy/choose.js')>();
+  return {
+    ...real,
+    chooseMelody: (r: Parameters<typeof real.chooseMelody>[0]) => {
+      if (bank.empty && r.type === 'chorus' && r.not !== undefined) throw new real.NoMelodyError(r.type, 'catchy: no chorus melody (the test empties the bank)');
+      return real.chooseMelody(r);
+    },
+  };
+});
+
+/** `fn` run with the melody bank empty (above). */
+function withEmptyBank<T>(fn: () => T): T {
+  bank.empty = true;
+  try {
+    return fn();
+  } finally {
+    bank.empty = false;
+  }
+}
 import {
   ADLIBS_TRACK,
   beatsPerBar,
@@ -130,38 +156,34 @@ describe.each(CASES)('Studio edits on a $ts song like the $name', ({ file, genre
     expectInsideBars(newMelody(song, 'verse').song, LEAD, ts);
   });
 
-  if (ts === '6/8') {
-    // The 6/8 melody banks are thin (more come with Task 20): no other chorus melody fits, and New melody says so as a
-    // refusal (409), not a failure.
-    it('New melody on the chorus, with no other melody to offer, is refused (409 no_other_melody)', () => {
-      // a 6/8 brightPop song in the jig's key and tempo (seed refuse-0) whose chorus has the only melody the bank offers
-      const only = worded(orchestrate(freshParamsOfGenre({ genre, key: 'G', bpm: 120, seed: 'refuse-0', timeSignature: ts, allowAnyMetre: true })));
-      let err: unknown;
-      try {
-        newMelody(only, 'chorus');
-      } catch (e) {
-        err = e;
-      }
-      expect(err).toBeInstanceOf(TrackEditError);
-      expect((err as TrackEditError).status).toBe(409);
-      expect((err as TrackEditError).code).toBe('no_other_melody');
-      expect((err as TrackEditError).message).toBe('No other chorus melody fits this song.');
-    });
+  it('New melody on the chorus, with no other melody to offer (the bank emptied), is refused (409 no_other_melody)', () => {
+    let err: unknown;
+    try {
+      withEmptyBank(() => newMelody(song, 'chorus'));
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(TrackEditError);
+    expect((err as TrackEditError).status).toBe(409);
+    expect((err as TrackEditError).code).toBe('no_other_melody');
+    expect((err as TrackEditError).message).toBe('No other chorus melody fits this song.');
+    // and with the bank as it is, it finds one
+    expect(timeSignatureOf(newMelody(song, 'chorus').song)).toBe(ts);
+  });
 
-    it('Write melody on a 6/8 song whose chorus has no other melody is refused (409 no_other_melody)', () => {
-      // a fresh 6/8 brightPop song (seed refuse-3): its chorus has the only melody the bank offers
-      const fresh = orchestrate(freshParamsOfGenre({ genre, key: 'G', bpm: 120, seed: 'refuse-3', timeSignature: ts, allowAnyMetre: true }));
-      let err: unknown;
-      try {
-        writeMelody(fresh);
-      } catch (e) {
-        err = e;
-      }
-      expect(err).toBeInstanceOf(TrackEditError);
-      expect((err as TrackEditError).status).toBe(409);
-      expect((err as TrackEditError).message).toBe('No other chorus melody changes this song.');
-    });
-  }
+  it('Write melody on a song whose chorus has no other melody (the bank emptied) is refused (409 no_other_melody)', () => {
+    const fresh = generatedLike(file, genre, ts);
+    let err: unknown;
+    try {
+      withEmptyBank(() => writeMelody(writeMelody(fresh)));
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(TrackEditError);
+    expect((err as TrackEditError).status).toBe(409);
+    expect((err as TrackEditError).code).toBe('no_other_melody');
+    expect((err as TrackEditError).message).toBe('No other chorus melody changes this song.');
+  });
 
   it('New rhythm keeps every lead note inside its bar', () => {
     expectInsideBars(newRhythm(song, 'chorus'), LEAD, ts);

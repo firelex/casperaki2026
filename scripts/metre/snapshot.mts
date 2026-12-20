@@ -61,6 +61,10 @@ for (const genre of genres) {
   if (!range) throw new Error(`no tempo range for genre ${genre}`);
   for (const seed of SEEDS) {
     const params = freshParamsOfGenre({ genre, key: 'C', bpm: range.defaultBpm, seed });
+    // The baseline is common time. A genre that lists metres (the children's kinds) draws one per song on its own seed
+    // stream; every snapshot seed draws 4/4, which must make the song it made before the metres were listed. A seed
+    // that draws another metre has no baseline song: an error, not a song to compare.
+    if (params.timeSignature !== undefined) throw new Error(`snapshot: ${genre} seed ${seed} draws ${params.timeSignature}; the baseline songs are 4/4`);
     const song = orchestrate(params);
     const dir = join(outDir, `${genre}-${seed}`);
     rmSync(dir, { recursive: true, force: true });

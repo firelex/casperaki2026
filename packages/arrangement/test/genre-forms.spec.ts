@@ -9,7 +9,7 @@ import { createRng } from '@casperaki/music-theory';
 import { drawGenreForm, GENRE_FORMS, RECIPE_WINDOWS, secondsOf, type GenreForms } from '../src/structure/genre-forms.js';
 
 const lengthOf = (genre: string, bpm: number, seed: string) => {
-  const song = orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed }));
+  const song = orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed, timeSignature: '4/4' }));
   // (at the song's own tempo: a children's kind moves a tempo outside its range into it)
   return { song, sec: secondsOf(song.songStructure.reduce((s, x) => s + x.bars.length, 0), song.bpm, '4/4') };
 };

@@ -43,7 +43,7 @@ function ourSections(genre: string): Section[] {
   const keys = ['C', 'D', 'E', 'F', 'G', 'A', 'Bb', 'Eb'];
   for (let i = 0; i < SONGS; i++) {
     const key = keys[i % keys.length]!;
-    const base = orchestrate(freshGenerateParams({ genre, key, bpm: 110 + ((i * 7) % 25), seed: `profile-table-${i}` }));
+    const base = orchestrate(freshGenerateParams({ genre, key, bpm: 110 + ((i * 7) % 25), seed: `profile-table-${i}`, timeSignature: '4/4' }));
     const set = LYRICS[i % LYRICS.length]!;
     // A children's song is written to its tune, one syllable a note (children-words.ts; Task 7): words of that many
     // syllables a line; the others take the adult lyrics above.

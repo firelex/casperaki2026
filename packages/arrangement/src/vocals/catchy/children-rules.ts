@@ -2,7 +2,7 @@
 // narrow tune that mostly steps. A children's song's melody is drawn again until it keeps them (choose.ts), and an action
 // song's repeated tune leaves the last 2 beats of every 2-bar line empty, for the accompaniment's answer (the action gap).
 
-import { baseGenre } from '@casperaki/song-schema';
+import { baseGenre, beatsPerBar, beatStrength, splitBeat, type TimeSignature } from '@casperaki/song-schema';
 
 import { COMMON_TIME_GRID, type MelodyGrid } from './measure.js';
 
@@ -71,4 +71,16 @@ export function withActionGapsOn<T extends { readonly start: number; readonly du
     if (n.start < -EPS || n.start >= from - EPS) return [];
     return [{ ...n, duration: Math.min(n.duration, from - n.start) }];
   });
+}
+
+/** A tune's rhythm of `bars` bars in the metre `ts` without the pickup it closes on: the notes after its last note on a
+ *  strong or medium beat that start in the section's last bar lead into a line the section does not have, so they are
+ *  left out and the line ends on that note (held to the section's end). A rhythm with no such note keeps every note. */
+export function withoutClosingPickup<T extends { readonly start: number; readonly duration: number }>(ts: TimeSignature, notes: readonly T[], bars: number): T[] {
+  const end = bars * beatsPerBar(ts);
+  const lastBar = end - beatsPerBar(ts);
+  let last = notes.length - 1;
+  while (last > 0 && notes[last]!.start >= lastBar - EPS && beatStrength(ts, splitBeat(ts, notes[last]!.start).beat) === 'weak') last--;
+  if (last === notes.length - 1 || beatStrength(ts, splitBeat(ts, notes[last]!.start).beat) === 'weak') return [...notes];
+  return [...notes.slice(0, last), { ...notes[last]!, duration: end - notes[last]!.start }];
 }
