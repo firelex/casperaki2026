@@ -42,99 +42,57 @@ apps/models/services/_serving/adapters/ace-layer.py:ACE_TIMESIGNATURE = {"4/4": 
 apps/models/services/_serving/adapters/ace-layer.py:"time_signature": {"type": "string", "required": True, "enum": ["4/4", "3/4", "6/8"]},	names the metres: the manifest's allowed time signatures
 apps/models/services/_serving/adapters/amt.py:STRONG_BEATS = {"4/4": (0.0, 2.0), "3/4": (0.0,), "6/8": (0.0, 1.5)}	names the metres: the strong beats of each
 apps/models/services/vocals/pipeline/music.py:METRES = {"4/4": 4, "3/4": 3, "6/8": 3}	names the metres: the beats in a bar of each (adapter_common.METRES the same)
-apps/web/src/api/schools.ts:/** A drum-school exercise (4/4): the engine's drum notes and when they are hit, in beats from its start. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/audio/fnv1a.ts:/** 32-bit FNV-1a of a string, as hex: a cheap key for the working copy. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/audio/recorder.ts:v.setUint16(32, 2, true);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/avatars/AvatarStage.ts:const p = t % 4.2;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/avatars/portraitFraming.ts:*  taken from 1.32 m, the framing the owner's singers have. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/AssistantPanel.tsx:const secPerBar = (4 * 60) / viewSong.bpm;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/AssistantPanel.tsx:transport.seek(a.section !== undefined ? sectionSpan(a.section).start : (a.bar! - 1) * ((4 * 60) / viewSong.bpm));	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/bandView/BandView.tsx:.map((c) => ({ start: c.startBar * 4, end: (c.startBar + c.bars) * 4, lines: c.text ?? [] }));	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(title, 24, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('LOGICAL4', 24, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('BUS COMPRESSOR · AIRWINDOWS', 24 + titleW + 12, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText(`Probe: ${st.error}`, W - 300, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('Play the song to see it work.', W - 190, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(title, 24, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/draw.ts:g.fillStyle = y % 4 ? '#ffffff' : '#000000';	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/devices/draw.ts:g.fillText(text, cx, cy + r + 32);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ChopsDialog.tsx:{ id: '1/4', label: '1/4' },	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const GRIDS = [4, 8, 16, 32] as const;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:/** Drum hits are stored on a 32nd-note grid: 8 steps per beat, 32 per bar. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const [grid, setGrid] = useState<Grid>(offSixteenth ? 32 : 16);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:if (step < 0 || step >= 32) continue;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:const stepsPerCell = 32 / grid;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/ClipDetail.tsx:return rest === 0 ? `beat ${beat}` : `beat ${beat} + ${rest}/32`;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/DrumLearnView.tsx:const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/DrumLearnView.tsx:const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/Score.tsx:/** Beats a bar (3/4 or 4/4; 4 when absent). */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/StrumChart.tsx:<line x1={x(b)} x2={x(b)} y1={b % 4 === 0 ? rulerY + 4 : rulerY + 10} y2={y(0)} stroke={b % 4 === 0 ? '#15161a' : '#e3e3e6'} strokeWidth={b % 4 === 0 ? 1 : 1} />	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/StrumChart.tsx:{b % 4 === 0 && b < beats ? (	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/StrumChart.tsx:{b / 4 + 1}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TabStrip.tsx:{Array.from({ length: Math.floor(beats / 4) + 1 }, (_, b) => (	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/TabStrip.tsx:<line key={`bar${b}`} x1={x(b * 4)} x2={x(b * 4)} y1={y(strings - 1)} y2={y(0)} stroke="#15161a" strokeWidth={1} />	TODO(task 18): assumes 4 beats a bar
+apps/web/src/api/schools.ts:/** A drum-school exercise (4/4): the engine's drum notes and when they are hit, in beats from its start. */	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/audio/fnv1a.ts:/** 32-bit FNV-1a of a string, as hex: a cheap key for the working copy. */	not a bar length: a 32-bit hash
+apps/web/src/audio/recorder.ts:v.setUint16(32, 2, true);	not a bar length: a WAV header field
+apps/web/src/avatars/AvatarStage.ts:const p = t % 4.2;	not a bar length: a blink every 4.2 seconds
+apps/web/src/avatars/portraitFraming.ts:*  taken from 1.32 m, the framing the owner's singers have. */	not a bar length: a camera distance in metres
+apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(title, 24, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/DevicePanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('LOGICAL4', 24, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('BUS COMPRESSOR · AIRWINDOWS', 24 + titleW + 12, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText(`Probe: ${st.error}`, W - 300, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/Logical4Panel.tsx:g.fillText('Play the song to see it work.', W - 190, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(title, 24, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/ReverbPanel.tsx:g.fillText(`${def.maker.toUpperCase()} · ${def.role}`, 24 + tw + 12, 32);	not a bar length: pixel positions on a device panel
+apps/web/src/editor/devices/draw.ts:g.fillStyle = y % 4 ? '#ffffff' : '#000000';	not a bar length: pixel positions and stripes on a device panel
+apps/web/src/editor/devices/draw.ts:g.fillText(text, cx, cy + r + 32);	not a bar length: pixel positions and stripes on a device panel
+apps/web/src/editor/sequencer/ChopsDialog.tsx:{ id: '1/4', label: '1/4' },	not a bar length: a note value (a quarter-note chop rate)
+apps/web/src/editor/sequencer/ClipDetail.tsx:const GRIDS = [4, 8, 16, 32] as const;	not a bar length: grid note values (quarter to 32nd notes)
+apps/web/src/editor/sequencer/ClipDetail.tsx:const [grid, setGrid] = useState<Grid>(offSixteenth ? 32 : 16);	not a bar length: grid note values (quarter to 32nd notes)
 apps/web/src/editor/sequencer/TrackCanvas.tsx:g.globalAlpha = 0.32 * alpha;	not a bar length: an opacity
 apps/web/src/editor/sequencer/TrackOverview.tsx:const GRIDS = [4, 8, 16, 32] as const;	not a bar length: the grid's note values (1/4 to 1/32 notes, the same in every metre)
-apps/web/src/editor/sequencer/dragLedgers.ts:const gap = (bottom - top) / 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumKitScene.ts:private readonly camera = new PerspectiveCamera(32, 1, 0.05, 20);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumKitScene.ts:const shell = new Mesh(new CylinderGeometry(p.radius, p.radius, depth, 32), mat(SHELL, { roughness: 0.3, metalness: 0.2 }));	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumKitScene.ts:const head = new Mesh(new CylinderGeometry(p.radius * 0.98, p.radius * 0.98, 0.008, 32), mat(HEAD.clone()));	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumKitScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumKitScene.ts:g.fillText(label, 32, 34);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumNotation.ts:/** One bar (4/4) of kit notation in ABC (32nds), the sticking over each hit. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/drumNotation.ts:return ['X:1', 'M:4/4', 'L:1/32', `Q:1/4=${o.bpm}`, 'K:C clef=perc', `${out.join(' ')} |]`].join('\n');	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/fretboardScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/fretboardScene.ts:g.fillText(String(finger), 32, 34);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/guitarChords.ts:const bar = chordsByBar[Math.floor(beat / 4)];	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/guitarChords.ts:return bar[Math.min(bar.length - 1, Math.floor(((beat % 4) / 4) * bar.length))];	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/guitarChords.ts:return ['X:1', 'M:4/4', 'L:1/16', `Q:1/4=${o.bpm}`, 'K:C', `${out.join(' ')} |]`].join('\n');	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/notation.ts:*   - for the piano school (options `meter`, `staffOf`, `grandStaff`): 3/4 or 4/4, the hand (not the pitch) choosing	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/notation.ts:/** Beats a bar, in quarter notes (3/4 or 4/4; 4 when absent). */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/notation.ts:if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${meter}/4`);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/notation.ts:`M:${meter}/4`,	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/notation.ts:...(opts.bpm ? [`Q:1/4=${Math.round(opts.bpm)}`] : []),	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/noteEntry.ts:export type Grid = 4 | 8 | 16 | 32	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/pianoHandScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/pianoHandScene.ts:g.fillText(String(finger), 32, 34);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sequencer/vocalFxList.ts:const bar = (4 * 60) / song.bpm;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/editor/sounds/SoundBrowser.tsx:info = { loop: p.loop, end: (p.bars * 4 * 60) / p.bpm };	TODO(task 18): assumes 4 beats a bar
-apps/web/src/export/midi.ts:* channel 10 with General MIDI note numbers, plus tempo, 4/4, the key and	TODO(task 18): assumes 4 beats a bar
-apps/web/src/export/wav.ts:v.setUint16(32, 6, true);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/HumPianoRoll.tsx:const bar = Math.floor(beat / 4);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/HumPianoRoll.tsx:<span key={b} className={`pointer-events-none absolute bottom-0 top-0 w-px ${b % 4 === 0 ? 'bg-white/25' : 'bg-white/[0.07]'}`} style={{ left: pct(b) }} />	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/HumPianoRoll.tsx:title={`${midiName(n.midi)}, bar ${Math.floor(n.beat / 4) + 1} beat ${+((n.beat % 4) + 1).toFixed(2)}, ${n.duration} beat${n.duration === 1 ? '' : 's'}`}	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/melodyEdit.ts:export const TOTAL_BEATS = 32;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/melodyEdit.ts:/** Length in beats (the hum editor: 32). */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/melodyEdit.ts:const barOf = (beat: number) => Math.floor(beat / 4);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/hum/melodyEdit.ts:if (!Number.isInteger(beats / 4) || beats <= 0) throw new Error(`melodyEdit: ${beats} beats is not whole bars`);	TODO(task 18): assumes 4 beats a bar
+apps/web/src/editor/sequencer/dragLedgers.ts:const gap = (bottom - top) / 4;	not a bar length: a staff has four gaps between its five lines
+apps/web/src/editor/sequencer/drumKitScene.ts:private readonly camera = new PerspectiveCamera(32, 1, 0.05, 20);	not a bar length: a camera angle, mesh segments and label pixels
+apps/web/src/editor/sequencer/drumKitScene.ts:const shell = new Mesh(new CylinderGeometry(p.radius, p.radius, depth, 32), mat(SHELL, { roughness: 0.3, metalness: 0.2 }));	not a bar length: a camera angle, mesh segments and label pixels
+apps/web/src/editor/sequencer/drumKitScene.ts:const head = new Mesh(new CylinderGeometry(p.radius * 0.98, p.radius * 0.98, 0.008, 32), mat(HEAD.clone()));	not a bar length: a camera angle, mesh segments and label pixels
+apps/web/src/editor/sequencer/drumKitScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	not a bar length: a camera angle, mesh segments and label pixels
+apps/web/src/editor/sequencer/drumKitScene.ts:g.fillText(label, 32, 34);	not a bar length: a camera angle, mesh segments and label pixels
+apps/web/src/editor/sequencer/fretboardScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	not a bar length: label pixels
+apps/web/src/editor/sequencer/fretboardScene.ts:g.fillText(String(finger), 32, 34);	not a bar length: label pixels
+apps/web/src/editor/sequencer/noteEntry.ts:export type Grid = 4 | 8 | 16 | 32	not a bar length: grid note values (quarter to 32nd notes)
+apps/web/src/editor/sequencer/pianoHandScene.ts:g.arc(32, 32, 28, 0, Math.PI * 2);	not a bar length: label pixels
+apps/web/src/editor/sequencer/pianoHandScene.ts:g.fillText(String(finger), 32, 34);	not a bar length: label pixels
+apps/web/src/export/wav.ts:v.setUint16(32, 6, true);	not a bar length: a WAV header field
 apps/web/src/layout/WaveformLane.tsx:style={{ background: 'rgba(20, 22, 32, 0.85)' }}	not a bar length: a colour
-apps/web/src/pages/MelodyLibraryPage.tsx:edit: startEdit(e.melody, e.chords, e.bars * 4),	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/ProjectsPage.tsx:const sec = Math.round((bars * 4 * 60) / p.bpm);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/SchoolExercisePage.tsx:// From the start; the loop (the exercise alone, without the 4/4 song's silence after a 3/4 exercise) on when	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/landing/LandingPage.tsx:<section className="border-t border-white/[0.06] py-24 sm:py-32">	TODO(task 18): assumes 4 beats a bar
-apps/web/src/pages/tv/sources.ts:licenceUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',	TODO(task 18): assumes 4 beats a bar
-apps/web/src/patterns/BassGrid.tsx:const beats = Math.max(8, Math.ceil(end / 4) * 4);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/patterns/ChordToneGrid.tsx:const beats = pattern.bars * 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/patterns/DrumGrid.tsx:const beats = Math.max(8, Math.ceil((lastBeat + 0.01) / 4) * 4);	TODO(task 18): assumes 4 beats a bar
-apps/web/src/patterns/GuitarGrid.tsx:const beats = pattern.bars * 4;	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/checks.ts:for (let beat = 0; beat < e.bars * 4; beat++) if (!times.has(beat)) out.add('rests')	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/checks.ts:const where = `${at}, bar ${Math.floor(t / 4) + 1}, beat ${(t % 4) + 1}`	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/checks.ts:if (t >= e.bars * 4) problems.push(`${where}: after the last bar`)	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/checks.ts:for (let b = 0; b < e.bars; b++) if (!e.hits.some((h) => Math.floor(h.start / 4) === b)) problems.push(`${at}, bar ${b + 1}: no hits`)	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/exercise.ts:/** The eighth notes of a 4/4 bar. */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/notation.ts:export const countAt = (start: number): string => (Number.isInteger(start) ? String((start % 4) + 1) : '&')	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/notation.ts:const bars = Array.from({ length: Math.min(barsPerLine, e.bars - first) }, (_, i) => [0, 1, 2, 3].map((b) => beat((first + i) * 4 + b)).join(' '))	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/notation.ts:return ['X:1', 'M:4/4', 'L:1/8', `Q:1/4=${e.bpm}`, 'K:C clef=perc', 'V:1 clef=perc stem=up', ...lines].join('\n')	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/drums/school.tsx:cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/piano/noteGuess.ts:'L:1/4',	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/piano/noteGuess.ts:'M:4/4',	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/piano/playback.ts:return length - Math.min(0.25, length / 4)	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/piano/school.tsx:cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/production/lessonAudio.ts:return { start, end: start + (s.bars.length * 4 * 60) / song.bpm };	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/school.ts:/** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */	TODO(task 18): assumes 4 beats a bar
-apps/web/src/schools/school.ts:*  whole 4/4 bars, so a 3/4 exercise may have silence after its end, which the loop leaves out. */	TODO(task 18): assumes 4 beats a bar
+apps/web/src/pages/SchoolExercisePage.tsx:// From the start; the loop (the exercise alone, without the 4/4 song's silence after a 3/4 exercise) on when	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/pages/landing/LandingPage.tsx:<section className="border-t border-white/[0.06] py-24 sm:py-32">	not a bar length: page padding
+apps/web/src/pages/tv/sources.ts:licenceUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',	not a bar length: a licence URL (CC BY-NC 4.0)
+apps/web/src/schools/drums/checks.ts:for (let beat = 0; beat < e.bars * 4; beat++) if (!times.has(beat)) out.add('rests')	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/checks.ts:const where = `${at}, bar ${Math.floor(t / 4) + 1}, beat ${(t % 4) + 1}`	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/checks.ts:if (t >= e.bars * 4) problems.push(`${where}: after the last bar`)	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/checks.ts:for (let b = 0; b < e.bars; b++) if (!e.hits.some((h) => Math.floor(h.start / 4) === b)) problems.push(`${at}, bar ${b + 1}: no hits`)	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/exercise.ts:/** The eighth notes of a 4/4 bar. */	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/notation.ts:export const countAt = (start: number): string => (Number.isInteger(start) ? String((start % 4) + 1) : '&')	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/notation.ts:const bars = Array.from({ length: Math.min(barsPerLine, e.bars - first) }, (_, i) => [0, 1, 2, 3].map((b) => beat((first + i) * 4 + b)).join(' '))	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/notation.ts:return ['X:1', 'M:4/4', 'L:1/8', `Q:1/4=${e.bpm}`, 'K:C clef=perc', 'V:1 clef=perc stem=up', ...lines].join('\n')	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/drums/school.tsx:cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/piano/noteGuess.ts:'L:1/4',	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/piano/noteGuess.ts:'M:4/4',	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/piano/playback.ts:return length - Math.min(0.25, length / 4)	not a bar length: a note is played a quarter of its length shorter
+apps/web/src/schools/piano/school.tsx:cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/school.ts:/** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */	common time only: the schools' fixed lessons (constraints: they stay as they are)
+apps/web/src/schools/school.ts:*  whole 4/4 bars, so a 3/4 exercise may have silence after its end, which the loop leaves out. */	common time only: the schools' fixed lessons (constraints: they stay as they are)
 apps/web/wasm/engine/src/Random.h:return (int)((((unsigned int)nextInt()) * (uint64_t)maxValue) >> 32);	not a bar length: the random generator's 32-bit shift
 apps/web/wasm/engine/src/audio/AudioDecode.h:const int sideInfoBytes = version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17);	not a bar length: MP3 frame side-info bytes
 apps/web/wasm/engine/src/audio/Matchering.h:const int shift = n / 4;	not a bar length: a quarter of the analysis window
@@ -303,4 +261,10 @@ apps/web/src/editor/sequencer/transitionTypes.ts:return songMetre === '4/4' ? [.
 apps/brain/src/aiSong/aceScore.ts:const METRES: Readonly<Record<TimeSignature, Readonly<Record<string, number>>>> = { '4/4': { '4/4': 4, C: 4, '2/4': 2 }, '3/4': { '3/4': 3 }, '6/8': { '6/8': 3 } };	names the metres: the score metres (the M: field) each song metre reads
 apps/brain/src/songMetre.ts:/** The metres a genre's songs can be in, said plainly: "Bright pop songs can be 4/4 only.", or a list ending "... or 6/8.". */	names the metres: the sentence that lists a genre's metres
 apps/web/src/editor/sequencer/TrackOverview.tsx:const [pxPerBeat, setPxPerBeat] = useState(() => Math.max(2, Math.min(240, (Math.min(1240, window.innerWidth - 32) - LABEL_W - 40) / (totalBars * beatsPerBar))));	not a bar length: pixels of margin round the window
-apps/web/src/pages/SchoolExercisePage.tsx:useMetronome({ click: click && playing, timeSignature: meter === 3 ? '3/4' : '4/4', bpm: audioBpm, player: patternPlayer });	names the metres: a school exercise's meter (3 or 4 beats) as its time signature
+apps/web/src/editor/metre.ts:// note everywhere (positions are quarter-note beats from the song start); only the counting differs: 4/4 and 3/4 count	names the metres
+apps/web/src/editor/metre.ts:/** The note a bar is counted in, in beats: a quarter in 4/4 and 3/4, an eighth in 6/8. */	names the metres
+apps/web/src/editor/metre.ts:/** The beat ticks of `totalBars` bars: one on every pulse of the metre (every beat in 4/4 and 3/4, every dotted	names the metres
+apps/web/src/editor/sequencer/drumNotation.ts:return ['X:1', `M:${o.timeSignature}`, 'L:1/32', tempoField(o.timeSignature, o.bpm), 'K:C clef=perc', `${out.join(' ')} |]`].join('\n');	not a bar length: the ABC note-length field (32nd notes)
+apps/web/src/editor/sequencer/notation.ts:return shown.unit === 'dotted quarter' ? `Q:3/8=${shown.value}` : `Q:1/4=${Math.round(bpm)}`;	not a bar length: the ABC tempo field in its beat unit
+apps/web/src/schools/school.ts:if (ex.meter === 3) return '3/4';	names the metres: a school exercise's quarter notes a bar as its time signature
+apps/web/src/schools/school.ts:if (ex.meter === 4) return '4/4';	names the metres: a school exercise's quarter notes a bar as its time signature

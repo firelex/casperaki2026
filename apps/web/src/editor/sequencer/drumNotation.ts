@@ -2,6 +2,10 @@
 // drum-kit notation (a percussion staff: kick in the bottom space, snare in the third, toms between, hi-hat, ride and
 // crash on top with x noteheads) and the sticking over it (R and L for the hands; the kick is the foot).
 
+import { drumStepsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { tempoField } from './notation';
+
 const STEPS_PER_BEAT_32 = 8;
 
 export type DrumPiece = 'crash' | 'ride' | 'hat' | 'tom1' | 'tom2' | 'snare' | 'tom3' | 'kick' | 'perc';
@@ -95,9 +99,9 @@ export function stickDrums(hits: readonly DrumHit[]): Sticking[] {
   return out;
 }
 
-/** One bar (4/4) of kit notation in ABC (32nds), the sticking over each hit. */
-export function drumsToAbc(hits: readonly DrumHit[], sticking: readonly Sticking[], o: { bpm: number }): string {
-  const bar = 4 * STEPS_PER_BEAT_32;
+/** One bar of kit notation in the song's metre, in ABC (32nds), the sticking over each hit. */
+export function drumsToAbc(hits: readonly DrumHit[], sticking: readonly Sticking[], o: { bpm: number; timeSignature: TimeSignature }): string {
+  const bar = drumStepsPerBar(o.timeSignature, 'legacy');
   const groups = new Map<number, number[]>();
   hits.forEach((h, i) => {
     const s = Math.round(h.start * STEPS_PER_BEAT_32);
@@ -119,5 +123,5 @@ export function drumsToAbc(hits: readonly DrumHit[], sticking: readonly Sticking
     pos = s + len;
   });
   if (pos < bar) out.push(`z${bar - pos}`);
-  return ['X:1', 'M:4/4', 'L:1/32', `Q:1/4=${o.bpm}`, 'K:C clef=perc', `${out.join(' ')} |]`].join('\n');
+  return ['X:1', `M:${o.timeSignature}`, 'L:1/32', tempoField(o.timeSignature, o.bpm), 'K:C clef=perc', `${out.join(' ')} |]`].join('\n');
 }

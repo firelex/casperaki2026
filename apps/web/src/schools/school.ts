@@ -4,6 +4,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import type { Song } from '@casperaki/song-schema';
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
 
 /** What every school's item (a piano or drum exercise, a production lesson) has: a number, a title, what it teaches. */
 export interface SchoolItem {
@@ -113,6 +114,13 @@ export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
   readonly itemView?: (exercise: E) => ItemView;
   /** Listening to the child (a hook, called on every render of the item's page). */
   readonly useListen?: (exercise: E, opts: { playing: boolean; nextHref: string | undefined }) => ListenState | undefined;
+}
+
+/** The exercise's metre: its quarter notes a bar as three-four or common time (the schools have no six-eight). */
+export function exerciseTimeSignature(ex: Pick<SchoolExercise, 'meter'>): TimeSignature {
+  if (ex.meter === 3) return '3/4';
+  if (ex.meter === 4) return '4/4';
+  throw new Error(`exerciseTimeSignature: meter ${String(ex.meter)} is not 3 or 4`);
 }
 
 /** The exercise's beats (whole bars of its meter). */

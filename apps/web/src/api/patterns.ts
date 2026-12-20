@@ -1,5 +1,6 @@
 import type { SuggestionComment } from '../components/SuggestionComments';
 import type { Genre } from '@casperaki/song-schema/schemas';
+import type { StoredTimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { defaultBrainClient } from './client';
 import type { PlaybackPayload } from './playback';
@@ -57,6 +58,8 @@ interface ProposalBase {
   readonly comments: readonly SuggestionComment[];
   /** Exported into the pattern library (bank-index.json). */
   readonly inLibrary: boolean;
+  /** The metre of a pattern from the three-four or six-eight banks; none for the common-time proposals. */
+  readonly timeSignature?: StoredTimeSignature;
 }
 
 export type PatternProposal =

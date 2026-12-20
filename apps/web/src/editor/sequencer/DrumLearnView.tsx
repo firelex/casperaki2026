@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { DrumKit3D } from './DrumKit3D';
 import { drumHitsOfBar, drumsToAbc, stickDrums } from './drumNotation';
 import { Score } from './Score';
@@ -9,7 +11,7 @@ import { Score } from './Score';
  * kit notation with the sticking (R and L over the hits) and, below, the kit with the sticks playing it. Fills the
  * detail window; full screen on request.
  */
-export function DrumLearnView({ pattern, bpm, beat }: { pattern: ReadonlyMap<number, ReadonlySet<number>>; bpm: number; beat: number | undefined }) {
+export function DrumLearnView({ pattern, bpm, beat, timeSignature }: { pattern: ReadonlyMap<number, ReadonlySet<number>>; bpm: number; beat: number | undefined; timeSignature: TimeSignature }) {
   const ref = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   useEffect(() => {
@@ -19,9 +21,10 @@ export function DrumLearnView({ pattern, bpm, beat }: { pattern: ReadonlyMap<num
   }, []);
   const hits = useMemo(() => drumHitsOfBar(pattern), [pattern]);
   const sticking = useMemo(() => stickDrums(hits), [hits]);
-  const abc = useMemo(() => drumsToAbc(hits, sticking, { bpm }), [hits, sticking, bpm]);
+  const abc = useMemo(() => drumsToAbc(hits, sticking, { bpm, timeSignature }), [hits, sticking, bpm, timeSignature]);
   // The preview loops the one bar: the position within it.
-  const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;
+  const barBeats = beatsPerBar(timeSignature);
+  const inBar = beat === undefined ? undefined : ((beat % barBeats) + barBeats) % barBeats;
   return (
     <div ref={ref} className={`flex h-full min-h-0 flex-1 flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen p-4' : ''}`}>
       <div className="flex justify-end px-3 pt-2">
@@ -38,9 +41,10 @@ export function DrumLearnView({ pattern, bpm, beat }: { pattern: ReadonlyMap<num
         <Score
           abc={abc}
           notes={[]}
-          beats={4}
+          beats={barBeats}
           songKey="C"
           bpm={bpm}
+          timeSignature={timeSignature}
           beat={inBar}
           caption="Play along: R and L over the hits are the hands (the kick is the right foot); x noteheads are cymbals and the hi-hat, the kick sits in the bottom space, the snare in the middle."
         />
@@ -53,17 +57,19 @@ export function DrumLearnView({ pattern, bpm, beat }: { pattern: ReadonlyMap<num
 }
 
 /** Drums' score alone: the bar as kit notation with the sticking, following the player. */
-export function DrumScore({ pattern, bpm, beat }: { pattern: ReadonlyMap<number, ReadonlySet<number>>; bpm: number; beat: number | undefined }) {
+export function DrumScore({ pattern, bpm, beat, timeSignature }: { pattern: ReadonlyMap<number, ReadonlySet<number>>; bpm: number; beat: number | undefined; timeSignature: TimeSignature }) {
   const hits = useMemo(() => drumHitsOfBar(pattern), [pattern]);
-  const abc = useMemo(() => drumsToAbc(hits, stickDrums(hits), { bpm }), [hits, bpm]);
-  const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;
+  const abc = useMemo(() => drumsToAbc(hits, stickDrums(hits), { bpm, timeSignature }), [hits, bpm, timeSignature]);
+  const barBeats = beatsPerBar(timeSignature);
+  const inBar = beat === undefined ? undefined : ((beat % barBeats) + barBeats) % barBeats;
   return (
     <Score
       abc={abc}
       notes={[]}
-      beats={4}
+      beats={barBeats}
       songKey="C"
       bpm={bpm}
+      timeSignature={timeSignature}
       beat={inBar}
       caption="The bar the drums repeat, as kit notation: R and L over the hits are the hands (the kick is the right foot); x noteheads are cymbals and the hi-hat."
     />

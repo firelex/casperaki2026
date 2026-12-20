@@ -7,6 +7,7 @@ import { resolveEngineNotes } from '../../audio/resolveNotes';
 import { fnv1a } from '../../audio/useLiveTransport';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { LEAD_VOCAL_NAME } from '../../types/song';
+import { chordStepInBar } from '../sequencer/ChordLane';
 import { Score } from '../sequencer/Score';
 import { DrumKit3D } from '../sequencer/DrumKit3D';
 import { isKitDrum, stickDrums, type DrumHit } from '../sequencer/drumNotation';
@@ -85,7 +86,7 @@ export function BandView({
   onPlayPause(): void;
   onClose(): void;
 }) {
-  const totalBeats = model.totalBars * 4;
+  const totalBeats = model.totalBars * model.beatsPerBar;
   // Esc closes; Space plays and pauses (the timeline's own Space is held off while the band view is open).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,7 +107,7 @@ export function BandView({
     const t = model.tracks.find((x) => x.name === RAP_TRACK);
     return (t?.clips ?? [])
       .filter((c) => !c.wordsOnly && !c.muted)
-      .map((c) => ({ start: c.startBar * 4, end: (c.startBar + c.bars) * 4, lines: c.text ?? [] }));
+      .map((c) => ({ start: c.startBar * model.beatsPerBar, end: (c.startBar + c.bars) * model.beatsPerBar, lines: c.text ?? [] }));
   }, [model]);
   const rapAt = (b: number) => raps.find((r) => b >= r.start && b < r.end);
 
@@ -131,7 +132,7 @@ export function BandView({
       sec.chordsByBar.forEach((bar, b) => {
         bar.forEach((symbol, j) => {
           if (symbol === last) return;
-          out.set((sec.startBar + b) * 16 + Math.round((j * 16) / bar.length), symbol);
+          out.set((sec.startBar + b) * model.beatsPerBar * 4 + chordStepInBar(model.timeSignature, j, bar.length), symbol);
           last = symbol;
         });
       });
@@ -182,7 +183,7 @@ export function BandView({
       </header>
       {scoreNotes.length ? (
         <div className="shrink-0">
-          <Score notes={scoreNotes} beats={Math.max(4, totalBeats)} songKey={song.key} bpm={bpm} beat={beat} chords={chords} oneLine caption="" />
+          <Score notes={scoreNotes} beats={Math.max(model.beatsPerBar, totalBeats)} songKey={song.key} bpm={bpm} timeSignature={model.timeSignature} beat={beat} chords={chords} oneLine caption="" />
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-5 pb-5">

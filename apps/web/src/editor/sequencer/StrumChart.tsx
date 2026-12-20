@@ -1,3 +1,6 @@
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { pulseTicks } from '../metre';
 import { useFollow } from './ChordDiagrams';
 import type { FretPos } from './fretboard';
 import { chordShapes, strumsOf } from './guitarChords';
@@ -16,7 +19,10 @@ export function StrumChart({
   strings,
   beats,
   beat,
+  timeSignature,
 }: {
+  /** The passage's metre: a bar line every bar, a light line on every pulse (each beat; the dotted quarters in 6/8). */
+  timeSignature: TimeSignature;
   notes: readonly { start: number; length: number }[];
   positions: readonly (FretPos | undefined)[];
   chordsByBar: readonly (readonly string[])[];
@@ -36,7 +42,10 @@ export function StrumChart({
   const y = (s: number) => tabTop + (strings - 1 - s) * gap;
   const H = y(0) + 12;
   const strums = strumsOf(notes);
-  const shapes = chordShapes(notes, positions, chordsByBar, strings);
+  const shapes = chordShapes(notes, positions, chordsByBar, timeSignature, strings);
+  const barBeats = beatsPerBar(timeSignature);
+  const bars = Math.ceil(beats / barBeats);
+  const ticks = [...pulseTicks(timeSignature, bars), { beat: bars * barBeats, barLine: true }];
   const box = useFollow(beat === undefined ? undefined : x(beat));
   const nowStrum = beat === undefined ? -1 : strums.findIndex((s) => beat >= s.start && beat < s.start + Math.max(s.length, 0.25));
   const nowShape = beat === undefined ? -1 : shapes.findIndex((s) => beat >= s.start && beat < s.end);
@@ -45,12 +54,12 @@ export function StrumChart({
     <div ref={box} className="mx-4 mb-1 overflow-x-auto rounded-[6px] bg-[#fbfbfa]">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img" aria-label="Strum chart">
         {/* Bars and beats. */}
-        {Array.from({ length: Math.ceil(beats) + 1 }, (_, b) => (
-          <g key={`b${b}`}>
-            <line x1={x(b)} x2={x(b)} y1={b % 4 === 0 ? rulerY + 4 : rulerY + 10} y2={y(0)} stroke={b % 4 === 0 ? '#15161a' : '#e3e3e6'} strokeWidth={b % 4 === 0 ? 1 : 1} />
-            {b % 4 === 0 && b < beats ? (
+        {ticks.map(({ beat: b, barLine }, k) => (
+          <g key={`b${k}`}>
+            <line x1={x(b)} x2={x(b)} y1={barLine ? rulerY + 4 : rulerY + 10} y2={y(0)} stroke={barLine ? '#15161a' : '#e3e3e6'} strokeWidth={1} />
+            {barLine && b < beats ? (
               <text x={x(b) + 3} y={rulerY} fontSize={10} fill="#7a7c84" fontFamily={font}>
-                {b / 4 + 1}
+                {Math.round(b / barBeats) + 1}
               </text>
             ) : null}
           </g>

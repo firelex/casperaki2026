@@ -1,3 +1,5 @@
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { ChordTonePattern } from '../api/patterns';
 import { RollGrid } from './RollGrid';
 
@@ -22,12 +24,13 @@ const overC = (semitones: number) => {
  * (highest at the top). Over other chords each note moves to the nearest
  * chord tone, so the shape stays and the notes follow the harmony.
  */
-export function ChordToneGrid({ pattern }: { pattern: ChordTonePattern }) {
-  const beats = pattern.bars * 4;
+export function ChordToneGrid({ pattern, timeSignature }: { pattern: ChordTonePattern; timeSignature: TimeSignature }) {
+  const beats = pattern.bars * beatsPerBar(timeSignature);
   const pitches = [...new Set(pattern.notes.map(([, p]) => overC(p)))].sort((a, b) => b - a);
   return (
     <RollGrid
       beats={beats}
+      timeSignature={timeSignature}
       rows={pitches.map((p) => ({
         key: p,
         label: noteName(p),

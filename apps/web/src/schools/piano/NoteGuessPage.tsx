@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 
 import { Keyboard } from '../../editor/sequencer/LearnView'
 import { Score } from '../../editor/sequencer/Score'
+import { FOUR_FOUR } from '@casperaki/song-schema/time-signature'
 import { SchoolHeader } from '../../layout/SchoolHeader'
 import { BANK, LinePicker, SITUATIONS, type Situation } from './lines'
 import { useMidiKeyboard } from '../../midi/midi'
@@ -222,7 +223,7 @@ export function NoteGuessPage() {
             {target === undefined ? (
               <p className="py-16 text-center text-[17px] text-white/55">Set the lowest and highest note, then press Start.</p>
             ) : (
-              <Score abc={guessAbc(question!)} notes={[]} beats={4} songKey="C" bpm={60} beat={undefined} caption="" />
+              <Score abc={guessAbc(question!)} notes={[]} beats={4} songKey="C" bpm={60} timeSignature={FOUR_FOUR} beat={undefined} caption="" />
             )}
           </div>
           <div className="min-h-0 flex-1 px-4 pb-2">

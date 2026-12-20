@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
+import { beatsPerBar as beatsPerBarOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { tempoText } from '../metre';
 import type { SeqNote, SeqSection, SeqTrack } from '../sequencerModel';
 import { KEY_ROW_BASE, PianoRoll, Segmented, SmallButton } from './ClipDetail';
 import { resolveColor } from './layout';
@@ -24,7 +27,7 @@ export function TrackOverview({
   track,
   sections,
   totalBars,
-  beatsPerBar,
+  timeSignature,
   songTitle,
   soundName,
   songKey,
@@ -37,8 +40,8 @@ export function TrackOverview({
   track: SeqTrack;
   sections: readonly SeqSection[];
   totalBars: number;
-  /** The song's beats a bar (the model's). */
-  beatsPerBar: number;
+  /** The song's metre (the model's). */
+  timeSignature: TimeSignature;
   songTitle: string;
   soundName: string | undefined;
   songKey: string;
@@ -51,6 +54,7 @@ export function TrackOverview({
   /** Export this track (MIDI, audio); the score PDF is added here. */
   exportItems: readonly ExportItem[];
 }) {
+  const beatsPerBar = beatsPerBarOf(timeSignature);
   const [view, setView] = useNoteView('score');
   const [grid, setGrid] = useState<Grid>(16);
   // Open with the whole song across the window.
@@ -69,12 +73,12 @@ export function TrackOverview({
   const exportPdf = async () => {
     setPdf('making');
     try {
-      const abc = notesToAbc(scoreNotes, { beats, key: songKey, bpm, marks, barNumbers: true });
+      const abc = notesToAbc(scoreNotes, { beats, key: songKey, bpm, timeSignature, marks, barNumbers: true });
       await downloadScorePdf(abc, {
         fileName: `${safeName(songTitle)}-${safeName(track.name)}.pdf`,
         songTitle,
         part: soundName ? `${track.name} (${soundName})` : track.name,
-        details: `${bpm} BPM · key ${songKey} · ${totalBars} bars`,
+        details: `${tempoText(timeSignature, bpm)} BPM · key ${songKey} · ${totalBars} bars`,
       });
       setPdf('idle');
     } catch (err) {
@@ -151,7 +155,7 @@ export function TrackOverview({
           ) : notes.notes.length === 0 ? (
             <p className="px-5 py-10 text-[14px] text-white/55">The engine plays no notes for this track.</p>
           ) : view === 'score' ? (
-            <Score notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} beat={playheadBeat} marks={marks}
+            <Score notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} timeSignature={timeSignature} beat={playheadBeat} marks={marks}
               barNumbers
               title={songTitle}
               subtitle={`Part: ${soundName ? `${track.name} (${soundName})` : track.name}`}
@@ -162,7 +166,7 @@ export function TrackOverview({
               <PianoRoll
                 notes={notes.notes}
                 beats={beats}
-                beatsPerBar={beatsPerBar}
+                timeSignature={timeSignature}
                 grid={grid}
                 pxPerBeat={pxPerBeat}
                 color={resolveColor(track.color)}

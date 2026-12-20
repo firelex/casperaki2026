@@ -1,12 +1,14 @@
 /**
  * The song as a Standard MIDI File (type 1): one track per instrument with
  * the notes the playback engine plays (its own resolver's output), drums on
- * channel 10 with General MIDI note numbers, plus tempo, 4/4, the key and
- * the sections as markers. Pure: tested without the engine.
+ * channel 10 with General MIDI note numbers, plus tempo, the song's metre
+ * (its time signature), the key and the sections as markers. Pure: tested without the engine.
  */
 
 import { Midi } from '@tonejs/midi';
 import { parseMidi, writeMidi } from 'midi-file';
+
+import { beatsPerBar, parseTimeSignature, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import type { EngineEvents } from '../audio/resolveNotes';
 import { parseKey } from '../editor/sequencer/notation';
@@ -40,6 +42,14 @@ export interface MidiSongInfo {
   /** Instruments in display order (song track names). */
   readonly instruments: readonly string[];
   readonly sections: readonly { readonly name: string; readonly startBar: number }[];
+  /** The song's metre: the file's time signature, and how long a bar is (in quarter notes) for the section markers. */
+  readonly timeSignature: TimeSignature;
+}
+
+/** The time signature meta event's [numerator, denominator]. */
+function midiTimeSignature(ts: TimeSignature): [number, number] {
+  const [num, den] = parseTimeSignature(ts).split('/').map(Number);
+  return [num!, den!];
 }
 
 /** Which song instrument an engine track belongs to ("Drums-kicks" → Drums, "Bass(long notes)" → Bass). */
@@ -53,8 +63,9 @@ export function buildSongMidi(events: EngineEvents, info: MidiSongInfo): Uint8Ar
   const midi = new Midi();
   midi.header.setTempo(events.tempo);
   midi.header.name = info.title;
-  midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
-  for (const s of info.sections) midi.header.meta.push({ type: 'marker', text: s.name, ticks: s.startBar * 4 * PPQ });
+  midi.header.timeSignatures.push({ ticks: 0, timeSignature: midiTimeSignature(info.timeSignature) });
+  const barTicks = beatsPerBar(info.timeSignature) * PPQ;
+  for (const s of info.sections) midi.header.meta.push({ type: 'marker', text: s.name, ticks: s.startBar * barTicks });
   midi.header.update();
 
   // Engine tracks grouped by instrument, in the song's order.

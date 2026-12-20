@@ -1,3 +1,5 @@
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { useFollow } from './ChordDiagrams';
 import type { FretPos } from './fretboard';
 
@@ -12,7 +14,8 @@ export interface FrettedNote {
  * Tablature (Learn for guitar and bass): a line per string, the highest at the top, each note's fret on its string at
  * its time (beats spread evenly across the passage), the notes sounding now and the playhead in red.
  */
-export function TabStrip({ notes, strings, beats, beat }: { notes: readonly FrettedNote[]; strings: number; beats: number; beat: number | undefined }) {
+export function TabStrip({ notes, strings, beats, beat, timeSignature }: { notes: readonly FrettedNote[]; strings: number; beats: number; beat: number | undefined; timeSignature: TimeSignature }) {
+  const barBeats = beatsPerBar(timeSignature);
   // A fixed width per beat (wide enough for a fret number per 16th apart), scrolled to follow the playhead (owner
   // 2026-11-29: the tab "should auto-scroll").
   const perBeat = 72;
@@ -34,8 +37,8 @@ export function TabStrip({ notes, strings, beats, beat }: { notes: readonly Fret
         {Array.from({ length: strings }, (_, s) => (
           <line key={s} x1={left - 6} x2={W - 10} y1={y(s)} y2={y(s)} stroke="#9a9ca4" strokeWidth={1} />
         ))}
-        {Array.from({ length: Math.floor(beats / 4) + 1 }, (_, b) => (
-          <line key={`bar${b}`} x1={x(b * 4)} x2={x(b * 4)} y1={y(strings - 1)} y2={y(0)} stroke="#15161a" strokeWidth={1} />
+        {Array.from({ length: Math.floor(beats / barBeats) + 1 }, (_, b) => (
+          <line key={`bar${b}`} x1={x(b * barBeats)} x2={x(b * barBeats)} y1={y(strings - 1)} y2={y(0)} stroke="#15161a" strokeWidth={1} />
         ))}
         {notes.map((n, i) =>
           n.pos ? (

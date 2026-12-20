@@ -1,3 +1,5 @@
+import { beatsPerBar, beatsPerPulse, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 const SLOTS_PER_BEAT = 4; // 16th notes
 
 export interface RollRow {
@@ -7,11 +9,14 @@ export interface RollRow {
 }
 
 /**
- * A small piano roll: labelled rows (top row first), 16th-note columns, beat
- * and bar lines, each note a bar from its start for its length.
+ * A small piano roll: labelled rows (top row first), 16th-note columns, pulse
+ * (each beat; the dotted quarters in 6/8) and bar lines of the pattern's metre,
+ * each note a bar from its start for its length.
  */
-export function RollGrid({ rows, beats }: { rows: readonly RollRow[]; beats: number }) {
+export function RollGrid({ rows, beats, timeSignature }: { rows: readonly RollRow[]; beats: number; timeSignature: TimeSignature }) {
   const slots = beats * SLOTS_PER_BEAT;
+  const barSlots = beatsPerBar(timeSignature) * SLOTS_PER_BEAT;
+  const pulseSlots = beatsPerPulse(timeSignature) * SLOTS_PER_BEAT;
   return (
     <div className="overflow-x-auto">
       <div className="inline-grid min-w-full gap-y-[3px]" style={{ gridTemplateColumns: '92px 1fr' }}>
@@ -22,7 +27,7 @@ export function RollGrid({ rows, beats }: { rows: readonly RollRow[]; beats: num
               {Array.from({ length: slots }, (_, s) => (
                 <span
                   key={s}
-                  className={`absolute top-0 h-full ${s % (4 * SLOTS_PER_BEAT) === 0 ? 'border-l border-white/40' : s % SLOTS_PER_BEAT === 0 ? 'border-l border-white/15' : ''}`}
+                  className={`absolute top-0 h-full ${s % barSlots === 0 ? 'border-l border-white/40' : s % pulseSlots === 0 ? 'border-l border-white/15' : ''}`}
                   style={{
                     left: `${(s / slots) * 100}%`,
                     width: `${100 / slots}%`,

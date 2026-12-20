@@ -5,7 +5,7 @@ import { schoolsApi } from '../../api/schools';
 import { HandModeToggle, Keyboard } from '../../editor/sequencer/LearnView';
 import { PianoHand } from '../../editor/sequencer/PianoHand';
 import { Score } from '../../editor/sequencer/Score';
-import { exerciseBeats, type School } from '../school';
+import { exerciseBeats, exerciseTimeSignature, type School } from '../school';
 import type { Exercise } from './exercise';
 import { liveNotes } from './liveHands';
 import { speakIntro } from './intro';
@@ -66,7 +66,7 @@ export const PIANO: School<Exercise> = {
         songKey="C"
         bpm={exercise.bpm}
         beat={beat}
-        meter={exercise.meter}
+        timeSignature={exerciseTimeSignature(exercise)}
         grandStaff
         staffOf={staffOfHand}
         keepCase

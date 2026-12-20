@@ -35,7 +35,7 @@ describe('drum notation', () => {
 
   it('writes one bar on a percussion staff, chords for hits together, the sticking above', () => {
     const hits = drumHitsOfBar(bar({ [KICK]: [0, 16], [SNARE]: [8, 24], [HAT]: [0, 4, 8, 12, 16, 20, 24, 28] }));
-    const abc = drumsToAbc(hits, stickDrums(hits), { bpm: 100 });
+    const abc = drumsToAbc(hits, stickDrums(hits), { bpm: 100, timeSignature: '4/4' });
     expect(abc).toContain('clef=perc');
     expect(abc).toContain('L:1/32');
     expect(abc).toContain('"^R"[!style=x!gF]4');
@@ -45,8 +45,20 @@ describe('drum notation', () => {
     expect([...body.matchAll(/\](\d+)|[a-gA-G](\d+)/gu)].reduce((s, m) => s + Number(m[1] ?? m[2]), 0)).toBe(32);
   });
 
+  it('a waltz bar of kit notation is 3 beats (24 32nds) under M:3/4; a 6/8 bar the same under M:6/8', () => {
+    const hits = drumHitsOfBar(bar({ [KICK]: [0], [SNARE]: [8, 16] }));
+    const waltz = drumsToAbc(hits, stickDrums(hits), { bpm: 90, timeSignature: '3/4' });
+    expect(waltz).toContain('M:3/4');
+    expect(waltz.split('\n').at(-1)).toBe('F8 "^R"c8 "^L"c8 |]');
+    const jig = drumsToAbc(drumHitsOfBar(bar({ [KICK]: [0, 12] })), ['F', 'F'], { bpm: 120, timeSignature: '6/8' });
+    expect(jig).toContain('M:6/8');
+    expect(jig).toContain('Q:3/8=80');
+    expect(jig.split('\n').at(-1)).toBe('F12 F12 |]');
+    expect(() => drumsToAbc([{ pitch: SNARE, start: 3 }], ['L'], { bpm: 90, timeSignature: '3/4' })).toThrow('outside the bar');
+  });
+
   it('a bar that starts late begins with a rest', () => {
-    const abc = drumsToAbc([{ pitch: SNARE, start: 1 }], ['L'], { bpm: 100 });
+    const abc = drumsToAbc([{ pitch: SNARE, start: 1 }], ['L'], { bpm: 100, timeSignature: '4/4' });
     expect(abc.split('\n').at(-1)).toMatch(/^z8 /u);
   });
 });

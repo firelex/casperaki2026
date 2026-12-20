@@ -411,10 +411,13 @@ export function TimelineView() {
   });
 
   const bpm = viewSong?.bpm ?? 120;
-  // The song's bar, from the model (its metre). No song open: 0, nothing is drawn or played (the view returns early
-  // below, once its hooks have run).
-  const beatsInBar = model ? model.beatsPerBar : 0;
-  const secondsPerBar = model ? secondsPerBarOf(model.timeSignature, bpm) : 0;
+  // The song's bar, from the model (its metre): its beats and its length in seconds. No song open: none (the view
+  // returns early below, once its hooks have run; the handlers that need the bar ask for it with needBar).
+  const songBar = model ? { beats: model.beatsPerBar, seconds: secondsPerBarOf(model.timeSignature, bpm) } : undefined;
+  const needBar = (): { beats: number; seconds: number } => {
+    if (!songBar) throw new Error('No song is open: the timeline has no bar length.');
+    return songBar;
+  };
 
   const fit = useCallback(() => {
     const el = scrollerRef.current;
@@ -429,7 +432,7 @@ export function TimelineView() {
   }, [fit, pxPerBar]);
 
   const px = pxPerBar ?? 24;
-  const playheadBar = isThisSong ? currentSeconds / secondsPerBar : 0;
+  const playheadBar = isThisSong && songBar ? currentSeconds / songBar.seconds : 0;
   const playheadX = HEADER_W + playheadBar * px;
 
   // Keep the playhead in view while playing.
@@ -441,12 +444,13 @@ export function TimelineView() {
     if (playheadX < left || playheadX > right) el.scrollLeft = Math.max(0, playheadX - HEADER_W - 120);
   }, [playheadX, follow, playing]);
 
-  const range: BarRange | undefined = live.loopRange
-    ? { start: live.loopRange.start / secondsPerBar, end: live.loopRange.end / secondsPerBar }
+  const range: BarRange | undefined = live.loopRange && songBar
+    ? { start: live.loopRange.start / songBar.seconds, end: live.loopRange.end / songBar.seconds }
     : undefined;
   const setRange = useCallback(
-    (r: BarRange | undefined) => livePlayer.setLoopRange(r ? { start: r.start * secondsPerBar, end: r.end * secondsPerBar } : undefined),
-    [secondsPerBar],
+    (r: BarRange | undefined) => livePlayer.setLoopRange(r ? { start: r.start * needBar().seconds, end: r.end * needBar().seconds } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar reads songBar, whose length is the dependency
+    [songBar?.seconds],
   );
 
   const selectionBase: Omit<SelectionActions, 'aceLayer'> = {
@@ -457,12 +461,12 @@ export function TimelineView() {
       livePlayer.setLooping(true);
       if (!playing) {
         if (liveKey && livePlayer.isLoaded(liveKey)) playPause();
-        else seek(range.start * secondsPerBar);
+        else seek(range.start * needBar().seconds);
       }
     },
     onPlay: () => {
       if (!range) return;
-      seek(range.start * secondsPerBar);
+      seek(range.start * needBar().seconds);
       if (!playing && liveKey && livePlayer.isLoaded(liveKey)) playPause();
     },
     onClear: () => setRange(undefined),
@@ -474,7 +478,8 @@ export function TimelineView() {
   /** Learn's practice tempo (owner 2026-11-29: "the ability to change the tempo in the learn function for practice"):
    *  the preview plays at it; undefined: the song's. */
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
-  const previewSecondsPerBar = (beatsInBar * 60) / (practiceBpm ?? bpm);
+  /** A bar of the detail window's pattern in seconds, at the practice tempo (a song must be open). */
+  const previewBarSeconds = (): number => (needBar().beats * 60) / (practiceBpm ?? bpm);
   // The open track's pattern in the open section, as a song of its own: what
   // the detail window plays. Drums: exactly the bar shown (the bar the engine repeats).
   const preview = useMemo(() => {
@@ -633,7 +638,7 @@ export function TimelineView() {
       run: async () => {
         if (!viewSong) throw new Error('No song is open.');
         const events = await resolveEngineEvents(await player.payloadOf(key, fetch));
-        const bytes = buildSongMidi(events, { title: what.fileName, key: viewSong.key, instruments: [what.track], sections: what.sections });
+        const bytes = buildSongMidi(events, { title: what.fileName, key: viewSong.key, timeSignature: timeSignatureOf(viewSong), instruments: [what.track], sections: what.sections });
         downloadBytes(bytes, `${fileStem(what.fileName)}.mid`, 'audio/midi');
       },
     },
@@ -669,14 +674,16 @@ export function TimelineView() {
   const playPreview = useCallback(
     (fromBeat: number, toBeat: number, resume = false) => {
       if (!detailSection) throw new Error('No section is open.');
-      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar, beatsPerBar: beatsInBar });
+      const bar = needBar();
+      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewBarSeconds(), songSecondsPerBar: bar.seconds, beatsPerBar: bar.beats });
       // One thing plays at a time: the other player pauses where it is.
       startDetailPlay(plan, resume, {
         pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
         song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
       });
     },
-    [songLoan, alone, detailSection, previewSecondsPerBar, secondsPerBar, playKey, playFetch, liveKey, fetchPayload],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar and previewBarSeconds read the bar and tempos listed
+    [songLoan, alone, detailSection, songBar?.beats, songBar?.seconds, practiceBpm, bpm, playKey, playFetch, liveKey, fetchPayload],
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
@@ -684,7 +691,6 @@ export function TimelineView() {
   // stretched with it (owner 2026-11-29: the drums lost "coordination" when the tempo changed); until the swap is done
   // the clock and the click go by the tempo of the audio still playing (practiceTempo.ts).
   const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
-  const previewAudioSecondsPerBar = (beatsInBar * 60) / previewAudioBpm;
 
   /** The lead's take (MIDI keyboard recording, spec 2026-12-11), on the player that plays: alone, the detail window's
    *  (the lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys"); Solo off, the song's (ruling
@@ -697,24 +703,26 @@ export function TimelineView() {
         other: livePlayer,
         key: playKey,
         fetch: playFetch,
-        secOf: (beat) => (beat / beatsInBar) * previewSecondsPerBar,
+        secOf: (beat) => (beat / needBar().beats) * previewBarSeconds(),
         lead: { lane: 'Keys' },
         muteMemo: patternMuteMemo,
       });
     }
     if (!liveKey || !detailSection) return undefined;
-    const sectionAt = detailSection.startBar * secondsPerBar;
+    const bar = needBar();
+    const sectionAt = detailSection.startBar * bar.seconds;
     return heldRecorder({
       player: livePlayer,
       other: patternPlayer,
       key: liveKey,
       fetch: fetchPayload,
-      secOf: (beat) => sectionAt + (beat / beatsInBar) * secondsPerBar,
+      secOf: (beat) => sectionAt + (beat / bar.beats) * bar.seconds,
       lead: { track: LEAD_VOCAL_NAME },
       muteMemo: songMuteMemo,
       loan: songLoan,
     });
-  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, previewSecondsPerBar, liveKey, fetchPayload, detailSection, secondsPerBar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar and previewBarSeconds read the bar and tempos listed
+  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, songBar?.beats, songBar?.seconds, practiceBpm, bpm, liveKey, fetchPayload, detailSection]);
 
   /** Leaving the detail window: stop its player. The song's is untouched, unless the window started it (Solo off):
    *  then it pauses and the timeline's loop is put back as it was. */
@@ -753,17 +761,23 @@ export function TimelineView() {
       setActiveSegment(sec.name);
       if (!playing) {
         if (liveKey && livePlayer.isLoaded(liveKey)) {
-          livePlayer.seek(sec.startBar * secondsPerBar);
+          livePlayer.seek(sec.startBar * needBar().seconds);
           playPause();
-        } else seek(sec.startBar * secondsPerBar);
+        } else seek(sec.startBar * needBar().seconds);
       }
     },
-    [setRange, setActiveSegment, playing, liveKey, secondsPerBar, playPause, seek],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- needBar reads songBar, whose length is listed
+    [setRange, setActiveSegment, playing, liveKey, songBar?.seconds, playPause, seek],
   );
 
   if (!viewSong || !model) {
     return <div className="flex h-full items-center justify-center text-[15px] text-muted">No song loaded.</div>;
   }
+  // A song is open from here on: its bar, the detail window's at the practice tempo and at the tempo of the audio
+  // playing (practiceTempo.ts).
+  const { beats: beatsInBar, seconds: secondsPerBar } = needBar();
+  const previewSecondsPerBar = previewBarSeconds();
+  const previewAudioSecondsPerBar = (beatsInBar * 60) / previewAudioBpm;
 
   const width = model.totalBars * px;
   const sectionIndexAt = (bar: number) => model.sections.findIndex((s) => bar >= s.startBar && bar < s.startBar + s.bars);
@@ -2520,7 +2534,7 @@ export function TimelineView() {
           track={model.tracks.find((t) => t.name === dialog.track)!}
           sections={model.sections}
           totalBars={model.totalBars}
-          beatsPerBar={model.beatsPerBar}
+          timeSignature={model.timeSignature}
           songTitle={songTitle}
           soundName={soundNames[dialog.track]}
           songKey={viewSong.key}

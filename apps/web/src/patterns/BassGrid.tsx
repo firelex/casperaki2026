@@ -1,3 +1,5 @@
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { BassHit } from '../api/patterns';
 import { RollGrid } from './RollGrid';
 
@@ -10,14 +12,17 @@ const INTERVAL_NAMES: Record<number, string> = {
  * A chord-relative bass pattern as a small piano roll: one row per interval
  * from the chord root (highest at the top), 16th-note columns, bar lines.
  */
-export function BassGrid({ pattern }: { pattern: readonly BassHit[] }) {
+export function BassGrid({ pattern, timeSignature }: { pattern: readonly BassHit[]; timeSignature: TimeSignature }) {
   const end = Math.max(...pattern.map(([pos, len]) => pos + len));
-  const beats = Math.max(8, Math.ceil(end / 4) * 4);
+  // Whole bars of the metre, two at least.
+  const bar = beatsPerBar(timeSignature);
+  const beats = Math.max(2 * bar, Math.ceil(end / bar) * bar);
   const intervals = [...new Set(pattern.map(([, , semi]) => semi))].sort((a, b) => b - a);
   const name = (semi: number) => INTERVAL_NAMES[semi] ?? `${semi > 0 ? '+' : ''}${semi} st`;
   return (
     <RollGrid
       beats={beats}
+      timeSignature={timeSignature}
       rows={intervals.map((semi) => ({
         key: semi,
         label: name(semi),

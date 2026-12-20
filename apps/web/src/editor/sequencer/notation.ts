@@ -21,10 +21,15 @@
  *   - a sung part (notes with syllables) stays on one staff, with its lyrics
  *     under the notes (ABC w: lines): a syllable on a note's first written
  *     piece, held (_) over its tied pieces, skipped (*) on a note without one;
- *   - for the piano school (options `meter`, `staffOf`, `grandStaff`): 3/4 or 4/4, the hand (not the pitch) choosing
+ *   - in the song's metre (option `timeSignature`, required), written in the M: field; in six-eight the eighths are
+ *     beamed in groups of three (written together, a space between the dotted-quarter groups) and the tempo is given in
+ *     dotted quarters;
+ *   - for the piano school (options `staffOf`, `grandStaff`): the hand (not the pitch) choosing
  *     the staff, both staves always drawn with whole-bar rests, each staff's words under it, dynamics (!p! / !f!) on
  *     the note where they start, both hands' fingers above their notes, and words that keep their capitals (keepCase).
  */
+
+import { beatsPerBar, parseTimeSignature, shownTempo, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 export interface ScoreNote {
   readonly pitch: number;
@@ -40,6 +45,17 @@ export interface ScoreNote {
 }
 
 const STEPS_PER_BEAT = 4; // 16ths
+/** A 6/8 beam group (a dotted quarter), in 16ths. */
+const COMPOUND_GROUP = 6;
+
+/** The tempo the score is timed at (abcjs's TimingCallbacks `qpm`, counted in the metre's beat: the dotted quarter in
+ *  6/8, a whole number since abcjs reads it with parseInt) and the quarter-note tempo that comes to, for turning the
+ *  score's milliseconds into beats and back. A metre counted in quarters: the song's bpm as it is. */
+export function scoreTempo(ts: TimeSignature, bpm: number): { qpm: number; quarterBpm: number } {
+  const shown = shownTempo(ts, bpm);
+  if (shown.unit === 'dotted quarter') return { qpm: shown.value, quarterBpm: shown.value * 1.5 };
+  return { qpm: bpm, quarterBpm: bpm };
+}
 /** Written lengths in 16ths, longest first (whole, dotted half, half, dotted quarter, quarter, dotted 8th, 8th, 16th). */
 const WRITTEN = [16, 12, 8, 6, 4, 3, 2, 1];
 const SPLIT_PITCH = 60; // middle C
@@ -292,6 +308,7 @@ function staffMeasures(
   spellBy: ReadonlyMap<number, string> = chords,
   lyrics = false,
   keepCase = false,
+  beamGroup = 0,
 ): string[] {
   const keyAcc = keyAccidentals(key.fifths);
   const chordPositions = [...spellBy.keys()].sort((a, b) => a - b);
@@ -388,7 +405,9 @@ function staffMeasures(
         const body = ev.pitches.map((p, k) => (fingered?.[k] !== undefined ? `!${fingered[k]}!` : '') + pitchText(p)).join('');
         const dynamic = first && ev.dynamic ? `!${ev.dynamic}!` : '';
         const tie = i < parts.length - 1 || ev.tieNext ? '-' : '';
-        out += `${dynamic}${ev.pitches.length > 1 ? `[${body}]` : body}${dur}${tie} `;
+        // 6/8 (beamGroup > 0): notes inside a dotted-quarter group written together, so abcjs beams them.
+        const gap = beamGroup > 0 && (pos + len) % beamGroup !== 0 ? '' : ' ';
+        out += `${dynamic}${ev.pitches.length > 1 ? `[${body}]` : body}${dur}${tie}${gap}`;
         // The syllable under this written note (taken out into the w: line by abcLines).
         if (lyrics) out += `${LYRIC_OPEN}${i > 0 || ev.held ? '_' : ev.lyric !== undefined ? lyricToken(ev.lyric, keepCase) : '*'}${LYRIC_CLOSE}`;
       }
@@ -431,6 +450,12 @@ function abcLines(measures: readonly string[], perLine = MEASURES_PER_LINE): { m
   return lines;
 }
 
+/** The Q: field: quarter notes a minute, or dotted quarters in 6/8 (as shownTempo rounds them). */
+export function tempoField(ts: TimeSignature, bpm: number): string {
+  const shown = shownTempo(ts, bpm);
+  return shown.unit === 'dotted quarter' ? `Q:3/8=${shown.value}` : `Q:1/4=${Math.round(bpm)}`;
+}
+
 /** The passage as an ABC tune on a grand staff. `beats` is its length (whole bars). */
 export function notesToAbc<N extends ScoreNote>(
   notes: readonly N[],
@@ -450,8 +475,8 @@ export function notesToAbc<N extends ScoreNote>(
     chords?: ReadonlyMap<number, string>;
     /** Every bar on one line (the band view's melody, scrolling sideways). */
     oneLine?: boolean;
-    /** Beats a bar, in quarter notes (3/4 or 4/4; 4 when absent). */
-    meter?: 3 | 4;
+    /** The metre: common time, three-four (the waltz; the piano school's waltz exercises) or six-eight. */
+    timeSignature: TimeSignature;
     /** The staff each note goes on (the piano school: the hand decides, so the notes carry their hand); by pitch at
      *  middle C when absent. */
     staffOf?: (n: N) => 'treble' | 'bass';
@@ -466,12 +491,12 @@ export function notesToAbc<N extends ScoreNote>(
   if (opts.barsPerLine !== undefined && !(Number.isInteger(opts.barsPerLine) && opts.barsPerLine >= 1)) {
     throw new Error(`notesToAbc: barsPerLine must be a whole number of bars, got ${opts.barsPerLine}`);
   }
-  const meter = opts.meter ?? 4;
-  if (meter !== 3 && meter !== 4) throw new Error(`notesToAbc: meter ${String(meter)} is not 3 or 4`);
+  const ts = parseTimeSignature(opts.timeSignature);
   const keepCase = opts.keepCase === true;
-  const STEPS_PER_BAR = meter * STEPS_PER_BEAT;
+  const STEPS_PER_BAR = beatsPerBar(ts) * STEPS_PER_BEAT;
+  const beamGroup = ts === '6/8' ? COMPOUND_GROUP : 0;
   const total = Math.round(opts.beats * STEPS_PER_BEAT);
-  if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${meter}/4`);
+  if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${ts}`);
   const key = parseKey(opts.key);
   const staffOf: (n: N) => 'treble' | 'bass' = opts.staffOf ?? ((n) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass'));
   const staves = notes.map((n) => {
@@ -487,10 +512,10 @@ export function notesToAbc<N extends ScoreNote>(
     'X:1',
     ...(opts.title ? [`T:${opts.title.replace(/\n/gu, ' ')}`] : []),
     ...(opts.subtitle ? [`T:${opts.subtitle.replace(/\n/gu, ' ')}`] : []),
-    `M:${meter}/4`,
+    `M:${ts}`,
     'L:1/16',
     ...(opts.barNumbers ? ['%%barnumbers 1'] : []),
-    ...(opts.bpm ? [`Q:1/4=${Math.round(opts.bpm)}`] : []),
+    ...(opts.bpm ? [tempoField(ts, opts.bpm)] : []),
   ];
   // A part that sits on one staff gets just that staff, in its clef; so does a sung
   // part (its lyrics go under one staff). Lines are broken here (four measures
@@ -501,7 +526,7 @@ export function notesToAbc<N extends ScoreNote>(
     const clef = treble.length === 0 && bass.length > 0 ? 'bass' : 'treble';
     const chords = opts.chords ?? new Map<number, string>();
     const events = chords.size ? splitAt(staffEvents(notes, total), new Set(chords.keys())) : staffEvents(notes, total);
-    const lines = abcLines(staffMeasures(events, STEPS_PER_BAR, key, marks, chords.size === 0, chords, chords, sung, keepCase), perLine);
+    const lines = abcLines(staffMeasures(events, STEPS_PER_BAR, key, marks, chords.size === 0, chords, chords, sung, keepCase, beamGroup), perLine);
     return [...head, `V:1 clef=${clef}`, `K:${key.abc}`, ...lines.flatMap((l) => [`[V:1] ${l.music}`, ...(l.words !== undefined ? [`w: ${l.words}`] : [])])].join('\n');
   }
   // Grand staff: bar by bar on both staves (no multi-bar rests), so their lines align. Each staff's words (w:) follow
@@ -510,8 +535,8 @@ export function notesToAbc<N extends ScoreNote>(
   const upEvents = chords.size ? splitAt(staffEvents(treble, total), new Set(chords.keys())) : staffEvents(treble, total);
   const upSung = treble.some((n) => n.lyric !== undefined);
   const downSung = bass.some((n) => n.lyric !== undefined);
-  const up = abcLines(staffMeasures(upEvents, STEPS_PER_BAR, key, marks, false, chords, chords, upSung, keepCase), perLine);
-  const down = abcLines(staffMeasures(staffEvents(bass, total), STEPS_PER_BAR, key, new Map(), false, new Map(), chords, downSung, keepCase), perLine);
+  const up = abcLines(staffMeasures(upEvents, STEPS_PER_BAR, key, marks, false, chords, chords, upSung, keepCase, beamGroup), perLine);
+  const down = abcLines(staffMeasures(staffEvents(bass, total), STEPS_PER_BAR, key, new Map(), false, new Map(), chords, downSung, keepCase, beamGroup), perLine);
   const withWords = (voice: 1 | 2, l: { music: string; words: string | undefined }) => [`[V:${voice}] ${l.music}`, ...(l.words !== undefined ? [`w: ${l.words}`] : [])];
   return [
     ...head,

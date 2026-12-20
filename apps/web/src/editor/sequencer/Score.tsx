@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import abcjs, { type NoteTimingEvent } from 'abcjs';
 
 import { watchDragLedgers } from './dragLedgers';
-import { notesToAbc, type ScoreNote } from './notation';
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { notesToAbc, scoreTempo, type ScoreNote } from './notation';
 
 /** A dragged note and its ledger lines. */
 const DRAG_COLOR = '#d32f2f';
@@ -49,7 +51,7 @@ export function Score<N extends ScoreNote>({
   notes,
   beats,
   songKey,
-  bpm,
+  bpm: songBpm,
   beat,
   cursorBeat,
   marks,
@@ -63,7 +65,7 @@ export function Score<N extends ScoreNote>({
   onDragPitch,
   abc: abcText,
   oneLine = false,
-  meter,
+  timeSignature,
   staffOf,
   grandStaff,
   keepCase,
@@ -91,8 +93,9 @@ export function Score<N extends ScoreNote>({
   staffWidth?: number;
   /** Keep the words' capitals as stored (the piano school). */
   keepCase?: boolean;
-  /** Beats a bar (3/4 or 4/4; 4 when absent). */
-  meter?: 3 | 4;
+  /** The passage's metre (the song's, or the piano school exercise's); `abc` text carries its own M: line,
+   *  which must say the same. */
+  timeSignature: TimeSignature;
   /** The staff each note goes on (the piano school: the hand decides, so the notes carry their hand); by pitch at
    *  middle C when absent. */
   staffOf?: (n: N) => 'treble' | 'bass';
@@ -159,14 +162,18 @@ export function Score<N extends ScoreNote>({
   /** When abcjs last reported a click on a note (dragging on): the page's click that follows is not white space. */
   const pickedAt = useRef(0);
   const draggable = onDragPitch !== undefined;
+  // The score is timed in the metre's beat (abcjs counts 6/8 in dotted quarters, in whole numbers): `bpm` below is the
+  // quarter-note tempo that timing comes to (the song's bpm when the beat is a quarter), so its milliseconds and beats
+  // agree.
+  const { qpm, quarterBpm: bpm } = scoreTempo(timeSignature, songBpm);
 
   // The notation as text: the score is engraved again only when it changes (notes handed in again unchanged, e.g. on a
   // re-render while playing, leave it and its highlight alone; owner 2026-11-29: the highlight "flickers").
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}), ...(barsPerLine ? { barsPerLine } : {}) }),
-    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff, keepCase, barsPerLine],
+      notesToAbc(notes, { beats, key: songKey, bpm: songBpm, timeSignature, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}), ...(barsPerLine ? { barsPerLine } : {}) }),
+    [abcText, notes, beats, songKey, songBpm, timeSignature, oneLine, marks, barNumbers, title, subtitle, chords, staffOf, grandStaff, keepCase, barsPerLine],
   );
   useEffect(() => {
     const el = ref.current;
@@ -174,7 +181,7 @@ export function Score<N extends ScoreNote>({
     const [tune] = abcjs.renderAbc(el, abc, {
       // One line: drawn at its own width (about 170 px a bar) and scrolled; otherwise fitted to the width.
       ...(oneLine ? {} : { responsive: 'resize' as const }),
-      staffwidth: staffWidth ?? (oneLine ? Math.max(600, (beats / (meter ?? 4)) * 170) : Math.max(480, el.clientWidth - 48)),
+      staffwidth: staffWidth ?? (oneLine ? Math.max(600, (beats / beatsPerBar(timeSignature)) * 170) : Math.max(480, el.clientWidth - 48)),
       // Lines are broken in the ABC (four measures each), not by abcjs.
       // A short last line spans the width like the others.
       format: { stretchlast: 1 },
@@ -224,8 +231,8 @@ export function Score<N extends ScoreNote>({
       el.style.width = `${svg.getAttribute('width')}px`;
     }
     if (!tune) throw new Error('abcjs engraved no tune');
-    // Note timings at the song's tempo (a quarter note is one beat).
-    timings.current = new abcjs.TimingCallbacks(tune, { qpm: bpm }).noteTimings.filter((e) => e.type === 'event');
+    // Note timings at the song's tempo, in the metre's beat (see `qpm` above).
+    timings.current = new abcjs.TimingCallbacks(tune, { qpm }).noteTimings.filter((e) => e.type === 'event');
     const svg = el.querySelector('svg');
     if (!svg) throw new Error('abcjs drew no SVG');
     const line = document.createElementNS(SVG_NS, 'line');
@@ -317,7 +324,7 @@ export function Score<N extends ScoreNote>({
       el.removeEventListener('mousedown', onMouseDown, true);
       el.removeEventListener('click', onClick);
     };
-  }, [abc, bpm, oneLine, staffWidth, draggable]);
+  }, [abc, bpm, qpm, oneLine, staffWidth, draggable]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {

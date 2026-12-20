@@ -3,7 +3,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
 import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
-import { beatsPerBar as beatsPerBarOf, type TimeSignature } from '@casperaki/song-schema/time-signature';
+import { beatsPerBar as beatsPerBarOf, beatsPerPulse, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
+import { barCount as barCountAt, pulseTicks } from '../metre';
 import type { DrumKitRow } from '../../api/tracks';
 import { DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
 import { resolveColor, SILENT_CLIP_COLOR } from './layout';
@@ -60,7 +62,7 @@ export function pinchZoomed(pxPerBeat: number, factor: number): number {
   if (!Number.isFinite(factor) || factor <= 0) throw new Error(`pinch zoom: bad factor ${factor}`);
   return Math.min(MAX_PX_PER_BEAT, Math.max(MIN_PX_PER_BEAT, pxPerBeat * factor));
 }
-/** Grid choices: notes per bar, as on a DAW's grid menu. */
+/** Grid choices: note values (quarter to 32nd notes, the same in every metre), as on a DAW's grid menu. */
 const GRIDS = [4, 8, 16, 32] as const;
 type Grid = (typeof GRIDS)[number];
 /** Which part of a lead note a drag takes: the whole note (moved in time), or its start or end edge (its length). */
@@ -122,8 +124,11 @@ export function dragTargetPitch(
 const EDGE_PX = 5;
 /** A drag this long decides whether a lead note moves in pitch or in time (pixels). */
 const AXIS_PX = 4;
-/** Drum hits are stored on a 32nd-note grid: 8 steps per beat, 32 per bar. */
+/** Drum hits are stored on a 32nd-note grid: 8 steps per beat, so a bar has its beats times 8 (song-schema's
+ *  drumStepsPerBar 'legacy'). */
 const STEPS_PER_BEAT_32 = 8;
+/** 32nd notes in a whole note: the steps a grid cell of a 1/n note spans are this over n. */
+const STEPS_PER_WHOLE = QUARTERS_PER_WHOLE * STEPS_PER_BEAT_32;
 
 export type DrumScope = 'this' | 'all';
 
@@ -405,7 +410,7 @@ export function ClipDetail({
   // included) is its fingerprint: a proposal fitted to an older one is dropped.
   const chordSections = useMemo(
     () => (lead ? chordTargets(lead.sections, targets, clip.bars * barBeats) : { sections: [section.name], leftOut: [] }),
-    [lead, targets, clip.bars, section.name],
+    [lead, targets, clip.bars, barBeats, section.name],
   );
   const chordProposal = useChordProposal({
     section: section.name,
@@ -430,7 +435,7 @@ export function ClipDetail({
     <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * barBeats} labelW={LABEL_W} leadW={leadIn ? barBeats * pxPerBeat : 0} proposal={chordProposal.bars} />
   ) : undefined;
   /** Whether Play plays this track alone (the pattern song on the detail player) or with the song (the song's player). */
-  const scoreChords = useMemo(() => sectionChordMarks(section.chordsByBar), [section.chordsByBar]);
+  const scoreChords = useMemo(() => sectionChordMarks(timeSignature, section.chordsByBar), [timeSignature, section.chordsByBar]);
   const alone = playsAlone({ solo, learn, drums: track.isDrums });
   // A take plays along with the click (its count-in is the controller's), on the clock of the player that plays.
   useMetronome({ click: ((learn && clickOn) || entry.recording === 'take') && previewPlaying, timeSignature, bpm, player: alone ? patternPlayer : livePlayer });
@@ -529,7 +534,7 @@ export function ClipDetail({
     const lead = leadIn && !showScore ? barBeats * pxPerBeat : 0;
     const left = followScrollLeft(LABEL_W + lead + playBeat * pxPerBeat, scrollEl.scrollLeft, scrollEl.clientWidth, LABEL_W);
     if (left !== undefined) scrollEl.scrollLeft = left;
-  }, [follow, scrollEl, playBeat, pxPerBeat, track.isDrums, showLearn, showScore]);
+  }, [follow, scrollEl, playBeat, pxPerBeat, track.isDrums, showLearn, showScore, leadIn, barBeats]);
   // Trackpad pinch (owner 2026-12-12: "obey zoom mousepad gestures"): the width of a beat, the beat under the pointer
   // staying put; with Alt (Option), the rows' height. Browsers send a pinch as a wheel with Ctrl held, Safari as gestures.
   const zoomNow = useRef({ px: pxPerBeat, v: vZoom });
@@ -569,7 +574,7 @@ export function ClipDetail({
       scrollEl.removeEventListener('gesturestart', gesture);
       scrollEl.removeEventListener('gesturechange', gesture);
     };
-  }, [scrollEl]);
+  }, [scrollEl, leadIn, barBeats]);
   useLayoutEffect(() => {
     const k = keepBeat.current;
     if (!k || !scrollEl) return;
@@ -937,9 +942,9 @@ export function ClipDetail({
         ) : null}
         <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
           {track.isDrums && showLearn ? (
-            <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
+            <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} timeSignature={timeSignature} />
           ) : track.isDrums && drumScore ? (
-            <DrumScore pattern={drumPattern} bpm={bpm} beat={playBeat} />
+            <DrumScore pattern={drumPattern} bpm={bpm} beat={playBeat} timeSignature={timeSignature} />
           ) : track.isDrums ? (
             <DrumBar
               notes={notes}
@@ -948,7 +953,7 @@ export function ClipDetail({
               pxPerBeat={pxPerBeat}
               color={color}
               head={previewBeat !== undefined ? previewBeat % barBeats : undefined}
-              beatsPerBar={barBeats}
+              timeSignature={timeSignature}
               onCell={onCell}
               rowH={Math.round(DRUM_ROW_BASE * vZoom)}
               kit={drumKit}
@@ -961,7 +966,7 @@ export function ClipDetail({
           ) : 'error' in engineNotes ? (
             <p className="px-5 py-10 text-[14px] text-err">{engineNotes.error}</p>
           ) : shownNotes.length > 0 && showLearn && learnKind !== 'piano' ? (
-            <FretboardLearnView notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} beat={playBeat} kind={learnKind} chordsByBar={section.chordsByBar} />
+            <FretboardLearnView notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} beat={playBeat} kind={learnKind} chordsByBar={section.chordsByBar} timeSignature={timeSignature} />
           ) : shownNotes.length > 0 && showLearn ? (
             <LearnView
               notes={scoreNotes}
@@ -969,10 +974,11 @@ export function ClipDetail({
               songKey={songKey}
               bpm={bpm}
               beat={playBeat}
+              timeSignature={timeSignature}
             />
           ) : shownNotes.length > 0 && showScore && learnKind === 'guitar' ? (
             <div className="py-3">
-              <GuitarChordChart notes={scoreNotes} chordsByBar={section.chordsByBar} beats={beats} beat={playBeat} />
+              <GuitarChordChart notes={scoreNotes} chordsByBar={section.chordsByBar} beats={beats} beat={playBeat} timeSignature={timeSignature} />
             </div>
           ) : shownNotes.length > 0 && showScore ? (
             <>
@@ -987,6 +993,7 @@ export function ClipDetail({
                 beats={beats}
                 songKey={songKey}
                 bpm={bpm}
+                timeSignature={timeSignature}
                 // The note whose word is open is marked like the playing one, unless it plays: then the mark follows the
                 // playing (owner 2026-12-11: the playhead did not move after a click put it elsewhere).
                 beat={lyric?.editing !== undefined && !previewPlaying ? shownNotes[lyric.editing]!.start : playBeat}
@@ -1043,7 +1050,7 @@ export function ClipDetail({
                           ? 'Sung as written: the phrasing changes nothing here.'
                           : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
                     </p>
-                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} beatsPerBar={barBeats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing, resingOn } : {})} {...(leadIn ? { leadIn } : {})} {...selectionProps} />
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} timeSignature={timeSignature} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing, resingOn } : {})} {...(leadIn ? { leadIn } : {})} {...selectionProps} />
                   </>
                 );
               })()
@@ -1053,7 +1060,7 @@ export function ClipDetail({
             <PianoRoll
               notes={shownNotes}
               beats={beats}
-              beatsPerBar={barBeats}
+              timeSignature={timeSignature}
               grid={grid}
               pxPerBeat={pxPerBeat}
               color={color}
@@ -1263,8 +1270,11 @@ function ActionButton({ onClick, disabled, title, children }: { onClick(): void;
   );
 }
 
-/** Column shading and lines for `beats` beats in bars of `beatsPerBar`, a column a 1/`grid` note. */
-function GridColumns({ beats, beatsPerBar, grid, pxPerBeat, height }: { beats: number; beatsPerBar: number; grid: Grid; pxPerBeat: number; height: number }) {
+/** Column shading and lines for `beats` beats in bars of the metre, a column a 1/`grid` note: the bar lines strongest,
+ *  then the pulses (each beat; the dotted quarters in 6/8), then the grid. */
+function GridColumns({ beats, timeSignature, grid, pxPerBeat, height }: { beats: number; timeSignature: TimeSignature; grid: Grid; pxPerBeat: number; height: number }) {
+  const beatsPerBar = beatsPerBarOf(timeSignature);
+  const pulse = beatsPerPulse(timeSignature);
   const cellsPerBeat = grid / QUARTERS_PER_WHOLE;
   const cellW = pxPerBeat / cellsPerBeat;
   const cells = Math.round(beats * cellsPerBeat);
@@ -1277,7 +1287,8 @@ function GridColumns({ beats, beatsPerBar, grid, pxPerBeat, height }: { beats: n
       )}
       {Array.from({ length: cells }, (_, c) => {
         const onBar = (c / cellsPerBeat) % beatsPerBar === 0;
-        const onBeat = c % cellsPerBeat === 0;
+        const at = c / cellsPerBeat;
+        const onBeat = Math.abs(at / pulse - Math.round(at / pulse)) < 1e-9;
         // Zoomed far out: only the lines that stay readable.
         if (!onBar && !onBeat && cellW < 4) return null;
         if (!onBar && pxPerBeat < 6) return null;
@@ -1513,7 +1524,7 @@ function gridSnap(grid: Grid, total: number) {
 /** The selectable area: beat ruler on top (drag it to select), body below, selection over both. */
 function Selectable({
   beats,
-  beatsPerBar,
+  timeSignature,
   pxPerBeat,
   grid,
   sel,
@@ -1523,7 +1534,7 @@ function Selectable({
   resing,
   leadW = 0,
   children,
-}: SelectionProps & { beats: number; beatsPerBar: number; pxPerBeat: number; grid: Grid; resing?: ResingMenuProps | undefined; leadW?: number; children: ReactNode }) {
+}: SelectionProps & { beats: number; timeSignature: TimeSignature; pxPerBeat: number; grid: Grid; resing?: ResingMenuProps | undefined; leadW?: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const snap = gridSnap(grid, beats);
   return (
@@ -1540,7 +1551,7 @@ function Selectable({
           onPointerDown={(e) => pressRuler(e, { el: e.currentTarget, pxPerBeat, beats, grid, onSel, ...(onCursor ? { onCursor } : {}) })}
           title={onCursor ? `Drag to select; click to place the cursor (Alt: off the grid)${resing ? '; right-click to re-sing lines' : ''}` : 'Drag to select (click to clear)'}
         >
-          <BeatMarks beats={beats} beatsPerBar={beatsPerBar} pxPerBeat={pxPerBeat} />
+          <BeatMarks beats={beats} timeSignature={timeSignature} pxPerBeat={pxPerBeat} />
         </div>
         </ResingMenu>
       </div>
@@ -1565,16 +1576,19 @@ function Selectable({
   );
 }
 
-function BeatMarks({ beats, beatsPerBar, pxPerBeat }: { beats: number; beatsPerBar: number; pxPerBeat: number }) {
+/** The ruler's marks: the bar numbers, and between them a mark on every pulse of the metre (each beat; in 6/8 the
+ *  dotted quarter at beat 1.5, labelled with its eighth, ".4", as the transport counts), as the timeline's ruler. */
+function BeatMarks({ beats, timeSignature, pxPerBeat }: { beats: number; timeSignature: TimeSignature; pxPerBeat: number }) {
+  const beatsPerBar = beatsPerBarOf(timeSignature);
   // Beat labels when there is room; otherwise bar numbers, thinned out as needed.
   const showBeats = pxPerBeat >= 22;
   const barPx = pxPerBeat * beatsPerBar;
   const barEvery = barPx >= 26 ? 1 : barPx >= 13 ? 2 : barPx >= 7 ? 4 : 8;
+  const ticks = pulseTicks(timeSignature, Math.ceil(beats / beatsPerBar)).filter((t) => t.beat < beats - 1e-9);
   return (
     <>
-      {Array.from({ length: beats }, (_, b) => {
-        const onBar = b % beatsPerBar === 0;
-        const bar = Math.floor(b / beatsPerBar);
+      {ticks.map(({ beat: b, barLine: onBar }) => {
+        const bar = Math.floor(b / beatsPerBar + 1e-9);
         if (!onBar && !showBeats) return null;
         if (onBar && bar % barEvery !== 0) return null;
         return (
@@ -1583,7 +1597,7 @@ function BeatMarks({ beats, beatsPerBar, pxPerBeat }: { beats: number; beatsPerB
             className={`absolute top-0 h-full border-l pl-1 font-mono text-[10px] leading-[20px] ${onBar ? 'border-white/40 text-white/80' : 'border-white/10 text-white/40'}`}
             style={{ left: b * pxPerBeat }}
           >
-            {onBar ? bar + 1 : `.${(b % beatsPerBar) + 1}`}
+            {onBar ? bar + 1 : `.${barCountAt(timeSignature, b).count}`}
           </span>
         );
       })}
@@ -1608,7 +1622,7 @@ export function drumBarPattern(notes: readonly SeqNote[], barCount: number, beat
     const bar = Math.floor(n.start / beatsPerBar + 1e-9);
     if (bar < 0 || bar >= barCount) continue;
     const step = Math.round((n.start - bar * beatsPerBar) * STEPS_PER_BEAT_32);
-    if (step < 0 || step >= 32) continue;
+    if (step < 0 || step >= beatsPerBar * STEPS_PER_BEAT_32) continue;
     const bars = byPitch.get(n.pitch) ?? new Map<number, Set<number>>();
     const set = bars.get(bar) ?? new Set<number>();
     set.add(step);
@@ -1623,7 +1637,7 @@ export function drumBarPattern(notes: readonly SeqNote[], barCount: number, beat
 function DrumBar({
   notes,
   barCount,
-  beatsPerBar,
+  timeSignature,
   grid,
   pxPerBeat,
   color,
@@ -1642,25 +1656,26 @@ function DrumBar({
   rowH: number;
   notes: SeqNote[];
   barCount: number;
-  /** The song's beats a bar: the bar shown. */
-  beatsPerBar: number;
+  /** The song's metre: the bar shown. */
+  timeSignature: TimeSignature;
   grid: Grid;
   pxPerBeat: number;
   color: string;
   head: number | undefined;
   onCell(pitch: number, step: number, on: boolean): void;
 }) {
+  const beatsPerBar = beatsPerBarOf(timeSignature);
   const pattern = useMemo(() => drumBarPattern(notes, barCount, beatsPerBar), [notes, barCount, beatsPerBar]);
   // The whole kit, used pieces or not, plus any note outside it.
   const pitches = [...DRUM_KIT.map((d) => d.pitch), ...[...pattern.keys()].filter((p) => !DRUM_KIT.some((d) => d.pitch === p))];
   const height = pitches.length * DRUM_ROW_H;
-  const stepsPerCell = 32 / grid;
+  const stepsPerCell = STEPS_PER_WHOLE / grid;
   const cellW = (pxPerBeat * QUARTERS_PER_WHOLE) / grid;
   const stepW = pxPerBeat / STEPS_PER_BEAT_32;
   const gridW = pxPerBeat * beatsPerBar;
 
   return (
-    <Selectable beats={beatsPerBar} beatsPerBar={beatsPerBar} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
+    <Selectable beats={beatsPerBar} timeSignature={timeSignature} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
           {pitches.map((p) => {
@@ -1712,7 +1727,7 @@ function DrumBar({
           })}
         </div>
         <div className="relative" style={{ width: gridW, height }}>
-          <GridColumns beats={beatsPerBar} beatsPerBar={beatsPerBar} grid={grid} pxPerBeat={pxPerBeat} height={height} />
+          <GridColumns beats={beatsPerBar} timeSignature={timeSignature} grid={grid} pxPerBeat={pxPerBeat} height={height} />
           {pitches.map((p, row) => {
             const steps = pattern.get(p) ?? new Set<number>();
             const role = DRUM_ROLE_BY_PITCH.get(p);
@@ -1791,17 +1806,17 @@ function DrumRowMenu({ row, busy, onDrumSound, children }: { row: DrumKitRow | u
   );
 }
 
-/** A 32nd step as beat.sub ("beat 2, 3rd 16th"). */
+/** A 32nd step as the beat (a quarter note, in every metre) and the 32nds after it (beat 2 and three 32nds). */
 function fmtStep(step: number): string {
-  const beat = Math.floor(step / 8) + 1;
-  const rest = step % 8;
-  return rest === 0 ? `beat ${beat}` : `beat ${beat} + ${rest}/32`;
+  const beat = Math.floor(step / STEPS_PER_BEAT_32) + 1;
+  const rest = step % STEPS_PER_BEAT_32;
+  return rest === 0 ? `beat ${beat}` : `beat ${beat} + ${rest}/${STEPS_PER_WHOLE}`;
 }
 
 export function PianoRoll({
   notes,
   beats,
-  beatsPerBar,
+  timeSignature,
   grid,
   pxPerBeat,
   color,
@@ -1861,13 +1876,14 @@ export function PianoRoll({
   busy?: boolean;
   notes: SeqNote[];
   beats: number;
-  /** The song's beats a bar: the bar lines, and the upbeat bar before the section. */
-  beatsPerBar: number;
+  /** The song's metre: the bar and pulse lines, and the upbeat bar before the section. */
+  timeSignature: TimeSignature;
   grid: Grid;
   pxPerBeat: number;
   color: string;
   head: number | undefined;
 }) {
+  const beatsPerBar = beatsPerBarOf(timeSignature);
   // A lead with no notes yet (MIDI step entry starts there) shows the singing range around middle C.
   const ps = notes.length + (ghosts?.length ?? 0) + (leadIn?.length ?? 0) > 0 ? [...notes, ...(ghosts ?? []), ...(leadIn ?? [])].map((n) => n.pitch!) : [60, 72];
   const leadW = leadIn ? beatsPerBar * pxPerBeat : 0;
@@ -1923,7 +1939,7 @@ export function PianoRoll({
    *  2026-12-13: the keys are far from the note dragged). */
   const targetPitch = dragTargetPitch(notes, drag, drawn);
   return (
-    <Selectable beats={beats} beatsPerBar={beatsPerBar} pxPerBeat={pxPerBeat} grid={grid} resing={resing} leadW={leadW} {...selection}>
+    <Selectable beats={beats} timeSignature={timeSignature} pxPerBeat={pxPerBeat} grid={grid} resing={resing} leadW={leadW} {...selection}>
       {above}
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
@@ -2033,7 +2049,7 @@ export function PianoRoll({
           ))}
           {/* the bar before the section: presses there draw this section's pickup */}
           {pickupBeats > 0 ? <span data-testid="pickup-area" className="absolute top-0 bottom-0" style={{ left: -leadW, width: leadW }} /> : null}
-          <GridColumns beats={beats} beatsPerBar={beatsPerBar} grid={grid} pxPerBeat={pxPerBeat} height={height} />
+          <GridColumns beats={beats} timeSignature={timeSignature} grid={grid} pxPerBeat={pxPerBeat} height={height} />
           {targetPitch !== undefined ? (
             <span data-target-row="" className="pointer-events-none absolute left-0 right-0 border-y border-amber-300/80 bg-amber-300/15" style={{ top: (high - targetPitch) * KEY_ROW_H, height: KEY_ROW_H }} />
           ) : null}

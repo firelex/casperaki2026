@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import { BulkActionBarItemBar, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@teamsuzie/ui';
+import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { CommentList } from '../components/SuggestionComments';
 import { downloadBytes, fileStem } from '../export/exportMidi';
 import { mixExportStatus } from '../export/mixExportProgress';
@@ -467,13 +468,13 @@ function ProposalCard({
             </div>
           ) : null}
           {p.kind === 'bassPatterns' ? (
-            <BassGrid pattern={p.patterns[take]!} />
+            <BassGrid pattern={p.patterns[take]!} timeSignature={timeSignatureOf(p)} />
           ) : p.kind === 'chordTones' ? (
-            <ChordToneGrid pattern={p.patterns[take]!} />
+            <ChordToneGrid pattern={p.patterns[take]!} timeSignature={timeSignatureOf(p)} />
           ) : p.kind === 'guitarPicks' || p.kind === 'guitarStrums' ? (
-            <GuitarGrid pattern={p.patterns[take]!} />
+            <GuitarGrid pattern={p.patterns[take]!} timeSignature={timeSignatureOf(p)} />
           ) : (
-            <DrumGrid blueprint={p.blueprints[take]!} />
+            <DrumGrid blueprint={p.blueprints[take]!} timeSignature={timeSignatureOf(p)} />
           )}
           <p className="mt-2 text-[12px] text-white/40">
             {p.kind === 'bassPatterns'

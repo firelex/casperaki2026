@@ -2,18 +2,25 @@
 // overlapped): the strums written as slashes (rhythm notation) under the chord names, and a diagram per chord change
 // (the shape on the strings and frets, with the fretting fingers).
 
+import { beatsPerBar, chordAtBeat as chordOfBarAt, FOUR_FOUR, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { strikes, type FretPos } from './fretboard';
+import { tempoField } from './notation';
 
 const SIXTEENTHS = 4;
-const BAR = 16;
 /** Note lengths one written note can have (sixteenths), longest first. */
 const LENGTHS = [16, 12, 8, 6, 4, 3, 2, 1];
 
-/** The chord sounding at a beat: each bar's symbols spread evenly over its four beats. */
-export function chordAtBeat(chordsByBar: readonly (readonly string[])[], beat: number): string | undefined {
-  const bar = chordsByBar[Math.floor(beat / 4)];
+/** The chord sounding at a beat (from the passage start): in common time each bar's symbols spread evenly over its
+ *  four beats; in three-four and six-eight a bar has one chord a pulse (song-schema's chordAtBeat, which refuses any
+ *  other count). */
+export function chordAtBeat(ts: TimeSignature, chordsByBar: readonly (readonly string[])[], beat: number): string | undefined {
+  const per = beatsPerBar(ts);
+  const bar = chordsByBar[Math.floor(beat / per)];
   if (!bar || bar.length === 0) return undefined;
-  return bar[Math.min(bar.length - 1, Math.floor(((beat % 4) / 4) * bar.length))];
+  const inBar = beat - Math.floor(beat / per) * per;
+  if (ts !== FOUR_FOUR) return chordOfBarAt(ts, bar, inBar);
+  return bar[Math.min(bar.length - 1, Math.floor((inBar / per) * bar.length))];
 }
 
 /** The strums: notes struck together (fretboard.ts `strikes`: a recorded strum's strings a moment apart are one). */
@@ -34,7 +41,8 @@ function pieces(len: number): number[] {
 }
 
 /** The strums as rhythm slashes (16ths) under the chord names, a name where the chord changes; rests between. */
-export function strumsToAbc(notes: readonly { start: number; length: number }[], chordsByBar: readonly (readonly string[])[], o: { beats: number; bpm: number }): string {
+export function strumsToAbc(notes: readonly { start: number; length: number }[], chordsByBar: readonly (readonly string[])[], o: { beats: number; bpm: number; timeSignature: TimeSignature }): string {
+  const BAR = beatsPerBar(o.timeSignature) * SIXTEENTHS;
   const total = Math.round(o.beats * SIXTEENTHS);
   const out: string[] = [];
   let pos = 0;
@@ -63,13 +71,13 @@ export function strumsToAbc(notes: readonly { start: number; length: number }[],
     if (at > pos) put(at - pos, false, undefined);
     const next = Math.min(total, i + 1 < list.length ? Math.round(list[i + 1]!.start * SIXTEENTHS) : total);
     const sound = Math.max(1, Math.min(next - at, Math.round(s.length * SIXTEENTHS)));
-    const name = chordAtBeat(chordsByBar, s.start);
+    const name = chordAtBeat(o.timeSignature, chordsByBar, s.start);
     put(sound, true, name !== shown ? name : undefined);
     shown = name;
     if (next - at > sound) put(next - at - sound, false, undefined);
   });
   if (pos < total) put(total - pos, false, undefined);
-  return ['X:1', 'M:4/4', 'L:1/16', `Q:1/4=${o.bpm}`, 'K:C', `${out.join(' ')} |]`].join('\n');
+  return ['X:1', `M:${o.timeSignature}`, 'L:1/16', tempoField(o.timeSignature, o.bpm), 'K:C', `${out.join(' ')} |]`].join('\n');
 }
 
 export interface ChordShape {
@@ -86,6 +94,7 @@ export function chordShapes(
   notes: readonly { start: number; length: number }[],
   positions: readonly (FretPos | undefined)[],
   chordsByBar: readonly (readonly string[])[],
+  ts: TimeSignature,
   strings = 6,
 ): ChordShape[] {
   const out: ChordShape[] = [];
@@ -98,7 +107,7 @@ export function chordShapes(
       frets[p.string] = p.fret;
       fingers[p.string] = p.finger;
     }
-    const name = chordAtBeat(chordsByBar, s.start);
+    const name = chordAtBeat(ts, chordsByBar, s.start);
     const prev = out[out.length - 1];
     if (prev && prev.name === name && JSON.stringify(prev.frets) === JSON.stringify(frets)) {
       out[out.length - 1] = { ...prev, end: Math.max(prev.end, s.start + s.length) };

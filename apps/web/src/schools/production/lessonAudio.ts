@@ -5,6 +5,7 @@
 
 import type { Song } from '@casperaki/song-schema';
 import { sectionStartSec } from '@casperaki/song-schema/vocal-fx';
+import { beatsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 import type { PlaybackPayload } from '../../api/playback';
 import { livePlayer, patternPlayer, type LiveState, type LoopRange } from '../../audio/livePlayer';
@@ -34,12 +35,12 @@ export function lessonLanes(lesson: ProductionLesson): string[] {
   return [...lanes];
 }
 
-/** The loop of a song section (seconds; every bar is 4 beats, as the engine places sections). */
+/** The loop of a song section (seconds; its bars in the song's metre, as the engine places sections). */
 export function sectionLoop(song: Song, section: string): LoopRange {
   const s = song.songStructure.find((x) => x.name === section);
   if (!s) throw new Error(`The lesson song has no section "${section}".`);
   const start = sectionStartSec(song, section);
-  return { start, end: start + (s.bars.length * 4 * 60) / song.bpm };
+  return { start, end: start + (s.bars.length * beatsPerBar(timeSignatureOf(song)) * 60) / song.bpm };
 }
 
 /** What in the lesson the song cannot give (sections it names that the song does not have), one line each. */

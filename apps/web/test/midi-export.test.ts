@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import { parseMidi } from 'midi-file';
+import { createHash } from 'node:crypto';
 
 import { buildSongMidi, instrumentOf } from '../src/export/midi';
 
@@ -20,6 +21,7 @@ const info = {
   key: 'Am',
   instruments: ['Drums', 'Bass', 'Keys', 'Loop'],
   sections: [{ name: 'intro', startBar: 0 }, { name: 'verse1', startBar: 4 }],
+  timeSignature: '4/4' as const,
 };
 
 describe('MIDI export', () => {
@@ -51,5 +53,27 @@ describe('MIDI export', () => {
     ]);
     expect(keys!.notes[0]!.ticks).toBe(4 * midi.header.ppq);
     expect(keys!.channel).not.toBe(9);
+  });
+
+  it('a 4/4 song exports byte for byte as before the metre (sha-256 taken before the change)', () => {
+    expect(createHash('sha256').update(buildSongMidi(events, info)).digest('hex')).toBe('c8f0380e2326ba87f587723ac67e23001f60ee2ae0611e510b023ec223d3864f');
+  });
+
+  it('MIDI export of the waltz has time signature 3/4 and bar 2 at tick 3 × PPQ', () => {
+    const waltz = { ...info, timeSignature: '3/4' as const, sections: [{ name: 'intro', startBar: 0 }, { name: 'verse1', startBar: 1 }] };
+    const midi = new Midi(buildSongMidi(events, waltz));
+    expect(midi.header.timeSignatures.map((t) => [t.ticks, t.timeSignature])).toEqual([[0, [3, 4]]]);
+    expect(midi.header.meta.filter((m) => m.type === 'marker').map((m) => [m.text, m.ticks])).toEqual([
+      ['intro', 0],
+      ['verse1', 3 * midi.header.ppq],
+    ]);
+  });
+
+  it('a jig is written 6/8, its bars 3 quarter notes long', () => {
+    const jig = { ...info, timeSignature: '6/8' as const, sections: [{ name: 'intro', startBar: 0 }, { name: 'verse1', startBar: 2 }] };
+    const raw = parseMidi(buildSongMidi(events, jig)).tracks[0]!.find((e) => e.type === 'timeSignature');
+    expect(raw).toMatchObject({ numerator: 6, denominator: 8 });
+    const midi = new Midi(buildSongMidi(events, jig));
+    expect(midi.header.meta.filter((m) => m.type === 'marker').map((m) => m.ticks)).toEqual([0, 2 * 3 * midi.header.ppq]);
   });
 });

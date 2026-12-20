@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { schoolsApi, type DrumExerciseBody } from '../../api/schools';
 import { DrumKit3D } from '../../editor/sequencer/DrumKit3D';
 import { Score } from '../../editor/sequencer/Score';
-import { exerciseBeats, type School } from '../school';
+import { exerciseBeats, exerciseTimeSignature, type School } from '../school';
 import { DRUM_PITCH, type DrumExercise } from './exercise';
 import { drumExerciseAbc } from './notation';
 import { DRUM_SCHOOL } from './volumes';
@@ -35,6 +35,7 @@ export const DRUMS: School<DrumExercise> = {
         songKey="C"
         bpm={exercise.bpm}
         beat={beat}
+        timeSignature={exerciseTimeSignature(exercise)}
         caption={layout ? '' : 'R is the right hand, L the left; the lowest note is the foot on the kick drum. Cymbals are written with an x.'}
         {...(layout ? { staffWidth: layout.staffWidth } : {})}
       />

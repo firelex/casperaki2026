@@ -59,7 +59,7 @@ describe('every precedent bank entry engraves as a score', () => {
         const at = new Map(Object.entries(e.chords).map(([b, c]) => [Number(b), c.chord]));
         // The rhythmic banks have no chords.
         const chords = scoreChordsOf(at.size === 0 ? [] : Array.from({ length: e.properties.end * 2 }, (_, s) => at.get(s * 2)!));
-        expect(() => notesToAbc(notes, { beats, key: 'C', bpm: 120, chords }), `${f} ${e.id}`).not.toThrow();
+        expect(() => notesToAbc(notes, { beats, key: 'C', bpm: 120, timeSignature: '4/4', chords }), `${f} ${e.id}`).not.toThrow();
         n++;
       }
     }

@@ -13,6 +13,7 @@ import { useStartJob } from './startJob';
 import type { JobRequest } from '../api/tasks';
 import { useSaveSong } from '../state/useSongActions';
 import { isEmptyMixOverrides, withVocalTrackLanes, type Song } from '@casperaki/song-schema/schemas';
+import { secondsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { mixSnapshot } from './mixSnapshot';
 import { buildSequencerModel } from './sequencerModel';
 import { levelsBySection, partsOf, type TrackPart } from './songFacts';
@@ -189,7 +190,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
       if (!model || !viewSong) throw new Error('No song is open.');
       const sec = model.sections.find((s) => s.name === name);
       if (!sec) throw new Error(`The song has no section "${name}".`);
-      const secPerBar = (4 * 60) / viewSong.bpm;
+      const secPerBar = secondsPerBar(model.timeSignature, viewSong.bpm);
       return { start: sec.startBar * secPerBar, end: (sec.startBar + sec.bars) * secPerBar };
     },
     [model, viewSong],
@@ -246,7 +247,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
         case 'goTo': {
           if (!viewSong) throw new Error('No song is open.');
-          transport.seek(a.section !== undefined ? sectionSpan(a.section).start : (a.bar! - 1) * ((4 * 60) / viewSong.bpm));
+          transport.seek(a.section !== undefined ? sectionSpan(a.section).start : (a.bar! - 1) * secondsPerBar(timeSignatureOf(viewSong), viewSong.bpm));
           return;
         }
         case 'revert':

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { BASS_TUNING, fretNotes, GUITAR_TUNING } from './fretboard';
 import { FretboardScene } from './fretboardScene';
 import type { ScoreNote } from './notation';
@@ -59,7 +61,9 @@ export function FretboardLearnView({
   beat,
   kind,
   chordsByBar,
+  timeSignature,
 }: {
+  timeSignature: TimeSignature;
   notes: readonly ScoreNote[];
   beats: number;
   songKey: string;
@@ -100,7 +104,7 @@ export function FretboardLearnView({
       <div className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
         {kind === 'guitar' ? (
           <>
-            <GuitarChordChart notes={notes} chordsByBar={chordsByBar} beats={beats} beat={beat} />
+            <GuitarChordChart notes={notes} chordsByBar={chordsByBar} beats={beats} beat={beat} timeSignature={timeSignature} />
             <p className="mx-4 mb-1 text-[11px] text-white/45">
               Above: the chord names, a slash for each strum (the line after it as long as it rings) and the chords as tablature (a line per string, the highest at the top). Below: each chord&apos;s shape (the strings, lowest on the left; the fretting finger on each dot, o an open string, x one not played) and the neck.
             </p>
@@ -113,9 +117,10 @@ export function FretboardLearnView({
               songKey={songKey}
               bpm={bpm}
               beat={beat}
+              timeSignature={timeSignature}
               caption={`Written an octave above the sound, as ${kind} music is. Below: the tablature (a line per string, the highest at the top; the numbers are frets) and the neck, the notes playing now pressed with the fretting finger (1 index to 4 little finger, 0 an open string).`}
             />
-            <TabStrip notes={fretted} strings={tuning.length} beats={beats} beat={beat} />
+            <TabStrip notes={fretted} strings={tuning.length} beats={beats} beat={beat} timeSignature={timeSignature} />
           </>
         )}
       </div>
@@ -128,12 +133,12 @@ export function FretboardLearnView({
 
 /** The guitar's chart: the strum chart and the chord diagrams (Learn, and the guitar's Score view: owner 2026-11-29,
  *  the engraved slashes were "meaningless" next to it). */
-export function GuitarChordChart({ notes, chordsByBar, beats, beat }: { notes: readonly ScoreNote[]; chordsByBar: readonly (readonly string[])[]; beats: number; beat: number | undefined }) {
+export function GuitarChordChart({ notes, chordsByBar, beats, beat, timeSignature }: { notes: readonly ScoreNote[]; chordsByBar: readonly (readonly string[])[]; beats: number; beat: number | undefined; timeSignature: TimeSignature }) {
   const positions = useMemo(() => fretNotes(notes, GUITAR_TUNING), [notes]);
-  const shapes = useMemo(() => chordShapes(notes, positions, chordsByBar, GUITAR_TUNING.length), [notes, positions, chordsByBar]);
+  const shapes = useMemo(() => chordShapes(notes, positions, chordsByBar, timeSignature, GUITAR_TUNING.length), [notes, positions, chordsByBar, timeSignature]);
   return (
     <>
-      <StrumChart notes={notes} positions={positions} chordsByBar={chordsByBar} strings={GUITAR_TUNING.length} beats={beats} beat={beat} />
+      <StrumChart notes={notes} positions={positions} chordsByBar={chordsByBar} strings={GUITAR_TUNING.length} beats={beats} beat={beat} timeSignature={timeSignature} />
       <ChordDiagrams shapes={shapes} beat={beat} />
     </>
   );

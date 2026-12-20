@@ -20,7 +20,7 @@ import { useNoteView } from '../editor/sequencer/noteView';
 import { scoreChordsOf } from '../hum/halfBars';
 import { HumChordRow, KEY_COL_W } from '../hum/HumChordRow';
 import { HumPianoRoll } from '../hum/HumPianoRoll';
-import { addNote, deleteNote, moveNote, resizeNote, setChord, startEdit, undo, type VersionEdit } from '../hum/melodyEdit';
+import { addNote, deleteNote, EDIT_BAR_LENGTH, EDIT_METRE, moveNote, resizeNote, setChord, startEdit, undo, type VersionEdit } from '../hum/melodyEdit';
 import { playPhrase, previewNote } from '../hum/playPhrase';
 import { AppHeader } from '../layout/AppHeader';
 
@@ -353,7 +353,7 @@ interface Draft {
 }
 
 const draftOf = (e: MelodyEntry): Draft => ({
-  edit: startEdit(e.melody, e.chords, e.bars * 4),
+  edit: startEdit(e.melody, e.chords, e.bars * EDIT_BAR_LENGTH),
   artist: e.source.artist ?? '',
   useOriginal: e.useOriginal,
   useRemix: e.useRemix,
@@ -629,7 +629,7 @@ function MelodyDetail({ bank, id, onDirty }: { bank: string; id: string; onDirty
           )}
         </ZoomedRoll>
       ) : (
-        <Score notes={scoreNotes} beats={cur.beats} songKey="C" bpm={e.tempo} beat={playBeat} chords={scoreChords} caption="The melody at sung pitch and its chords, rounded to 16ths." />
+        <Score notes={scoreNotes} beats={cur.beats} songKey="C" bpm={e.tempo} timeSignature={EDIT_METRE} beat={playBeat} chords={scoreChords} caption="The melody at sung pitch and its chords, rounded to 16ths." />
       )}
       </div>
       {view === 'roll' ? (

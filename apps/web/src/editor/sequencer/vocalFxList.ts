@@ -1,4 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { secondsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signature';
 import { BACKINGS_SILENT_NOTE, isOldStutter, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
@@ -82,7 +83,7 @@ export interface VocalFxRowData {
 
 /** One bar before an effect (seconds from the song start), never before the song starts. */
 export function inSongSec(song: Song, segment: string, startSec: number): number {
-  const bar = (4 * 60) / song.bpm;
+  const bar = secondsPerBar(timeSignatureOf(song), song.bpm);
   return Math.max(0, sectionStartSec(song, segment) + startSec - bar);
 }
 

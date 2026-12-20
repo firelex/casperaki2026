@@ -13,7 +13,7 @@ import { PracticeControls } from '../editor/sequencer/PracticeControls';
 import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { SchoolHeader } from '../layout/SchoolHeader';
 import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/fullScreen';
-import { exerciseLoop, findExercise, type School, type SchoolExercise, type SchoolItem, type SchoolVolume, type ScoreLayout } from '../schools/school';
+import { exerciseLoop, exerciseTimeSignature, findExercise, type School, type SchoolExercise, type SchoolItem, type SchoolVolume, type ScoreLayout } from '../schools/school';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
 const KEY_PREFIX = 'school:';
@@ -171,7 +171,6 @@ function ExercisePractice<E extends SchoolExercise>({
   const practiceBpm = practiceBpmFor(exercise.bpm, practice.tempoFactor);
   const { click, repeat } = practice;
   const playBpm = practiceBpm ?? exercise.bpm;
-  const meter = exercise.meter;
 
   // The song played: the exercise at the practice tempo; its key is per exercise and tempo, so a new tempo is rendered
   // again.
@@ -211,7 +210,7 @@ function ExercisePractice<E extends SchoolExercise>({
   const shownBeat = listen?.following ? listen.beat : listen?.namedBeat !== undefined ? listen.namedBeat + 0.01 : beat;
 
   // The click only while playing: no timer runs while stopped.
-  useMetronome({ click: click && playing, timeSignature: meter === 3 ? '3/4' : '4/4', bpm: audioBpm, player: patternPlayer });
+  useMetronome({ click: click && playing, timeSignature: exerciseTimeSignature(exercise), bpm: audioBpm, player: patternPlayer });
 
   // The school's opening (the piano school's spoken line) before the first Play of this visit.
   const introDone = useRef(false);

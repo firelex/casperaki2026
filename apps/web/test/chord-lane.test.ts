@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import { buildSequencerModel } from '../src/editor/sequencerModel';
 import { CHORD_CHAR_W, CHORD_PAD, chordCellAt, chordCells, chordLabel } from '../src/editor/sequencer/chordCells';
@@ -98,11 +100,57 @@ describe('chord labels at narrow zoom', () => {
 describe('the section chords over the detail view score (owner 2026-12-11)', () => {
   it('puts each chord at its 16th, written again only where it changes', async () => {
     const { sectionChordMarks } = await import('../src/editor/sequencer/ChordLane');
-    expect([...sectionChordMarks([['D'], ['D', 'G'], ['G'], ['A', 'Bm']])]).toEqual([
+    expect([...sectionChordMarks('4/4', [['D'], ['D', 'G'], ['G'], ['A', 'Bm']])]).toEqual([
       [0, 'D'],
       [24, 'G'],
       [48, 'A'],
       [56, 'Bm'],
     ]);
+  });
+});
+
+describe('the chord lane in 3/4 and 6/8: one chord box a pulse', () => {
+  /** The fixture song in 6/8 (a jig): every bar one chord a dotted quarter, C then G. */
+  function jig() {
+    const { song } = makeFixtureSong();
+    return {
+      ...song,
+      timeSignature: '6/8',
+      songStructure: song.songStructure.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: ['C', 'G'] as never })) })),
+    } as typeof song;
+  }
+
+  it('chord lane of the jig shows 2 boxes a bar', async () => {
+    const { ChordLane } = await import('../src/editor/sequencer/ChordLane');
+    const m = buildSequencerModel(jig());
+    const px = 120;
+    const html = renderToStaticMarkup(createElement(ChordLane, { model: m, px, playheadBar: undefined, onSeekBar: () => {}, onRangeChange: () => {} }));
+    const boxes = [...html.matchAll(/<span class="absolute top-0[^"]*" style="left:([\d.]+)(?:px)?;width:([\d.]+)px[^"]*" title="([^"]+)"/gu)];
+    expect(boxes).toHaveLength(2 * m.totalBars);
+    // Each box half a bar wide (a dotted quarter of 6/8), C on the bar line and G on the 1.5 pulse.
+    expect(boxes.slice(0, 4).map((b) => [Number(b[1]), Number(b[2]), b[3]])).toEqual([
+      [0, 60, 'C'],
+      [60, 60, 'G'],
+      [120, 60, 'C'],
+      [180, 60, 'G'],
+    ]);
+  });
+
+  it('the score’s chord symbols of a waltz and a jig sit on their pulses (12 and 12 16ths a bar)', async () => {
+    const { sectionChordMarks } = await import('../src/editor/sequencer/ChordLane');
+    expect([...sectionChordMarks('3/4', [['C', 'F', 'G'], ['G', 'G', 'C']])]).toEqual([
+      [0, 'C'],
+      [4, 'F'],
+      [8, 'G'],
+      [20, 'C'],
+    ]);
+    expect([...sectionChordMarks('6/8', [['C', 'G'], ['Am', 'G']])]).toEqual([
+      [0, 'C'],
+      [6, 'G'],
+      [12, 'Am'],
+      [18, 'G'],
+    ]);
+    // a 3/4 bar holds its 3 chords: a bar of 4 is refused
+    expect(() => sectionChordMarks('3/4', [['C', 'C', 'G', 'G']])).toThrow('a 3/4 bar has 3 chords, one a pulse; this one has 4');
   });
 });

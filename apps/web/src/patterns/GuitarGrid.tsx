@@ -1,3 +1,5 @@
+import { beatsPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { GuitarPickPattern, GuitarStrumPattern, StrumStroke } from '../api/patterns';
 import { RollGrid } from './RollGrid';
 
@@ -13,8 +15,8 @@ const STROKE_LABELS: Record<StrumStroke, string> = {
  * A guitar pattern: one row per string of the chord shape (top string at the
  * top), each pick or strum shown on the strings it plays; effects on a row above.
  */
-export function GuitarGrid({ pattern }: { pattern: GuitarPickPattern | GuitarStrumPattern }) {
-  const beats = pattern.bars * 4;
+export function GuitarGrid({ pattern, timeSignature }: { pattern: GuitarPickPattern | GuitarStrumPattern; timeSignature: TimeSignature }) {
+  const beats = pattern.bars * beatsPerBar(timeSignature);
   const hits = 'hits' in pattern ? pattern.hits : (pattern.picks ?? []);
   const used = [...new Set(hits.flatMap(([, strings]) => strings))].sort((a, b) => b - a);
   const strums = 'strums' in pattern ? pattern.strums : [];
@@ -22,6 +24,7 @@ export function GuitarGrid({ pattern }: { pattern: GuitarPickPattern | GuitarStr
   return (
     <RollGrid
       beats={beats}
+      timeSignature={timeSignature}
       rows={[
         ...(pattern.fx?.length
           ? [

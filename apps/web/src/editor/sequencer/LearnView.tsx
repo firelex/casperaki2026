@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
+import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import { fingerRightHand } from './fingering';
 
 import { keysOf, middleCKeyboardRange, soundingAt, wideKeyboardRange } from './keyboard';
@@ -182,7 +184,9 @@ export function LearnView({
   songKey,
   bpm,
   beat,
+  timeSignature,
 }: {
+  timeSignature: TimeSignature;
   notes: readonly ScoreNote[];
   beats: number;
   songKey: string;
@@ -228,6 +232,7 @@ export function LearnView({
           songKey={songKey}
           bpm={bpm}
           beat={beat}
+          timeSignature={timeSignature}
           caption="Play along: the numbers above the notes are the right hand's fingers (1 thumb, 5 little finger); the keys below light up as each note sounds."
         />
       </div>

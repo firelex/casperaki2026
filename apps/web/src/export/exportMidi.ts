@@ -23,7 +23,7 @@ export async function songMidiParts(
   const model = buildSequencerModel(song);
   const all = model.tracks.map((t) => t.name);
   const instruments = only ? all.filter((n) => only.includes(n)) : all;
-  const info = { title, key: song.key, sections: model.sections.map((s) => ({ name: s.name, startBar: s.startBar })) };
+  const info = { title, key: song.key, timeSignature: model.timeSignature, sections: model.sections.map((s) => ({ name: s.name, startBar: s.startBar })) };
   const tracks: Record<string, Uint8Array> = {};
   for (const name of instruments) {
     const hasEvents = events.tracks.some((t) => (t.notes.length || t.hits.length) && (t.name === name || t.name.startsWith(`${name}-`) || t.name.startsWith(`${name}(`)));

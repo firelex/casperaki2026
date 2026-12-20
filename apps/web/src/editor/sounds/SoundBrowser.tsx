@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { TimeSignature } from '@casperaki/song-schema/time-signature';
+import { beatsPerBar, timeSignatureOf, type StoredTimeSignature, type TimeSignature } from '@casperaki/song-schema/time-signature';
 
 import { soundsApi, soundsQueryKeys, type SoundItem } from '../../api/sounds';
 import { metreRefusalOf } from './metreRefusal';
@@ -423,7 +423,9 @@ async function playPreview(
   const k = keep ? `keep-${keep.soundId}-${keep.genre}-${keep.variant}` : `${genre ?? ''}:${variant}`;
   await patternPlayer.play(`${keyOf(s.id)}${k}`, async (signal) => {
     const p = await soundsApi.preview(s.id, s.preview === 'pattern' ? { genre, variant, prefer, keep } : {}, signal);
-    info = { loop: p.loop, end: (p.bars * 4 * 60) / p.bpm };
+    // The preview song's bars are of its metre (the song text the engine plays says which).
+    const metre = timeSignatureOf(JSON.parse(p.song) as { timeSignature?: StoredTimeSignature });
+    info = { loop: p.loop, end: (p.bars * beatsPerBar(metre) * 60) / p.bpm };
     setPreviewNow({
       sound: s,
       kind: s.preview === 'pattern' ? 'pattern' : 'sample',

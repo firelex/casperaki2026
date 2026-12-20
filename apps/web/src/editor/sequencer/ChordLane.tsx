@@ -1,5 +1,7 @@
 import { memo, useMemo } from 'react';
 
+import { beatsPerBar, beatsPerPulse, FOUR_FOUR, pulsesPerBar, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { SequencerModel } from '../sequencerModel';
 import { chordCellAt, chordCells, chordLabel, type ChordCell } from './chordCells';
 import { barSnap, beginRangeDrag, snapBar, type BarRange } from './rangeDrag';
@@ -111,18 +113,28 @@ const Cells = memo(function Cells({
  * proposal is shown as the brain answered it (one chord a bar, or two for the bar's halves).
  */
 /** A section's chords as the score's chord symbols: 16th position from the section start → symbol, a chord written
- *  again only where it changes (as the band view's score). */
-export function sectionChordMarks(chordsByBar: readonly (readonly string[])[]): Map<number, string> {
+ *  again only where it changes (as the band view's score). In common time a bar's entries split it evenly (as always);
+ *  a three-four or six-eight bar has one chord a pulse (a quarter; a dotted quarter), so it must hold exactly that many. */
+export function sectionChordMarks(ts: TimeSignature, chordsByBar: readonly (readonly string[])[]): Map<number, string> {
+  const barSteps = beatsPerBar(ts) * 4;
   const out = new Map<number, string>();
   let last: string | undefined;
   chordsByBar.forEach((bar, b) => {
     bar.forEach((symbol, j) => {
       if (symbol === last) return;
-      out.set(b * 16 + Math.round((j * 16) / bar.length), symbol);
+      out.set(b * barSteps + chordStepInBar(ts, j, bar.length), symbol);
       last = symbol;
     });
   });
   return out;
+}
+
+/** Where a bar's chord entry `j` (of `count`) starts, in 16ths from the bar line: common time splits the bar evenly by
+ *  its entries (as always); a three-four or six-eight bar has one chord a pulse and must hold exactly that many. */
+export function chordStepInBar(ts: TimeSignature, j: number, count: number): number {
+  if (ts === FOUR_FOUR) return Math.round((j * 16) / count);
+  if (count !== pulsesPerBar(ts)) throw new Error(`sectionChordMarks: a ${ts} bar has ${pulsesPerBar(ts)} chords, one a pulse; this one has ${count}`);
+  return j * beatsPerPulse(ts) * 4;
 }
 
 export function SectionChordLane({

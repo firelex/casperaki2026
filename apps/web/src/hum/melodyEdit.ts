@@ -1,14 +1,25 @@
 /**
  * The hum editor's rules for one version's melody and chords (pure, so it can be tested):
- * 8 bars of 4 beats (or the edit's `beats`, e.g. 36 for a pattern with a lead-in bar), a 16th-note grid, one voice
+ * 8 bars of EDIT_METRE, common time (or the edit's `beats`, e.g. 36 for a pattern with a lead-in bar), a 16th-note grid, one voice
  * (notes never overlap), everything inside the bars.
  * Each change returns a new edit with the previous state on `history` (for undo); a change that breaks a rule
  * returns the edit unchanged. Bars whose melody the user touched are in `editedBars` (0-based): a new completion
  * keeps them. Chord changes do not mark bars.
  */
+import { beatsPerBar, FOUR_FOUR } from '@casperaki/song-schema/time-signature';
+
 import type { BeatNote } from '../api/hum';
 
-export const TOTAL_BEATS = 32;
+/** The metre this editor works in: common time only. Its melodies are hums (a hummed song stays in common time: the
+ *  hum tracker cannot tell metres) and the Melodies page's library entries (its banks are common time; the brain refuses
+ *  an entry marked with
+ *  another metre). */
+export const EDIT_METRE = FOUR_FOUR;
+/** Beats in a bar of EDIT_METRE. */
+export const EDIT_BAR_LENGTH = beatsPerBar(EDIT_METRE);
+/** Bars of the hum editor. */
+const HUM_EDIT_BARS = 8;
+export const TOTAL_BEATS = HUM_EDIT_BARS * EDIT_BAR_LENGTH;
 export const GRID = 0.25;
 
 interface State {
@@ -18,25 +29,25 @@ interface State {
 }
 
 export interface VersionEdit extends State {
-  /** Length in beats (the hum editor: 32). */
+  /** Length in beats (the hum editor: TOTAL_BEATS, 8 bars). */
   readonly beats: number;
   readonly history: readonly State[];
 }
 
 const snapDown = (x: number) => Math.floor(x / GRID + 1e-9) * GRID;
 const snap = (x: number) => Math.round(x / GRID) * GRID;
-const barOf = (beat: number) => Math.floor(beat / 4);
+const barOf = (beat: number) => Math.floor(beat / EDIT_BAR_LENGTH);
 /** The bars a note sounds in. */
 const barsOf = (n: BeatNote): number[] => {
   const out: number[] = [];
-  for (let b = barOf(n.beat); b * 4 < n.beat + n.duration - 1e-9; b++) out.push(b);
+  for (let b = barOf(n.beat); b * EDIT_BAR_LENGTH < n.beat + n.duration - 1e-9; b++) out.push(b);
   return out;
 };
 const overlaps = (a: BeatNote, b: BeatNote) => a.beat < b.beat + b.duration - 1e-9 && b.beat < a.beat + a.duration - 1e-9;
 const byBeat = (a: BeatNote, b: BeatNote) => a.beat - b.beat;
 
 export function startEdit(melody: readonly BeatNote[], chords: readonly string[], beats: number = TOTAL_BEATS): VersionEdit {
-  if (!Number.isInteger(beats / 4) || beats <= 0) throw new Error(`melodyEdit: ${beats} beats is not whole bars`);
+  if (!Number.isInteger(beats / EDIT_BAR_LENGTH) || beats <= 0) throw new Error(`melodyEdit: ${beats} beats is not whole bars`);
   return { melody: [...melody].sort(byBeat), chords: [...chords], editedBars: new Set(), beats, history: [] };
 }
 

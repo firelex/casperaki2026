@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { BeatNote } from '../api/hum';
 import { midiName } from '../editor/sequencerModel';
 import { KEY_COL_W } from './HumChordRow';
-import { GRID, TOTAL_BEATS as DEFAULT_TOTAL_BEATS } from './melodyEdit';
+import { EDIT_BAR_LENGTH, GRID, TOTAL_BEATS as DEFAULT_TOTAL_BEATS } from './melodyEdit';
 
 const ROW_H = 14;
 const MIN_ROWS = 18;
@@ -181,7 +181,7 @@ export function HumPianoRoll(
   };
 
   const colourOf = (beat: number) => {
-    const bar = Math.floor(beat / 4);
+    const bar = Math.floor(beat / EDIT_BAR_LENGTH);
     if (!edit) return READ_ONLY_NOTE;
     return bar < hummedBars ? '#ff3b3b' : editedBars.has(bar) ? '#f5b942' : '#5aa9ff';
   };
@@ -212,12 +212,12 @@ export function HumPianoRoll(
         {pitches.map((p, i) => (
           <span key={p} className={`pointer-events-none absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * ROW_H, height: ROW_H }} />
         ))}
-        <span className="pointer-events-none absolute bottom-0 top-0 bg-white/[0.06]" style={{ left: 0, width: pct(hummedBars * 4) }} />
+        <span className="pointer-events-none absolute bottom-0 top-0 bg-white/[0.06]" style={{ left: 0, width: pct(hummedBars * EDIT_BAR_LENGTH) }} />
         {[...editedBars].filter((b) => b >= hummedBars).map((b) => (
-          <span key={b} className="pointer-events-none absolute top-0 h-[3px] bg-[#f5b942]/70" style={{ left: pct(b * 4), width: pct(4) }} />
+          <span key={b} className="pointer-events-none absolute top-0 h-[3px] bg-[#f5b942]/70" style={{ left: pct(b * EDIT_BAR_LENGTH), width: pct(EDIT_BAR_LENGTH) }} />
         ))}
         {Array.from({ length: total + 1 }, (_, b) => (
-          <span key={b} className={`pointer-events-none absolute bottom-0 top-0 w-px ${b % 4 === 0 ? 'bg-white/25' : 'bg-white/[0.07]'}`} style={{ left: pct(b) }} />
+          <span key={b} className={`pointer-events-none absolute bottom-0 top-0 w-px ${b % EDIT_BAR_LENGTH === 0 ? 'bg-white/25' : 'bg-white/[0.07]'}`} style={{ left: pct(b) }} />
         ))}
         {melody.map((n, i) => {
           const shown = drag?.index === i ? { beat: drag.beat, midi: drag.midi, duration: drag.duration } : n;
@@ -236,7 +236,7 @@ export function HumPianoRoll(
                 height: ROW_H - 1,
                 background: colourOf(shown.beat),
               }}
-              title={`${midiName(n.midi)}, bar ${Math.floor(n.beat / 4) + 1} beat ${+((n.beat % 4) + 1).toFixed(2)}, ${n.duration} beat${n.duration === 1 ? '' : 's'}`}
+              title={`${midiName(n.midi)}, bar ${Math.floor(n.beat / EDIT_BAR_LENGTH) + 1} beat ${+((n.beat % EDIT_BAR_LENGTH) + 1).toFixed(2)}, ${n.duration} beat${n.duration === 1 ? '' : 's'}`}
             />
           );
         })}

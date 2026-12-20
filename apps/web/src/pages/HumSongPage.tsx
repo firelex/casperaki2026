@@ -29,7 +29,7 @@ import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDia
 import { melodyTypeLabel } from '../editor/sequencer/MelodyDialog';
 import { songsApi } from '../api/songs';
 import { tracksApi } from '../api/tracks';
-import { halfBarChords, HUM_BEATS_IN_BAR, HUM_BARS, keyShift, songNotesOf, transposed } from '../hum/songTarget';
+import { halfBarChords, HUM_BEATS_IN_BAR, HUM_BARS, HUM_METRE, keyShift, songNotesOf, transposed } from '../hum/songTarget';
 import type { HumAlternative } from '../api/hum';
 
 /**
@@ -717,6 +717,7 @@ export function HumSongPage() {
                 beats={8 * HUM_BEATS_IN_BAR}
                 songKey={analysis.songKey}
                 bpm={analysis.bpm}
+                timeSignature={HUM_METRE}
                 beat={playBeat}
                 chords={scoreChords}
                 caption="Your melody and chords, rounded to 16ths. It follows every change in the piano roll."

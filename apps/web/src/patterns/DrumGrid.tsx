@@ -1,3 +1,5 @@
+import { beatsPerBar, beatsPerPulse, type TimeSignature } from '@casperaki/song-schema/time-signature';
+
 import type { DrumBlueprint } from '../api/patterns';
 
 /** Kit order and what each lane is called. */
@@ -25,11 +27,16 @@ const SLOTS_PER_BEAT = 8; // 32nd notes
 
 /**
  * A drum pattern drawn as a step grid: one row per drum, columns in 32nd
- * notes, beat lines every 8 slots and a stronger line at each bar.
+ * notes, a line on each pulse of the metre (each beat; the dotted quarters in
+ * 6/8) and a stronger line at each bar.
  */
-export function DrumGrid({ blueprint }: { blueprint: DrumBlueprint }) {
+export function DrumGrid({ blueprint, timeSignature }: { blueprint: DrumBlueprint; timeSignature: TimeSignature }) {
   const lastBeat = Math.max(...Object.values(blueprint).flat());
-  const beats = Math.max(8, Math.ceil((lastBeat + 0.01) / 4) * 4);
+  // Whole bars of the metre, two at least.
+  const bar = beatsPerBar(timeSignature);
+  const beats = Math.max(2 * bar, Math.ceil((lastBeat + 0.01) / bar) * bar);
+  const barSlots = bar * SLOTS_PER_BEAT;
+  const pulseSlots = beatsPerPulse(timeSignature) * SLOTS_PER_BEAT;
   const slots = beats * SLOTS_PER_BEAT;
   const rows = LANES.filter(([lane]) => blueprint[lane]?.length);
   const unknown = Object.keys(blueprint).filter((l) => !LANES.some(([k]) => k === l));
@@ -47,8 +54,8 @@ export function DrumGrid({ blueprint }: { blueprint: DrumBlueprint }) {
                 {Array.from({ length: slots }, (_, s) => {
                   const hit = hits.has(s);
                   const onSixteenth = s % 2 === 0;
-                  const barLine = s % (4 * SLOTS_PER_BEAT) === 0;
-                  const beatLine = s % SLOTS_PER_BEAT === 0;
+                  const barLine = s % barSlots === 0;
+                  const beatLine = s % pulseSlots === 0;
                   return (
                     <span
                       key={s}
