@@ -81,6 +81,18 @@ for (const slug of Object.keys(TEMPO_FOR_WORD)) {
   if (!PIECES.some((p) => p.slug === slug)) throw new Error(`Pieces: the word table names "${slug}", which is no piece`)
 }
 
+/** Every composer once, in the order of their first piece (as the list shows them). */
+export const COMPOSERS: readonly string[] = [...new Set(PIECES.map((p) => p.composer))]
+
+/** Letters only, lower case, accents dropped ("Burgmüller" → "burgmuller"), so a name matches however it is typed. */
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** The pieces whose composer contains what was typed (every piece when nothing was). */
+export function piecesBy(typed: string): readonly Piece[] {
+  const want = plain(typed.trim())
+  return PIECES.filter((p) => plain(p.composer).includes(want))
+}
+
 export function findPiece(slug: string): Piece | { error: string } {
   return PIECES.find((p) => p.slug === slug) ?? { error: `The piano school has no piece "${slug}".` }
 }

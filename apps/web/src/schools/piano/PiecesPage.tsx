@@ -2,13 +2,13 @@
 // and its printable PDF.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import abcjs from 'abcjs'
 import { Card } from '@teamsuzie/ui'
 
 import { pianoVoice } from '../../audio/pianoVoice'
 import { SchoolHeader } from '../../layout/SchoolHeader'
-import { findPiece, pieceNotes, PIECES, type Piece, type PieceNote } from './pieces'
+import { COMPOSERS, findPiece, pieceNotes, PIECES, piecesBy, type Piece, type PieceNote } from './pieces'
 import { pianoPayload } from './pianoSound'
 
 const ON = 'cs-note-on'
@@ -37,8 +37,13 @@ function Back({ to, label }: { to: string; label: string }) {
   )
 }
 
-/** Every piece as a card: title, composer, where it comes from. */
+/** Every piece as a card: title, composer, where it comes from. A composer typed in the filter (suggested as it is
+ *  typed) keeps only their pieces; it is kept in the address (?composer=), so a filtered list can be shared. */
 export function PiecesPage() {
+  const [params, setParams] = useSearchParams()
+  const composer = params.get('composer') ?? ''
+  const shown = piecesBy(composer)
+  const setComposer = (value: string) => setParams(value === '' ? {} : { composer: value }, { replace: true })
   return (
     <Page>
       <Back to="/schools/piano" label="Piano school" />
@@ -49,8 +54,37 @@ export function PiecesPage() {
           its score prints on one page.
         </p>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="composer-filter" className="text-[14px] text-white/70">
+          Composer
+        </label>
+        <input
+          id="composer-filter"
+          type="search"
+          list="composer-names"
+          value={composer}
+          onChange={(e) => setComposer(e.target.value)}
+          placeholder="Type a name, e.g. Bach"
+          autoComplete="off"
+          className="min-h-[44px] w-[280px] rounded-[8px] border border-line bg-panel px-3 text-[15px] text-white placeholder:text-white/35 focus:border-white/50 focus:outline-none"
+        />
+        <datalist id="composer-names">
+          {COMPOSERS.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <span className="text-[13px] text-white/50" aria-live="polite">
+          {shown.length === PIECES.length ? `${PIECES.length} pieces` : `${shown.length} of ${PIECES.length} pieces`}
+        </span>
+        {composer !== '' ? (
+          <button type="button" onClick={() => setComposer('')} className="min-h-[44px] rounded-[8px] border border-line px-3 text-[14px] text-white/75 hover:border-white/50">
+            Show all
+          </button>
+        ) : null}
+      </div>
+      {shown.length === 0 ? <p className="text-[14px] text-white/60">No composer matches "{composer}".</p> : null}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-        {PIECES.map((p) => (
+        {shown.map((p) => (
           <Link key={p.slug} to={`/schools/piano/pieces/${p.slug}`} className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white">
             <Card className="flex h-full flex-col gap-1 rounded-[12px] border-line bg-panel p-5 text-white transition-colors hover:border-white/50">
               <span className="text-[17px] font-semibold">{p.title}</span>

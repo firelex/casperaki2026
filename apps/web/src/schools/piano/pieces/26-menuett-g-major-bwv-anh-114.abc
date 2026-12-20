@@ -13,7 +13,7 @@ V:LH2 clef=bass
 K:G
 %
 [V:RH] !mf!!5!.d .G/.A/.B/.c/ | (d .G) !<(!.G | !5!.e "^a) 321"!mordent!.c/.d/.e/.f/!<)! | !>(!(g .G) .G!>)! |
-[V:LH] !5![G,B,D]2 A, | B,3 | C3 | B,3 |
+[V:LH] !5!!3!!1![G,B,D]2 A, | B,3 | C3 | B,3 |
 [V:LH2] x3 | x3 | x3 | x3 |
 %
 [V:RH] !p!(!3!!uppermordent!c d/c/B/A/ | !>(!!3!B !4!c/B/A/G/ | !3!F !1!G/A/B/G/!>)! | {B}A3) | !mf!!5!.d .G/.A/.B/.c/ | (d .G) !<(!.G!<)! |

@@ -14,7 +14,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
   useLivePosition: () => 0,
 }));
 
-const { PIECES, findPiece, pieceNotes, readPiece } = await import('../src/schools/piano/pieces');
+const { COMPOSERS, PIECES, findPiece, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 
 const at = (path: string): string =>
@@ -47,6 +47,18 @@ describe('the piano pieces', () => {
     expect(() => readPiece('x', abc('1/4=90', ''))).toThrow(/no N: line/u);
     expect(readPiece('x', abc('1/4=90')).bpm).toBe(90);
     expect(findPiece('nope')).toEqual({ error: 'The piano school has no piece "nope".' });
+  });
+
+  it('filters by composer however the name is typed, and lists each composer once', () => {
+    expect(COMPOSERS).toContain('Johann Friedrich Franz Burgmüller');
+    expect(new Set(COMPOSERS).size).toBe(COMPOSERS.length);
+    expect(piecesBy('burgmuller').map((p) => p.slug)).toEqual(['24-burgmuller-la-candeur', '25-burgmuller-la-pastorale']);
+    expect(piecesBy('  SCHUMANN ')).toHaveLength(6);
+    expect(piecesBy('')).toHaveLength(PIECES.length);
+    expect(piecesBy('Chopin')).toHaveLength(0);
+    const html = at('/schools/piano/pieces?composer=Handel');
+    expect(html).toContain('5 of 27 pieces');
+    expect(html).not.toContain('href="/schools/piano/pieces/01-menuet-f-major-bwv-anh-113"');
   });
 
   it('shows Pieces on the piano school page, lists every piece, and opens one', () => {
