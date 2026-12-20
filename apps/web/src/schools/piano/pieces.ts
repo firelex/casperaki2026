@@ -78,6 +78,8 @@ const HENLE: Readonly<Record<string, HenleLevel | null>> = {
   '31-schubert-impromptu-a-flat-major-d899-4': { level: 6, url: HN_4 },
   '32-schubert-impromptu-f-minor-d935-1': { level: 7, url: HN_4 },
   '33-schubert-impromptu-a-flat-major-d935-2': { level: 5, url: HN_4 },
+  '34-schubert-impromptu-b-flat-major-d935-3': { level: 6, url: HN_4 },
+  '35-schubert-impromptu-f-minor-d935-4': { level: 8, url: HN_4 },
 }
 
 /** Play-back speeds (quarter notes a minute) for the pieces whose score gives a tempo word, not a number. Chosen by
@@ -105,6 +107,8 @@ const TEMPO_FOR_WORD: Readonly<Record<string, number>> = {
   '31-schubert-impromptu-a-flat-major-d899-4': 152,
   '32-schubert-impromptu-f-minor-d935-1': 96,
   '33-schubert-impromptu-a-flat-major-d935-2': 104,
+  '34-schubert-impromptu-b-flat-major-d935-3': 104,
+  '35-schubert-impromptu-f-minor-d935-4': 112,
 }
 
 /** The first value of a header field ("T:"), or an error naming the piece and the field. */

@@ -37,6 +37,24 @@ function Back({ to, label }: { to: string; label: string }) {
   )
 }
 
+/** Henle's colours by word: easy green, medium amber, difficult red. */
+const EAR_COLOUR = { easy: '#34d399', medium: '#fbbf24', difficult: '#f87171' } as const
+
+/** A dog-ear (Eselsohr) in a card's top right corner: the corner folded down, in the colour of the piece's Henle level,
+ *  with the level on the fold. */
+function HenleEar({ level }: { level: number }) {
+  const word = henleWord(level)
+  return (
+    <span className="pointer-events-none absolute right-0 top-0 h-[46px] w-[46px]" role="img" aria-label={`Henle level ${level} (${word})`} title={`Henle level ${level} (${word})`}>
+      {/* the page behind the fold */}
+      <span className="absolute inset-0 bg-[#1b1c1f]" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%)' }} />
+      {/* the folded flap */}
+      <span className="absolute inset-0 shadow-lg" style={{ background: EAR_COLOUR[word], clipPath: 'polygon(0 0, 0 100%, 100% 100%)', borderBottomLeftRadius: 4 }} />
+      <span className="absolute bottom-[5px] left-[7px] text-[15px] font-bold leading-none text-[#15161a]">{level}</span>
+    </span>
+  )
+}
+
 /** Every piece as a card: title, composer, where it comes from. A composer typed in the filter (suggested as it is
  *  typed) keeps only their pieces; it is kept in the address (?composer=), so a filtered list can be shared. */
 export function PiecesPage() {
@@ -53,7 +71,7 @@ export function PiecesPage() {
   const setComposer = (value: string) => set('composer', value)
   const chosen: LevelFilter | undefined = typeof level === 'object' ? undefined : level
   const CHIP = 'min-h-[44px] rounded-full border px-4 text-[14px]'
-  const chip = (value: LevelFilter, label: string) => (
+  const chip = (value: LevelFilter, label: string, colour?: string) => (
     <button
       key={String(value)}
       type="button"
@@ -62,6 +80,7 @@ export function PiecesPage() {
       onClick={() => set('level', String(value))}
       className={`${CHIP} ${chosen === value ? 'border-white/60 bg-white/10 text-white' : 'border-line text-white/70 hover:border-white/40'}`}
     >
+      {colour ? <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: colour }} aria-hidden="true" /> : null}
       {label}
     </button>
   )
@@ -110,7 +129,7 @@ export function PiecesPage() {
           </a>
         </span>
         {chip('any', 'Any')}
-        {LEVELS.map((l) => chip(l, String(l)))}
+        {LEVELS.map((l) => chip(l, String(l), EAR_COLOUR[henleWord(l)]))}
         {chip('ungraded', 'Not graded')}
       </div>
       {typeof level === 'object' ? (
@@ -123,11 +142,12 @@ export function PiecesPage() {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
         {shown.map((p) => (
           <Link key={p.slug} to={`/schools/piano/pieces/${p.slug}`} className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white">
-            <Card className="flex h-full flex-col gap-1 rounded-[12px] border-line bg-panel p-5 text-white transition-colors hover:border-white/50">
+            <Card className="relative flex h-full flex-col gap-1 overflow-hidden rounded-[12px] border-line bg-panel p-5 pr-12 text-white transition-colors hover:border-white/50">
+              {p.henle ? <HenleEar level={p.henle.level} /> : null}
               <span className="text-[17px] font-semibold">{p.title}</span>
               <span className="text-[13px] text-white/70">{p.composer}</span>
               <span className="mt-auto pt-2 text-[12px] leading-snug text-white/45">{p.origin}</span>
-              <span className="text-[12px] font-semibold text-white/60">{p.henle ? `Henle level ${p.henle.level} · ${henleWord(p.henle.level)}` : 'Not graded by Henle'}</span>
+              {p.henle ? null : <span className="text-[12px] text-white/45">Not graded by Henle</span>}
             </Card>
           </Link>
         ))}
