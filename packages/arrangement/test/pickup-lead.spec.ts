@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { Song } from '@casperaki/song-schema';
 
-import { addLeadNote, freshGenerateParams, moveLeadNotes, orchestrate, setLeadTiming, TrackEditError } from '../src/index.js';
+import { addLeadNote, freshGenerateParams, moveLeadNotes, orchestrate, setLeadMelody, setLeadTiming, TrackEditError } from '../src/index.js';
+import { freshParamsOfGenre } from '../src/context.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const plain = orchestrate(PARAMS);
@@ -47,5 +48,41 @@ describe('pickups on a chosen melody (a fresh song: recut.ts sectionPickups)', (
     expect(Object.keys(bar0(out, chorus))).toContain('-1.0');
     expect(() => setLeadTiming(fresh, { section: chorus, start: first, to: -3, duration: 0.5 })).toThrow(TrackEditError);
     expect(() => addLeadNote(fresh, { section: chorus, start: -1, duration: 0.5, midi: 60 })).toThrow(/outside/u);
+  });
+});
+
+describe('a pickup is at most a bar of the song\'s metre (final fix wave 2026-12-20)', () => {
+  const played = (ts: '3/4' | '6/8' | undefined) => {
+    const base = orchestrate(freshParamsOfGenre({ genre: 'ballad', key: 'C', bpm: 90, seed: `pickup-room-${ts ?? '4-4'}`, ...(ts ? { timeSignature: ts, allowAnyMetre: true } : {}) }));
+    const section = base.songStructure[1]!.name;
+    return { section, song: setLeadMelody(base, { sections: [section], notes: [{ start: 0, duration: 1, midi: 60 }, { start: 2, duration: 1, midi: 62 }] }) };
+  };
+  const refusal = (fn: () => unknown): TrackEditError => {
+    try {
+      fn();
+    } catch (e) {
+      return e as TrackEditError;
+    }
+    throw new Error('the edit was not refused');
+  };
+  it.each(['3/4', '6/8'] as const)('in %s a note at -3.5 is refused (400 note_outside), one at -2.5 kept', (ts) => {
+    const { song, section } = played(ts);
+    for (const fn of [
+      () => addLeadNote(song, { section, start: -3.5, duration: 0.5, midi: 59 }),
+      () => setLeadTiming(song, { section, start: 0, to: -3.5, duration: 0.5 }),
+      () => moveLeadNotes(song, { section, starts: [0], rows: 0, shift: -3.5 }),
+    ]) {
+      const err = refusal(fn);
+      expect(err).toBeInstanceOf(TrackEditError);
+      expect(err.status).toBe(400);
+      expect(err.code).toBe('note_outside');
+    }
+    expect(addLeadNote(song, { section, start: -2.5, duration: 0.5, midi: 59 }).timeSignature).toBe(ts);
+    expect(setLeadTiming(song, { section, start: 0, to: -2.5, duration: 0.5 }).timeSignature).toBe(ts);
+  });
+  it('in 4/4 a note at -3.5 is still kept', () => {
+    const { song, section } = played(undefined);
+    expect(Object.keys(bar0(addLeadNote(song, { section, start: -3.5, duration: 0.5, midi: 59 }), section))).toContain('-3.5');
+    expect(Object.keys(bar0(setLeadTiming(song, { section, start: 0, to: -3.5, duration: 0.5 }), section))).toContain('-3.5');
   });
 });

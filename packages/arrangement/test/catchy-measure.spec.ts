@@ -5,7 +5,7 @@ import { GenreSchema } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { habitGroup, habitsOf, loadHabits } from '../src/vocals/catchy/habits.js';
-import { measureStress, measureMelody } from '../src/vocals/catchy/measure.js';
+import { COMMON_TIME_GRID, measureStress, measureMelody, metreGrid, notesByLineOn } from '../src/vocals/catchy/measure.js';
 
 const n = (start: number, midi: number, duration = 1) => ({ start, duration, midi });
 
@@ -68,5 +68,16 @@ describe('where the stresses fall', () => {
   });
   it('every group has stress habits for verse and chorus', () => {
     for (const g of Object.values(loadHabits())) for (const t of ['verse', 'chorus'] as const) expect(g.stress[t].syllables).toBeGreaterThan(4);
+  });
+});
+
+describe('a pickup is at most a bar of the grid\'s metre (final fix wave 2026-12-20)', () => {
+  it('a 3/4 or 6/8 note more than a bar before the section is refused; one within the bar is the first line\'s', () => {
+    for (const ts of ['3/4', '6/8'] as const) {
+      const grid = metreGrid(ts, 4);
+      expect(() => notesByLineOn(grid, [{ start: -3.5, duration: 0.5, midi: 60 }], 4)).toThrow(/outside the 4-bar melody/u);
+      expect(notesByLineOn(grid, [{ start: -2.5, duration: 0.5, midi: 60 }], 4)[0]).toHaveLength(1);
+    }
+    expect(notesByLineOn(COMMON_TIME_GRID, [{ start: -3.5, duration: 0.5, midi: 60 }], 4)[0]).toHaveLength(1);
   });
 });

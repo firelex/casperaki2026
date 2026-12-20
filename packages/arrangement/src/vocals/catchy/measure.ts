@@ -23,8 +23,6 @@ export type Measure = (typeof PITCH_MEASURES)[number] | (typeof RHYTHM_MEASURES)
 const EPS = 1e-6;
 /** Sixteenths in a beat: the grid places in a line are counted in. */
 const SIXTEENTHS_A_BEAT = 4;
-/** How far before its section a section's pickup may start (song-schema's pickup.ts). */
-const PICKUP_MAX_BEATS = 4;
 /** A pickup starts in the beat before its line and runs on with less than half a beat of rest (as lyric-lines.ts). */
 const PICKUP_BEATS = 1;
 const PICKUP_REST = 0.5;
@@ -76,11 +74,12 @@ export function notesByLine(notes: readonly MelodyNote[], bars: number): MelodyN
   return notesByLineOn(COMMON_TIME_GRID, notes, bars);
 }
 
-/** The notes of each line of the grid, in order (a section's pickup, before its first bar, with its first line). */
+/** The notes of each line of the grid, in order (a section's pickup, at most a bar of the grid's metre before its first
+ *  bar, with its first line). */
 export function notesByLineOn(grid: MelodyGrid, notes: readonly MelodyNote[], bars: number): MelodyNote[][] {
   const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * grid.barBeats) / grid.lineBeats) }, () => []);
   for (const n of [...notes].sort((a, b) => a.start - b.start)) {
-    const line = lines[n.start < 0 && n.start >= -PICKUP_MAX_BEATS ? 0 : Math.floor((n.start + EPS) / grid.lineBeats)];
+    const line = lines[n.start < 0 && n.start >= -grid.barBeats ? 0 : Math.floor((n.start + EPS) / grid.lineBeats)];
     if (!line) throw new Error(`catchy: a note at beat ${n.start} lies outside the ${bars}-bar melody`);
     line.push(n);
   }

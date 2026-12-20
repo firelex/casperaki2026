@@ -3,7 +3,6 @@
 // the recorded lyrics and their rhythm all stay; what Sing sang there (sungAs) stays the record of the take as sung.
 
 import { beatsPerBar, type Song } from '@casperaki/song-schema';
-import { PICKUP_MAX_BEATS } from '@casperaki/song-schema/pickup';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf, type ChosenMelodies } from '../vocals/catchy/choose.js';
@@ -21,10 +20,10 @@ import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
 const EPS = 1e-6;
 
-/** How far before `section` its lead may start (owner 2026-12-13, pickups): a bar, except in the song's first section
- *  (nothing comes before it). */
+/** How far before `section` its lead may start (owner 2026-12-13, pickups): a bar of the song's metre, except in the
+ *  song's first section (nothing comes before it). */
 function pickupRoom(working: Song, section: string): number {
-  return working.songStructure[0]?.name === section ? 0 : PICKUP_MAX_BEATS;
+  return working.songStructure[0]?.name === section ? 0 : beatsPerBar(timeSignatureOf(working));
 }
 /** How far before its sections a chosen melody's part may start (its pickup: recut.ts SECTION_PICKUP_BEATS), none where
  *  the part's type opens the song. */
