@@ -48,6 +48,9 @@ function nearest(lines: readonly (readonly ShapeNote[])[], to: number): ShapeNot
   return lines.map((l) => l.map((n) => ({ ...n, midi: n.midi + 12 * octaves })));
 }
 
+/** Whether a shape id is one of the tunes made here (the owner's tunes' ids are their bank ids, with neither mark). */
+export const isDerivedTune = (id: string): boolean => /[~+]/u.test(id);
+
 /** The end of a walked tune's id. */
 export const WALK = '~walk';
 
@@ -64,13 +67,15 @@ function walked(line: readonly ShapeNote[]): ShapeNote[] {
 /** The end of a stepped tune's id. */
 export const STEPPED = '~steps';
 
-/** A line that follows its own rises and falls, but by one step of the scale at a time (a leap becomes a step its way). */
-function stepped(line: readonly ShapeNote[]): ShapeNote[] {
-  let at = degreeOf(line[0]!.midi).degree;
-  return line.map((n, i) => {
-    if (i > 0) at += Math.sign(degreeOf(n.midi).degree - at);
-    return { ...n, midi: midiOf(at, 0) };
-  });
+/** A line that keeps its own rises and falls, one step of the scale each: every move goes the way the original's move
+ *  went (a repeated note stays), a step at a time, and the line is then moved on the scale so that its last note is the
+ *  original's last (its cadence). Degrees 0, 4, 3 (a leap up, a step down) become 3, 4, 3. */
+export function steppedLine(line: readonly ShapeNote[]): ShapeNote[] {
+  if (line.length === 0) throw new Error('children tunes: an empty line cannot be stepped');
+  const degrees = line.map((n) => degreeOf(n.midi).degree);
+  const walkedDegrees = degrees.reduce<number[]>((out, d, i) => [...out, i === 0 ? d : out[i - 1]! + Math.sign(d - degrees[i - 1]!)], []);
+  const shift = degrees.at(-1)! - walkedDegrees.at(-1)!;
+  return line.map((n, i) => ({ ...n, midi: midiOf(walkedDegrees[i]! + shift, 0) }));
 }
 
 /** The tunes made from the real tunes' lines (in order: rotations, mirrors, joined halves, stepped lines, then walks), each with its own
@@ -93,7 +98,7 @@ export function childrenLineShapes(real: readonly Shape[]): Shape[] {
       out.push({ id: `${a.id}+${b.id}`, bars: a.bars, lines: [...head, ...nearest(b.lines.slice(half), mean(head))] });
     }
   }
-  for (const s of sung) out.push({ id: `${s.id}${STEPPED}`, bars: s.bars, lines: s.lines.map((l) => (l.length > 0 ? stepped(l) : [])) });
+  for (const s of sung) out.push({ id: `${s.id}${STEPPED}`, bars: s.bars, lines: s.lines.map((l) => (l.length > 0 ? steppedLine(l) : [])) });
   for (const s of sung) out.push({ id: `${s.id}${WALK}`, bars: s.bars, lines: s.lines.map((l) => (l.length > 0 ? walked(l) : [])) });
   return out;
 }

@@ -6,10 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { beatsPerBar, beatStrength, CHILDREN_KINDS, lyricLines, splitBeat, timeSignatureOf, type Song, type TimeSignature } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, childrenTunes, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, orchestrate, sungSections, tuneChanges, writeMelody } from '../src/index.js';
+import { applyLyricsFirst, childrenTunes, childrenTuneSyllables, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, TrackEditError, tuneChanges, writeMelody } from '../src/index.js';
 import { drawTimeSignature, freshParamsWithMetres } from '../src/context.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
-import { actionGapsOkOn, childrenMelodyOk } from '../src/vocals/catchy/children-rules.js';
+import { actionGapsOkOn, childrenMelodyOkIn } from '../src/vocals/catchy/children-rules.js';
+import { isDerivedTune, steppedLine } from '../src/vocals/catchy/children-metre-shapes.js';
 import { tuneLinesIn } from '../src/vocals/catchy/children-words.js';
 import { metreGrid } from '../src/vocals/catchy/measure.js';
 
@@ -133,19 +134,37 @@ describe("children's songs in 3/4 and 6/8", () => {
     expect(verses).toBeGreaterThan(4);
   });
 
-  it('every sung section keeps the toddler melody rules, and an action song its gaps, on the metre lines', () => {
+  it('every sung section keeps the toddler melody rules (the step share the metre\'s transcriptions measure), and an action song its gaps, on the metre lines', () => {
     for (const kind of CHILDREN_KINDS) {
       for (const ts of METRES) {
         for (const song of songsOf(kind, ts)) {
           const chosen = chosenMelodiesOf(generatorParams(song).params);
           for (const [part, m] of Object.entries(chosen)) {
-            expect(childrenMelodyOk(m.notes), `${label(song)} ${part}`).toEqual({ ok: true });
+            expect(childrenMelodyOkIn(ts, m.notes), `${label(song)} ${part}`).toEqual({ ok: true });
             const tuneType = Object.keys(childrenTunes(song)).includes('verse') ? 'verse' : 'chorus';
             if (kind === 'childrenAction' && part === tuneType) expect(actionGapsOkOn(metreGrid(ts, ts === '3/4' ? 4 : 2), m.notes, m.bars), `${label(song)} ${part}`).toEqual({ ok: true });
           }
         }
       }
     }
+  });
+
+  it("a fresh song sings the owner's tunes (the tunes made from their lines are extra material): in every kind and metre at least 90% of its melodies", () => {
+    for (const kind of CHILDREN_KINDS) {
+      for (const ts of METRES) {
+        const ids = songsOf(kind, ts).flatMap((song) => Object.values(chosenMelodiesOf(generatorParams(song).params)).map((m) => m.shape.id));
+        const owners = ids.filter((id) => !isDerivedTune(id)).length;
+        expect(owners / ids.length, `${kind} ${ts}: ${owners} of ${ids.length}`).toBeGreaterThanOrEqual(0.9);
+      }
+    }
+  });
+
+  it('a stepped line keeps its rises and falls a step each, and ends on the original\'s last note', () => {
+    // degrees 0, 4, 3 in C (C, G, F): a leap up then a step down become a step up then a step down, landing on F
+    const line = [60, 67, 65].map((midi) => ({ midi, duration: 1 }));
+    expect(steppedLine(line).map((n) => n.midi)).toEqual([65, 67, 65]);
+    // a repeated note stays; the cadence is the original's (E, E, C, D: degrees 2, 2, 0, 1 → 1, 1, 0, 1, moved to end on D)
+    expect(steppedLine([64, 64, 60, 62].map((midi) => ({ midi, duration: 1 }))).map((n) => n.midi)).toEqual([62, 62, 60, 62]);
   });
 
   it('at least 70% of the lyric lines end on a strong or medium beat, in every kind and metre', () => {
@@ -181,6 +200,43 @@ describe("children's songs in 3/4 and 6/8", () => {
       }
     }
     expect(edits).toBeGreaterThan(80);
+  }, 600_000);
+
+  it('New rhythm works on every sung section type of worded songs in every kind and metre (an action song keeps its gaps); a refusal is the typed 409', () => {
+    let tried = 0;
+    let refused = 0;
+    const worked = new Set<string>();
+    for (const kind of CHILDREN_KINDS) {
+      for (const ts of METRES) {
+        for (const song of songsOf(kind, ts).slice(0, 5)) {
+          const worded = applyLyricsFirst(song, wordsOn(song));
+          const tuneType = Object.keys(childrenTunes(song)).includes('verse') ? 'verse' : 'chorus';
+          for (const type of [...new Set(sungSections(song).map((s) => s.type))]) {
+            tried++;
+            let next: Song;
+            try {
+              next = newRhythm(worded, type);
+            } catch (err) {
+              expect(err, `${label(song)} ${type}`).toBeInstanceOf(TrackEditError);
+              expect((err as TrackEditError).status).toBe(409);
+              refused++;
+              continue;
+            }
+            worked.add(`${kind} ${ts} ${type}`);
+            expect(timeSignatureOf(next)).toBe(ts);
+            const chosen = chosenMelodiesOf(generatorParams(next).params);
+            for (const [part, m] of Object.entries(chosen)) {
+              if (!part.startsWith(type)) continue;
+              expect(childrenMelodyOkIn(ts, m.notes), `${label(song)} ${part}`).toEqual({ ok: true });
+              if (kind === 'childrenAction' && type === tuneType) expect(actionGapsOkOn(metreGrid(ts, ts === '3/4' ? 4 : 2), m.notes, m.bars), `${label(song)} ${part}`).toEqual({ ok: true });
+            }
+          }
+        }
+        for (const type of ['verse', 'chorus']) if (songsOf(kind, ts).slice(0, 5).some((song) => sungSections(song).some((s) => s.type === type))) expect(worked.has(`${kind} ${ts} ${type}`), `${kind} ${ts} ${type}`).toBe(true);
+      }
+    }
+    // measured: a few in a hundred (no rhythm of the metre data keeps the strong beats or the steps on the tune's pitches)
+    expect(refused / tried, `${refused} of ${tried} refused`).toBeLessThanOrEqual(0.1);
   }, 600_000);
 
   it('action songs: drums play only kick, snare, clap, shaker and closed hat, no fills', () => {

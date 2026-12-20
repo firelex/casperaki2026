@@ -13,7 +13,7 @@ import { recutBarsIn } from '../recut.js';
 import { pronounceLine, wordsOf } from '../written-lyrics.js';
 import type { ChosenMelody } from './choose.js';
 import { CHILDREN_TUNES_PARAM, storedChildrenTunes } from './children-tunes.js';
-import { childrenMelodyOk, isChildren } from './children-rules.js';
+import { childrenMelodyOkIn, isChildren } from './children-rules.js';
 
 /** The most notes of a lyric line that may split or merge to fit its words. */
 export const TUNE_FIT_MAX_CHANGES = 2;
@@ -153,7 +153,7 @@ export function fitWordsToTuneIn(ts: TimeSignature, tune: { readonly notes: read
     fitted[i] = ok.reduce((best, v) => (share(v) > share(best) + EPS ? v : best));
   });
   const out = fitted.flat();
-  const rules = childrenMelodyOk(out);
+  const rules = childrenMelodyOkIn(ts, out);
   if (!rules.ok) {
     const changed = fitted.reduce((last, l, i) => (l.length !== own[i]!.length ? i : last), -1);
     if (changed < 0) throw new Error(`children's words: the ${part}'s tune itself breaks the toddler melody rules (${rules.why})`);

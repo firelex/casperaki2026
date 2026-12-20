@@ -13,12 +13,11 @@ import { generateChords } from '../src/chords/index.js';
 import { freshParamsOfGenre, generatorContext } from '../src/context.js';
 import { generateDrumPattern } from '../src/patterns/drums.js';
 import { DRUM_METRE_FEELS, DRUM_METRE_STYLES, drumMetreFeels, metreBlueprintBars, metreDrumBank, songDrumMetreFeels } from '../src/patterns/drums-metre.js';
-
-/** The listening and wind-down kinds' feels: no full kit (no kick, or no snare), as their common-time drums. */
-const SOFT_CHILDREN_FEELS = ['children-shaker', 'children-lullaby'] as const;
 import { generateSongStructure } from '../src/structure/index.js';
 
 const METRES = ['3/4', '6/8'] as const;
+/** The listening and wind-down kinds' feels: no full kit (no kick, or no snare), as their common-time drums. */
+const SOFT_CHILDREN_FEELS = ['children-shaker', 'children-lullaby'] as const;
 const SNARES = new Set(['snareDrum1', 'snareDrum2', 'rim']);
 
 function structureIn(genre: string, ts: TimeSignature, seed: string) {

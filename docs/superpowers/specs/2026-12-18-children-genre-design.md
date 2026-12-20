@@ -174,13 +174,25 @@ the engine to write and play 6/8 and 3/4, then add the waltz and lilting nursery
 from it.
 
 Built 2026-12-20 (docs/superpowers/specs/2026-12-19-three-four-six-eight-design.md): every kind draws its metre, half
-4/4, 3 in 10 3/4, 2 in 10 6/8 (a proposal for the owner's listen). In 3/4 and 6/8 the melody follows the owner's
-nursery tunes in those metres (the children-3-4 and children-6-8 profiles); because they are few and leap more than the
-toddler rules allow, each tune's lines also make new tunes (rotated, mirrored, two tunes' halves joined, the lines'
-rises and falls a step at a time), and only melodies that keep the toddler rules are weighed. A tune does not end its
+4/4, 3 in 10 3/4, 2 in 10 6/8 (a proposal for the owner's listen). In 3/4 and 6/8 a fresh song sings the owner's
+transcribed nursery tunes in those metres (the children-3-4 and children-6-8 banks: Happy Birthday, Lavender's Blue, My
+Bonnie, Clementine, Rock-a-bye Baby; If You're Happy, Itsy Bitsy Spider, Pop Goes the Weasel, Row Your Boat, The Ants
+Go Marching), and it draws one whenever one fits: in 300 sampled songs every 3/4 and 6/8 melody in every kind was one of
+them. These tunes leap more than the 4/4 toddler rule (70% of moves steps or repeated notes) allows, so in 3/4 and 6/8
+the step share required is the one the transcriptions measure (the profiles' step mean, 45% in 3/4 and 43% in 6/8); the
+range stays at most a ninth. The tunes' lines also make derived tunes (lines rotated, mirrored, two tunes' halves
+joined, each line's rises and falls kept but made a step each and ending on the original's last note, and a plain walk
+from the first note to the last). They are extra material only: drawn for a fresh song only when no owner tune keeps
+the rules for that section (none in the 300), and weighed with the owner's tunes when New melody or Write melody must
+find a tune other than the one the song has (the walk only when nothing else fits). New rhythm on a 3/4 or 6/8 song
+draws the rhythms of its metre's bank and keeps an action song's gaps on the metre's lines. A tune does not end its
 section on a pickup into a line that is not there. The kinds keep their drums: action the children's kit, listening a
 shaker and a clap, wind-down a soft shaker and a heartbeat kick (no masks or re-rolls), and the wind-down keys play only
 styles with a note start on every beat of the bar.
+
+Open for the owner's listen: whether derived tunes are wanted at all (New melody and Write melody would then only offer
+the other owner tunes, a handful a metre, and refuse once they run out), and whether the 3/4 and 6/8 step share should
+stay at the transcriptions' measure or move toward the 4/4 rule.
 
 ## Open work alongside (does not block the build)
 

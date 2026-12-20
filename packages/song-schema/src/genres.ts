@@ -398,8 +398,8 @@ const EDGY_GUITAR_INSERTS = { electricGuitars: [{ factory: 'makeHuge', params: [
  *  no sends by default). */
 const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
 
-/** One drum style in every section type of a children's song (the wind-down kind has no drums track at all: its roster,
- *  arrangement selection rollChildrenRoster, leaves it out). */
+/** One drum style in every section type of a children's song (each kind its own: the wind-down kind's is a soft shaker
+ *  and a heartbeat kick, owner 2026-12-19). */
 const childrenDrums = (style: string) =>
   Object.fromEntries(SONG_SECTION_TYPES.map((type) => [type, [style]]));
 

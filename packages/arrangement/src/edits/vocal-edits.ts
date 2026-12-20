@@ -16,7 +16,8 @@ import { orchestrate, vocalSelections } from '../orchestrate/index.js';
 import { rapSections } from './rap.js';
 import { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf } from '../vocals/lyric-rhythms.js';
 import { drawRhythm, expandMergedToSegmentIn, rhythmPool, type MergedPrecedent } from '../vocals/precedents.js';
-import { precedentNotes } from '../vocals/catchy/measure.js';
+import { precedentNotes, precedentNotesOn } from '../vocals/catchy/measure.js';
+import { songGrid, songProfile } from '../vocals/catchy/metre-melody.js';
 import { notesAsPrecedent, recutFitIn, recutRhythmIn, type RecutRhythm } from '../vocals/recut.js';
 import { ECHO_TYPES, MAX_LINE_SYLLABLES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
@@ -29,10 +30,10 @@ import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
 import { HELD_NOTES_PARAM, heldNotesOf, LYRIC_LINE_STARTS_PARAM, lyricLineStartsOf, lineStressClashes, lineWordSplits, pronounce, sungLineSyllables, typedSyllables, wordsOf as wordsOfLine, withoutLineStarts, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain, withChosenMelodies } from './catchy-edits.js';
-import { actionGapsOk, childrenMelodyOk, isChildren } from '../vocals/catchy/children-rules.js';
-import { chordsOf, cutChildrenWords, NoMelodyError } from '../vocals/catchy/choose.js';
+import { actionGapsOkOn, childrenMelodyOkIn, isChildren } from '../vocals/catchy/children-rules.js';
+import { chordsOf, cutChildrenWords, metreRhythmsAt, NoMelodyError } from '../vocals/catchy/choose.js';
 import { profileOf } from '../vocals/catchy/melody-profile.js';
-import { pitchMeasures, strongBeatsOnChords } from '../vocals/catchy/profile-rules.js';
+import { pitchMeasuresOn, strongBeatsOnChordsOn } from '../vocals/catchy/profile-rules.js';
 import { termOn } from '../vocals/catchy/rule-audit.js';
 import { childrenTunes, fitWordsToTuneIn, lineSyllableCount, TuneFitError } from '../vocals/catchy/children-words.js';
 import { withChildrenTune } from '../vocals/catchy/children-tunes.js';
@@ -882,7 +883,8 @@ function newChildrenMelody(working: Song, params: GenerateParams, current: Song,
   let passed = '';
   for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
     const drawn = chosenOfType(
-      withChosenAgain(unsung, current, type, { bars: tune.bars, parts: [{ part: type }], keep: { laid: { [type]: { notes: tune.notes } }, rhythmId: tune.rhythm }, not: { [type]: tune }, stream: `vocals/catchy/${type}#v${v}` }).params,
+      // (no melody to choose, NoMelodyError: refused, 409, as the other songs' New melody is)
+      refusedWithoutMelody(otherMelodyRefusal(type), () => withChosenAgain(unsung, current, type, { bars: tune.bars, parts: [{ part: type }], keep: { laid: { [type]: { notes: tune.notes } }, rhythmId: tune.rhythm }, not: { [type]: tune }, stream: `vocals/catchy/${type}#v${v}` })).params,
       type,
     )[type];
     if (!drawn) throw new Error(`new melody: the children's song's new ${type} melody was not recorded under ${type}`);
@@ -935,29 +937,42 @@ function newChildrenRhythm(
   if (!own) throw new Error(`new rhythm: the children's song has no ${type} melody recorded for ${first} (params.chosenMelodies)`);
   // The strong beats' chord fit the song's melodies were chosen with (profile-rules.ts strongBeatsOnChords, as choose.ts
   // mends a kept shape): the tune's pitches on new onsets land on other chords.
-  const profile = profileOf(generatorContext(params));
+  // (three-four and six-eight: the children's metre profile, songProfile; common time the children's own, profileOf)
+  const ctx = generatorContext(params);
+  const ts = timeSignatureOf(current);
+  const metre = ts !== FOUR_FOUR;
+  const grid = songGrid(ctx);
+  const profile = metre ? songProfile(ctx) : profileOf(ctx);
   if (!profile) throw new Error(`new rhythm: the children's song has no melody profile`);
   if (!own.rules) throw new Error(`new rhythm: the ${first} melody has no recorded rule weights`);
   const mendsStrongBeats = own.rules.strongBeats > 0 && termOn('strongBeats');
   const section = current.songStructure.find((s) => sectionsOfPart(current, first!).some((x) => x.name === s.name));
   if (!section) throw new Error(`new rhythm: the song has no section for ${first}`);
   const chordAt = chordsOf(timeSignatureOf(current), section.bars);
-  const strongBefore = pitchMeasures(own.notes, chordAt).strongChordTone;
+  const strongBefore = pitchMeasuresOn(grid, own.notes, chordAt).strongChordTone;
   // (a tune with no note on a strong beat is held to the real songs' mean alone)
   const strongFloor = (strongBefore === undefined ? profile.pitch.strongChordTone.mean : Math.min(strongBefore, profile.pitch.strongChordTone.mean)) - STRONG_BEATS_SLACK;
   const pitches = [...own.notes].sort((a, b) => a.start - b.start).map((n) => n.midi);
   // An action song's tune leaves the end of every line empty (children-rules.ts).
   const gap = params.genre === 'childrenAction' && type === (Object.keys(tunes).includes('verse') ? 'verse' : 'chorus');
-  const ctx = generatorContext(params);
   // a type that opens the song takes no pickup (as withChosenAgain)
   const opensSong = segmentType(current.songStructure[0]!.name) === type;
   // The bank's rhythms for the type with about as many notes a line as the words' longest line has syllables (a recut
   // splits a few notes, not many: a nursery tune of 12 syllables a line takes a busy rhythm).
   const longest = Math.max(...lines[first!]!.map(lineSyllableCount));
-  // A rhythm is cut to words of at most MAX_LINE_SYLLABLES a line (recut.ts); a busier nursery line keeps its tune's own.
-  if (longest > MAX_LINE_SYLLABLES) throw new TrackEditError(409, 'line_too_long', `New rhythm cuts a rhythm to the words, at most ${MAX_LINE_SYLLABLES} syllables a line; a line of ${first} has ${longest}. Shorten it to change the rhythm.`);
-  const all = rhythmPool({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm });
+  // A rhythm is cut to words of at most MAX_LINE_SYLLABLES a line of common time (recut.ts), as many more as the metre's
+  // line is longer (a three-four line of 12 beats 16, a six-eight line of 6 beats 8); a busier nursery line keeps its
+  // tune's own.
+  const most = metre ? Math.floor((MAX_LINE_SYLLABLES * lineBeats(ts)) / lineBeats(FOUR_FOUR)) : MAX_LINE_SYLLABLES;
+  if (longest > most) throw new TrackEditError(409, 'line_too_long', `New rhythm cuts a rhythm to the words, at most ${most} syllables a line; a line of ${first} has ${longest}. Shorten it to change the rhythm.`);
+  // (three-four and six-eight: the children's metre melody data, its sung sections slow enough to sing at the song's
+  // tempo, as a fresh song's rhythms are: choose.ts metreRhythmsAt)
+  const all = metre ? metreRhythmsAt(ctx, type) : rhythmPool({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm });
   const perLine = (p: (typeof all)[number]) => {
+    if (metre) {
+      const own = precedentNotesOn(grid, p);
+      return own.notes.length / Math.max(1, (own.bars * grid.barBeats) / grid.lineBeats);
+    }
     const own = precedentNotes(p);
     return own.notes.length / Math.max(1, own.bars / 2);
   };
@@ -978,20 +993,21 @@ function newChildrenRhythm(
     }
     if (cut.notes.length !== pitches.length) throw new Error(`new rhythm: ${first} has ${pitches.length} notes but its words were cut onto ${cut.notes.length}`);
     const laid = cut.notes.map((n, i) => ({ start: n.start, duration: n.duration, midi: pitches[i]! }));
-    const notes = mendsStrongBeats ? strongBeatsOnChords(laid, chordAt, profile.pitch.strongChordTone.mean).map((n) => ({ start: n.start, duration: n.duration, midi: n.midi })) : laid;
-    if (gap && !actionGapsOk(notes, bars).ok) {
-      passed = actionGapsOk(notes, bars).why ?? '';
+    const notes = mendsStrongBeats ? strongBeatsOnChordsOn(grid, laid, chordAt, profile.pitch.strongChordTone.mean).map((n) => ({ start: n.start, duration: n.duration, midi: n.midi })) : laid;
+    const gaps = actionGapsOkOn(grid, notes, bars);
+    if (gap && !gaps.ok) {
+      passed = gaps.why ?? '';
       continue;
     }
     // A draw that puts fewer strong beats on their chords than the tune had (or the real songs have, if less), by more
     // than STRONG_BEATS_SLACK, is passed over.
-    const strong = pitchMeasures(notes, chordAt).strongChordTone;
+    const strong = pitchMeasuresOn(grid, notes, chordAt).strongChordTone;
     if (strong !== undefined && strong < strongFloor) {
       passed = `only ${Math.round(strong * 100)}% of its strong beats are on their chords`;
       continue;
     }
     // The mend moves strong-beat notes up to a whole tone: the tune must still keep the toddler rules.
-    const rules = childrenMelodyOk(notes);
+    const rules = childrenMelodyOkIn(ts, notes);
     if (!rules.ok) {
       passed = rules.why ?? '';
       continue;
