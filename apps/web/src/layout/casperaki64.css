@@ -68,13 +68,6 @@ a.suite-item:hover { background: #20252e; }
 .make-card-studio { grid-column: 1 / -1; flex-direction: row; }
 .make-card-picture { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; display: block; }
 .make-card-studio .make-card-picture { width: 58%; aspect-ratio: 16 / 8; }
-/* The schools' photos take the Studio picture's colours: magenta to violet over the photo's light and dark. */
-.make-card-tint { position: relative; }
-.make-card-tint::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color;
-  background: linear-gradient(135deg, rgb(255 40 160 / 0.85), rgb(150 50 255 / 0.85));
-}
-.make-card-tint .make-card-picture { filter: brightness(0.82) contrast(1.08); }
 .make-card-text { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 18px 20px 20px; }
 .make-card-studio .make-card-text { justify-content: center; padding: 28px 32px; }
 .make-card-name { margin: 0; font: 28px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 4px; }
@@ -92,3 +85,47 @@ a.suite-item:hover { background: #20252e; }
 @media (prefers-reduced-motion: reduce) {
   .make-card, .make-card:hover { transition: none; transform: none; }
 }
+
+/* ---- Casperaki 64's desktop (/c64): the same look as the gateway's /64/ (firelex/casperaki64, desktop.css) ---- */
+.c64d { --make: #c040ff; --build: #00c2ff; --think: #ffe500; display: grid; grid-template-columns: 240px 1fr; height: 100vh; background: #0b0f2a; color: #fff; overflow: hidden; }
+.c64d-side { display: flex; flex-direction: column; gap: 14px; padding: 22px 12px 16px; background: linear-gradient(180deg, #121a3a, #0d1230); border-right: 1px solid #222b55; z-index: 2; }
+.c64d-logo { height: 16px; width: auto; align-self: flex-start; margin: 0 10px 10px; }
+.c64d-nav { display: flex; flex-direction: column; gap: 4px; }
+.c64d-nav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #e8ecff; font-size: 17px; }
+.c64d-nav a:hover { background: rgb(255 255 255 / 0.06); }
+.c64d-nav a.here { background: #1f5fff; color: #fff; }
+.c64d-nav svg { width: 22px; height: 22px; flex: none; color: #ffd84d; }
+.c64d-nav a.here svg { color: #fff; }
+.c64d-nav .c64d-make { color: var(--make); } .c64d-nav .c64d-build { color: var(--build); } .c64d-nav .c64d-think { color: var(--think); }
+.c64d-home { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; background: url('/64/scene.webp') 85% bottom / cover no-repeat, #0b0f2a; }
+.c64d-status { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 10px 18px; font-size: 15px; color: #dfe5ff; text-shadow: 0 1px 2px #000; }
+.c64d-status svg { width: 19px; height: 19px; filter: drop-shadow(0 1px 2px #000); }
+.c64d-tiles { display: flex; gap: clamp(18px, 4vw, 56px); margin-top: clamp(24px, 8vh, 90px); }
+.c64d-tile { --c: var(--make); display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; }
+.c64d-tile.c64d-build { --c: var(--build); } .c64d-tile.c64d-think { --c: var(--think); }
+.c64d-frame {
+  display: grid; place-items: center; width: clamp(92px, 11vw, 150px); aspect-ratio: 5 / 4; border: 5px solid var(--c); border-radius: 12px;
+  background: rgb(8 10 30 / 0.55); color: var(--c); transition: transform 150ms, box-shadow 150ms;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.c64d-frame svg { width: 52%; height: auto; }
+.c64d-tile b { font: clamp(22px, 2.4vw, 34px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 4px; text-shadow: 0 2px 6px #000; }
+.c64d-tile small { font-size: 14px; color: #dfe5ff; text-shadow: 0 1px 3px #000; margin-top: -2px; }
+.c64d-tile:hover .c64d-frame, .c64d-tile:focus-visible .c64d-frame { transform: translateY(-4px) scale(1.04); box-shadow: 0 0 32px var(--c), inset 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
+.c64d-tile:focus-visible { outline: none; }
+@media (max-width: 760px) {
+  .c64d { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .c64d-side { flex-direction: row; align-items: center; overflow-x: auto; padding: 8px; }
+  .c64d-logo { margin: 0 8px; }
+  .c64d-nav { flex-direction: row; }
+  .c64d-nav a { padding: 6px 8px; font-size: 14px; gap: 6px; }
+  .c64d-tiles { gap: 14px; }
+}
+
+/* ---- The start page's band for Casperaki 64 ---- */
+.start-c64 { position: relative; display: flex; align-items: flex-end; min-height: min(78svh, 760px); padding: 48px 32px; background: url('/64/scene.webp') 70% bottom / cover no-repeat, #0b0f2a; }
+.start-c64::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(7 10 34 / 0.92), rgb(7 10 34 / 0.35) 45%, transparent 70%); }
+.start-c64-text { position: relative; max-width: 560px; }
+.start-c64-logo { height: 26px; width: auto; display: block; }
+.start-c64-verbs { margin: 16px 0 8px; font: clamp(28px, 3vw, 44px)/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.start-c64-verbs span:nth-child(1) { color: #c040ff; } .start-c64-verbs span:nth-child(2) { color: #00c2ff; } .start-c64-verbs span:nth-child(3) { color: #ffe500; }

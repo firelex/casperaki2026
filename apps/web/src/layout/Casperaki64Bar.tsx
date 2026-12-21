@@ -11,9 +11,10 @@ import './casperaki64.css';
 export const CASPERAKI64 = 'https://datigator.tail705b8f.ts.net';
 
 /** Casperaki 64 and its programs (MAKE, BUILD, THINK), as in the suite menu of the other programs (suite.js in
- *  firelex/casperaki64, casper-code and casper-chess; change them together). MAKE is this app's /make. */
+ *  firelex/casperaki64, casper-code and casper-chess; change them together). Here Casperaki 64's home is this app's
+ *  /c64 and MAKE its /make. */
 export const SUITE_APPS = [
-  { id: 'home', name: 'casperaki 64', what: 'The computer: all three programs', href: `${CASPERAKI64}/64/` },
+  { id: 'home', name: 'casperaki 64', what: 'The computer: all three programs', href: '/c64' },
   { id: 'music', name: 'casperaki music', what: 'Make: songs, piano, drums and mixing', href: '/make' },
   { id: 'code', name: 'casperaki code', what: 'Build: your own games', href: `${CASPERAKI64}/code/` },
   { id: 'chess', name: 'casperaki chess', what: 'Think: puzzles, openings, games', href: `${CASPERAKI64}/chess/` },

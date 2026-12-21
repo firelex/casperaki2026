@@ -1,4 +1,4 @@
-/** The start page's pictures: each one's width in pixels. Beside each, where it is wider, are smaller copies
+/** The start page's (and MAKE's) pictures: each one's width in pixels. Beside each, where it is wider, are smaller copies
  *  (`<name>-640.webp`, `<name>-1280.webp`), so a phone or a small card loads a small file (srcSet). */
 const WIDTHS: Record<string, number> = {
   '/landing/studio-wide.webp': 1774,
@@ -15,6 +15,9 @@ const WIDTHS: Record<string, number> = {
   '/start/inside/production.webp': 1300,
   '/start/inside/studio.webp': 1500,
   '/start/inside/showcase.webp': 1400,
+  '/make/piano.webp': 1790,
+  '/make/drums.webp': 1790,
+  '/make/production.webp': 1790,
 };
 
 /** The smaller copies' widths. */

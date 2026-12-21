@@ -15,6 +15,7 @@ import { FOUNDERS, TeamPage } from '../src/pages/start/TeamPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { MakePage } from '../src/pages/make/MakePage';
+import { C64Page } from '../src/pages/c64/C64Page';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
 import { VIDEOS } from '../src/pages/tv/videos';
 
@@ -99,7 +100,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links the apps, Team and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/c64', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
@@ -161,6 +162,26 @@ describe('the school entries', () => {
   });
 });
 
+describe('Casperaki 64’s home (/c64)', () => {
+  it('is its desktop: MAKE opens /make here, BUILD and THINK the gateway; the scene and the logo exist', () => {
+    const page = html(C64Page);
+    const tiles = [...page.matchAll(/<a class="c64d-tile c64d-(\w+)" href="([^"]+)"/gu)].map((m) => [m[1], m[2]]);
+    expect(tiles).toEqual([
+      ['make', '/make'],
+      ['build', 'https://datigator.tail705b8f.ts.net/code/'],
+      ['think', 'https://datigator.tail705b8f.ts.net/chess/'],
+    ]);
+    for (const verb of ['Make', 'Build', 'Think']) expect(page).toContain(`<b>${verb}</b>`);
+    for (const file of ['/64/scene.webp', '/64/casperaki-64-logo.svg']) expect(existsSync(PUBLIC + file), file).toBe(true);
+  });
+
+  it('is offered on the start page: a band and a footer link to /c64', () => {
+    const page = html(StartPage);
+    expect(page).toContain('aria-labelledby="c64-title"');
+    expect(page).toMatch(/<a[^>]*href="\/c64"[^>]*>Open Casperaki 64<\/a>/u);
+  });
+});
+
 describe('MAKE (Casperaki 64)', () => {
   it('shows Studio first, then the three schools, each linking to its place, with pictures that exist', () => {
     const page = html(MakePage);
@@ -176,7 +197,7 @@ describe('MAKE (Casperaki 64)', () => {
     expect(page).toContain('<header class="c64-bar">');
     expect(page).not.toContain('class="site-header"');
     expect([...page.matchAll(/<a class="suite-item" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
-      'https://datigator.tail705b8f.ts.net/64/',
+      '/c64',
       'https://datigator.tail705b8f.ts.net/code/',
       'https://datigator.tail705b8f.ts.net/chess/',
     ]);

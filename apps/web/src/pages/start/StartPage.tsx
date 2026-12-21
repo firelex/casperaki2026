@@ -3,6 +3,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { SiteHeader } from '../../layout/SiteHeader';
+import '../../layout/casperaki64.css';
 
 import { srcSet } from './images';
 import { useHeroSlide } from './useHeroSlide';
@@ -152,6 +153,14 @@ export function StartPage() {
               ))}
             </div>
           </section>
+          <section aria-labelledby="c64-title" className="start-c64">
+            <div className="start-c64-text">
+              <h2 id="c64-title"><img src="/64/casperaki-64-logo.svg" alt="Casperaki 64" className="start-c64-logo" /></h2>
+              <p className="start-c64-verbs"><span>Make.</span> <span>Build.</span> <span>Think.</span></p>
+              <p className="text-[18px] leading-[1.5] text-white/85">Music, coding and chess for young makers, in one computer.</p>
+              <Link to="/c64" className="landing-btn landing-btn-primary mt-6 inline-flex">Open Casperaki 64</Link>
+            </div>
+          </section>
         </main>
         <footer className="start-footer">
           <div className="flex flex-col gap-4">
@@ -162,6 +171,7 @@ export function StartPage() {
             <Link to="/studio">Studio</Link>
             <Link to="/showcase" reloadDocument>Showcase</Link>
             <Link to="/team">Team</Link>
+            <Link to="/c64">Casperaki 64</Link>
           </nav>
           <nav aria-label="Legal" className="start-footer-links">
             <Link to="/imprint">Imprint</Link>

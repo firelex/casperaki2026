@@ -13,6 +13,7 @@ import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
 import { MakePage } from './pages/make/MakePage';
+import { C64Page } from './pages/c64/C64Page';
 import { TeachersPage } from './pages/start/TeachersPage';
 import { TeamPage } from './pages/start/TeamPage';
 import { TalentInfoPage } from './pages/talent-info/TalentInfoPage';
@@ -44,6 +45,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  * Routes mirror rory-fe's three screens (LoginView, ProjectsView, Editor):
  *
  *   /                          → the start page: the reveal, Studio and Showcase (public)
+ *   /c64                       → Casperaki 64's home (its desktop: MAKE here, BUILD and THINK on the gateway) (public)
  *   /make                      → Casperaki 64's MAKE: Studio and the three schools, in Casperaki 64's look (public)
  *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
  *   /showcase/:artist          → a pop star's page: backstory, video, model card, press kit (public)
@@ -90,6 +92,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/make" element={<MakePage />} />
+        <Route path="/c64" element={<C64Page />} />
         <Route path="/showcase" element={<TvPage />} />
         <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />
@@ -116,6 +119,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/make" element={<MakePage />} />
+        <Route path="/c64" element={<C64Page />} />
         <Route path="/showcase" element={<TvPage />} />
         <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />

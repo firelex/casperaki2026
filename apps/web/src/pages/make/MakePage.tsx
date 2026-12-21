@@ -4,6 +4,19 @@ import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
 import { SCHOOL_ENTRIES } from '../../schools/entries';
 import { srcSet } from '../start/images';
 
+/** The schools' pictures on MAKE: lit like the Studio picture, magenta and violet (owner, 2026-12-21). */
+const PICTURES: Record<string, string> = {
+  '/schools/piano': '/make/piano.webp',
+  '/schools/drums': '/make/drums.webp',
+  '/schools/production': '/make/production.webp',
+};
+
+function pictureOf(to: string): string {
+  const picture = PICTURES[to];
+  if (!picture) throw new Error(`MAKE has no picture for ${to}: add it to PICTURES (pages/make/MakePage.tsx)`);
+  return picture;
+}
+
 /** Studio's card on MAKE: the first thing, across the whole width. */
 const STUDIO = { to: '/studio', name: 'Studio', body: 'Make a song: start with a beat, a melody or a lyric, add instruments and vocals, then mix it.', action: 'Make a song', image: '/landing/studio-wide.webp' } as const;
 
@@ -32,10 +45,7 @@ export function MakePage() {
           </Link>
           {SCHOOL_ENTRIES.map((s) => (
             <Link key={s.to} to={s.to} className="make-card">
-              {/* Tinted magenta and violet, like the Studio picture (casperaki64.css, .make-card-tint). */}
-              <div className="make-card-tint">
-                <img src={s.image} srcSet={srcSet(s.image)} sizes="(max-width: 900px) 100vw, 33vw" alt="" loading="lazy" className="make-card-picture" style={{ objectPosition: s.focus }} />
-              </div>
+              <img src={pictureOf(s.to)} srcSet={srcSet(pictureOf(s.to))} sizes="(max-width: 900px) 100vw, 33vw" alt="" loading="lazy" className="make-card-picture" />
               <div className="make-card-text">
                 <h2 className="make-card-name">{s.name}</h2>
                 <p className="make-card-body">{s.body}</p>
