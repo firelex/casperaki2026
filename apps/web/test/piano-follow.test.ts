@@ -58,7 +58,7 @@ describe('the score follower', () => {
     expect(again.event).toEqual({ kind: 'wrong', step: 2, played: 62 })
   })
   it('a child stuck pressing the previous key gets corrected every time (Beyer No. 1)', () => {
-    const st = stepsOf(18) // C D C D ...
+    const st = stepsOf(14) // C D C D ...
     const { events } = play([60, 60, 60, 60], START, st)
     expect(events.slice(1).map((e) => e.kind)).toEqual(['wrong', 'wrong', 'wrong'])
   })
@@ -81,7 +81,7 @@ describe('the score follower', () => {
     expect(back.events).toEqual([{ kind: 'ignored' }, { kind: 'restart', to: 4 }])
   })
   it('restart from the top of Mary, mid-piece, with no false corrections', () => {
-    const st = stepsOf(15)
+    const st = stepsOf(11)
     const { s } = play(pitchesOf(st, 0, 10), START, st)
     const back = play(pitchesOf(st, 0, 8), s, st)
     expect(back.events[1]).toEqual({ kind: 'restart', to: 0 })
@@ -89,14 +89,14 @@ describe('the score follower', () => {
     expect(back.s.at).toBe(8)
   })
   it('restart from the top of Little Boat says so once, not at every bar', () => {
-    const st = stepsOf(23)
+    const st = stepsOf(15)
     const { s } = play(pitchesOf(st, 0, 14), START, st)
     const back = play(pitchesOf(st, 0, 6), s, st)
     expect(back.events.filter((e) => e.kind === 'restart')).toEqual([{ kind: 'restart', to: 0 }])
     expect(back.events.some((e) => e.kind === 'wrong')).toBe(false)
   })
   it('a note that looks like a restart but is not confirmed is a wrong note (Beyer No. 2, C when E is due)', () => {
-    const st = stepsOf(19) // C D E | C D E | C
+    const st = stepsOf(15) // C D E | C D E | C
     const { s } = play([60, 62], START, st)
     const out = play([60, 60], s, st)
     expect(out.events[0]).toEqual({ kind: 'ignored' })
@@ -104,7 +104,7 @@ describe('the score follower', () => {
     expect(out.s.at).toBe(2)
   })
   it('cluster containing the right key, the right key first: the extra key is ignored', () => {
-    const st = stepsOf(19)
+    const st = stepsOf(15)
     const { s } = play([60], START, st)
     const d = follow(st, s, 62, new Set(), tick())
     expect(d.event).toEqual({ kind: 'right', step: 1 })

@@ -79,7 +79,7 @@ describe('playing a piano-school exercise', () => {
     expect(findVolume(PIANO, '1')).toMatchObject({ volume: { number: 1 } });
     expect(findVolume(PIANO, '9')).toEqual({ error: 'The piano school has no volume "9".' });
     expect(findVolume(PIANO, 'one')).toEqual({ error: 'The piano school has no volume "one".' });
-    expect(findExercise(PIANO, '1', '25')).toMatchObject({ exercise: { number: 25 } });
+    expect(findExercise(PIANO, '1', '21')).toMatchObject({ exercise: { number: 21 } });
     expect(findExercise(PIANO, '1', '26')).toEqual({ error: 'Volume 1 of the piano school has no exercise "26".' });
     expect(findExercise(PIANO, '2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
     expect(findExercise(PIANO, 'x', '1')).toEqual({ error: 'The piano school has no volume "x".' });

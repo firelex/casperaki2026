@@ -62,7 +62,7 @@ describe('the start page', () => {
       ['console', '/studio'],
       ['songs', '/studio'],
       ['learn', '/studio'],
-      ['piano', '/schools/piano/1/12'],
+      ['piano', '/schools/piano/1/8'],
       ['drums', '/schools/drums/1/10'],
       ['production', '/schools/production/1/12'],
     ]);

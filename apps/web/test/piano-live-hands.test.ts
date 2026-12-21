@@ -16,17 +16,16 @@ function play(n: number, pitches: number[], from: HandAnchors = MIDDLE_C_ANCHORS
 
 describe('the fingers that play the keys the child presses', () => {
   it('uses the item\'s written hand position for its keys', () => {
-    expect(play(13, [57])).toEqual(['l3'])
-    expect(play(12, [64])).toEqual(['r3'])
-    expect(play(3, [61, 63])).toEqual(['r2', 'r3'])
+    expect(play(9, [57])).toEqual(['l3'])
+    expect(play(8, [64])).toEqual(['r3'])
   })
   it('gives middle C to the hand the item is about (the right when both may play it)', () => {
-    expect(play(9, [60])).toEqual(['l1'])
-    expect(play(23, [60])).toEqual(['r1'])
+    expect(play(5, [60])).toEqual(['l1'])
+    expect(play(19, [60])).toEqual(['r1'])
   })
   it('starts with the thumbs on middle C: C D E F G = 1 2 3 4 5, a black key the finger of the white key beyond it', () => {
-    expect(play(12, [60, 61, 62, 63, 64, 65, 66, 67])).toEqual(['r1', 'r2', 'r2', 'r3', 'r3', 'r4', 'r5', 'r5'])
-    expect(play(12, [59, 58, 57, 56, 55, 54, 53])).toEqual(['l2', 'l3', 'l3', 'l4', 'l4', 'l5', 'l5'])
+    expect(play(8, [60, 61, 62, 63, 64, 65, 66, 67])).toEqual(['r1', 'r2', 'r2', 'r3', 'r3', 'r4', 'r5', 'r5'])
+    expect(play(8, [59, 58, 57, 56, 55, 54, 53])).toEqual(['l2', 'l3', 'l3', 'l4', 'l4', 'l5', 'l5'])
   })
   it('moves the hand when a key is beyond the little finger: A then F sharp is 5 then 4, A then F is 5 then 3 (owner)', () => {
     expect(play(1, [69, 66])).toEqual(['r5', 'r4'])

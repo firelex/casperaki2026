@@ -8,7 +8,7 @@ const t = () => (clock += 500)
 
 describe('listening to a child play an exercise', () => {
   it('starts at the first note, and the beat shown is the next note to play', () => {
-    const e = item(18) // Tick, Tock: C D C D C D C D C
+    const e = item(14) // Tick, Tock: C D C D C D C D C
     const m = newListen(e)
     expect(beatOf(m)).toBe(0)
     const a = hear(m, 60, new Set(), t()).model
@@ -16,7 +16,7 @@ describe('listening to a child play an exercise', () => {
   })
 
   it('follows a wrong note, a restart and the end, with the tutor\'s words', () => {
-    const e = item(18)
+    const e = item(14)
     let m = newListen(e)
     const says: (string | undefined)[] = []
     for (const p of [60, 62, 60, 64, 62, 60]) {
@@ -37,7 +37,7 @@ describe('listening to a child play an exercise', () => {
   })
 
   it('ticks check-up tasks as their notes are heard', () => {
-    const c = item(24)
+    const c = item(20)
     let m = newListen(c)
     const ticks: number[] = []
     for (const p of [60, 60, 60, 62, 64, 60, 59, 57]) {
@@ -50,7 +50,7 @@ describe('listening to a child play an exercise', () => {
   })
 
   it('knows which hand a key belongs to in the position (middle C is both)', () => {
-    const e = item(23)
+    const e = item(19)
     expect(handOfIn(e, 64)).toBe('right')
     expect(handOfIn(e, 57)).toBe('left')
     expect(handOfIn(e, 60)).toBeUndefined()
@@ -63,7 +63,7 @@ describe('listening to a child play an exercise', () => {
 
 describe('what stays on screen', () => {
   it('a right note with nothing new to say clears the last correction', () => {
-    let m = newListen(VOLUME_1.exercises[17]!)
+    let m = newListen(VOLUME_1.exercises[13]!)
     m = hear(m, 60, new Set(), 100_000).model
     const wrong = hear(m, 64, new Set(), 100_500)
     expect(wrong.action?.say).toBe('wrongHigher')
@@ -81,7 +81,7 @@ describe('naming notes (playing without Start listening): the score lights the n
     expect(namedBeat(finger.notes, 60, undefined)).toBe(0)
   })
   it('goes on from the note lit last, round to the start', () => {
-    const mary = VOLUME_1.exercises[14]!.notes // E D C D E E E ...
+    const mary = VOLUME_1.exercises[10]!.notes // E D C D E E E ...
     expect(namedBeat(mary, 64, 0)).toBe(4)
     expect(namedBeat(mary, 64, 4)).toBe(5)
     expect(namedBeat(mary, 60, 30)).toBe(2)

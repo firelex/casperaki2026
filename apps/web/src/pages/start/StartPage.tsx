@@ -49,7 +49,7 @@ const INSIDE = [
   { area: 'console', name: 'The mixing console', body: 'Give the vocals, drums and instruments their own space in the mix.', image: '/start/inside/console.webp', to: '/studio' },
   { area: 'songs', name: 'Your songs', body: 'Pick up where you left off and see all your songs in one place.', image: '/start/inside/songs.webp', to: '/studio' },
   { area: 'learn', name: 'Learn any part', body: 'Follow the score and see each key light up as the note plays.', image: '/start/inside/learn.webp', to: '/studio' },
-  { area: 'piano', name: 'Piano lessons', body: 'See which fingers to use as you play.', image: '/start/inside/piano.webp', to: '/schools/piano/1/12' },
+  { area: 'piano', name: 'Piano lessons', body: 'See which fingers to use as you play.', image: '/start/inside/piano.webp', to: '/schools/piano/1/8' },
   { area: 'drums', name: 'Drum lessons', body: 'Watch the sticks play the beat, then try it yourself.', image: '/start/inside/drums.webp', to: '/schools/drums/1/10' },
   { area: 'production', name: 'Production lessons', body: 'Mix a song with a tutor you can ask for help as you go.', image: '/start/inside/production.webp', to: '/schools/production/1/12' },
 ] as const;

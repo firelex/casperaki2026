@@ -16,9 +16,9 @@ describe('piano school volume 1: Finding the Keys', () => {
     expect(checkVolume(VOLUME_1)).toEqual([])
   })
 
-  it('has 25 items numbered 1 to 25, in the planned kinds', () => {
-    expect(VOLUME_1.exercises.map((e) => e.number)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
-    const kinds = 'L L P P P L L P P P P P P L P P L P P P P P P C R'.split(' ')
+  it('has 21 items numbered 1 to 21, in the planned kinds', () => {
+    expect(VOLUME_1.exercises.map((e) => e.number)).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
+    const kinds = 'L L L P P P P P P L P P L P P P P P P C R'.split(' ')
     const name = { L: 'learn', P: 'piece', C: 'checkup', R: 'recital' } as const
     expect(VOLUME_1.exercises.map((e) => e.kind)).toEqual(kinds.map((k) => name[k as keyof typeof name]))
   })
@@ -34,27 +34,27 @@ describe('piano school volume 1: Finding the Keys', () => {
 
 
   it('plays Beyer Op. 101 Nos. 1-4 note for note (repeats written out), credited', () => {
-    expect(item(18).source).toBe('Beyer Op. 101, No. 1')
-    expect(pitches(18)).toEqual([60, 62, 60, 62, 60, 62, 60, 62, 60])
-    expect(item(19).source).toBe('Beyer Op. 101, No. 2')
-    expect(item(19).meter).toBe(3)
-    expect(pitches(19)).toEqual([60, 62, 64, 60, 62, 64, 60])
-    expect(item(20).source).toBe('Beyer Op. 101, No. 3')
-    expect(pitches(20)).toEqual([64, 62, 60, 64, 62, 60, 64])
-    expect(item(21).source).toBe('Beyer Op. 101, No. 4')
-    expect(pitches(21)).toEqual([60, 62, 64, 62, 60, 62, 64, 62, 60])
-    expect(item(18).notes.map((x) => x.finger)).toEqual([1, 2, 1, 2, 1, 2, 1, 2, 1])
+    expect(item(14).source).toBe('Beyer Op. 101, No. 1')
+    expect(pitches(14)).toEqual([60, 62, 60, 62, 60, 62, 60, 62, 60])
+    expect(item(15).source).toBe('Beyer Op. 101, No. 2')
+    expect(item(15).meter).toBe(3)
+    expect(pitches(15)).toEqual([60, 62, 64, 60, 62, 64, 60])
+    expect(item(16).source).toBe('Beyer Op. 101, No. 3')
+    expect(pitches(16)).toEqual([64, 62, 60, 64, 62, 60, 64])
+    expect(item(17).source).toBe('Beyer Op. 101, No. 4')
+    expect(pitches(17)).toEqual([60, 62, 64, 62, 60, 62, 64, 62, 60])
+    expect(item(14).notes.map((x) => x.finger)).toEqual([1, 2, 1, 2, 1, 2, 1, 2, 1])
   })
 
-  it('starts on the black keys before middle C', () => {
-    expect(pitches(3).every((p) => p === 61 || p === 63)).toBe(true)
-    expect(pitches(4).every((p) => [66, 68, 70].includes(p))).toBe(true)
-    expect(item(5).notes.every((x) => x.hand === 'left')).toBe(true)
-    expect(item(7).keys).toEqual([60])
+  it('stays on the white keys: no black-key tunes; middle C is found by the two black keys, as a landmark only', () => {
+    for (const e of VOLUME_1.exercises) for (const n of e.notes) expect([1, 3, 6, 8, 10], `item ${e.number}`).not.toContain(n.pitch % 12)
+    expect(item(3).title).toBe('Finding Middle C')
+    expect(item(3).keys).toEqual([60])
+    expect(item(4).newThing).toBe('start')
   })
 
   it('makes every check-up task playable, and the check-up plays its tasks', () => {
-    const c = item(24)
+    const c = item(20)
     expect(c.tasks!.length).toBeGreaterThanOrEqual(3)
     expect(c.notes).toEqual(c.tasks!.flatMap((t) => t.notes))
   })

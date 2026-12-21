@@ -3,7 +3,7 @@ import { speakIntro } from '../src/schools/piano/intro'
 import { clipFile, VOICE_DIR } from '../src/schools/piano/voiceLines'
 import { VOLUME_1 } from '../src/schools/piano/volume1'
 
-const e = VOLUME_1.exercises[10]!
+const e = VOLUME_1.exercises[6]!
 const fakeVoice = () => {
   const said: string[] = []
   let unlocked = 0
