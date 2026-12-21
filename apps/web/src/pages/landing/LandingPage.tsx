@@ -29,8 +29,9 @@ export function LandingPage() {
         <Highlights />
         <HowItWorks />
         <Control />
-        <Difference />
+        <Mixing />
         <Provenance />
+        <Difference />
         <Faq />
         <FinalCall onStart={signIn} />
       </main>
@@ -92,7 +93,8 @@ function Nav({ onStart }: { onStart(): void }) {
           <a href="#highlights">Highlights</a>
           <a href="#how">How it works</a>
           <a href="#control">What you control</a>
-          <a href="#sounds">Where the sound comes from</a>
+          <a href="#mix">Mixing</a>
+          <a href="#sounds">Sounds</a>
           <a href="#faq">Questions</a>
         </nav>
         <button type="button" onClick={onStart} className="studio-bar-start">Start a song</button>
@@ -101,22 +103,37 @@ function Nav({ onStart }: { onStart(): void }) {
   );
 }
 
+/** The opening (the owner's, kept from the first Studio page): the studio at night behind the headline. */
 function Hero({ onStart }: { onStart(): void }) {
   return (
-    <section id="top" className="studio-hero">
-      <p className="studio-eyebrow">Casperaki Studio</p>
-      <h1 className="studio-hero-title">Pop deserves better.</h1>
-      <p className="studio-hero-tagline">Let&rsquo;s make it so.</p>
-      <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-        <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
-        <a href="#highlights" className="landing-btn landing-btn-quiet landing-btn-glass">See the highlights</a>
+    <section id="top">
+      <div className="relative isolate overflow-hidden">
+        <picture>
+          <source
+            media="(max-width: 767px)"
+            srcSet="/landing/studio-portrait-750.webp 750w, /landing/studio-portrait.webp 1122w"
+            sizes="100vw"
+          />
+          <img
+            src="/landing/studio-wide.webp"
+            srcSet="/landing/studio-wide-1100.webp 1100w, /landing/studio-wide.webp 1774w"
+            sizes="100vw"
+            alt="A recording studio at night: mixing desk, monitors, keyboard and a gold record on the wall"
+            fetchPriority="high"
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-[center_bottom] md:object-[left_center]"
+          />
+        </picture>
+        <div className="landing-hero-shade absolute inset-0 -z-10" aria-hidden="true" />
+        <Wrap className="flex min-h-[min(86vh,760px)] md:min-h-[min(82vh,52vw)] flex-col justify-start md:justify-center pt-20 pb-16 md:py-24">
+          <p className="studio-eyebrow">Casperaki Studio</p>
+          <h1 className="landing-display mt-2 text-[clamp(42px,6vw,92px)] max-w-[12ch]">Pop deserves better.</h1>
+          <p className="landing-tagline mt-3 text-[clamp(22px,2.4vw,36px)]">Let&rsquo;s make it so.</p>
+          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
+            <a href="#highlights" className="landing-btn landing-btn-quiet landing-btn-glass">See the highlights</a>
+          </div>
+        </Wrap>
       </div>
-      <figure className="studio-laptop">
-        <div className="studio-laptop-screen">
-          <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 1100px) 92vw, 1000px" alt="Casperaki Studio with a song open: its sections on top, one row of blocks per instrument" fetchPriority="high" />
-        </div>
-        <div className="studio-laptop-base" aria-hidden="true" />
-      </figure>
     </section>
   );
 }
@@ -131,13 +148,6 @@ function Intro() {
             rhythms, arrangements and production techniques that defined pop music before it fell off a cliff in the
             mid-2010s. <span>Inspired by the producers behind that era&rsquo;s biggest hits, Casperaki puts their creative
             building blocks in your hands, giving you the freedom to make something entirely new.</span>
-          </p>
-        </Reveal>
-        <Reveal className="mt-16 sm:mt-24">
-          <ArrangementHero />
-          <p className="mt-5 text-[14px] text-white/45 max-w-[70ch]">
-            A song in Casperaki: nine sections, five instruments. Each lane is a named sound from the library,
-            and each block is something you can move, stretch, copy or replace.
           </p>
         </Reveal>
       </Wrap>
@@ -184,164 +194,81 @@ function Highlights() {
   );
 }
 
-const COMPARISON: ReadonlyArray<{ topic: string; prompt: string; casperaki: string }> = [
-  {
-    topic: 'Where the audio comes from',
-    prompt: 'A model generates the waveform, learned from large collections of existing recordings.',
-    casperaki: 'Recorded instruments from our sound library, played note by note and mixed like a studio session.',
-  },
-  {
-    topic: 'What AI decides',
-    prompt: 'Everything: melody, sound, structure and mix arrive as one finished file.',
-    casperaki: 'Suggestions only, such as which sounds suit a genre. The audio is never generated by a model.',
-  },
-  {
-    topic: 'Changing one part',
-    prompt: 'Rewrite the prompt and generate again. The parts you liked may not survive.',
-    casperaki: 'Edit that part. The rest of the song stays exactly as it was.',
-  },
-  {
-    topic: 'Knowing what is in your song',
-    prompt: 'Hard to say what the model drew on.',
-    casperaki: 'Every sound is a named instrument from the library, listed in the song.',
-  },
-];
-
-function Difference() {
+/** A chapter's opening, centred: a small red word, a large headline, a dimmer tagline. */
+function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: string; tagline?: string }) {
   return (
-    <section className="studio-chapter">
-      <Wrap>
-        <Reveal>
-        <p className="studio-eyebrow">The difference</p>
-        <h2 className="studio-chapter-title max-w-[18ch]">Not a prompt box. A production you can open up.</h2>
-        <p className="mt-6 max-w-[62ch] text-[17px] leading-[1.65] text-white/70">
-          Most AI music tools turn a sentence into a finished audio file. That is fast, but you can&rsquo;t reach
-          inside it, and nobody can tell you what it was learned from. Casperaki works the other way round.
-        </p>
-        <div className="mt-12 overflow-x-auto">
-          <table className="landing-table w-full min-w-[680px] text-left">
-            <thead>
-              <tr>
-                <th scope="col" className="w-[22%]"><span className="sr-only">Topic</span></th>
-                <th scope="col" className="w-[39%] text-white/50">Prompt-to-audio generators</th>
-                <th scope="col" className="w-[39%] text-white">Casperaki</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARISON.map((row) => (
-                <tr key={row.topic}>
-                  <th scope="row" className="text-white/85">{row.topic}</th>
-                  <td className="text-white/50">{row.prompt}</td>
-                  <td className="text-white/90">{row.casperaki}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </Reveal>
-      </Wrap>
-    </section>
+    <Reveal className="studio-chapter-head">
+      <p className="studio-eyebrow">{eyebrow}</p>
+      <h2 className="studio-chapter-title">{title}</h2>
+      {tagline ? <p className="studio-chapter-tagline">{tagline}</p> : null}
+    </Reveal>
+  );
+}
+
+/** A feature tile: a short title, one sentence, and its picture under them. `wide`: spans more of the grid. */
+function Tile({ title, body, wide = false, children }: { title: string; body: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}`}>
+      <div className="studio-tile-text">
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </div>
+      <div className="studio-tile-picture">{children}</div>
+    </Reveal>
   );
 }
 
 const STEPS: ReadonlyArray<{ title: string; body: string; slot: string; note: string }> = [
-  {
-    title: 'Pick a genre and a tempo',
-    body: 'Ballad, bright pop, Casperaki pop, dance, Latin, organic, rock, Schlager or urban. Give it a title if you like.',
-    slot: 'step-genre',
-    note: 'The "Create a project" dialog with genre and tempo chosen',
-  },
-  {
-    title: 'Get a first draft',
-    body: 'Casperaki lays out sections, picks instruments that suit the genre and writes their parts. It takes a second.',
-    slot: 'step-draft',
-    note: 'A freshly generated song on the timeline',
-  },
-  {
-    title: 'Make it yours',
-    body: 'Reorder and resize sections, swap sounds, add or drop bars. Nothing changes unless you change it.',
-    slot: 'step-edit',
-    note: 'The structure view mid-edit, a section being dragged',
-  },
-  {
-    title: 'Render and download',
-    body: 'The song is mixed on our servers in under a minute. Listen in the browser, then download WAV or MP3.',
-    slot: 'step-render',
-    note: 'The player with a finished waveform and the download buttons',
-  },
+  { title: 'Pick a genre.', body: 'Ballad, bright pop, dance, Latin, rock, Schlager, urban and more. Choose a tempo.', slot: 'step-genre', note: 'The "Create a project" dialog with genre and tempo chosen' },
+  { title: 'Get a draft.', body: 'Sections, instruments and their parts, laid out in a second.', slot: 'step-draft', note: 'A freshly generated song on the timeline' },
+  { title: 'Make it yours.', body: 'Reorder, resize, swap sounds. Nothing changes unless you change it.', slot: 'step-edit', note: 'The structure view mid-edit, a section being dragged' },
+  { title: 'Render. Download.', body: 'Mixed in under a minute. WAV for quality, MP3 for sharing.', slot: 'step-render', note: 'The player with a finished waveform and the download buttons' },
 ];
 
+/** How it works: the chapter's big picture is a song being laid out (ArrangementHero), then the four steps as
+ *  tiles, wide and narrow in turn. */
 export function HowItWorks() {
   return (
     <section id="how" className="studio-chapter">
       <Wrap>
-        <Reveal>
-          <p className="studio-eyebrow">How it works</p>
-          <h2 className="studio-chapter-title">From idea to finished track.</h2>
-          <p className="studio-chapter-tagline">In four steps.</p>
+        <ChapterHead eyebrow="How it works" title="A song in a second." tagline="Then make it yours." />
+        <Reveal className="studio-stage">
+          <ArrangementHero />
+          <p className="studio-stage-note">A song in Casperaki: nine sections, five instruments. Each lane is a named sound; each block can be moved, stretched, copied or replaced.</p>
         </Reveal>
-        <ol className="mt-16 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="studio-tiles">
           {STEPS.map((step, i) => (
-            <li key={step.slot} className="studio-step flex flex-col">
-              <span className="landing-step-number" aria-hidden="true">{i + 1}</span>
-              <h3 className="mt-4 text-[20px] font-semibold leading-snug text-white">{step.title}</h3>
-              <p className="mt-3 text-[16px] leading-[1.6] text-white/65">{step.body}</p>
-              <Screenshot slot={step.slot} note={step.note} ratio="4 / 3" className="mt-6" />
-            </li>
+            <Tile key={step.slot} title={step.title} body={step.body} wide={i === 0 || i === 3}>
+              <Screenshot slot={step.slot} note={step.note} ratio="16 / 10" />
+            </Tile>
           ))}
-        </ol>
+        </div>
       </Wrap>
     </section>
   );
 }
 
 const CONTROLS: ReadonlyArray<{ title: string; body: string; slot: string; note: string }> = [
-  {
-    title: 'The structure',
-    body:
-      'Intro, verse, chorus, bridge, outro: every section is a block you can drag into a new order, duplicate, delete or lengthen by a bar at a time. A three-minute song can become a ninety-second edit in a few clicks.',
-    slot: 'control-structure',
-    note: 'Structure view: the row of coloured section blocks',
-  },
-  {
-    title: 'The sounds',
-    body:
-      'Each instrument is one of more than 12,000 recorded sounds, filed by family and style. Swap the bass, try a different drum kit, and only that lane changes.',
-    slot: 'control-sounds',
-    note: 'Sound design view: instrument cards with their sound names',
-  },
-  {
-    title: 'The result',
-    body:
-      'Renders are mixed with the same effects chain every time, so the same song always sounds the same. Save a version, keep editing, render again and compare.',
-    slot: 'control-render',
-    note: 'Timeline with the rendered waveform under the sections',
-  },
+  { title: 'The structure.', body: 'Every section is a block: drag it, copy it, lengthen it a bar at a time.', slot: 'control-structure', note: 'Structure view: the row of coloured section blocks' },
+  { title: 'The sounds.', body: 'More than 12,000 recorded instruments. Swap one, and only that lane changes.', slot: 'control-sounds', note: 'Sound design view: instrument cards with their sound names' },
+  { title: 'The result.', body: 'The same song always renders the same. Save a version, keep going, compare.', slot: 'control-render', note: 'Timeline with the rendered waveform under the sections' },
 ];
 
+/** What you control: one large picture of the song in Studio, then the three controls side by side. */
 export function Control() {
   return (
     <section id="control" className="studio-chapter">
       <Wrap>
-        <Reveal>
-          <p className="studio-eyebrow">What you control</p>
-          <h2 className="studio-chapter-title max-w-[16ch]">You hold the controls.</h2>
-          <p className="studio-chapter-tagline">All of them.</p>
+        <ChapterHead eyebrow="What you control" title="You hold the controls." tagline="All of them." />
+        {/* The chapter's large picture (to be replaced by the owner's picture for this chapter). */}
+        <Reveal className="studio-stage studio-stage-picture">
+          <img src="/start/inside/songs.webp" srcSet={srcSet('/start/inside/songs.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="Your songs in Casperaki Studio" loading="lazy" />
         </Reveal>
-        <div className="mt-16 flex flex-col gap-20 sm:gap-28">
-          {CONTROLS.map((c, i) => (
-            <div
-              key={c.slot}
-              className={`grid items-center gap-8 md:gap-14 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] ${
-                i % 2 === 1 ? 'md:[&>*:first-child]:order-2' : ''
-              }`}
-            >
-              <div>
-                <h3 className="studio-feature-title">{c.title}.</h3>
-                <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.65] text-white/70">{c.body}</p>
-              </div>
-              <Screenshot slot={c.slot} note={c.note} ratio="16 / 10" />
-            </div>
+        <div className="studio-tiles studio-tiles-three">
+          {CONTROLS.map((c) => (
+            <Tile key={c.slot} title={c.title} body={c.body}>
+              <Screenshot slot={c.slot} note={c.note} ratio="4 / 3" />
+            </Tile>
           ))}
         </div>
       </Wrap>
@@ -349,35 +276,55 @@ export function Control() {
   );
 }
 
+/** Mixing: the console across the width, then learning a part. */
+function Mixing() {
+  return (
+    <section id="mix" className="studio-chapter">
+      <Wrap>
+        <ChapterHead eyebrow="Mixing" title="Turn your mix all the way up." tagline="On a real console." />
+        {/* The chapter's large picture (to be replaced by the owner's picture for this chapter). */}
+        <Reveal className="studio-stage studio-stage-picture">
+          <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
+        </Reveal>
+        <div className="studio-tiles">
+          <Tile title="Every part its own space." body="Faders, panning and effects for the vocals, the drums and each instrument." wide>
+            <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="A song open in Studio" loading="lazy" />
+          </Tile>
+          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays.">
+            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
+          </Tile>
+        </div>
+      </Wrap>
+    </section>
+  );
+}
+
+/** Where the sound comes from: the figures, large, and the reason in three sentences. */
 function Provenance() {
   return (
-    <section id="sounds" className="landing-provenance studio-chapter">
-      <Wrap className="grid gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start">
-        <div>
-          <p className="studio-eyebrow">Where the sound comes from</p>
-          <h2 className="studio-chapter-title max-w-[16ch]">Made from sounds we can account for.</h2>
-          <div className="mt-8 flex flex-col gap-5 max-w-[60ch] text-[17px] leading-[1.7] text-white/75">
-            <p>
-              Copyright trouble with AI music usually starts with training: a model learns from recordings it had
-              no permission to use, and traces of them can surface in what it makes. Casperaki stays out of that.
-            </p>
-            <p>
-              Your song is played on recorded instruments from our own library, using the arrangement and mixing
-              techniques producers have always used. The AI in Casperaki helps choose and suggest. It does not
-              generate audio, and it does not imitate any artist.
-            </p>
-            <p>
-              Because every sound in a song is a named entry in the library, we can tell you exactly what went into
-              it.
-            </p>
-          </div>
-        </div>
-        <dl className="landing-facts grid grid-cols-2 gap-px rounded-[6px] overflow-hidden">
-          <Fact term="Recorded sounds" value="12,199" />
-          <Fact term="Instrument families" value="22" />
-          <Fact term="Genres" value="8" />
-          <Fact term="Audio generated by a model" value="None" />
-        </dl>
+    <section id="sounds" className="studio-chapter">
+      <Wrap>
+        <ChapterHead eyebrow="Sounds" title="Made from sounds we can account for." />
+        <Reveal>
+          <dl className="studio-figures">
+            <Fact term="Recorded sounds" value="12,199" />
+            <Fact term="Instrument families" value="22" />
+            <Fact term="Genres" value="8" />
+            <Fact term="Audio generated by a model" value="None" />
+          </dl>
+        </Reveal>
+        <Reveal className="studio-prose">
+          <p>
+            Copyright trouble with AI music usually starts with training: a model learns from recordings it had no
+            permission to use, and traces of them surface in what it makes. Casperaki stays out of that.
+          </p>
+          <p>
+            Your song is played on recorded instruments from our own library, with the arrangement and mixing techniques
+            producers have always used. The AI helps choose and suggest. It does not generate audio, and it does not
+            imitate any artist. Every sound in a song is a named entry in the library, so we can tell you exactly what
+            went into it.
+          </p>
+        </Reveal>
       </Wrap>
     </section>
   );
@@ -385,49 +332,61 @@ function Provenance() {
 
 function Fact({ term, value }: { term: string; value: string }) {
   return (
-    <div className="bg-panel px-6 py-7">
-      <dt className="text-[14px] text-white/55">{term}</dt>
-      <dd className="landing-display mt-2 text-[36px]">{value}</dd>
+    <div>
+      <dd className="studio-figure">{value}</dd>
+      <dt className="studio-figure-term">{term}</dt>
     </div>
   );
 }
 
+/** The difference from prompt-to-audio generators, as four statements: Casperaki's way large, the other way small. */
+const DIFFERENCES: ReadonlyArray<{ title: string; casperaki: string; others: string }> = [
+  { title: 'Real instruments.', casperaki: 'Recorded instruments from our library, played note by note and mixed like a studio session.', others: 'Generators: a model makes the waveform, learned from existing recordings.' },
+  { title: 'AI that suggests.', casperaki: 'It helps choose sounds that suit a genre. The audio is never generated by a model.', others: 'Generators: the model decides melody, sound, structure and mix at once.' },
+  { title: 'Change one part.', casperaki: 'Edit that part. The rest of the song stays exactly as it was.', others: 'Generators: rewrite the prompt and hope the parts you liked survive.' },
+  { title: 'Know what is in it.', casperaki: 'Every sound is a named instrument from the library, listed in the song.', others: 'Generators: hard to say what the model drew on.' },
+];
+
+function Difference() {
+  return (
+    <section className="studio-chapter">
+      <Wrap>
+        <ChapterHead eyebrow="The difference" title="Not a prompt box." tagline="A production you can open up." />
+        <div className="studio-statements">
+          {DIFFERENCES.map((d) => (
+            <Reveal key={d.title} className="studio-statement-tile">
+              <h3>{d.title}</h3>
+              <p>{d.casperaki}</p>
+              <p className="studio-others">{d.others}</p>
+            </Reveal>
+          ))}
+        </div>
+      </Wrap>
+    </section>
+  );
+}
+
 const FAQ: ReadonlyArray<{ q: string; a: string }> = [
-  {
-    q: 'Do I need to know music production?',
-    a: 'No. The first draft is a complete song. Every change after that is a click or a drag, and you can always render to hear it.',
-  },
-  {
-    q: 'Can I use the songs commercially?',
-    a: '[Licence terms to be confirmed. This answer will set out what you may do with rendered songs.]',
-  },
-  {
-    q: 'What does the AI actually do?',
-    a: 'It helps with choices: which sounds suit a genre, how sections can follow each other, what a part could play. The audio itself always comes from recorded instruments.',
-  },
-  {
-    q: 'Which formats can I download?',
-    a: 'WAV for full quality and MP3 for sharing. Both come from the same render.',
-  },
-  {
-    q: 'How do I get an account?',
-    a: 'Casperaki is invite-only for now. Accounts are set up by our team.',
-  },
+  { q: 'Do I need to know music production?', a: 'No. The first draft is a complete song. Every change after that is a click or a drag, and you can always render to hear it.' },
+  { q: 'Can I use the songs commercially?', a: '[Licence terms to be confirmed. This answer will set out what you may do with rendered songs.]' },
+  { q: 'What does the AI actually do?', a: 'It helps with choices: which sounds suit a genre, how sections can follow each other, what a part could play. The audio itself always comes from recorded instruments.' },
+  { q: 'Which formats can I download?', a: 'WAV for full quality and MP3 for sharing. Both come from the same render.' },
+  { q: 'How do I get an account?', a: 'Casperaki is invite-only for now. Accounts are set up by our team.' },
 ];
 
 function Faq() {
   return (
     <section id="faq" className="studio-chapter">
-      <Wrap className="grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
-        <h2 className="studio-chapter-title">Questions? Answers.</h2>
-        <div className="flex flex-col">
+      <Wrap className="max-w-[880px]">
+        <ChapterHead eyebrow="Questions" title="Questions? Answers." />
+        <div className="mt-12 flex flex-col">
           {FAQ.map((item) => (
             <details key={item.q} className="landing-faq group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[18px] text-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[19px] font-semibold text-white">
                 {item.q}
                 <span className="landing-faq-mark" aria-hidden="true" />
               </summary>
-              <p className="pb-6 max-w-[62ch] text-[16px] leading-[1.65] text-white/65">{item.a}</p>
+              <p className="pb-6 max-w-[62ch] text-[17px] leading-[1.6] text-white/65">{item.a}</p>
             </details>
           ))}
         </div>
@@ -440,9 +399,7 @@ function FinalCall({ onStart }: { onStart(): void }) {
   return (
     <section className="studio-final">
       <Wrap className="flex flex-col items-center gap-8 text-center">
-        <h2 className="studio-chapter-title max-w-[16ch]">
-          Your next song is a draft away.
-        </h2>
+        <h2 className="studio-chapter-title max-w-[16ch]">Your next song is a draft away.</h2>
         <div className="flex flex-col items-center gap-5">
           <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
           <span className="text-[15px] text-white/50">Invite-only for now: sign in with the account our team set up for you.</span>

@@ -26,7 +26,7 @@
 
 /* The intro statement: one large paragraph, its second half dimmer. */
 .studio-intro { padding: clamp(90px, 14vh, 160px) 0 clamp(70px, 10vh, 120px); }
-.studio-statement { margin: 0 auto; font-size: clamp(26px, 3.2vw, 46px); line-height: 1.22; font-weight: 700; letter-spacing: -0.01em; text-align: left; }
+.studio-statement { max-width: 30ch; margin: 0 auto; font-size: clamp(26px, 3.2vw, 46px); line-height: 1.22; font-weight: 700; letter-spacing: -0.01em; text-align: left; }
 .studio-statement { max-width: 980px; }
 .studio-statement span { color: rgb(255 255 255 / 0.45); }
 
@@ -64,3 +64,38 @@
   .studio-reveal[data-reveal='waiting'] { opacity: 0; transform: translateY(48px); }
 }
 @media (prefers-reduced-motion: reduce) { .studio-laptop { animation: none; } }
+
+/* ---- Second pass (owner 2026-12-21): chapters as Apple does them ---- */
+.studio-chapter-head { text-align: center; max-width: 980px; margin: 0 auto; }
+.studio-chapter-head .studio-chapter-title { margin-left: auto; margin-right: auto; }
+/* The chapter's large picture, across the width, rounded. */
+.studio-stage { margin-top: clamp(48px, 7vh, 80px); padding: clamp(18px, 2.4vw, 32px); border-radius: 28px; background: linear-gradient(160deg, #17171d, #0c0c10); border: 1px solid rgb(255 255 255 / 0.06); }
+.studio-stage-note { margin-top: 18px; font-size: 14px; color: rgb(255 255 255 / 0.45); text-align: center; }
+.studio-stage-picture { padding: 0; overflow: hidden; }
+.studio-stage-picture img { display: block; width: 100%; aspect-ratio: 21 / 9; object-fit: cover; object-position: 0 0; }
+/* Feature tiles: wide and narrow in turn (12 columns: 7 + 5, then 5 + 7). */
+.studio-tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.studio-tile { grid-column: span 5; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px; background: linear-gradient(160deg, #1b1b22, #101015); border: 1px solid rgb(255 255 255 / 0.06); }
+.studio-tile-wide { grid-column: span 7; }
+.studio-tiles-three .studio-tile { grid-column: span 4; }
+.studio-tile-text { padding: 32px 34px 22px; }
+.studio-tile h3 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -0.01em; }
+.studio-tile p { margin-top: 8px; max-width: 40ch; font-size: 17px; line-height: 1.45; color: rgb(255 255 255 / 0.62); }
+.studio-tile-picture { margin: auto 0 0 34px; }
+.studio-tile-picture img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 0 0; border-radius: 14px 0 0 0 !important; border: 1px solid rgb(255 255 255 / 0.08); border-right: none; border-bottom: none; }
+@media (max-width: 900px) { .studio-tile, .studio-tile-wide, .studio-tiles-three .studio-tile { grid-column: 1 / -1; } }
+/* Figures: four large numbers in a row. */
+.studio-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: clamp(48px, 7vh, 80px); text-align: center; }
+.studio-figures > div { display: flex; flex-direction: column-reverse; gap: 8px; }
+.studio-figure { font-family: 'Archivo Variable', var(--font-sans); font-stretch: 112%; font-weight: 800; font-size: clamp(44px, 6vw, 92px); line-height: 1; letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #fff, #ff5a8a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.studio-figure-term { font-size: 17px; color: rgb(255 255 255 / 0.6); }
+@media (max-width: 760px) { .studio-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
+.studio-prose { max-width: 760px; margin: clamp(48px, 7vh, 80px) auto 0; display: flex; flex-direction: column; gap: 18px; font-size: 19px; line-height: 1.6; color: rgb(255 255 255 / 0.72); }
+/* The difference: four statements in a 2 x 2 grid. */
+.studio-statements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: clamp(48px, 7vh, 80px); }
+.studio-statement-tile { padding: 36px 38px; border-radius: 28px; background: linear-gradient(160deg, #1b1b22, #101015); border: 1px solid rgb(255 255 255 / 0.06); }
+.studio-statement-tile h3 { font-family: 'Archivo Variable', var(--font-sans); font-stretch: 108%; font-weight: 800; font-size: clamp(30px, 3vw, 44px); line-height: 1.05; letter-spacing: -0.01em; }
+.studio-statement-tile p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: rgb(255 255 255 / 0.8); }
+.studio-statement-tile .studio-others { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 0.08); font-size: 15px; color: rgb(255 255 255 / 0.42); }
+@media (max-width: 760px) { .studio-statements { grid-template-columns: 1fr; } }
