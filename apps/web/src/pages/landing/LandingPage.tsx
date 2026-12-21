@@ -165,10 +165,10 @@ function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: stri
 }
 
 /** A feature tile: a short title, one sentence, and its picture under them. `wide`: spans more of the grid; `full`:
- *  all of it. */
-function Tile({ title, body, wide = false, full = false, children }: { title: string; body: string; wide?: boolean; full?: boolean; children: ReactNode }) {
+ *  all of it; `natural`: the picture whole, at its own shape (not cropped to 16:10). */
+function Tile({ title, body, wide = false, full = false, natural = false, children }: { title: string; body: string; wide?: boolean; full?: boolean; natural?: boolean; children: ReactNode }) {
   return (
-    <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}${full ? ' studio-tile-full' : ''}`}>
+    <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}${full ? ' studio-tile-full' : ''}${natural ? ' studio-tile-natural' : ''}`}>
       <div className="studio-tile-text">
         <h3>{title}</h3>
         <p>{body}</p>
@@ -234,19 +234,18 @@ export function Control() {
   );
 }
 
-/** Mixing: the console across the width, then learning a part. */
+/** Mixing: the console (a tall screenshot, shown whole) beside learning a part. */
 export function Mixing() {
   return (
     <section id="mix" className="studio-chapter">
       <Wrap>
         <ChapterHead eyebrow="Mixing" title="Turn your mix all the way up." tagline="On a real console." />
-        <Reveal className="studio-stage studio-stage-picture">
-          <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
-        </Reveal>
-        <p className="studio-stage-caption">Faders, panning and effects: the vocals, the drums and every instrument get their own space.</p>
         <div className="studio-tiles">
-          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays." full>
-            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 1240px) 100vw, 1100px" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
+          <Tile title="Every part its own space." body="Faders, panning and effects for the vocals, the drums and every instrument." natural>
+            <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
+          </Tile>
+          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays." wide natural>
+            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
           </Tile>
         </div>
       </Wrap>
