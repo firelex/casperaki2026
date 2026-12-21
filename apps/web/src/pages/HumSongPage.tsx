@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { GENRE_TEMPO_RANGES, type Genre } from '@casperaki/song-schema/schemas';
+import type { SongGenre } from '@casperaki/song-schema/genres';
 
 import { HumError, humApi, type BeatNote, type HumAnalysis } from '../api/hum';
 import { Score } from '../editor/sequencer/Score';
@@ -25,6 +25,7 @@ import {
 import { click, encodeWav, RECORDER_WORKLET } from '../audio/recorder';
 import { AppHeader } from '../layout/AppHeader';
 import { GENRE_LABELS } from '../types/genres';
+import { humStyles } from './humStyles';
 import { SongProgressDialog, type ProgressStep } from '../editor/SongProgressDialog';
 import { melodyTypeLabel } from '../editor/sequencer/MelodyDialog';
 import { songsApi } from '../api/songs';
@@ -104,9 +105,9 @@ export function HumSongPage() {
   const [analysis, setAnalysis] = useState<HumAnalysis | undefined>(undefined);
   const [choice, setChoice] = useState(0);
   // The New song dialog's Hum way in brings its genre (?genre=); kept when the hum's tempo suits it.
-  const [genre, setGenre] = useState<Genre | undefined>(() => {
+  const [genre, setGenre] = useState<SongGenre | undefined>(() => {
     const g = params.get('genre');
-    return g !== null && g in GENRE_LABELS ? (g as Genre) : undefined;
+    return g !== null && g in GENRE_LABELS ? (g as SongGenre) : undefined;
   });
   /** The progress window's steps while Casperaki works on the hum (undefined: closed). */
   const [progress, setProgress] = useState<ProgressStep[] | undefined>(undefined);
@@ -317,13 +318,7 @@ export function HumSongPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  const styles = useMemo(() => {
-    const bpm = analysis?.bpm;
-    return (Object.keys(GENRE_LABELS) as Genre[]).map((g) => {
-      const r = GENRE_TEMPO_RANGES[g];
-      return { genre: g, label: GENRE_LABELS[g], ok: bpm !== undefined && bpm >= r.min && bpm <= r.max, range: `${r.min}–${r.max}` };
-    });
-  }, [analysis?.bpm]);
+  const styles = useMemo(() => humStyles(analysis?.bpm), [analysis?.bpm]);
   useEffect(() => {
     if (!genre || !styles.find((s) => s.genre === genre)?.ok) setGenre(styles.find((s) => s.ok)?.genre);
   }, [styles, genre]);
@@ -690,7 +685,7 @@ export function HumSongPage() {
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line/60 pt-5">
               <label className="flex items-center gap-2 text-[14px] text-white/70">
                 Style
-                <select value={genre ?? ''} onChange={(e) => setGenre(e.target.value as Genre)} className="h-10 rounded-[8px] border border-line bg-bg px-2 text-white">
+                <select value={genre ?? ''} onChange={(e) => setGenre(e.target.value as SongGenre)} className="h-10 rounded-[8px] border border-line bg-bg px-2 text-white">
                   {styles.map((s) => (
                     <option key={s.genre} value={s.genre} disabled={!s.ok}>
                       {s.ok ? s.label : `${s.label} (needs ${s.range} bpm)`}

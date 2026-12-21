@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { secondsPerBar, timeSignatureOf, type StoredTimeSignature } from '@casperaki/song-schema/time-signature';
@@ -35,10 +34,17 @@ export function jobFor(jobs: VideoJobs | undefined, format: VideoFormat): VideoS
  * The tab first measures each track's level through the in-browser engine (the lead vocal's drive the singer's mouth)
  * and sends them for the version that is saved.
  */
+/** The id the video routes take: the saved version's (the brain keys a song's videos, mix and levels by it). The editor's
+ *  address holds the song's own id (projectId) since 2026-12-11, which those routes do not know: using it gave
+ *  "not_found" on this tab. */
+export function videoVersionId(activeSong: { readonly id: string; readonly project: { readonly projectId: string } } | undefined): string {
+  if (!activeSong) throw new Error('MusicVideoView: no song is loaded (the editor shows this tab only once one is)');
+  return activeSong.id;
+}
+
 export function MusicVideoView() {
-  const { songId } = useParams<{ songId: string }>();
-  if (!songId) throw new Error('MusicVideoView: no song id in the route');
-  const { viewSong, editorDirty } = useSession();
+  const { viewSong, editorDirty, activeSong } = useSession();
+  const songId = videoVersionId(activeSong);
   const queryClient = useQueryClient();
   const [orientation, setOrientation] = useState<VideoOrientation>('landscape');
   /** The share of the track levels measured so far (0..1) while measuring. */
