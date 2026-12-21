@@ -4,15 +4,15 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { SiteHeader } from '../../layout/SiteHeader';
 import { srcSet } from '../start/images';
-import { ArrangementHero } from './ArrangementHero';
 import { Screenshot } from './Screenshot';
 import './studio.css';
 
 /**
  * Casperaki Studio's page, shown to every signed-out visitor at /studio (and every address the public pages do not
  * have). Laid out like Apple's product pages (owner 2026-12-21, after apple.com/logic-pro): a product bar that stays
- * at the top, a centred opening with the app's screen in a laptop, a row of highlights to scroll through, then
- * chapters with large headlines, each rising into view as it scrolls in (Reveal).
+ * at the top, the owner's opening (the studio photo behind the headline), then chapters with large headlines, each
+ * rising into view as it scrolls in (Reveal). Below the opening every picture is a real screenshot of the app, and
+ * none is used twice (owner, 2026-12-21; test/landing-screens.test.tsx).
  *
  * The point it makes: Casperaki writes songs the way producers do, recorded instruments, arrangement rules, a mix,
  * with AI limited to suggestions, so the user controls every part and no other artist's recording ends up in the
@@ -26,7 +26,6 @@ export function LandingPage() {
       <main>
         <Hero onStart={signIn} />
         <Intro />
-        <Highlights />
         <HowItWorks />
         <Control />
         <Mixing />
@@ -90,7 +89,6 @@ function Nav({ onStart }: { onStart(): void }) {
       <div className="studio-bar">
         <a href="#top" className="studio-bar-name">Casperaki Studio</a>
         <nav aria-label="Page sections" className="studio-bar-links">
-          <a href="#highlights">Highlights</a>
           <a href="#how">How it works</a>
           <a href="#control">What you control</a>
           <a href="#mix">Mixing</a>
@@ -130,7 +128,7 @@ function Hero({ onStart }: { onStart(): void }) {
           <p className="landing-tagline mt-3 text-[clamp(22px,2.4vw,36px)]">Let&rsquo;s make it so.</p>
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
-            <a href="#highlights" className="landing-btn landing-btn-quiet landing-btn-glass">See the highlights</a>
+            <a href="#how" className="landing-btn landing-btn-quiet landing-btn-glass">See how it works</a>
           </div>
         </Wrap>
       </div>
@@ -155,45 +153,6 @@ function Intro() {
   );
 }
 
-/** The highlights: one tile each, to scroll through sideways (arrows, or swipe). `slot`: a screenshot of the app. */
-const HIGHLIGHTS: ReadonlyArray<{ title: string; body: string; image: string; alt: string }> = [
-  { title: 'Pick a genre. Get a song.', body: 'A complete first draft in a second: sections, instruments and their parts.', image: '/landing/screens/step-genre.webp', alt: 'The Create a project dialog with genre and tempo chosen' },
-  { title: 'Arrange like a producer.', body: 'Every section is a block: drag, copy, stretch, delete.', image: '/landing/screens/control-structure.webp', alt: 'The row of coloured section blocks' },
-  { title: 'Twelve thousand real sounds.', body: 'Swap the bass or the drum kit, and only that lane changes.', image: '/landing/screens/control-sounds.webp', alt: 'Instrument cards with their sound names' },
-  { title: 'Mix on a real console.', body: 'Give the vocals, drums and instruments their own space.', image: '/start/inside/console.webp', alt: 'The mixing console' },
-  { title: 'Learn any part.', body: 'Follow the score and see each key light up as it plays.', image: '/start/inside/learn.webp', alt: 'A part as a score, with a keyboard lighting up' },
-  { title: 'Render. Download.', body: 'Mixed in under a minute. WAV for quality, MP3 for sharing.', image: '/landing/screens/step-render.webp', alt: 'The player with a finished waveform and the download buttons' },
-];
-
-function Highlights() {
-  const row = useRef<HTMLOListElement>(null);
-  const scroll = (direction: 1 | -1) => row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.8, behavior: 'smooth' });
-  return (
-    <section id="highlights" className="studio-highlights">
-      <Wrap>
-        <Reveal>
-          <h2 className="studio-chapter-title">Get the highlights.</h2>
-        </Reveal>
-      </Wrap>
-      <ol ref={row} className="studio-highlight-row" aria-label="Highlights">
-        {HIGHLIGHTS.map((h) => (
-          <li key={h.title} className="studio-highlight">
-            <div className="studio-highlight-text">
-              <h3>{h.title}</h3>
-              <p>{h.body}</p>
-            </div>
-            <img src={h.image} alt={h.alt} loading="lazy" />
-          </li>
-        ))}
-      </ol>
-      <Wrap className="flex justify-end gap-3">
-        <button type="button" className="studio-arrow" aria-label="Earlier highlights" onClick={() => scroll(-1)}>‹</button>
-        <button type="button" className="studio-arrow" aria-label="Later highlights" onClick={() => scroll(1)}>›</button>
-      </Wrap>
-    </section>
-  );
-}
-
 /** A chapter's opening, centred: a small red word, a large headline, a dimmer tagline. */
 function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: string; tagline?: string }) {
   return (
@@ -205,10 +164,11 @@ function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: stri
   );
 }
 
-/** A feature tile: a short title, one sentence, and its picture under them. `wide`: spans more of the grid. */
-function Tile({ title, body, wide = false, children }: { title: string; body: string; wide?: boolean; children: ReactNode }) {
+/** A feature tile: a short title, one sentence, and its picture under them. `wide`: spans more of the grid; `full`:
+ *  all of it. */
+function Tile({ title, body, wide = false, full = false, children }: { title: string; body: string; wide?: boolean; full?: boolean; children: ReactNode }) {
   return (
-    <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}`}>
+    <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}${full ? ' studio-tile-full' : ''}`}>
       <div className="studio-tile-text">
         <h3>{title}</h3>
         <p>{body}</p>
@@ -225,16 +185,15 @@ const STEPS: ReadonlyArray<{ title: string; body: string; slot: string; note: st
   { title: 'Render. Download.', body: 'Mixed in under a minute. WAV for quality, MP3 for sharing.', slot: 'step-render', note: 'The player with a finished waveform and the download buttons' },
 ];
 
-/** How it works: the chapter's big picture is a song being laid out (ArrangementHero), then the four steps as
- *  tiles, wide and narrow in turn. */
+/** How it works: the chapter's big picture is Studio with a song open, then the four steps as tiles, wide and
+ *  narrow in turn. */
 export function HowItWorks() {
   return (
     <section id="how" className="studio-chapter">
       <Wrap>
         <ChapterHead eyebrow="How it works" title="A song in a second." tagline="Then make it yours." />
-        <Reveal className="studio-stage">
-          <ArrangementHero />
-          <p className="studio-stage-note">A song in Casperaki: nine sections, five instruments. Each lane is a named sound; each block can be moved, stretched, copied or replaced.</p>
+        <Reveal className="studio-stage studio-stage-picture">
+          <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="Casperaki Studio with a song open: its sections on top, one row of blocks per instrument" loading="lazy" />
         </Reveal>
         <div className="studio-tiles">
           {STEPS.map((step, i) => (
@@ -254,22 +213,21 @@ const CONTROLS: ReadonlyArray<{ title: string; body: string; slot: string; note:
   { title: 'The result.', body: 'The same song always renders the same. Save a version, keep going, compare.', slot: 'control-render', note: 'Timeline with the rendered waveform under the sections' },
 ];
 
-/** What you control: one large picture of the song in Studio, then the three controls side by side. */
+/** What you control: four tiles, wide and narrow in turn: the structure, the sounds, the result, your songs. */
 export function Control() {
   return (
     <section id="control" className="studio-chapter">
       <Wrap>
         <ChapterHead eyebrow="What you control" title="You hold the controls." tagline="All of them." />
-        {/* The chapter's large picture (to be replaced by the owner's picture for this chapter). */}
-        <Reveal className="studio-stage studio-stage-picture">
-          <img src="/start/inside/songs.webp" srcSet={srcSet('/start/inside/songs.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="Your songs in Casperaki Studio" loading="lazy" />
-        </Reveal>
-        <div className="studio-tiles studio-tiles-three">
-          {CONTROLS.map((c) => (
-            <Tile key={c.slot} title={c.title} body={c.body}>
-              <Screenshot slot={c.slot} note={c.note} ratio="4 / 3" />
+        <div className="studio-tiles studio-tiles-first">
+          {CONTROLS.map((c, i) => (
+            <Tile key={c.slot} title={c.title} body={c.body} wide={i === 0}>
+              <Screenshot slot={c.slot} note={c.note} ratio="16 / 10" />
             </Tile>
           ))}
+          <Tile title="Every song, kept." body="Pick up where you left off: all your songs in one place, newest first." wide>
+            <img src="/start/inside/songs.webp" srcSet={srcSet('/start/inside/songs.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="Your songs in Casperaki Studio" loading="lazy" />
+          </Tile>
         </div>
       </Wrap>
     </section>
@@ -277,21 +235,18 @@ export function Control() {
 }
 
 /** Mixing: the console across the width, then learning a part. */
-function Mixing() {
+export function Mixing() {
   return (
     <section id="mix" className="studio-chapter">
       <Wrap>
         <ChapterHead eyebrow="Mixing" title="Turn your mix all the way up." tagline="On a real console." />
-        {/* The chapter's large picture (to be replaced by the owner's picture for this chapter). */}
         <Reveal className="studio-stage studio-stage-picture">
           <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
         </Reveal>
+        <p className="studio-stage-caption">Faders, panning and effects: the vocals, the drums and every instrument get their own space.</p>
         <div className="studio-tiles">
-          <Tile title="Every part its own space." body="Faders, panning and effects for the vocals, the drums and each instrument." wide>
-            <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="A song open in Studio" loading="lazy" />
-          </Tile>
-          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays.">
-            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
+          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays." full>
+            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 1240px) 100vw, 1100px" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
           </Tile>
         </div>
       </Wrap>
