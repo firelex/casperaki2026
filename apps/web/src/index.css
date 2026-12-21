@@ -671,9 +671,7 @@ body {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-areas:
     'console console console songs songs songs'
-    'console console console learn learn learn'
-    'piano piano production production production production'
-    'drums drums production production production production';
+    'console console console learn learn learn';
   gap: 3px;
 }
 .start-inside-tile {
@@ -757,9 +755,7 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
       'console songs'
-      'console learn'
-      'piano drums'
-      'production production';
+      'console learn';
   }
   .start-inside-production .start-inside-frame {
     flex: none;
@@ -770,7 +766,7 @@ body {
 @media (max-width: 640px) {
   .start-inside {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'console' 'songs' 'learn' 'piano' 'drums' 'production';
+    grid-template-areas: 'console' 'songs' 'learn';
   }
   .start-inside-console .start-inside-frame {
     flex: none;
@@ -788,7 +784,7 @@ body {
 /* The apps and the schools: posters, the picture filling each. */
 .start-apps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 3px;
 }
 .start-schools {

@@ -8,12 +8,11 @@ import { SectionsMenu } from './SectionsMenu';
 import { TasksMenu } from './TasksMenu';
 
 /** Casperaki's sections, in the header of every page. `match`: the addresses that belong to the section (its link is
- *  lit there). Learn is the start page's Learn section; the schools belong to it. */
+ *  lit there). Since 2026-12-21 (owner) the music platform is Studio and Showcase: the schools are Casperaki 64's MAKE
+ *  (/make, with its own header, Casperaki64Bar), and 1 in 360 Talent is not linked for now (its pages still work). */
 export const SECTIONS = [
   { name: 'Studio', to: '/studio', match: ['/studio', '/editor', '/sounds', '/singers', '/melodies', '/suggestions', '/catalog', '/hum', '/lab'] },
-  { name: '1 in 360 Talent', to: '/talent', match: ['/talent', '/avatars'] },
   { name: 'Showcase', to: '/showcase', match: ['/showcase'] },
-  { name: 'Learn', to: '/#learn-section', match: ['/schools'] },
   { name: 'Team', to: '/team', match: ['/team'] },
 ] as const;
 

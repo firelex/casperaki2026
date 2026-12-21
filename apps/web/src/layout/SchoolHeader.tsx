@@ -1,11 +1,7 @@
-import { SCHOOL_ENTRIES } from '../schools/entries';
-import { SectionNav, SiteHeader } from './SiteHeader';
+import { Casperaki64Bar } from './Casperaki64Bar';
 
-/** The schools' header: the site's header (SiteHeader, as on every page) with the schools in Learn's row under it. */
+/** The schools' header: since 2026-12-21 the schools are part of Casperaki 64's MAKE, so they have its bar (the
+ *  Casperaki 64 menu, MAKE's places with the school lit). */
 export function SchoolHeader() {
-  return (
-    <SiteHeader>
-      <SectionNav label="Schools" links={SCHOOL_ENTRIES.map((s) => ({ label: s.name, to: s.to }))} />
-    </SiteHeader>
-  );
+  return <Casperaki64Bar />;
 }

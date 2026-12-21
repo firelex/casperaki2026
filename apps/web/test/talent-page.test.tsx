@@ -98,10 +98,10 @@ describe('the talent API', () => {
 });
 
 describe('the start page', () => {
-  it('opens 1 in 360', async () => {
+  it('does not link 1 in 360 for now (owner, 2026-12-21); its pages still work at /talent', async () => {
     const { StartPage } = await import('../src/pages/start/StartPage');
     const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage)));
-    expect(links(page)).toContain('/talent');
+    expect(links(page)).not.toContain('/talent');
   });
 });
 

@@ -14,6 +14,7 @@ import { TeachersPage } from '../src/pages/start/TeachersPage';
 import { FOUNDERS, TeamPage } from '../src/pages/start/TeamPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
+import { MakePage } from '../src/pages/make/MakePage';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
 import { VIDEOS } from '../src/pages/tv/videos';
 
@@ -21,30 +22,26 @@ const html = (page: ComponentType) => renderToStaticMarkup(createElement(MemoryR
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
 describe('the start page', () => {
-  it('names the three apps and links to all three, then the three Learn cards', () => {
+  it('names the two apps, Studio and Showcase, and links to both; no schools and no 1 in 360 (owner, 2026-12-21)', () => {
     const page = html(StartPage);
-    for (const name of ['Casperaki Studio', 'Showcase', '1 in 360 Talent']) expect(page).toContain(name);
-    expect(page).not.toContain('Casperaki Films');
-    expect(page).not.toContain('Casperaki TV');
-    expect([...page.matchAll(/<a [^>]*class="start-app[^"]*"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*class="start-app[^"]*"/gu)].map((m) => m[1] ?? m[2])).toEqual(['/studio', '/talent', '/showcase', '/schools/piano', '/schools/drums', '/schools/production']);
+    for (const name of ['Casperaki Studio', 'Showcase']) expect(page).toContain(name);
+    for (const gone of ['1 in 360', 'Casperaki Films', 'Casperaki TV', '/schools/', '/talent', 'learn-section', 'Learn piano']) expect(page).not.toContain(gone);
+    expect([...page.matchAll(/<a [^>]*class="start-app[^"]*"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*class="start-app[^"]*"/gu)].map((m) => m[1] ?? m[2])).toEqual(['/studio', '/showcase']);
     expect(page).not.toContain('Coming soon');
     expect(page).toContain('From your first beat to the big screen');
-    expect(page).toContain('Play your first song. Make your first beat.');
-    expect(page).toContain('Pick up piano or drums, and learn how to put a song together in Casperaki Studio.');
-    for (const action of ['Open Studio', 'Watch the videos', 'Learn piano', 'Learn drums', 'Learn to mix']) expect(page).toContain(`>${action}</span>`);
-    expect(page).toContain('Start with one drum and one hand. Build up to full grooves and fills.');
+    for (const action of ['Open Studio', 'Watch the videos']) expect(page).toContain(`>${action}</span>`);
   });
 
-  it('opens with the owner’s headline over six pictures that exist (the CSS cross-fade is timed for six)', () => {
+  it('opens with the owner’s headline over the two apps’ pictures, which exist', () => {
     const page = html(StartPage);
     expect(page).toContain('<p class="start-brand">Pop music used to be great. Let’s bring it back.</p>');
     expect(page).toContain('<h1 id="start-title" class="start-headline">Create an artist. Make a hit.</h1>');
-    expect(page).toContain('Your prize: we produce a music video for your song.');
+    expect(page).toContain('Then watch the music videos in Showcase.');
     expect(page).not.toContain('Pop deserves better');
     const actions = page.match(/<div class="start-hero-actions">(.*?)<\/div>/u)?.[1] ?? '';
-    expect([...actions.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Start a song'], ['/showcase', 'Watch the videos'], ['/talent', 'Submit now!']]);
+    expect([...actions.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Start a song'], ['/showcase', 'Watch the videos']]);
     const pictures = [...page.matchAll(/<img src="([^"]+)" srcSet="[^"]+" sizes="100vw" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
-    expect(pictures).toHaveLength(6);
+    expect(pictures).toEqual(['/landing/studio-wide.webp', '/start/tv.webp']);
     for (const picture of pictures) expect(existsSync(PUBLIC + picture), picture).toBe(true);
     expect(pictures).not.toContain('/start/films.webp');
   });
@@ -55,16 +52,13 @@ describe('the start page', () => {
     expect(page.match(/class="start-headline"/gu)).toHaveLength(1);
   });
 
-  it('shows six real screens inside Casperaki, each linking to its place, from files that exist and are small', () => {
+  it('shows three real screens of Studio inside Casperaki, each linking to its place, from files that exist and are small', () => {
     const page = html(StartPage);
     const tiles = [...page.matchAll(/<a class="start-inside-tile start-inside-(\w+)" href="([^"]+)"[^>]*><div class="start-inside-frame"><img src="([^"]+)"/gu)];
     expect(tiles.map((m) => [m[1], m[2]])).toEqual([
       ['console', '/studio'],
       ['songs', '/studio'],
       ['learn', '/studio'],
-      ['piano', '/schools/piano/1/8'],
-      ['drums', '/schools/drums/1/10'],
-      ['production', '/schools/production/1/12'],
     ]);
     for (const [, , , image] of tiles) {
       expect(existsSync(PUBLIC + image), image).toBe(true);
@@ -72,12 +66,11 @@ describe('the start page', () => {
     }
   });
 
-  it('shows Studio and Showcase by their own screens, 1 in 360 by its picture', () => {
+  it('shows Studio and Showcase by their own screens', () => {
     const page = html(StartPage);
     const screens = [...page.matchAll(/<div class="start-app-screen"><img src="([^"]+)"/gu)].map((m) => m[1]);
     expect(screens).toEqual(['/start/inside/studio.webp', '/start/inside/showcase.webp']);
     for (const screen of screens) expect(existsSync(PUBLIC + screen), screen).toBe(true);
-    expect(page).toMatch(/<img src="\/start\/talent.webp" srcSet="[^"]+" sizes="[^"]+" alt="" loading="lazy" class="start-app-image"/u);
   });
 
   it('renders no reveal on the server: it is decided in the browser, before the first paint', () => {
@@ -91,23 +84,22 @@ describe('the start page’s bar, journey and footer', () => {
     expect(html(StartPage)).toContain('>Sign in</button>');
   });
 
-  it('links Studio, 1 in 360 Talent, Showcase, the Learn section and Team from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
+  it('links Studio, Showcase and Team from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
     const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="site-links">(.*?)<\/nav>/u)?.[1] ?? '';
-    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['/#learn-section', 'Learn'], ['/team', 'Team']]);
-    expect(html(StartPage)).toContain('id="learn-section"');
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/showcase', 'Showcase'], ['/team', 'Team']]);
     expect(reloads('/showcase')).toBe(true);
     expect(reloads('/studio')).toBe(false);
   });
 
-  it('shows the journey in four numbered steps, the first one current at first', () => {
+  it('shows the journey in two numbered steps, the first one current at first', () => {
     const steps = [...html(StartPage).matchAll(/<li( data-state="current")?( aria-current="step")?[^>]*><span class="start-journey-bar"><\/span><span class="start-journey-label"><span class="start-journey-number">(\d)<\/span>([^<]+)<\/span><\/li>/gu)];
-    expect(steps.map((m) => `${m[3]} ${m[4]}`)).toEqual(['1 Write your song', '2 Enter the show', '3 Win a video', '4 Learn']);
-    expect(steps.map((m) => m[2] !== undefined)).toEqual([true, false, false, false]);
+    expect(steps.map((m) => `${m[3]} ${m[4]}`)).toEqual(['1 Write your song', '2 Watch the videos']);
+    expect(steps.map((m) => m[2] !== undefined)).toEqual([true, false]);
   });
 
-  it('links the apps, Learn, For teachers and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
+  it('links the apps, Team and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/talent', '/showcase', '#learn-section', '/teachers', '/team', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
@@ -166,6 +158,32 @@ describe('the school entries', () => {
       body: 'Mix a real song. Bring the vocals forward, balance the drums and make it stick.',
       image: '/start/production-school.webp',
     });
+  });
+});
+
+describe('MAKE (Casperaki 64)', () => {
+  it('shows Studio first, then the three schools, each linking to its place, with pictures that exist', () => {
+    const page = html(MakePage);
+    expect(page).toContain('<h1 class="make-title">Make</h1>');
+    const cards = [...page.matchAll(/<a class="make-card[^"]*" href="([^"]+)"[^>]*><img src="([^"]+)"/gu)];
+    expect(cards.map((m) => m[1])).toEqual(['/studio', '/schools/piano', '/schools/drums', '/schools/production']);
+    for (const [, , image] of cards) expect(existsSync(PUBLIC + image), image).toBe(true);
+    for (const action of ['Make a song', 'Learn piano', 'Learn drums', 'Learn to mix']) expect(page).toContain(`>${action}</span>`);
+  });
+
+  it('has Casperaki 64’s bar: the menu of its programs (MAKE here, the others on the gateway) and MAKE’s places', () => {
+    const page = html(MakePage);
+    expect(page).toContain('<header class="c64-bar">');
+    expect(page).not.toContain('class="site-header"');
+    expect([...page.matchAll(/<a class="suite-item" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
+      'https://datigator.tail705b8f.ts.net/64/',
+      'https://datigator.tail705b8f.ts.net/code/',
+      'https://datigator.tail705b8f.ts.net/chess/',
+    ]);
+    expect(page).toContain('<div class="suite-item here" role="menuitem"><b>casperaki music</b>');
+    const places = [...(page.match(/<nav aria-label="Make" class="c64-links">(.*?)<\/nav>/u)?.[1] ?? '').matchAll(/href="([^"]+)"/gu)].map((m) => m[1]);
+    expect(places).toEqual(['/make', '/studio', '/schools/piano', '/schools/drums', '/schools/production']);
+    expect(existsSync(PUBLIC + '/64/fonts/JeffPixel.woff2')).toBe(true);
   });
 });
 

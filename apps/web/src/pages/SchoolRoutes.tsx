@@ -12,8 +12,8 @@ import { SchoolExercisePage } from './SchoolExercisePage';
 import { SchoolPage } from './SchoolPage';
 import { SchoolVolumePage } from './SchoolVolumePage';
 
-/** Everything under /schools. /schools itself is the start page's Schools section. An address that names no volume or
- *  item shows an error naming it. */
+/** Everything under /schools. /schools itself goes to MAKE (/make), where the schools are listed. An address that
+ *  names no volume or item shows an error naming it. */
 export function SchoolRoutes() {
   return (
     <Routes>
@@ -23,7 +23,7 @@ export function SchoolRoutes() {
       {schoolRoutes(PIANO, 'exercise', <SchoolExercisePage key={PIANO.id} school={PIANO} />)}
       {schoolRoutes(DRUMS, 'exercise', <SchoolExercisePage key={DRUMS.id} school={DRUMS} />)}
       {schoolRoutes(PRODUCTION, 'lesson', <ProductionLessonPage />)}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/make" replace />} />
     </Routes>
   );
 }
