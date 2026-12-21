@@ -47,6 +47,16 @@ describe('the start page', () => {
     expect(pictures).not.toContain('/start/films.webp');
   });
 
+  it('cross-fades its pictures with no black between them: the fade is timed for how many there are', () => {
+    const pictures = html(StartPage).match(/class="start-hero-picture"/gu)?.length ?? 0;
+    const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+    const frames = css.match(/@keyframes start-slide \{([^}]*\}){5}/u)?.[0] ?? '';
+    const stops = [...frames.matchAll(/([\d.]+)% \{ opacity: (\d)/gu)].map((m) => [Number(m[1]), Number(m[2])]);
+    // Each picture holds until its share of the cycle ends (100 / pictures %), then fades out as the next fades in.
+    const holdsTo = stops.filter(([, o]) => o === 1).at(-1)?.[0];
+    expect(holdsTo).toBeCloseTo(100 / pictures, 1);
+  });
+
   it('has one static headline, no per-picture headlines', () => {
     const page = html(StartPage);
     expect(page).not.toContain('start-hero-slide');

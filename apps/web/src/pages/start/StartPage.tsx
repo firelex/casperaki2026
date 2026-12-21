@@ -36,6 +36,7 @@ const APPS: readonly CasperakiApp[] = [
  *  journey under it lighting up (JOURNEY): write your song, watch the videos. Since 2026-12-21 (owner) the music
  *  platform is Studio and Showcase only: the schools moved to Casperaki 64's MAKE (/make), and 1 in 360 Talent is not
  *  linked for now (its pages still work at /talent). */
+// The cross-fade (index.css, @keyframes start-slide) is timed for two pictures: retime it when this changes.
 const SLIDES = [
   { image: '/landing/studio-wide.webp', focus: '70% 50%' },
   { image: '/start/tv.webp', focus: '50% 35%' },

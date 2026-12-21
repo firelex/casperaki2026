@@ -409,11 +409,14 @@ body {
   animation-delay: calc(var(--i) * var(--slide) - 1.5s);
   will-change: opacity, transform;
 }
+/* Timed for two pictures (StartPage SLIDES; owner 2026-12-21): each fades in over 1.5 s, holds to half the cycle
+   (6 s of 12 s), and fades out over 1.5 s while the next fades in, so one always covers the black. With a different
+   number of pictures these percentages change: in = 1.5 s / cycle, out = 1 / pictures + in. */
 @keyframes start-slide {
   0% { opacity: 0; transform: scale(1.01); }
-  4.17% { opacity: 1; }
-  16.67% { opacity: 1; }
-  20.83% { opacity: 0; transform: scale(1.13); }
+  12.5% { opacity: 1; }
+  50% { opacity: 1; }
+  62.5% { opacity: 0; transform: scale(1.13); }
   100% { opacity: 0; transform: scale(1.13); }
 }
 .start-hero-text {
