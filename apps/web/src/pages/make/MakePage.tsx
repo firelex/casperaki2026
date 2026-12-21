@@ -32,7 +32,10 @@ export function MakePage() {
           </Link>
           {SCHOOL_ENTRIES.map((s) => (
             <Link key={s.to} to={s.to} className="make-card">
-              <img src={s.image} srcSet={srcSet(s.image)} sizes="(max-width: 900px) 100vw, 33vw" alt="" loading="lazy" className="make-card-picture" style={{ objectPosition: s.focus }} />
+              {/* Tinted magenta and violet, like the Studio picture (casperaki64.css, .make-card-tint). */}
+              <div className="make-card-tint">
+                <img src={s.image} srcSet={srcSet(s.image)} sizes="(max-width: 900px) 100vw, 33vw" alt="" loading="lazy" className="make-card-picture" style={{ objectPosition: s.focus }} />
+              </div>
               <div className="make-card-text">
                 <h2 className="make-card-name">{s.name}</h2>
                 <p className="make-card-body">{s.body}</p>

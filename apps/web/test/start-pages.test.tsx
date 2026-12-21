@@ -165,7 +165,7 @@ describe('MAKE (Casperaki 64)', () => {
   it('shows Studio first, then the three schools, each linking to its place, with pictures that exist', () => {
     const page = html(MakePage);
     expect(page).toContain('<h1 class="make-title">Make</h1>');
-    const cards = [...page.matchAll(/<a class="make-card[^"]*" href="([^"]+)"[^>]*><img src="([^"]+)"/gu)];
+    const cards = [...page.matchAll(/<a class="make-card[^"]*" href="([^"]+)"[^>]*>(?:<div class="make-card-tint">)?<img src="([^"]+)"/gu)];
     expect(cards.map((m) => m[1])).toEqual(['/studio', '/schools/piano', '/schools/drums', '/schools/production']);
     for (const [, , image] of cards) expect(existsSync(PUBLIC + image), image).toBe(true);
     for (const action of ['Make a song', 'Learn piano', 'Learn drums', 'Learn to mix']) expect(page).toContain(`>${action}</span>`);

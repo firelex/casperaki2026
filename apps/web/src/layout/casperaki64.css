@@ -68,6 +68,13 @@ a.suite-item:hover { background: #20252e; }
 .make-card-studio { grid-column: 1 / -1; flex-direction: row; }
 .make-card-picture { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; display: block; }
 .make-card-studio .make-card-picture { width: 58%; aspect-ratio: 16 / 8; }
+/* The schools' photos take the Studio picture's colours: magenta to violet over the photo's light and dark. */
+.make-card-tint { position: relative; }
+.make-card-tint::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color;
+  background: linear-gradient(135deg, rgb(255 40 160 / 0.85), rgb(150 50 255 / 0.85));
+}
+.make-card-tint .make-card-picture { filter: brightness(0.82) contrast(1.08); }
 .make-card-text { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 18px 20px 20px; }
 .make-card-studio .make-card-text { justify-content: center; padding: 28px 32px; }
 .make-card-name { margin: 0; font: 28px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 4px; }
