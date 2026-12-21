@@ -84,15 +84,10 @@ function Tile({ title, body, wide = false, full = false, natural = false, childr
   );
 }
 
-const STEPS: ReadonlyArray<{ title: string; body: string; slot: string; note: string }> = [
-  { title: 'Pick a genre.', body: 'Ballad, bright pop, dance, Latin, rock, Schlager, urban and more. Choose a tempo.', slot: 'step-genre', note: 'The "Create a project" dialog with genre and tempo chosen' },
-  { title: 'Get a draft.', body: 'Sections, instruments and their parts, laid out in a second.', slot: 'step-draft', note: 'A freshly generated song on the timeline' },
-  { title: 'Make it yours.', body: 'Reorder, resize, swap sounds. Nothing changes unless you change it.', slot: 'step-edit', note: 'The structure view mid-edit, a section being dragged' },
-  { title: 'Render. Download.', body: 'Mixed in under a minute. WAV for quality, MP3 for sharing.', slot: 'step-render', note: 'The player with a finished waveform and the download buttons' },
-];
+/** A real screenshot of the app from public/landing/screens (`slot`), with what it shows as its alt text. */
+const Shot = ({ slot, note }: { slot: string; note: string }) => <Screenshot slot={slot} note={note} ratio="16 / 10" />;
 
-/** How it works: the chapter's big picture is Studio with a song open, then the four steps as tiles, wide and
- *  narrow in turn. */
+/** How it works: the sequencer once, large (Studio with a song open); then where a song starts and ends. */
 export function HowItWorks() {
   return (
     <section id="how" className="studio-chapter">
@@ -102,37 +97,17 @@ export function HowItWorks() {
           <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="Casperaki Studio with a song open: its sections on top, one row of blocks per instrument" loading="lazy" />
         </Reveal>
         <div className="studio-tiles">
-          {STEPS.map((step, i) => (
-            <Tile key={step.slot} title={step.title} body={step.body} wide={i === 0 || i === 3}>
-              <Screenshot slot={step.slot} note={step.note} ratio="16 / 10" />
-            </Tile>
-          ))}
-        </div>
-      </Wrap>
-    </section>
-  );
-}
-
-const CONTROLS: ReadonlyArray<{ title: string; body: string; slot: string; note: string }> = [
-  { title: 'The structure.', body: 'Every section is a block: drag it, copy it, lengthen it a bar at a time.', slot: 'control-structure', note: 'Structure view: the row of coloured section blocks' },
-  { title: 'The sounds.', body: 'More than 12,000 recorded instruments. Swap one, and only that lane changes.', slot: 'control-sounds', note: 'Sound design view: instrument cards with their sound names' },
-  { title: 'The result.', body: 'The same song always renders the same. Save a version, keep going, compare.', slot: 'control-render', note: 'Timeline with the rendered waveform under the sections' },
-];
-
-/** What you control: four tiles, wide and narrow in turn: the structure, the sounds, the result, your songs. */
-export function Control() {
-  return (
-    <section id="control" className="studio-chapter">
-      <Wrap>
-        <ChapterHead eyebrow="What you control" title="You hold the controls." tagline="All of them." />
-        <div className="studio-tiles studio-tiles-first">
-          {CONTROLS.map((c, i) => (
-            <Tile key={c.slot} title={c.title} body={c.body} wide={i === 0}>
-              <Screenshot slot={c.slot} note={c.note} ratio="16 / 10" />
-            </Tile>
-          ))}
-          <Tile title="Every song, kept." body="Pick up where you left off: all your songs in one place, newest first." wide>
-            <img src="/start/inside/songs.webp" srcSet={srcSet('/start/inside/songs.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="Your songs in Casperaki Studio" loading="lazy" />
+          <Tile title="Pick a genre." body="Ballad, bright pop, dance, Latin, rock, Schlager, urban and more. A first draft in a second." wide>
+            <Shot slot="step-genre" note="The New song dialog with genre and tempo chosen" />
+          </Tile>
+          <Tile title="Start from a melody." body="738 melodies to begin with, each with its chords, by section and style.">
+            <Shot slot="melody-library" note="The melody library: a melody as a score with its chords" />
+          </Tile>
+          <Tile title="Write the words." body="The sung melody as a score with its lyrics. Click a word to change it.">
+            <Shot slot="vocal-score" note="A vocal part as a score with its lyrics and chords" />
+          </Tile>
+          <Tile title="Render. Download." body="Mixed in under a minute: MP3, WAV, stems, MIDI, or a project for REAPER or Logic." wide>
+            <Shot slot="step-render" note="The Export window: MP3, WAV, stems, MIDI, REAPER and Logic Pro" />
           </Tile>
         </div>
       </Wrap>
@@ -140,18 +115,46 @@ export function Control() {
   );
 }
 
-/** Mixing: the console (a tall screenshot, shown whole) beside learning a part. */
+/** What you control: the sounds (the library, swapping one) and your songs. */
+export function Control() {
+  return (
+    <section id="control" className="studio-chapter">
+      <Wrap>
+        <ChapterHead eyebrow="What you control" title="You hold the controls." tagline="All of them." />
+        <div className="studio-tiles">
+          <Tile title="Twelve thousand sounds." body="Keys, synths, guitars, strings, drums and loops, each with its settings. Press play to hear one." wide>
+            <Shot slot="sound-library" note="The sound library: keys, with one sound's settings on the right" />
+          </Tile>
+          <Tile title="Swap one sound." body="Try another bass or drum kit. Only that lane changes.">
+            <Shot slot="control-sounds" note="Choosing a new sound for a lane" />
+          </Tile>
+          <Tile title="Every song, kept." body="Pick up where you left off: all your songs in one place, newest first." full>
+            <img src="/start/inside/songs.webp" srcSet={srcSet('/start/inside/songs.webp')} sizes="(max-width: 1240px) 100vw, 1176px" alt="Your songs in Casperaki Studio" loading="lazy" />
+          </Tile>
+        </div>
+      </Wrap>
+    </section>
+  );
+}
+
+/** Mixing: the console (a tall screenshot, shown whole), two effect windows, and learning a part. */
 export function Mixing() {
   return (
     <section id="mix" className="studio-chapter">
       <Wrap>
         <ChapterHead eyebrow="Mixing" title="Turn your mix all the way up." tagline="On a real console." />
         <div className="studio-tiles">
-          <Tile title="Every part its own space." body="Faders, panning and effects for the vocals, the drums and every instrument." natural>
+          <Tile title="Every part its own space." body="Faders, panning and sends for the vocals, the drums and every instrument." natural>
             <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
           </Tile>
-          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays." wide natural>
-            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 60vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
+          <Tile title="Real reverb." body="Plate, room and hall, with their decay drawn as you change them." wide natural>
+            <Shot slot="fx-reverb" note="A plate reverb's window: its decay as a spectrogram, and its controls" />
+          </Tile>
+          <Tile title="Shape the tone." body="EQ, compression and saturation on every channel and bus." wide>
+            <Shot slot="fx-eq" note="An EQ's window with its controls" />
+          </Tile>
+          <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays.">
+            <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
           </Tile>
         </div>
       </Wrap>
