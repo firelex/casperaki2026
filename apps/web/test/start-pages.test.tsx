@@ -185,7 +185,7 @@ describe('Casperaki 64’s home (/c64)', () => {
     for (const file of ['/64/scene.webp', '/64/casperaki-64-logo.svg']) expect(existsSync(PUBLIC + file), file).toBe(true);
   });
 
-  it('is not offered on casperaki.com's start page: the music platform and Casperaki 64 stay apart (owner, 2026-12-21)', () => {
+  it('is not offered on the casperaki.com start page: the music platform and Casperaki 64 stay apart (owner, 2026-12-21)', () => {
     const page = html(StartPage);
     expect(page).not.toContain('/c64');
     expect(page).not.toContain('Casperaki 64');
