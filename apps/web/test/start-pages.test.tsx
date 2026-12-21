@@ -110,7 +110,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links the apps, Team and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/c64', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
@@ -185,10 +185,10 @@ describe('Casperaki 64’s home (/c64)', () => {
     for (const file of ['/64/scene.webp', '/64/casperaki-64-logo.svg']) expect(existsSync(PUBLIC + file), file).toBe(true);
   });
 
-  it('is offered on the start page: a band and a footer link to /c64', () => {
+  it('is not offered on casperaki.com's start page: the music platform and Casperaki 64 stay apart (owner, 2026-12-21)', () => {
     const page = html(StartPage);
-    expect(page).toContain('aria-labelledby="c64-title"');
-    expect(page).toMatch(/<a[^>]*href="\/c64"[^>]*>Open Casperaki 64<\/a>/u);
+    expect(page).not.toContain('/c64');
+    expect(page).not.toContain('Casperaki 64');
   });
 });
 

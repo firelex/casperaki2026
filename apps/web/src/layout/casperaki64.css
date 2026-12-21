@@ -121,11 +121,3 @@ a.suite-item:hover { background: #20252e; }
   .c64d-nav a { padding: 6px 8px; font-size: 14px; gap: 6px; }
   .c64d-tiles { gap: 14px; }
 }
-
-/* ---- The start page's band for Casperaki 64 ---- */
-.start-c64 { position: relative; display: flex; align-items: flex-end; min-height: min(78svh, 760px); padding: 48px 32px; background: url('/64/scene.webp') 70% bottom / cover no-repeat, #0b0f2a; }
-.start-c64::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(7 10 34 / 0.92), rgb(7 10 34 / 0.35) 45%, transparent 70%); }
-.start-c64-text { position: relative; max-width: 720px; }
-.start-c64-logo { height: 26px; width: auto; display: block; }
-.start-c64-verbs { white-space: nowrap; margin: 16px 0 8px; font: clamp(28px, 3vw, 44px)/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
-.start-c64-verbs span:nth-child(1) { color: #c040ff; } .start-c64-verbs span:nth-child(2) { color: #00c2ff; } .start-c64-verbs span:nth-child(3) { color: #ffe500; }
