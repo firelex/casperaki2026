@@ -1,29 +1,35 @@
 import '@fontsource-variable/archivo/wdth.css';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { useAuth } from '../../auth/AuthContext';
-import { SectionNav, SiteHeader } from '../../layout/SiteHeader';
+import { SiteHeader } from '../../layout/SiteHeader';
+import { srcSet } from '../start/images';
 import { ArrangementHero } from './ArrangementHero';
 import { Screenshot } from './Screenshot';
+import './studio.css';
 
 /**
- * Public landing page, shown to every signed-out visitor.
+ * Casperaki Studio's page, shown to every signed-out visitor at /studio (and every address the public pages do not
+ * have). Laid out like Apple's product pages (owner 2026-12-21, after apple.com/logic-pro): a product bar that stays
+ * at the top, a centred opening with the app's screen in a laptop, a row of highlights to scroll through, then
+ * chapters with large headlines, each rising into view as it scrolls in (Reveal).
  *
- * The point it makes: Casperaki writes songs the way producers do —
- * recorded instruments, arrangement rules, a mix — with AI limited to
- * suggestions, so the user controls every part and no other artist's
- * recording ends up in the song. Its pictures are screenshots of the app (see Screenshot).
+ * The point it makes: Casperaki writes songs the way producers do, recorded instruments, arrangement rules, a mix,
+ * with AI limited to suggestions, so the user controls every part and no other artist's recording ends up in the
+ * song. Its pictures are screenshots of the app (see Screenshot).
  */
 export function LandingPage() {
   const { signIn } = useAuth();
   return (
-    <div className="landing min-h-full">
-      <Nav />
+    <div className="landing studio-page min-h-full">
+      <Nav onStart={signIn} />
       <main>
         <Hero onStart={signIn} />
-        <Difference />
+        <Intro />
+        <Highlights />
         <HowItWorks />
         <Control />
+        <Difference />
         <Provenance />
         <Faq />
         <FinalCall onStart={signIn} />
@@ -45,71 +51,134 @@ function PrimaryButton({ onClick, children }: { onClick(): void; children: React
   );
 }
 
-/** The site's header (SiteHeader, as on every page) with this page's sections in Studio's row under it. */
-function Nav() {
+/**
+ * Rises into view the first time it scrolls in. The hidden state is only set once this has run in the browser
+ * (data-reveal on the element), so the page reads fully without it, and not at all under reduced motion (CSS).
+ */
+function Reveal({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return; // already in view: shown as it is
+    el.dataset.reveal = 'waiting';
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          el.dataset.reveal = 'in';
+          seen.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <Tag ref={ref as never} className={`studio-reveal ${className}`}>
+      {children}
+    </Tag>
+  );
+}
+
+/** The site's header, and under it Studio's product bar: its name, the page's chapters and Start a song. It stays
+ *  at the top with the header. */
+function Nav({ onStart }: { onStart(): void }) {
   return (
     <SiteHeader>
-      <SectionNav
-        label="Page sections"
-        links={[
-          { label: 'How it works', to: '#how' },
-          { label: 'What you control', to: '#control' },
-          { label: 'Where the sound comes from', to: '#sounds' },
-          { label: 'Questions', to: '#faq' },
-        ]}
-      />
+      <div className="studio-bar">
+        <a href="#top" className="studio-bar-name">Casperaki Studio</a>
+        <nav aria-label="Page sections" className="studio-bar-links">
+          <a href="#highlights">Highlights</a>
+          <a href="#how">How it works</a>
+          <a href="#control">What you control</a>
+          <a href="#sounds">Where the sound comes from</a>
+          <a href="#faq">Questions</a>
+        </nav>
+        <button type="button" onClick={onStart} className="studio-bar-start">Start a song</button>
+      </div>
     </SiteHeader>
   );
 }
 
 function Hero({ onStart }: { onStart(): void }) {
   return (
-    <section id="top">
-      <div className="relative isolate overflow-hidden">
-        <picture>
-          <source
-            media="(max-width: 767px)"
-            srcSet="/landing/studio-portrait-750.webp 750w, /landing/studio-portrait.webp 1122w"
-            sizes="100vw"
-          />
-          <img
-            src="/landing/studio-wide.webp"
-            srcSet="/landing/studio-wide-1100.webp 1100w, /landing/studio-wide.webp 1774w"
-            sizes="100vw"
-            alt="A recording studio at night: mixing desk, monitors, keyboard and a gold record on the wall"
-            fetchPriority="high"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-[center_bottom] md:object-[left_center]"
-          />
-        </picture>
-        <div className="landing-hero-shade absolute inset-0 -z-10" aria-hidden="true" />
-        <Wrap className="flex min-h-[min(86vh,760px)] md:min-h-[min(82vh,52vw)] flex-col justify-start md:justify-center pt-20 pb-16 md:py-24">
-          <h1 className="landing-display text-[clamp(42px,6vw,92px)] max-w-[12ch]">Pop deserves better.</h1>
-          <p className="landing-tagline mt-3 text-[clamp(22px,2.4vw,36px)]">Let&rsquo;s make it so.</p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
-            <a href="#how" className="landing-btn landing-btn-quiet landing-btn-glass">See how it works</a>
-          </div>
-        </Wrap>
+    <section id="top" className="studio-hero">
+      <p className="studio-eyebrow">Casperaki Studio</p>
+      <h1 className="studio-hero-title">Pop deserves better.</h1>
+      <p className="studio-hero-tagline">Let&rsquo;s make it so.</p>
+      <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+        <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
+        <a href="#highlights" className="landing-btn landing-btn-quiet landing-btn-glass">See the highlights</a>
       </div>
-      <Wrap className="pt-14 sm:pt-20 pb-20 sm:pb-28">
-        <div className="grid gap-6 lg:grid-cols-2 lg:gap-16">
-          <p className="max-w-[60ch] text-[clamp(21px,2vw,26px)] leading-[1.5] text-white/90">
-            Casperaki isn&rsquo;t just another AI music generator. It&rsquo;s an AI-driven sequencer built around the
-            sounds, rhythms, arrangements and production techniques that defined pop music before it fell off a cliff
-            in the mid-2010s.
-          </p>
-          <p className="max-w-[60ch] text-[clamp(21px,2vw,26px)] leading-[1.5] text-white/90">
-            Inspired by the producers behind that era&rsquo;s biggest hits, Casperaki puts their creative building
-            blocks in your hands, giving you the freedom to make something entirely new.
-          </p>
+      <figure className="studio-laptop">
+        <div className="studio-laptop-screen">
+          <img src="/start/inside/studio.webp" srcSet={srcSet('/start/inside/studio.webp')} sizes="(max-width: 1100px) 92vw, 1000px" alt="Casperaki Studio with a song open: its sections on top, one row of blocks per instrument" fetchPriority="high" />
         </div>
-        <div className="mt-16 sm:mt-20">
-        <ArrangementHero />
-        <p className="mt-5 text-[14px] text-white/45 max-w-[70ch]">
-          A song in Casperaki: nine sections, five instruments. Each lane is a named sound from the library,
-          and each block is something you can move, stretch, copy or replace.
-        </p>
-        </div>
+        <div className="studio-laptop-base" aria-hidden="true" />
+      </figure>
+    </section>
+  );
+}
+
+function Intro() {
+  return (
+    <section className="studio-intro">
+      <Wrap>
+        <Reveal>
+          <p className="studio-statement">
+            Casperaki isn&rsquo;t just another AI music generator. It&rsquo;s an AI-driven sequencer built around the sounds,
+            rhythms, arrangements and production techniques that defined pop music before it fell off a cliff in the
+            mid-2010s. <span>Inspired by the producers behind that era&rsquo;s biggest hits, Casperaki puts their creative
+            building blocks in your hands, giving you the freedom to make something entirely new.</span>
+          </p>
+        </Reveal>
+        <Reveal className="mt-16 sm:mt-24">
+          <ArrangementHero />
+          <p className="mt-5 text-[14px] text-white/45 max-w-[70ch]">
+            A song in Casperaki: nine sections, five instruments. Each lane is a named sound from the library,
+            and each block is something you can move, stretch, copy or replace.
+          </p>
+        </Reveal>
+      </Wrap>
+    </section>
+  );
+}
+
+/** The highlights: one tile each, to scroll through sideways (arrows, or swipe). `slot`: a screenshot of the app. */
+const HIGHLIGHTS: ReadonlyArray<{ title: string; body: string; image: string; alt: string }> = [
+  { title: 'Pick a genre. Get a song.', body: 'A complete first draft in a second: sections, instruments and their parts.', image: '/landing/screens/step-genre.webp', alt: 'The Create a project dialog with genre and tempo chosen' },
+  { title: 'Arrange like a producer.', body: 'Every section is a block: drag, copy, stretch, delete.', image: '/landing/screens/control-structure.webp', alt: 'The row of coloured section blocks' },
+  { title: 'Twelve thousand real sounds.', body: 'Swap the bass or the drum kit, and only that lane changes.', image: '/landing/screens/control-sounds.webp', alt: 'Instrument cards with their sound names' },
+  { title: 'Mix on a real console.', body: 'Give the vocals, drums and instruments their own space.', image: '/start/inside/console.webp', alt: 'The mixing console' },
+  { title: 'Learn any part.', body: 'Follow the score and see each key light up as it plays.', image: '/start/inside/learn.webp', alt: 'A part as a score, with a keyboard lighting up' },
+  { title: 'Render. Download.', body: 'Mixed in under a minute. WAV for quality, MP3 for sharing.', image: '/landing/screens/step-render.webp', alt: 'The player with a finished waveform and the download buttons' },
+];
+
+function Highlights() {
+  const row = useRef<HTMLOListElement>(null);
+  const scroll = (direction: 1 | -1) => row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.8, behavior: 'smooth' });
+  return (
+    <section id="highlights" className="studio-highlights">
+      <Wrap>
+        <Reveal>
+          <h2 className="studio-chapter-title">Get the highlights.</h2>
+        </Reveal>
+      </Wrap>
+      <ol ref={row} className="studio-highlight-row" aria-label="Highlights">
+        {HIGHLIGHTS.map((h) => (
+          <li key={h.title} className="studio-highlight">
+            <div className="studio-highlight-text">
+              <h3>{h.title}</h3>
+              <p>{h.body}</p>
+            </div>
+            <img src={h.image} alt={h.alt} loading="lazy" />
+          </li>
+        ))}
+      </ol>
+      <Wrap className="flex justify-end gap-3">
+        <button type="button" className="studio-arrow" aria-label="Earlier highlights" onClick={() => scroll(-1)}>‹</button>
+        <button type="button" className="studio-arrow" aria-label="Later highlights" onClick={() => scroll(1)}>›</button>
       </Wrap>
     </section>
   );
@@ -140,9 +209,11 @@ const COMPARISON: ReadonlyArray<{ topic: string; prompt: string; casperaki: stri
 
 function Difference() {
   return (
-    <section className="border-t border-white/[0.06] py-20 sm:py-28">
+    <section className="studio-chapter">
       <Wrap>
-        <h2 className="landing-heading max-w-[22ch]">Not a prompt box. A production you can open up.</h2>
+        <Reveal>
+        <p className="studio-eyebrow">The difference</p>
+        <h2 className="studio-chapter-title max-w-[18ch]">Not a prompt box. A production you can open up.</h2>
         <p className="mt-6 max-w-[62ch] text-[17px] leading-[1.65] text-white/70">
           Most AI music tools turn a sentence into a finished audio file. That is fast, but you can&rsquo;t reach
           inside it, and nobody can tell you what it was learned from. Casperaki works the other way round.
@@ -167,6 +238,7 @@ function Difference() {
             </tbody>
           </table>
         </div>
+        </Reveal>
       </Wrap>
     </section>
   );
@@ -201,12 +273,16 @@ const STEPS: ReadonlyArray<{ title: string; body: string; slot: string; note: st
 
 export function HowItWorks() {
   return (
-    <section id="how" className="border-t border-white/[0.06] py-20 sm:py-28">
+    <section id="how" className="studio-chapter">
       <Wrap>
-        <h2 className="landing-heading">From idea to finished track in four steps</h2>
-        <ol className="mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal>
+          <p className="studio-eyebrow">How it works</p>
+          <h2 className="studio-chapter-title">From idea to finished track.</h2>
+          <p className="studio-chapter-tagline">In four steps.</p>
+        </Reveal>
+        <ol className="mt-16 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, i) => (
-            <li key={step.slot} className="flex flex-col">
+            <li key={step.slot} className="studio-step flex flex-col">
               <span className="landing-step-number" aria-hidden="true">{i + 1}</span>
               <h3 className="mt-4 text-[20px] font-semibold leading-snug text-white">{step.title}</h3>
               <p className="mt-3 text-[16px] leading-[1.6] text-white/65">{step.body}</p>
@@ -245,9 +321,13 @@ const CONTROLS: ReadonlyArray<{ title: string; body: string; slot: string; note:
 
 export function Control() {
   return (
-    <section id="control" className="border-t border-white/[0.06] py-20 sm:py-28">
+    <section id="control" className="studio-chapter">
       <Wrap>
-        <h2 className="landing-heading max-w-[20ch]">You hold the controls. All of them.</h2>
+        <Reveal>
+          <p className="studio-eyebrow">What you control</p>
+          <h2 className="studio-chapter-title max-w-[16ch]">You hold the controls.</h2>
+          <p className="studio-chapter-tagline">All of them.</p>
+        </Reveal>
         <div className="mt-16 flex flex-col gap-20 sm:gap-28">
           {CONTROLS.map((c, i) => (
             <div
@@ -257,7 +337,7 @@ export function Control() {
               }`}
             >
               <div>
-                <h3 className="landing-subheading">{c.title}</h3>
+                <h3 className="studio-feature-title">{c.title}.</h3>
                 <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.65] text-white/70">{c.body}</p>
               </div>
               <Screenshot slot={c.slot} note={c.note} ratio="16 / 10" />
@@ -271,10 +351,11 @@ export function Control() {
 
 function Provenance() {
   return (
-    <section id="sounds" className="landing-provenance border-t border-white/[0.06] py-20 sm:py-28">
+    <section id="sounds" className="landing-provenance studio-chapter">
       <Wrap className="grid gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start">
         <div>
-          <h2 className="landing-heading max-w-[18ch]">Made from sounds we can account for</h2>
+          <p className="studio-eyebrow">Where the sound comes from</p>
+          <h2 className="studio-chapter-title max-w-[16ch]">Made from sounds we can account for.</h2>
           <div className="mt-8 flex flex-col gap-5 max-w-[60ch] text-[17px] leading-[1.7] text-white/75">
             <p>
               Copyright trouble with AI music usually starts with training: a model learns from recordings it had
@@ -336,9 +417,9 @@ const FAQ: ReadonlyArray<{ q: string; a: string }> = [
 
 function Faq() {
   return (
-    <section id="faq" className="border-t border-white/[0.06] py-20 sm:py-28">
+    <section id="faq" className="studio-chapter">
       <Wrap className="grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
-        <h2 className="landing-heading">Questions</h2>
+        <h2 className="studio-chapter-title">Questions? Answers.</h2>
         <div className="flex flex-col">
           {FAQ.map((item) => (
             <details key={item.q} className="landing-faq group">
@@ -357,12 +438,12 @@ function Faq() {
 
 function FinalCall({ onStart }: { onStart(): void }) {
   return (
-    <section className="border-t border-white/[0.06] py-24 sm:py-32">
-      <Wrap className="flex flex-col items-start gap-8">
-        <h2 className="landing-display text-[clamp(34px,4.4vw,64px)] max-w-[16ch]">
+    <section className="studio-final">
+      <Wrap className="flex flex-col items-center gap-8 text-center">
+        <h2 className="studio-chapter-title max-w-[16ch]">
           Your next song is a draft away.
         </h2>
-        <div className="flex flex-wrap items-center gap-5">
+        <div className="flex flex-col items-center gap-5">
           <PrimaryButton onClick={onStart}>Start a song</PrimaryButton>
           <span className="text-[15px] text-white/50">Invite-only for now: sign in with the account our team set up for you.</span>
         </div>
