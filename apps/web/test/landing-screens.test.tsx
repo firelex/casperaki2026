@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { Control, HowItWorks, Mixing } from '../src/pages/landing/LandingPage';
+import { Control, HowItWorks, Mixing } from '../src/pages/landing/StudioChapters';
 
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 const SLOTS = ['step-genre', 'step-draft', 'step-edit', 'step-render', 'control-structure', 'control-sounds', 'control-render'];

@@ -23,14 +23,12 @@ const html = (page: ComponentType) => renderToStaticMarkup(createElement(MemoryR
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
 describe('the start page', () => {
-  it('names the two apps, Studio and Showcase, and links to both; no schools and no 1 in 360 (owner, 2026-12-21)', () => {
+  it('is also Studio\u2019s page: under the opening, Studio\u2019s chapters; no schools, no 1 in 360 (owner, 2026-12-21)', () => {
     const page = html(StartPage);
-    for (const name of ['Casperaki Studio', 'Showcase']) expect(page).toContain(name);
-    for (const gone of ['1 in 360', 'Casperaki Films', 'Casperaki TV', '/schools/', '/talent', 'learn-section', 'Learn piano']) expect(page).not.toContain(gone);
-    expect([...page.matchAll(/<a [^>]*class="start-app[^"]*"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*class="start-app[^"]*"/gu)].map((m) => m[1] ?? m[2])).toEqual(['/studio', '/showcase']);
+    for (const id of ['how', 'control', 'mix', 'sounds', 'faq']) expect(page).toContain(`id="${id}"`);
+    for (const title of ['A song in a second.', 'You hold the controls.', 'Turn your mix all the way up.', 'Not a prompt box.', 'Your next song is a draft away.']) expect(page).toContain(title);
+    for (const gone of ['1 in 360', '/schools/', '/talent', 'learn-section', 'From your first beat to the big screen', 'Inside Casperaki']) expect(page).not.toContain(gone);
     expect(page).not.toContain('Coming soon');
-    expect(page).toContain('From your first beat to the big screen');
-    for (const action of ['Open Studio', 'Watch the videos']) expect(page).toContain(`>${action}</span>`);
   });
 
   it('opens with the owner’s headline over the two apps’ pictures, which exist', () => {
@@ -40,7 +38,8 @@ describe('the start page', () => {
     expect(page).toContain('Then watch the music videos in Showcase.');
     expect(page).not.toContain('Pop deserves better');
     const actions = page.match(/<div class="start-hero-actions">(.*?)<\/div>/u)?.[1] ?? '';
-    expect([...actions.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Start a song'], ['/showcase', 'Watch the videos']]);
+    expect([...actions.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/showcase', 'Watch the videos']]);
+    expect(actions).toContain('<button type="button" class="landing-btn landing-btn-primary">Start a song</button>'); // signed out: sign in first
     const pictures = [...page.matchAll(/<img src="([^"]+)" srcSet="[^"]+" sizes="100vw" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
     expect(pictures).toEqual(['/landing/studio-wide.webp', '/start/tv.webp']);
     for (const picture of pictures) expect(existsSync(PUBLIC + picture), picture).toBe(true);
@@ -63,26 +62,7 @@ describe('the start page', () => {
     expect(page.match(/class="start-headline"/gu)).toHaveLength(1);
   });
 
-  it('shows three real screens of Studio inside Casperaki, each linking to its place, from files that exist and are small', () => {
-    const page = html(StartPage);
-    const tiles = [...page.matchAll(/<a class="start-inside-tile start-inside-(\w+)" href="([^"]+)"[^>]*><div class="start-inside-frame"><img src="([^"]+)"/gu)];
-    expect(tiles.map((m) => [m[1], m[2]])).toEqual([
-      ['console', '/studio'],
-      ['songs', '/studio'],
-      ['learn', '/studio'],
-    ]);
-    for (const [, , , image] of tiles) {
-      expect(existsSync(PUBLIC + image), image).toBe(true);
-      expect(statSync(PUBLIC + image).size, image).toBeLessThan(150_000);
-    }
-  });
 
-  it('shows Studio and Showcase by their own screens', () => {
-    const page = html(StartPage);
-    const screens = [...page.matchAll(/<div class="start-app-screen"><img src="([^"]+)"/gu)].map((m) => m[1]);
-    expect(screens).toEqual(['/start/inside/studio.webp', '/start/inside/showcase.webp']);
-    for (const screen of screens) expect(existsSync(PUBLIC + screen), screen).toBe(true);
-  });
 
   it('renders no reveal on the server: it is decided in the browser, before the first paint', () => {
     expect(html(StartPage)).not.toContain('start-reveal');
