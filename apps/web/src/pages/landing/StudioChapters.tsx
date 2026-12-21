@@ -84,8 +84,9 @@ function Tile({ title, body, wide = false, full = false, natural = false, childr
   );
 }
 
-/** A real screenshot of the app from public/landing/screens (`slot`), with what it shows as its alt text. */
-const Shot = ({ slot, note }: { slot: string; note: string }) => <Screenshot slot={slot} note={note} ratio="16 / 10" />;
+/** A real screenshot of the app from public/landing/screens (`slot`), with what it shows as its alt text. `ratio`:
+ *  the picture's own shape (width / height) for one cropped to its subject, shown whole; otherwise 16:10. */
+const Shot = ({ slot, note, ratio = '16 / 10' }: { slot: string; note: string; ratio?: string }) => <Screenshot slot={slot} note={note} ratio={ratio} />;
 
 /** How it works: the sequencer once, large (Studio with a song open); then where a song starts and ends. */
 export function HowItWorks() {
@@ -100,11 +101,11 @@ export function HowItWorks() {
           <Tile title="Pick a genre." body="Ballad, bright pop, dance, Latin, rock, Schlager, urban and more. A first draft in a second." wide>
             <Shot slot="step-genre" note="The New song dialog with genre and tempo chosen" />
           </Tile>
-          <Tile title="Start from a melody." body="738 melodies to begin with, each with its chords, by section and style.">
-            <Shot slot="melody-library" note="The melody library: a melody as a score with its chords" />
+          <Tile title="Start from a melody." body="738 melodies to begin with, each with its chords, by section and style." natural>
+            <Shot slot="melody-library" note="The melody library: a melody as a score with its chords" ratio="1126 / 620" />
           </Tile>
-          <Tile title="Write the words." body="The sung melody as a score with its lyrics. Click a word to change it.">
-            <Shot slot="vocal-score" note="A vocal part as a score with its lyrics and chords" />
+          <Tile title="Write the words." body="The sung melody as a score with its lyrics. Click a word to change it." natural>
+            <Shot slot="vocal-score" note="A vocal part as a score with its lyrics and chords" ratio="1136 / 520" />
           </Tile>
           <Tile title="Render. Download." body="Mixed in under a minute: MP3, WAV, stems, MIDI, or a project for REAPER or Logic." wide>
             <Shot slot="step-render" note="The Export window: MP3, WAV, stems, MIDI, REAPER and Logic Pro" />
@@ -122,8 +123,8 @@ export function Control() {
       <Wrap>
         <ChapterHead eyebrow="What you control" title="You hold the controls." tagline="All of them." />
         <div className="studio-tiles">
-          <Tile title="Twelve thousand sounds." body="Keys, synths, guitars, strings, drums and loops, each with its settings. Press play to hear one." wide>
-            <Shot slot="sound-library" note="The sound library: keys, with one sound's settings on the right" />
+          <Tile title="Twelve thousand sounds." body="Keys, synths, guitars, strings, drums and loops, each with its settings. Press play to hear one." wide natural>
+            <Shot slot="sound-library" note="The sound library: keys, with one sound's settings on the right" ratio="1456 / 734" />
           </Tile>
           <Tile title="Swap one sound." body="Try another bass or drum kit. Only that lane changes.">
             <Shot slot="control-sounds" note="Choosing a new sound for a lane" />
@@ -148,10 +149,10 @@ export function Mixing() {
             <img src="/start/inside/console.webp" srcSet={srcSet('/start/inside/console.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="The mixing console: a channel for every instrument and the vocals" loading="lazy" />
           </Tile>
           <Tile title="Real reverb." body="Plate, room and hall, with their decay drawn as you change them." wide natural>
-            <Shot slot="fx-reverb" note="A plate reverb's window: its decay as a spectrogram, and its controls" />
+            <Shot slot="fx-reverb" note="A plate reverb's window: its decay as a spectrogram, and its controls" ratio="734 / 353" />
           </Tile>
-          <Tile title="Shape the tone." body="EQ, compression and saturation on every channel and bus." wide>
-            <Shot slot="fx-eq" note="An EQ's window with its controls" />
+          <Tile title="Shape the tone." body="EQ, compression and saturation on every channel and bus." wide natural>
+            <Shot slot="fx-eq" note="An EQ's window with its controls" ratio="734 / 353" />
           </Tile>
           <Tile title="Learn any part." body="Follow the score and see each key light up as the note plays.">
             <img src="/start/inside/learn.webp" srcSet={srcSet('/start/inside/learn.webp')} sizes="(max-width: 900px) 100vw, 40vw" alt="A part as a score, with a keyboard lighting up" loading="lazy" />
