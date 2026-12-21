@@ -77,7 +77,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links Studio, Showcase and Team from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
     const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="site-links">(.*?)<\/nav>/u)?.[1] ?? '';
-    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/showcase', 'Showcase'], ['/team', 'Team']]);
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/showcase', 'Showcase']]);
     expect(reloads('/showcase')).toBe(true);
     expect(reloads('/studio')).toBe(false);
   });
@@ -90,7 +90,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links the apps, Team and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/team', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));

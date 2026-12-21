@@ -35,7 +35,7 @@ beforeEach(() => {
 describe('the site header', () => {
   it('is the same on every page of the music platform: the logo, the three sections, the current one lit', () => {
     const pages: [string, ReactElement, string][] = [
-      ['/team', createElement(TeamPage), 'Team'],
+      ['/team', createElement(TeamPage), ''],
       ['/imprint', createElement(LegalPage, { title: 'Imprint' }), ''],
       ['/showcase', createElement(TvPage), 'Showcase'],
     ];
@@ -43,7 +43,7 @@ describe('the site header', () => {
       const html = at(path, page);
       expect(html.match(/<header class="site-header"/gu)?.length, path).toBe(1);
       expect(html, path).toContain(LOGO);
-      expect(sections(html).map((s) => s[1]), path).toEqual(['Studio', 'Showcase', 'Team']);
+      expect(sections(html).map((s) => s[1]), path).toEqual(['Studio', 'Showcase']);
       expect(sections(html).filter((s) => s[2] === 'lit').map((s) => s[1]), path).toEqual(lit ? [lit] : []);
     }
   });
@@ -74,7 +74,7 @@ describe('the site header', () => {
 
   it('knows the section of an address, and reloads the page only between Showcase and the rest', () => {
     expect(['/', '/studio', '/editor/x/timeline', '/sounds', '/talent/singers/new', '/showcase/cassie', '/schools/piano/1', '/team', '/imprint'].map(sectionOf)).toEqual([
-      undefined, 'Studio', 'Studio', 'Studio', undefined, 'Showcase', undefined, 'Team', undefined,
+      undefined, 'Studio', 'Studio', 'Studio', undefined, 'Showcase', undefined, undefined, undefined,
     ]);
     expect(reloadsBetween('/', '/showcase')).toBe(true);
     expect(reloadsBetween('/showcase/cassie', '/#learn-section')).toBe(true);

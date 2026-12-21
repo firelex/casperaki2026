@@ -117,7 +117,6 @@ export function StartPage() {
           <nav aria-label="Casperaki apps" className="start-footer-links">
             <Link to="/studio">Studio</Link>
             <Link to="/showcase" reloadDocument>Showcase</Link>
-            <Link to="/team">Team</Link>
           </nav>
           <nav aria-label="Legal" className="start-footer-links">
             <Link to="/imprint">Imprint</Link>
