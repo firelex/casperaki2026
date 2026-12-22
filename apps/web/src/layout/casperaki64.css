@@ -86,38 +86,32 @@ a.suite-item:hover { background: #20252e; }
   .make-card, .make-card:hover { transition: none; transform: none; }
 }
 
-/* ---- Casperaki 64's desktop (/c64): the same look as the gateway's /64/ (firelex/casperaki64, desktop.css) ---- */
-.c64d { --make: #c040ff; --build: #00c2ff; --think: #ffe500; display: grid; grid-template-columns: 240px 1fr; height: 100vh; background: #0b0f2a; color: #fff; overflow: hidden; }
-.c64d-side { display: flex; flex-direction: column; gap: 14px; padding: 22px 12px 16px; background: linear-gradient(180deg, #121a3a, #0d1230); border-right: 1px solid #222b55; z-index: 2; }
-.c64d-logo { height: 16px; width: auto; align-self: flex-start; margin: 0 10px 10px; }
-.c64d-nav { display: flex; flex-direction: column; gap: 4px; }
-.c64d-nav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #e8ecff; font-size: 17px; }
-.c64d-nav a:hover { background: rgb(255 255 255 / 0.06); }
-.c64d-nav a.here { background: #1f5fff; color: #fff; }
-.c64d-nav svg { width: 22px; height: 22px; flex: none; color: #ffd84d; }
-.c64d-nav a.here svg { color: #fff; }
-.c64d-nav .c64d-make { color: var(--make); } .c64d-nav .c64d-build { color: var(--build); } .c64d-nav .c64d-think { color: var(--think); }
-.c64d-home { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; background: url('/64/scene.webp') 85% bottom / cover no-repeat, #0b0f2a; }
-.c64d-status { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 10px 18px; font-size: 15px; color: #dfe5ff; text-shadow: 0 1px 2px #000; }
-.c64d-status svg { width: 19px; height: 19px; filter: drop-shadow(0 1px 2px #000); }
-.c64d-tiles { display: flex; gap: clamp(18px, 4vw, 56px); margin-top: clamp(24px, 8vh, 90px); }
-.c64d-tile { --c: var(--make); display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; }
-.c64d-tile.c64d-build { --c: var(--build); } .c64d-tile.c64d-think { --c: var(--think); }
-.c64d-frame {
-  display: grid; place-items: center; width: clamp(92px, 11vw, 150px); aspect-ratio: 5 / 4; border: 5px solid var(--c); border-radius: 12px;
-  background: rgb(8 10 30 / 0.55); color: var(--c); transition: transform 150ms, box-shadow 150ms;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 30%, transparent);
-}
-.c64d-frame svg { width: 52%; height: auto; }
-.c64d-tile b { font: clamp(22px, 2.4vw, 34px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 4px; text-shadow: 0 2px 6px #000; }
-.c64d-tile small { font-size: 14px; color: #dfe5ff; text-shadow: 0 1px 3px #000; margin-top: -2px; }
-.c64d-tile:hover .c64d-frame, .c64d-tile:focus-visible .c64d-frame { transform: translateY(-4px) scale(1.04); box-shadow: 0 0 32px var(--c), inset 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
-.c64d-tile:focus-visible { outline: none; }
-@media (max-width: 760px) {
-  .c64d { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .c64d-side { flex-direction: row; align-items: center; overflow-x: auto; padding: 8px; }
-  .c64d-logo { margin: 0 8px; }
-  .c64d-nav { flex-direction: row; }
-  .c64d-nav a { padding: 6px 8px; font-size: 14px; gap: 6px; }
-  .c64d-tiles { gap: 14px; }
-}
+/* ---- Casperaki 64's public page (/c64): the campfire scene, then a chapter per program in its colour. The chapters
+   and tiles are Studio's (pages/landing/studio.css); here they take Casperaki 64's night sky and colours. ---- */
+.c64p { --make: #c040ff; --build: #00c2ff; --think: #ffe500; background: #0b0f2a; color: #fff; }
+.c64p-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 28px; height: 60px; padding: 0 24px;
+  background: rgb(11 15 42 / 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid #222b55; }
+.c64p-logo { height: 18px; width: auto; display: block; }
+.c64p-links { display: flex; gap: 22px; margin-left: auto; }
+.c64p-links a { font: 16px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.05em; color: rgb(255 255 255 / 0.75); padding-top: 3px; }
+.c64p-links a:hover { color: #fff; }
+.c64p-start { padding: 7px 16px; border-radius: 999px; background: var(--color-accent); color: #fff; font-size: 14px; font-weight: 600; }
+@media (max-width: 760px) { .c64p-links { display: none; } .c64p-start { margin-left: auto; } }
+.c64p-hero { position: relative; display: flex; align-items: flex-end; min-height: min(92svh, 900px); padding: 48px max(24px, calc((100vw - 1240px) / 2 + 32px));
+  background: url('/64/scene.webp') 70% bottom / cover no-repeat, #0b0f2a; image-rendering: pixelated; }
+.c64p-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(7 10 34 / 0.92), rgb(7 10 34 / 0.4) 42%, transparent 68%); }
+.c64p-hero-text { position: relative; max-width: 760px; image-rendering: auto; }
+.c64p-verbs { margin: 0; font: clamp(40px, 6vw, 88px)/1.05 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.c64p-verbs span:nth-child(1) { color: var(--make); } .c64p-verbs span:nth-child(2) { color: var(--build); } .c64p-verbs span:nth-child(3) { color: var(--think); }
+.c64p-final { font-size: clamp(34px, 5vw, 72px); }
+.c64p-lead { margin-top: 18px; max-width: 46ch; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.5; color: #dfe5ff; }
+.c64p .studio-chapter { border-top-color: #1c2450; }
+.c64p .studio-chapter-title { font-family: 'Archivo Variable', var(--font-sans); }
+.c64p-program .studio-eyebrow { font: clamp(20px, 2vw, 28px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); }
+.c64p-make { --c: var(--make); } .c64p-build { --c: var(--build); } .c64p-think { --c: var(--think); }
+.c64p-program .studio-tile { border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); background: linear-gradient(160deg, #141a3d, #0c1030);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 22%, transparent); }
+.c64p .studio-statement-tile, .c64p #parents .studio-statement-tile { background: linear-gradient(160deg, #141a3d, #0c1030); border-color: #222b55; }
+.c64p-go { background: var(--c); color: #0b0f2a; font-weight: 700; }
+.c64p-go:hover { filter: brightness(1.1); }
+.c64p .studio-final { background: radial-gradient(ellipse 50% 60% at 50% 100%, rgb(192 64 255 / 0.18), transparent 70%); }

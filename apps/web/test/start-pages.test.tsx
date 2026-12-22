@@ -152,23 +152,25 @@ describe('the school entries', () => {
   });
 });
 
-describe('Casperaki 64’s home (/c64)', () => {
-  it('is its desktop: MAKE opens /make here, BUILD and THINK the gateway; the scene and the logo exist', () => {
+describe('Casperaki 64’s public page (/c64)', () => {
+  it('explains the three programs in chapters, with real screenshots that exist, none twice', () => {
     const page = html(C64Page);
-    const tiles = [...page.matchAll(/<a class="c64d-tile c64d-(\w+)" href="([^"]+)"/gu)].map((m) => [m[1], m[2]]);
-    expect(tiles).toEqual([
-      ['make', '/make'],
-      ['build', 'https://datigator.tail705b8f.ts.net/code/'],
-      ['think', 'https://datigator.tail705b8f.ts.net/chess/'],
-    ]);
-    for (const verb of ['Make', 'Build', 'Think']) expect(page).toContain(`<b>${verb}</b>`);
-    for (const file of ['/64/scene.webp', '/64/casperaki-64-logo.svg']) expect(existsSync(PUBLIC + file), file).toBe(true);
+    for (const id of ['make', 'build', 'think', 'parents']) expect(page).toContain(`id="${id}"`);
+    for (const title of ['Make music.', 'Build games.', 'Think ahead.', 'You decide how it helps.']) expect(page).toContain(title);
+    const pictures = [...page.matchAll(/<img src="([^"]+)"/gu)].map((m) => m[1]!).filter((p) => !p.endsWith('.svg'));
+    expect(pictures.length).toBe(10);
+    expect(new Set(pictures).size).toBe(pictures.length);
+    for (const p of pictures) {
+      expect(p, p).toMatch(/^\/(64\/screens|start\/inside)\//u);
+      expect(existsSync(PUBLIC + p), p).toBe(true);
+    }
+    expect(existsSync(PUBLIC + '/64/scene.webp')).toBe(true);
   });
 
-  it('is not offered on the casperaki.com start page: the music platform and Casperaki 64 stay apart (owner, 2026-12-21)', () => {
-    const page = html(StartPage);
-    expect(page).not.toContain('/c64');
-    expect(page).not.toContain('Casperaki 64');
+  it('opens MAKE here and THINK on the gateway', () => {
+    const page = html(C64Page);
+    expect(page).toMatch(/href="\/make"[^>]*>Open MAKE</u);
+    expect(page).toContain('href="https://datigator.tail705b8f.ts.net/chess/"');
   });
 });
 

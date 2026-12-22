@@ -25,7 +25,7 @@ export function StudioChapters({ action }: { action: ReactNode }) {
   );
 }
 
-function Wrap({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Wrap({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-[1240px] px-4 sm:px-8 ${className}`}>{children}</div>;
 }
 
@@ -33,7 +33,7 @@ function Wrap({ children, className = '' }: { children: ReactNode; className?: s
  * Rises into view the first time it scrolls in. The hidden state is only set once this has run in the browser
  * (data-reveal on the element), so the page reads fully without it, and not at all under reduced motion (CSS).
  */
-function Reveal({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' }) {
+export function Reveal({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -60,7 +60,7 @@ function Reveal({ children, className = '', as: Tag = 'div' }: { children: React
 }
 
 /** A chapter's opening, centred: a small red word, a large headline, a dimmer tagline. */
-function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: string; tagline?: string }) {
+export function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: string; tagline?: string }) {
   return (
     <Reveal className="studio-chapter-head">
       <p className="studio-eyebrow">{eyebrow}</p>
@@ -72,7 +72,7 @@ function ChapterHead({ eyebrow, title, tagline }: { eyebrow: string; title: stri
 
 /** A feature tile: a short title, one sentence, and its picture under them. `wide`: spans more of the grid; `full`:
  *  all of it; `natural`: the picture whole, at its own shape (not cropped to 16:10). */
-function Tile({ title, body, wide = false, full = false, natural = false, children }: { title: string; body: string; wide?: boolean; full?: boolean; natural?: boolean; children: ReactNode }) {
+export function Tile({ title, body, wide = false, full = false, natural = false, children }: { title: string; body: string; wide?: boolean; full?: boolean; natural?: boolean; children: ReactNode }) {
   return (
     <Reveal className={`studio-tile${wide ? ' studio-tile-wide' : ''}${full ? ' studio-tile-full' : ''}${natural ? ' studio-tile-natural' : ''}`}>
       <div className="studio-tile-text">
