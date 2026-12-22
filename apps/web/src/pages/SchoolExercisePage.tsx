@@ -80,10 +80,10 @@ export function SchoolExercisePage<E extends SchoolExercise>({ school }: { schoo
     el.requestFullscreen().catch((err: unknown) => setFullError(`Full screen was refused: ${why(err)}`));
   };
   return (
-    <div ref={root} className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div ref={root} className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       {view.full ? null : <SchoolHeader />}
       {'error' in found ? (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
           <div className="mx-auto flex max-w-[960px] flex-col gap-4">
             <Link to={`/schools/${school.id}`} className="inline-flex min-h-[44px] items-center text-[14px] text-white/55 hover:text-white">
               {school.title}
@@ -341,7 +341,7 @@ function ExercisePractice<E extends SchoolExercise>({
     // The piano school (owner 2026-12-07), in and out of full screen: the controls, what Casperaki says and the lesson
     // in a column on the left, so the score and the keys/hands get the whole height on the right.
     return (
-      <main className="flex min-h-0 flex-1 bg-[#1a1b1e]">
+      <main className="flex min-h-0 flex-1 bg-panel">
         <aside className="flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line/60 p-3">
           {full ? null : (
             <Link to={base} className="inline-flex min-h-[36px] items-center text-[14px] text-white/55 hover:text-white" title={`Volume ${volume.number}: ${volume.title}`}>
@@ -392,7 +392,7 @@ function ExercisePractice<E extends SchoolExercise>({
   if (full) {
     // Full screen: a slim bar, then the whole score as large as the screen allows; the hands below it when asked for.
     return (
-      <main className="flex min-h-0 flex-1 flex-col bg-[#1a1b1e]">
+      <main className="flex min-h-0 flex-1 flex-col bg-panel">
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line/60 px-3 py-1">
           {playButton}
           <span className="min-w-0 max-w-[260px] truncate text-[15px] font-semibold" title={exercise.teaches}>
@@ -424,7 +424,7 @@ function ExercisePractice<E extends SchoolExercise>({
   }
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col bg-[#1a1b1e]">
+    <main className="flex min-h-0 flex-1 flex-col bg-panel">
       <div className="flex shrink-0 items-center gap-3 border-b border-line/60 px-4 py-1.5">
         <Link to={base} className="inline-flex min-h-[44px] shrink-0 items-center text-[14px] text-white/55 hover:text-white" title={`Volume ${volume.number}: ${volume.title}`}>
           ‹ Volume {volume.number}

@@ -51,10 +51,10 @@ export function ProductionLessonPage() {
   if (params.volume === undefined || params.lesson === undefined) throw new Error('ProductionLessonPage: the route has no :volume or :lesson');
   const found = findExercise(PRODUCTION, params.volume, params.lesson);
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
       {'error' in found ? (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
           <div className="mx-auto flex max-w-[960px] flex-col gap-4">
             <Link to={`/schools/${PRODUCTION.id}`} className="inline-flex min-h-[44px] items-center text-[14px] text-white/55 hover:text-white">
               {PRODUCTION.title}
@@ -125,7 +125,7 @@ export function LessonView({ volume, lesson, children }: { volume: SchoolVolume<
   const next = volume.exercises[index + 1];
   const base = `/schools/${PRODUCTION.id}/${volume.number}`;
   return (
-    <main className="flex min-h-0 flex-1 flex-col bg-[#16171b]">
+    <main className="flex min-h-0 flex-1 flex-col bg-panel">
       <div className="flex shrink-0 items-center gap-3 border-b border-line/60 bg-[#1a1b1e] px-4 py-1.5">
         <Link to={base} className="inline-flex min-h-[44px] shrink-0 items-center text-[14px] text-white/55 hover:text-white" title={`Volume ${volume.number}: ${volume.title}`}>
           ‹ Volume {volume.number}
@@ -353,7 +353,7 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
     <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       {prep.state === 'preparing' ? <PreparingOverlay done={prep.done} total={prep.total} /> : null}
       <div className="flex min-w-0 flex-col gap-12">
-        <div className="sticky top-0 z-10 -mx-4 border-b border-line/50 bg-[#16171b]/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky top-0 z-10 -mx-4 border-b border-line/50 bg-panel/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
           <LessonProgress marks={marks} />
         </div>
         {prep.state === 'failed' || laneProblem || (ours && pattern.status === 'error') ? (

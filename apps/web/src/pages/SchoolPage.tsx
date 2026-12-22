@@ -10,13 +10,13 @@ import type { SchoolCatalogue, SchoolItem } from '../schools/school';
  */
 export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCatalogue<I> }) {
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[960px] flex-col gap-6">
           <div>
-            <h1 className="text-[22px] font-semibold">{school.title}</h1>
-            <p className="mt-1 max-w-[70ch] text-[14px] text-white/55">{school.intro}</p>
+            <h1 className="school-title">{school.title}</h1>
+            <p className="mt-1 max-w-[70ch] text-[14px] text-white/80">{school.intro}</p>
           </div>
           {school.Settings ? <school.Settings /> : null}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
@@ -25,7 +25,7 @@ export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCat
                 const body = (
                   <Card
                     className={`flex h-full flex-col gap-2 rounded-[12px] border-line p-5 ${
-                      ready ? 'bg-panel text-white transition-colors hover:border-white/50' : 'bg-panel/50 text-white/40'
+                      ready ? 'bg-panel text-white transition-colors hover:border-white/50' : 'bg-panel text-white/40'
                     }`}
                   >
                     <span className={`text-[12px] font-semibold uppercase tracking-wide ${ready ? 'text-accent' : 'text-white/35'}`}>Volume {v.number}</span>

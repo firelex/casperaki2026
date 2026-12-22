@@ -184,9 +184,9 @@ export function NoteGuessPage() {
   )
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
-      <main className="flex min-h-0 flex-1 bg-[#1a1b1e]">
+      <main className="flex min-h-0 flex-1 bg-panel">
         <aside className="flex w-[300px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line/60 p-3">
           <Link to="/schools/piano" className="inline-flex min-h-[36px] items-center text-[14px] text-white/55 hover:text-white">
             ‹ Piano school

@@ -117,3 +117,12 @@ a.suite-item:hover { background: #20252e; }
 .c64p-go { background: var(--c); color: #0b0f2a; font-weight: 700; }
 .c64p-go:hover { filter: brightness(1.1); }
 .c64p .studio-final { background: radial-gradient(ellipse 50% 60% at 50% 100%, rgb(192 64 255 / 0.18), transparent 70%); }
+
+/* ---- The schools: the suite's backdrop and pixel headings, as in casperaki code and chess ---- */
+/* The same backdrop as body.suite-page in their suite.css: the night-sky city, fixed to the window, darkened so the
+   panels stay in front. */
+.suite-page-bg {
+  background: linear-gradient(180deg, rgba(13, 13, 23, .5), rgba(13, 13, 23, .7)), url('/brand/suite-backdrop.png') center bottom / cover no-repeat fixed, #0d0d17;
+}
+/* A school page's heading in the pixel font, as the panels' headings in code and chess. */
+.school-title { margin: 0; font: 26px/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }

@@ -11,11 +11,11 @@ export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: Sch
   if (params.volume === undefined) throw new Error('SchoolVolumePage: the route has no :volume');
   const found = findVolume(school, params.volume);
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6">
-          <nav className="text-[14px] text-white/55" aria-label="Breadcrumb">
+          <nav className="text-[14px] text-white/80" aria-label="Breadcrumb">
             <Link to={`/schools/${school.id}`} className="inline-flex min-h-[44px] items-center hover:text-white">
               ‹ {school.title}
             </Link>
@@ -27,10 +27,10 @@ export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: Sch
           ) : (
             <>
               <div className="-mt-4">
-                <h1 className="text-[22px] font-semibold">
+                <h1 className="school-title">
                   Volume {found.volume.number}: {found.volume.title}
                 </h1>
-                <p className="mt-1 text-[14px] text-white/55">{found.volume.topic}</p>
+                <p className="mt-1 text-[14px] text-white/80">{found.volume.topic}</p>
               </div>
               {found.volume.exercises.length === 0 ? (
                 <p className="rounded-[12px] border border-dashed border-line bg-panel p-6 text-[14px] text-white/60">

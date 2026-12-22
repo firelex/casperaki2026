@@ -18,9 +18,9 @@ const BUTTON = 'inline-flex min-h-[44px] items-center justify-center gap-2 round
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6">{children}</div>
       </main>
     </div>
@@ -29,7 +29,7 @@ function Page({ children }: { children: React.ReactNode }) {
 
 function Back({ to, label }: { to: string; label: string }) {
   return (
-    <nav className="text-[14px] text-white/55" aria-label="Breadcrumb">
+    <nav className="text-[14px] text-white/80" aria-label="Breadcrumb">
       <Link to={to} className="inline-flex min-h-[44px] items-center hover:text-white">
         ‹ {label}
       </Link>
@@ -47,7 +47,7 @@ function HenleEar({ level }: { level: number }) {
   return (
     <span className="pointer-events-none absolute right-0 top-0 h-[46px] w-[46px]" role="img" aria-label={`Henle level ${level} (${word})`} title={`Henle level ${level} (${word})`}>
       {/* the page behind the fold */}
-      <span className="absolute inset-0 bg-[#1b1c1f]" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%)' }} />
+      <span className="absolute inset-0 bg-bg" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%)' }} />
       {/* the folded flap */}
       <span className="absolute inset-0 shadow-lg" style={{ background: EAR_COLOUR[word], clipPath: 'polygon(0 0, 0 100%, 100% 100%)', borderBottomLeftRadius: 4 }} />
       <span className="absolute bottom-[5px] left-[7px] text-[15px] font-bold leading-none text-[#15161a]">{level}</span>
@@ -88,8 +88,8 @@ export function PiecesPage() {
     <Page>
       <Back to="/schools/piano" label="Piano school" />
       <div className="-mt-4">
-        <h1 className="text-[22px] font-semibold">Pieces</h1>
-        <p className="mt-1 max-w-[70ch] text-[14px] text-white/55">
+        <h1 className="school-title">Pieces</h1>
+        <p className="mt-1 max-w-[70ch] text-[14px] text-white/80">
           Short pieces for both hands from the Anna Magdalena Bach notebook, Handel, Mozart, Schumann's Album for the Young, Tchaikovsky and Burgmüller, and
           Schubert's Impromptus for advanced players. Each one plays at three speeds and prints from its PDF. The levels are the publisher Henle's, from 1 (easy) to 9 (very difficult).
         </p>
@@ -248,7 +248,7 @@ function PieceView({ piece }: { piece: Piece }) {
   return (
     <>
       <div className="-mt-4">
-        <h1 className="text-[22px] font-semibold">{piece.title}</h1>
+        <h1 className="school-title">{piece.title}</h1>
         <p className="mt-1 text-[14px] text-white/70">{piece.composer}</p>
         <p className="mt-1 text-[13px] text-white/45">
           {piece.origin}. {piece.notes.join(' ')}
