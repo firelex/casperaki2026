@@ -83,7 +83,7 @@ function SuiteMenu() {
     };
   }, [open]);
   return (
-    <div className="suite" ref={root}>
+    <div className="suite suite-music" ref={root}>
       <button type="button" className="suite-brand" title="The Casperaki apps" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <img src="/brand/casperaki-logo.svg" alt="Casperaki" />
         <span>music</span>
