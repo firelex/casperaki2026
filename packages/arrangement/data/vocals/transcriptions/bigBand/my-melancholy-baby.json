@@ -1,0 +1,190 @@
+{
+  "title": "My Melancholy Baby",
+  "artist": "Ernie Burnett",
+  "arrangement": "Ian Hayden ABC jazz lead sheet",
+  "sourceUrl": "https://github.com/ian-hayden/abc-music-files/blob/main/Jazz%20songs/My%20Melancholy%20Baby",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 112,
+  "noPreChorus": true,
+  "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 32
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 8.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "Form and lead melody follow the published jazz chart. Playback tempo is editorial. The chart provides no aligned lyric underlay."
+}

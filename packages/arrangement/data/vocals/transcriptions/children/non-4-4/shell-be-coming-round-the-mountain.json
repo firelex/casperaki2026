@@ -1,0 +1,452 @@
+{
+  "title": "She’ll Be Coming Round the Mountain",
+  "artist": "Traditional",
+  "arrangement": "Frank Nordberg traditional-song lead sheet",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fsession%2Fsong%2FComing_Round_The_Mountain-G-16-4wW%2F0000",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "2/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "She'll"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "com-"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-ing"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "round"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "moun-"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-tain"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "she"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "comes"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "She'll"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "com-"
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-ing"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "round"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "moun-"
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-tain"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "she"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "comes"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "She'll"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The score gives the same tune for the Yipee refrain and prints refrain words separately. Note timing and pitch are from the verse underlay. Syllables are omitted for the refrain."
+    }
+  ],
+  "notes": "Score text gives four narrative stanzas, with three intervening Yipee refrains. The refrain reuses the verse tune. The source ties some adjacent same-pitch eighths while giving them separate lyric syllables. The vocal line records the syllable attacks. The final half-bar is a closing rest.",
+  "tempo": 144
+}

@@ -1,148 +1,138 @@
 {
   "title": "London Bridge Is Falling Down",
   "artist": "Traditional",
-  "arrangement": "Own transcription of the traditional tune (no sheet music)",
-  "key": "C",
+  "arrangement": "The Everyday Song Book (1927), lead voice",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fbook%2FEverydaySongBook%2F018_London_Bridge%2F0000",
+  "key": "F",
   "mode": "major",
   "timeSignature": "4/4",
-  "tempo": 108,
   "noBridge": true,
   "noPreChorus": true,
   "form": [
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
     },
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
     },
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
     },
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
     },
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
     },
     {
-      "type": "Chorus",
-      "bars": 4
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
     }
   ],
   "sections": [
     {
-      "type": "Chorus",
+      "type": "Verse",
       "appearance": 1,
-      "short": true,
+      "short": false,
       "bars": [
         {
           "bar": 1,
           "notes": [
             {
-              "pitch": "G4",
+              "pitch": "C5",
               "start": 0.0,
-              "length": 0.75,
-              "syllable": "Lon"
+              "length": 1.5,
+              "syllable": "Lon-"
             },
             {
-              "pitch": "A4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": "don"
-            },
-            {
-              "pitch": "G4",
-              "start": 1.0,
-              "length": 0.5,
-              "syllable": "bridge"
-            },
-            {
-              "pitch": "F4",
+              "pitch": "D5",
               "start": 1.5,
               "length": 0.5,
-              "syllable": "is"
+              "syllable": "-don"
             },
             {
-              "pitch": "E4",
+              "pitch": "C5",
               "start": 2.0,
-              "length": 0.5,
-              "syllable": "fall"
+              "length": 1.0,
+              "syllable": "Bridge"
             },
             {
-              "pitch": "F4",
-              "start": 2.5,
-              "length": 0.5,
-              "syllable": "ing"
-            },
-            {
-              "pitch": "G4",
+              "pitch": "Bb4",
               "start": 3.0,
               "length": 1.0,
-              "syllable": "down,"
+              "syllable": "is"
             }
           ],
-          "chords": [
-            {
-              "chord": "C",
-              "start": 0.0
-            }
-          ]
+          "chords": []
         },
         {
           "bar": 2,
           "notes": [
             {
-              "pitch": "D4",
+              "pitch": "A4",
               "start": 0.0,
-              "length": 0.5,
-              "syllable": "fall"
+              "length": 1.0,
+              "syllable": "fall-"
             },
             {
-              "pitch": "E4",
-              "start": 0.5,
-              "length": 0.5,
-              "syllable": "ing"
-            },
-            {
-              "pitch": "F4",
+              "pitch": "Bb4",
               "start": 1.0,
               "length": 1.0,
-              "syllable": "down,"
+              "syllable": "-ing"
             },
             {
-              "pitch": "E4",
+              "pitch": "C5",
               "start": 2.0,
-              "length": 0.5,
-              "syllable": "fall"
-            },
-            {
-              "pitch": "F4",
-              "start": 2.5,
-              "length": 0.5,
-              "syllable": "ing"
-            },
-            {
-              "pitch": "G4",
-              "start": 3.0,
-              "length": 1.0,
-              "syllable": "down,"
+              "length": 2.0,
+              "syllable": "down"
             }
           ],
-          "chords": [
-            {
-              "chord": "G7",
-              "start": 0.0
-            },
-            {
-              "chord": "C",
-              "start": 2.0
-            }
-          ]
+          "chords": []
         },
         {
           "bar": 3,
@@ -150,95 +140,141 @@
             {
               "pitch": "G4",
               "start": 0.0,
-              "length": 0.75,
-              "syllable": "Lon"
+              "length": 1.0,
+              "syllable": "fall-"
             },
             {
               "pitch": "A4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": "don"
-            },
-            {
-              "pitch": "G4",
               "start": 1.0,
-              "length": 0.5,
-              "syllable": "bridge"
-            },
-            {
-              "pitch": "F4",
-              "start": 1.5,
-              "length": 0.5,
-              "syllable": "is"
-            },
-            {
-              "pitch": "E4",
-              "start": 2.0,
-              "length": 0.5,
-              "syllable": "fall"
-            },
-            {
-              "pitch": "F4",
-              "start": 2.5,
-              "length": 0.5,
-              "syllable": "ing"
-            },
-            {
-              "pitch": "G4",
-              "start": 3.0,
               "length": 1.0,
-              "syllable": "down,"
+              "syllable": "-ing"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "down"
             }
           ],
-          "chords": [
-            {
-              "chord": "C",
-              "start": 0.0
-            }
-          ]
+          "chords": []
         },
         {
           "bar": 4,
           "notes": [
             {
-              "pitch": "D4",
+              "pitch": "A4",
               "start": 0.0,
               "length": 1.0,
-              "syllable": "my"
+              "syllable": "fall-"
             },
             {
-              "pitch": "G4",
+              "pitch": "Bb4",
               "start": 1.0,
               "length": 1.0,
-              "syllable": "fair"
+              "syllable": "-ing"
             },
             {
-              "pitch": "E4",
+              "pitch": "C5",
               "start": 2.0,
-              "length": 1.0,
-              "syllable": "la"
-            },
-            {
-              "pitch": "C4",
-              "start": 3.0,
-              "length": 1.0,
-              "syllable": "dy."
+              "length": 2.0,
+              "syllable": "down"
             }
           ],
-          "chords": [
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
             {
-              "chord": "G7",
-              "start": 0.0
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "Lon-"
             },
             {
-              "chord": "C",
-              "start": 2.0
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-don"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Bridge"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "is"
             }
-          ]
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "fall-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-ing"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "down"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "My"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "Fair"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "La-"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 2.0,
+              "syllable": "-dy"
+            }
+          ],
+          "chords": []
         }
-      ],
-      "notes": "The whole tune is 4 bars of 4/4 (8 of 2/4), sung again with new words each verse."
+      ]
     }
   ],
-  "notes": "Written down by the Claude session on datigator from the traditional tune as it is commonly sung today, not read from a score; the tune is in the public domain. Chords are the usual simple accompaniment. Usually sung through several verses (build it up with wood and clay, iron bars, ...)."
+  "notes": "The edition supplies 16 stanzas for the same eight-bar melody. Playback tempo is editorial.",
+  "tempo": 100
 }

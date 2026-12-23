@@ -1,0 +1,165 @@
+{
+  "title": "Three Blind Mice",
+  "artist": "Traditional",
+  "arrangement": "The Everyday Song Book (1927), old round",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fbook%2FEverydaySongBook%2FEverydaySongBook1%2F0224",
+  "key": "Eb",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "Three"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "blind"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "mice"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "three"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "blind"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "mice"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "See"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "how"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "they"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "run"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "see"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "how"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "they"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "run"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "They"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "One traversal of the 16-bar round. The tune is sampled once, including the eighth-bar pickup into the next phrase."
+}

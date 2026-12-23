@@ -1,0 +1,207 @@
+{
+  "title": "The Days of Wine and Roses",
+  "artist": "Henry Mancini",
+  "arrangement": "Ian Hayden ABC jazz lead sheet",
+  "sourceUrl": "https://github.com/ian-hayden/abc-music-files/blob/main/Jazz%20songs/Days%20of%20Wine%20and%20Roses",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 112,
+  "noPreChorus": true,
+  "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 32
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7sus",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Db4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Db4",
+              "start": 2.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm6",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "Form and lead melody follow the published jazz chart. Playback tempo is editorial. The chart provides no aligned lyric underlay. One ABAC refrain in the lead sheet. Harmony is read from the separately notated chord voice."
+}

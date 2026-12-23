@@ -1,0 +1,457 @@
+{
+  "title": "Home on the Range",
+  "artist": "Daniel E. Kelley",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fmusicaviva.com%2Ftunes%2Fusa%2Fhome-on-the-range%2F0000",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Oh"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "give"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "home"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "buff-"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-a-"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-lo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "roam"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "deer"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ant-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-e-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-lope"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "play"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Where"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "Home"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "home"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "range"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "deer"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "ant-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-e-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-lope"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "play"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Where"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Two printed verses, each followed by the chorus.",
+  "tempo": 132
+}

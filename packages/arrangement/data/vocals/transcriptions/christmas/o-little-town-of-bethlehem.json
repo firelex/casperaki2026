@@ -1,0 +1,290 @@
+{
+  "title": "O Little Town of Bethlehem",
+  "artist": "Lewis H. Redner",
+  "arrangement": "Open Hymnal Project, SATB, soprano melody",
+  "sourceUrl": "https://openhymnal.org/OpenHymnal2026.11.abc",
+  "sourceScoreId": "76",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 1."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 2."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 3."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 5."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "O"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "lit-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-tle"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "town"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "of"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Beth-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-le-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-hem"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "how"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "still"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "see"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "thee"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "lie"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "A-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "-bove"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "thy"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "dream-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-less"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "sleep"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "si-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-lent"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "stars"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "go"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "by"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Yet"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "First printed lyric under the soprano melody. Chord symbols are not printed in this edition."
+}

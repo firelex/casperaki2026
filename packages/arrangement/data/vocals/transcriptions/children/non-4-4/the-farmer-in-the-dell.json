@@ -1,0 +1,272 @@
+{
+  "title": "The Farmer in the Dell",
+  "artist": "Traditional",
+  "arrangement": "Traditional singing-game version, lead sheet",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fgulfweb.net%3A34043%2F~rlwalker%2Fabc%2Ffarmer%2F0000",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "farm-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-er"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 5.0,
+              "syllable": "dell"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "farm-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-er"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 6.0,
+              "syllable": "dell"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "High"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "Ho"
+            },
+            {
+              "pitch": "B4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "der-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-ry"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "O"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "farm-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-er"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 6.0,
+              "syllable": "dell"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Nine printed action stanzas. The initial anacrusis is recorded as bar 0."
+}

@@ -1,0 +1,485 @@
+{
+  "title": "The First Noel",
+  "artist": "Traditional English",
+  "arrangement": "Open Hymnal Project, SATB, soprano melody",
+  "sourceUrl": "https://openhymnal.org/OpenHymnal2026.11.abc",
+  "sourceScoreId": "80",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 1."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 2."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 3."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 5."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "The"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "first"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "No-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-el"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "an-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-gel"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "did"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "say"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Was"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "cer-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-tain"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "poor"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "shep-"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-herds"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "in"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "fields"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "as"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "they"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "lay"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "In"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "No-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "-el"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "No-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-el"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "No-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-el"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "No-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-el"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Born"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "is"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "King"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "of"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Is-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-ra-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-el"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "First printed lyric under the soprano melody. Chord symbols are not printed in this edition."
+}

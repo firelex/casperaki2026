@@ -1,0 +1,590 @@
+{
+  "title": "What Child Is This?",
+  "artist": "Traditional English",
+  "arrangement": "Open Hymnal Project, SATB, soprano melody",
+  "sourceUrl": "https://openhymnal.org/OpenHymnal2026.11.abc",
+  "sourceScoreId": "84",
+  "key": "E",
+  "mode": "minor",
+  "timeSignature": "6/8",
+  "tempo": 53.333333333333336,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed stanza 1."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Distinct refrain tune. The edition prints different refrain words for each stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed stanza 2."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Distinct refrain tune. The edition prints different refrain words for each stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed stanza 3."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Distinct refrain tune. The edition prints different refrain words for each stanza."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "What"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "Child"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "is"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "C5",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "who"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "laid"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "rest"
+            },
+            {
+              "pitch": "E4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "On"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "Ma-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-ry's"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "lap"
+            },
+            {
+              "pitch": "D#4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "is"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "sleep-"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "-ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "Whom"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "an-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-gels"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "greet"
+            },
+            {
+              "pitch": "C5",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "with"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "an-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-thems"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "sweet"
+            },
+            {
+              "pitch": "E4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "While"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "shep-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-herds"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "watch"
+            },
+            {
+              "pitch": "C#4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "are"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "keep-"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "-ing"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "This"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "C#5",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "is"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "King"
+            },
+            {
+              "pitch": "E4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "Whom"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "shep-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-herds"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "guard"
+            },
+            {
+              "pitch": "D#4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "an-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-gels"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 3.0,
+              "syllable": "sing"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "Haste"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "haste"
+            },
+            {
+              "pitch": "C#5",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "bring"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Him"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "laud"
+            },
+            {
+              "pitch": "E4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "Babe"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.0,
+              "length": 1.5,
+              "syllable": "Son"
+            },
+            {
+              "pitch": "C#4",
+              "start": 4.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "of"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "Ma-"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "-ry"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "First printed lyric under the soprano melody. Chord symbols are not printed in this edition. Note times are in eighth notes. Tempo is the score’s metronome rate converted to dotted quarters per minute. E-centred Greensleeves setting, with an E Dorian key signature and the written chromatic alterations. The catalog uses minor mode for this setting."
+}

@@ -1,0 +1,363 @@
+{
+  "title": "Cielito Lindo",
+  "artist": "Quirino Mendoza y Cortés",
+  "arrangement": "OpenBook Wikifonia lead sheet",
+  "sourceUrl": "https://github.com/veltzer/book-openbook/blob/master/src/openbook/cielito_lindo.ly.tera",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "tempo": 120,
+  "noPreChorus": true,
+  "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 6.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Form and vocal melody follow the cited lead-sheet arrangement. The playback tempo comes from the chart and is editorial. Lyrics are omitted. The score gives one strophe and its refrain."
+}

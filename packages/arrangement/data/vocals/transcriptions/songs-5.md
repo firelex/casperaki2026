@@ -208,3 +208,146 @@ Gurls). Then: Love the Way You Lie (Eminem/Rihanna), Empire State of Mind (Jay-Z
 - Section `"type"`: also `"Rap"` and `"Instrumental"`; section `"part"`: `"harmony"` or `"adlib"` (missing means the
   lead melody).
 - A note's `"syllable"` may be `null` (an instrument), its `"pitch"` may be `null` (an x note head in a rap).
+
+## Public-domain Christmas additions
+
+Additional songs for the Christmas genre. Forms follow the printed stanzas and refrains in the [Open Hymnal 2026.11 edition](https://openhymnal.org/OpenHymnal2026.11.abc). Each file records the soprano melody in the score’s meter and identifies its source by the ABC tune index. Non-4/4 songs live in `christmas/non-4-4/`, outside the current 4/4 exporter.
+
+| Song | Meter | Open Hymnal tune index |
+|---|---|---|
+| Angels We Have Heard on High | 4/4 | 57 |
+| Away in a Manger | 3/4 | 58 |
+| God Rest Ye Merry, Gentlemen | 4/4 | 63 |
+| Hark! The Herald Angels Sing | 4/4 | 64 |
+| It Came Upon a Midnight Clear | 6/8 | 67 |
+| Joy to the World | 2/4 | 68 |
+| O Come, All Ye Faithful | 4/4 | 73 |
+| O Little Town of Bethlehem | 4/4 | 76 |
+| The First Noel | 3/4 | 80 |
+| What Child Is This? | 6/8 | 84 |
+
+## Traditional songs from public scores
+
+Additional children’s songs and carols. The transcription files identify the source edition for each tune. The score’s meter is preserved. Scores outside 4/4 are filed with the existing non-4/4 transcriptions.
+
+| Song | Genre | Meter |
+|---|---|---|
+| London Bridge Is Falling Down | children | 4/4 |
+| Here We Go Round the Mulberry Bush | children | 6/8 |
+| The Farmer in the Dell | children | 6/8 |
+| Frère Jacques | children | 4/4 |
+| Three Blind Mice | children | 6/8 |
+| She’ll Be Coming Round the Mountain | children | 2/4 |
+| Michael, Row the Boat Ashore | children | 4/4 |
+| Angels from the Realms of Glory | christmas | 4/4 |
+| I Heard the Bells on Christmas Day | christmas | 4/4 |
+| In the Bleak Midwinter | christmas | 4/4 |
+
+## Traditional country and Western additions
+
+Additional country repertoire from public ABC scores, with notation kept in each edition’s meter. The form represents the printed stanza sequence where given and a single score traversal otherwise. Lead melody, printed chord symbols and aligned syllables are included where available.
+
+| Song | Meter |
+|---|---|
+| Streets of Laredo | 3/4 |
+| Home on the Range | 3/4 |
+| Red River Valley | 4/4 |
+| Goodbye, Old Paint | 3/4 |
+| The Yellow Rose of Texas | 2/4 |
+| Wildwood Flower | 2/4 |
+| Down in the Valley | 3/4 |
+| On Top of Old Smokey | 3/4 |
+| Tom Dooley | 4/4 |
+| Will the Circle Be Unbroken | 4/4 |
+| Oh! Susanna | 2/4 |
+| Bury Me Not on the Lone Prairie | 4/4 |
+| Billy Boy | 2/4 |
+| I’ve Been Working on the Railroad | 6/8 |
+| Wabash Cannonball | 4/4 |
+
+## Big Band standards from ABC lead sheets
+
+Vocal-standard melodies and chord symbols from the Ian Hayden jazz charts. Forms describe the written lead-sheet arrangements. Moon River retains its 3/4 meter. Playback tempos are editorial.
+
+| Song | Meter | Lead-sheet bars |
+|---|---|---|
+| Moon River | 3/4 | 38 |
+| Autumn Leaves | 4/4 | 32 |
+| Bye Bye Blackbird | 4/4 | 32 |
+| Don't Get Around Much Anymore | 4/4 | 33 |
+| Embraceable You | 4/4 | 32 |
+| Georgia on My Mind | 4/4 | 32 |
+| Honeysuckle Rose | 4/4 | 32 |
+| I've Got the World on a String | 4/4 | 32 |
+| Just Friends | 4/4 | 64 |
+| Lullaby of Birdland | 4/4 | 32 |
+| My Melancholy Baby | 4/4 | 32 |
+| La Vie en Rose | 4/4 | 20 |
+| The Days of Wine and Roses | 4/4 | 32 |
+| Undecided | 4/4 | 24 |
+| Stella by Starlight | 4/4 | 32 |
+
+## Latin vocal standards and musical-theatre refrains
+
+Eight Latin standards and seven show tunes from OpenBook lead sheets. These choices supplement the title lists above. The samples cover the first appearance of each vocal section type present in the chart. The forms and tempos are edition-specific. Cielito Lindo retains 3/4. Bésame Mucho and Amapola retain 2/2 with quarter-note timing for export.
+
+| Genre | Song | Meter | Lead-sheet bars | Source |
+|---|---|---|---|---|
+| Latin | Bésame Mucho | 2/2 | 80 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/besame_mucho.ly.tera) |
+| Latin | Cielito Lindo | 3/4 | 32 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/cielito_lindo.ly.tera) |
+| Latin | Guantanamera | 4/4 | 28 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/guantanamera.ly.tera) |
+| Latin | La Paloma | 4/4 | 52 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/la_paloma.ly.tera) |
+| Latin | Sabor a Mí | 4/4 | 33 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/sabor_a_mi.ly.tera) |
+| Latin | Amapola | 2/2 | 32 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/amapola.ly.tera) |
+| Latin | Perfidia | 4/4 | 33 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/perfidia.ly.tera) |
+| Latin | Solamente una Vez | 4/4 | 70 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/solamente_una_vez.ly.tera) |
+| Musical | Anything Goes | 4/4 | 32 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/anything_goes.ly.tera) |
+| Musical | But Not for Me | 4/4 | 32 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/but_not_for_me.ly.tera) |
+| Musical | Can't Help Lovin' Dat Man | 4/4 | 33 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/cant_help_lovin_dat_man.ly.tera) |
+| Musical | I Got Rhythm | 4/4 | 38 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/i_got_rhythm.ly.tera) |
+| Musical | Night and Day | 4/4 | 48 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/night_and_day.ly.tera) |
+| Musical | On the Street Where You Live | 4/4 | 64 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/on_the_street_where_you_live.ly.tera) |
+| Musical | Tea for Two | 4/4 | 32 | [OpenBook](https://github.com/veltzer/book-openbook/blob/master/src/openbook/tea_for_two.ly.tera) |
+
+## Further Musical, Bright Pop and Schlager scores
+
+Seven OpenBook show-tune charts, three Bright Pop forms and one Schlager song. Bright Pop combines the licensed score’s form and bridge with the existing precedent bank for the opening verse, pre-chorus and chorus. Merci Chérie retains its native 6/8 meter.
+
+| Genre | Song | Meter | Lead-sheet bars | Source |
+|---|---|---|---|---|
+| musical | Someone to Watch Over Me | 4/4 | 32 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/someone_to_watch_over_me.ly.tera) |
+| musical | You Do Something to Me | 2/2 | 63 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/you_do_something_to_me.ly.tera) |
+| musical | Look for the Silver Lining | 2/2 | 32 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/look_for_the_silver_lining.ly.tera) |
+| musical | My Heart Stood Still | 4/4 | 65 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/my_heart_stood_still.ly.tera) |
+| musical | Some Enchanted Evening | 4/4 | 60 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/some_enchanted_evening.ly.tera) |
+| musical | Over the Rainbow | 4/4 | 32 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/somewhere_over_the_rainbow.ly.tera) |
+| musical | So in Love | 4/4 | 148 | [Edition](https://github.com/veltzer/book-openbook/blob/master/src/openbook/so_in_love.ly.tera) |
+| schlager | Merci Chérie | 6/8 | 80 | [Edition](https://www.sheetmusicdirect.com/se/ID_No/125409/Product.aspx) |
+| brightPop | Firework | 4/4 | 116 | [Edition](https://www.sheetmusicdirect.com/se/ID_No/77332/Product.aspx) |
+| brightPop | Birthday | 4/4 | 110 | [Edition](https://www.sheetmusicdirect.com/se/ID_No/153005/Product.aspx) |
+| brightPop | …Baby One More Time | 4/4 | 81 | [Edition](https://www.sheetmusicdirect.com/se/ID_No/31325/Product.aspx) |
+
+## Additional Schlager vocal scores
+
+Forms and opening vocal phrases transcribed from the cited Sheet Music Direct editions.
+
+| Song | Artist | Bars through the written repeats | Score |
+|---|---|---|---|
+| Siebzehn Jahr, blondes Haar | Udo Jürgens | 78 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125363/Product.aspx) |
+| Liebe ohne Leiden | Udo Jürgens & Jenny Jürgens | 98 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125366/Product.aspx) |
+| Vielen Dank für die Blumen | Udo Jürgens | 82 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125362/Product.aspx) |
+| Die Sonne und du | Udo Jürgens | 169 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125358/Product.aspx) |
+| Ein ehrenwertes Haus | Udo Jürgens | 100 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125376/Product.aspx) |
+| Jetzt oder nie | Udo Jürgens | 104 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125408/Product.aspx) |
+| Das ist dein Tag | Udo Jürgens | 77 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125347/Product.aspx) |
+| Ich würd’ es wieder tun | Udo Jürgens | 79 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125359/Product.aspx) |
+| Lieb Vaterland | Udo Jürgens | 90 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125361/Product.aspx) |
+| Heute beginnt der Rest deines Lebens | Udo Jürgens | 120 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125386/Product.aspx) |
+| Es lebe das Laster | Udo Jürgens | 111 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125364/Product.aspx) |
+| Ich weiß, was ich will | Udo Jürgens | 105 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125384/Product.aspx) |
+| Ich bin dafür | Udo Jürgens | 111 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125365/Product.aspx) |
+| Gaby wartet im Park | Udo Jürgens | 103 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125401/Product.aspx) |
+| Der Teufel hat den Schnaps gemacht | Udo Jürgens | 44 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125377/Product.aspx) |
+| Schenk mir noch eine Stunde | Udo Jürgens | 138 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125357/Product.aspx) |
+| Zeig mir den Platz an der Sonne | Udo Jürgens | 74 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125387/Product.aspx) |
+| Gestern – Heute – Morgen | Udo Jürgens | 88 | [Sheet Music Direct](https://www.sheetmusicdirect.com/se/ID_No/125385/Product.aspx) |

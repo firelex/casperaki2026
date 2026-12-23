@@ -1,0 +1,458 @@
+{
+  "title": "Luftballon",
+  "artist": "Helene Fischer",
+  "arrangement": "Piano & Vocal (arr. Fabian Grabner)",
+  "productId": "2043798",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 70,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Measures 1–4. The first verse pickup is in measure 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 5–12. The repeat starts at measure 5."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Measures 13–17. The last bar contains the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Measures 18–26. The final syllable resolves into the ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Measures 27–30, first ending. Includes the refrain release and the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 5–12, second lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Measures 13–17, second lyric. The last bar contains the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Measures 18–26, repeated."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Measures 31–38, second ending. Measure 31 opens with the refrain release before the new vocal phrase enters."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 2,
+      "notes": "Measures 39–40. Short reprise leading into the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Measures 41–50. The final cadence is written out."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Measures 51–52. Sung title tag."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "All"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "die"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "un"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "ge"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "sag"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ten"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "Wor"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "te"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "Bil"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "der"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "dei"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "ner"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "Sehn"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "suchts"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "or"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "te"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "die"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "schi"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "cke"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "ich"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "zu"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "dir"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "Und"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "da"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "für"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "dass"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "ich"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "dich"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "kann"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "te"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "ein"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "ztes"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "lei"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ses"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "Dan"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.75,
+              "syllable": "ke"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "nur",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "die",
+              "unsure": true
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "Er",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "ner"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "ung",
+              "unsure": true
+            },
+            {
+              "pitch": "F5",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "bleibt",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "hier"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 31–38, second ending. The opening note in measure 31 belongs to the preceding chorus and is omitted. The first bridge note enters on beat 1.5 of the same bar. No chord symbols are printed. Marked notes in measures 33, 36 and 37 need a second reading for beaming, ties or syllable placement."
+    }
+  ],
+  "notes": "Form read from all five pages of the raster score. Section labels are inferred from the vocal phrasing. Bridge transcribed with marked details pending review. Verse, pre-chorus and chorus melodies remain pending."
+}

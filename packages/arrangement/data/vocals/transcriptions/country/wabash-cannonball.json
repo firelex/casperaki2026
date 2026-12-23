@@ -1,0 +1,237 @@
+{
+  "title": "Wabash Cannonball",
+  "artist": "Traditional",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fback.numachi.com%2FWabash_Cannonball%2F0000",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.5
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 3.0
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "One full 16-bar strophic tune as notated by Digital Tradition. Lyrics are not aligned in this score. Playback tempo is editorial.",
+  "tempo": 108
+}

@@ -1,0 +1,271 @@
+{
+  "title": "Michael, Row the Boat Ashore",
+  "artist": "Traditional",
+  "arrangement": "Frank Nordberg traditional-song lead sheet",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fmusicaviva.com%2Ftunes%2Fusa%2Fmichael-row-d%2F0000",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Mi-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-chael"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "row"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "boat"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "a-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-shore"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "hal-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-le-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "-lu-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "-yah"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Mi-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-chael"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "row"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "boat"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "a-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-shore"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "hal-"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-le-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-lu-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-yah"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Five textual stanzas on the same tune. Each verse includes two recurring Hallelujah responses. Playback tempo is editorial.",
+  "tempo": 96
+}

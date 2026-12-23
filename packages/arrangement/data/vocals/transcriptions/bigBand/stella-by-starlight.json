@@ -1,0 +1,187 @@
+{
+  "title": "Stella by Starlight",
+  "artist": "Victor Young",
+  "arrangement": "Ian Hayden ABC jazz lead sheet",
+  "sourceUrl": "https://github.com/ian-hayden/abc-music-files/blob/main/Jazz%20songs/Stella%20By%20Starlight",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 96,
+  "noPreChorus": true,
+  "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 32
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7b5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 6.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 0.0,
+              "length": 6.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebma7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab7",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Form and lead melody follow the published jazz chart. Playback tempo is editorial. The chart provides no aligned lyric underlay. The melody is the upper staff and the chord symbols are read from the separate bass staff."
+}

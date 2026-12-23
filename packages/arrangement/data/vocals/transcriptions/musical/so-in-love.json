@@ -1,0 +1,383 @@
+{
+  "title": "So in Love",
+  "artist": "Cole Porter",
+  "arrangement": "OpenBook Wikifonia lead sheet (Kiss Me, Kate)",
+  "sourceUrl": "https://github.com/veltzer/book-openbook/blob/master/src/openbook/so_in_love.ly.tera",
+  "key": "Ab",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "noPreChorus": true,
+  "noBridge": false,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Bridge",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 24
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Bridge",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 24
+    },
+    {
+      "type": "Outro",
+      "bars": 4
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "Db4",
+              "start": 2.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "Db4",
+              "start": 2.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db/Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.0,
+              "length": 3.0
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7/Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.0,
+              "length": 1.5
+            },
+            {
+              "pitch": "Db5",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "Ab4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db/Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0.0,
+              "length": 3.0
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7/Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 7.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Form and vocal melody follow the cited lead-sheet arrangement. The playback tempo comes from the chart and is editorial. Lyrics are omitted. Follows the full written repeat and four-bar plagal closing tag."
+}

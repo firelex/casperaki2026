@@ -1,0 +1,482 @@
+{
+  "title": "The Yellow Rose of Texas",
+  "artist": "Traditional",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=www.joe-offer.com%2Ffolkinfo%2Fsongs%2Fabc%2F634%2F0000",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "2/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.75,
+              "syllable": "There's"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "yel-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-low"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "rose"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Tex-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-as"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "that"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "-goin'"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "see"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "No"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "bo-"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-dy"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "else"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "can"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "her"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "no-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "-bo-"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-dy"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "on-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-ly"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "She"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.75,
+              "syllable": "She's"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "sweet-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-est"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "lit-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-tle"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "rose-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-bud"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "That"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Tex-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-as"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "ev-"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-er"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "knew"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Her"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "eyes"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "bright"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "as"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "dia-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-monds"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "They"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "spark-"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-le"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "dew"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "You"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "One verse and one refrain in the BBC Singing Together edition."
+}

@@ -1,0 +1,405 @@
+{
+  "title": "Will the Circle Be Unbroken",
+  "artist": "Traditional",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fgulfweb.net%3A34043%2F~rlwalker%2Fabc%2Fwillthecircle%2F0000",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "was"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "stand-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 4.0,
+              "syllable": "-ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "by"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "my"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "win-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 4.0,
+              "syllable": "-dow"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "cold"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "cloud-"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "-y"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 6.0,
+              "syllable": "day"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "When"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "Will"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "cir-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 4.0,
+              "syllable": "-cle"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "un-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-bro-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 4.0,
+              "syllable": "-ken"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "by"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0,
+              "syllable": "by"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Lord"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "by"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 6.0,
+              "syllable": "by"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "There's"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "Four narrative stanzas and a recurring chorus. The printed verse and chorus endings differ. The verse underlay rearticulates the final syllable where the ABC joins the two ending notes. Playback tempo is editorial.",
+  "tempo": 92
+}

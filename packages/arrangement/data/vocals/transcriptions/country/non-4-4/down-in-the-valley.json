@@ -1,0 +1,166 @@
+{
+  "title": "Down in the Valley",
+  "artist": "Traditional",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fback.numachi.com%2FDown_in_the_Valley%2F0000",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "3/4",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 9
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 3.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "One nine-bar statement in the Digital Tradition edition. Lyrics are not aligned in this score."
+}

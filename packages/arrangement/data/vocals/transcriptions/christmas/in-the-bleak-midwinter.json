@@ -1,0 +1,242 @@
+{
+  "title": "In the Bleak Midwinter",
+  "artist": "Gustav Holst",
+  "arrangement": "Open Hymnal Project, SATB, soprano melody",
+  "sourceUrl": "https://openhymnal.org/OpenHymnal2026.11.abc",
+  "sourceScoreId": "66",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 1."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 2."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 3."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 5."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "In"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "bleak"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "mid-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-win-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "-ter"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "frost-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-y"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "wind"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "made"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "moan"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "Earth"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "stood"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "hard"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "as"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "i-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "-ron"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "wa-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-ter"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "stone"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "First printed lyric under the soprano melody. Chord symbols are not printed in this edition. Where the ABC connects identical pitches but the lyric changes, the new syllable is given its own onset."
+}

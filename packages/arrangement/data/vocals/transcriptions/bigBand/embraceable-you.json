@@ -1,0 +1,238 @@
+{
+  "title": "Embraceable You",
+  "artist": "George Gershwin",
+  "arrangement": "Ian Hayden ABC jazz lead sheet",
+  "sourceUrl": "https://github.com/ian-hayden/abc-music-files/blob/main/Jazz%20songs/Embraceable%20You",
+  "key": "Eb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 88,
+  "noPreChorus": true,
+  "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 32
+    }
+  ],
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb6/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gbo",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.5
+            },
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0
+            },
+            {
+              "chord": "Dbm",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Bb7",
+              "start": 0
+            },
+            {
+              "chord": "Bb7+",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0
+            },
+            {
+              "chord": "Fm7/Eb",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7/D",
+              "start": 0
+            },
+            {
+              "chord": "Bb7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 1.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 5.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb6",
+              "start": 0
+            },
+            {
+              "chord": "Fm7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gbo",
+              "start": 0
+            },
+            {
+              "chord": "G+7b9",
+              "start": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Form and lead melody follow the published jazz chart. Playback tempo is editorial. The chart provides no aligned lyric underlay. The melody is the upper staff and the chord symbols are read from the separate bass staff."
+}

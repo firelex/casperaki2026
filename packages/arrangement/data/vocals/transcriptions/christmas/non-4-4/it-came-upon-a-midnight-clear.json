@@ -1,0 +1,308 @@
+{
+  "title": "It Came Upon a Midnight Clear",
+  "artist": "Richard S. Willis",
+  "arrangement": "Open Hymnal Project, SATB, soprano melody",
+  "sourceUrl": "https://openhymnal.org/OpenHymnal2026.11.abc",
+  "sourceScoreId": "67",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "tempo": 40,
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 1."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 2."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 3."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed stanza 5."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "It"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "came"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "up-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-on"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "mid-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-night"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "clear"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "That"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "glor-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-ious"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "song"
+            },
+            {
+              "pitch": "C5",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "of"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 5.0,
+              "syllable": "old"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "From"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "an-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-gels"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "bend-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "-ing"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "near"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "earth"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "To"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "touch"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "their"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "harps"
+            },
+            {
+              "pitch": "G4",
+              "start": 4.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "of"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 5.0,
+              "syllable": "gold"
+            },
+            {
+              "pitch": "D5",
+              "start": 5.0,
+              "length": 1.0,
+              "syllable": "Peace"
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "First printed lyric under the soprano melody. Chord symbols are not printed in this edition. Note times are in eighth notes. Tempo is the score’s metronome rate converted to dotted quarters per minute."
+}

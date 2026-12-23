@@ -1,0 +1,185 @@
+{
+  "title": "I’ve Been Working on the Railroad",
+  "artist": "Traditional",
+  "arrangement": "Published ABC vocal melody",
+  "sourceUrl": "https://abcnotation.com/tunePage?a=austradmusic.au%2Ftunes%2Fview_tune.php%3Fname%3DWorking_on_the_Railroad.no-ext%2F0001",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "6/8",
+  "noBridge": true,
+  "noPreChorus": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 5.0
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "E4",
+              "start": 5.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 6.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 6.0
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 5.0
+            },
+            {
+              "pitch": "A4",
+              "start": 5.0,
+              "length": 1.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 4.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.0,
+              "length": 9.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C#4",
+              "start": 4.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "C4",
+              "start": 5.0,
+              "length": 1.0
+            }
+          ],
+          "chords": []
+        }
+      ]
+    }
+  ],
+  "notes": "One 16-bar statement in the Australian Traditional Music Archive’s 6/8 setting of the traditional song. Lyrics are not aligned in this score. Note times are in eighth notes."
+}

@@ -53,4 +53,4 @@ Include the first eight bars of the first distinct sung bridge, with any vocal p
 | Ich war noch niemals in New York | Udo Jürgens | [125360](https://www.sheetmusicdirect.com/se/ID_No/125360/Product.aspx) | Verse and chorus transcribed. No separate sung bridge. |
 | Aber bitte mit Sahne | Udo Jürgens | [125350](https://www.sheetmusicdirect.com/se/ID_No/125350/Product.aspx) | Verse and chorus transcribed. No separate sung bridge. |
 | Immer wieder geht die Sonne auf | Udo Jürgens | [125397](https://www.sheetmusicdirect.com/se/ID_No/125397/Product.aspx) | Verse and chorus transcribed. No separate sung bridge. |
-| Luftballon | Helene Fischer | [2043798](https://www.sheetmusicdirect.com/se/ID_No/2043798/Product.aspx) | Raster score only. Distinct bridge identified after the second refrain. Transcription pending. |
+| Luftballon | Helene Fischer | [2043798](https://www.sheetmusicdirect.com/se/ID_No/2043798/Product.aspx) | Form mapped across all five pages. Bridge transcribed from measures 31–38, with marked notes pending review. Verse, pre-chorus and chorus melodies pending. |

@@ -1,0 +1,843 @@
+{
+  "title": "Ich bin dafür",
+  "artist": "Udo Jürgens",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "125365",
+  "sourceUrl": "https://www.sheetmusicdirect.com/se/ID_No/125365/Product.aspx",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 110,
+  "noPreChorus": true,
+  "noBridge": false,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2
+    },
+    {
+      "type": "Verse",
+      "bars": 14
+    },
+    {
+      "type": "Chorus",
+      "bars": 6
+    },
+    {
+      "type": "Verse",
+      "bars": 14
+    },
+    {
+      "type": "Chorus",
+      "bars": 5
+    },
+    {
+      "type": "Verse",
+      "bars": 14,
+      "key": "B"
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "B"
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "key": "B"
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1
+    },
+    {
+      "type": "Verse",
+      "bars": 14,
+      "key": "C"
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "key": "C",
+      "notes": "The closing instrumental continuation slows before the next key change."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "key": "Db",
+      "notes": "The D-flat verse variation starts at quarter note = 80."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "key": "Db",
+      "notes": "Returns to quarter note = 110 for the final sustained title cadences."
+    }
+  ],
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.5,
+              "length": 0.25
+            },
+            {
+              "pitch": "F4",
+              "start": 3.75,
+              "length": 1.25
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 0.75
+            },
+            {
+              "pitch": "Eb4",
+              "start": 0.75,
+              "length": 1.25
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb/Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.5
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7b5",
+              "start": 0.0
+            },
+            {
+              "chord": "D7",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 0.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.25
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.75,
+              "length": 1.25
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 0.25
+            },
+            {
+              "pitch": "G4",
+              "start": 3.25,
+              "length": 0.5
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.25,
+              "length": 0.75
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.0,
+              "length": 2.0
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.5,
+              "length": 0.25
+            },
+            {
+              "pitch": "F4",
+              "start": 3.75,
+              "length": 0.25
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fsus4",
+              "start": 0.0
+            },
+            {
+              "chord": "F7/Eb",
+              "start": 2.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F3",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 0.75
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.75,
+              "length": 0.25
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fsus4",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 0.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 1.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            },
+            {
+              "chord": "F#/E",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 1.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D#m",
+              "start": 0.0
+            },
+            {
+              "chord": "G#m",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1.0
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "A#4",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0.0
+            },
+            {
+              "chord": "F#",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D#4",
+              "start": 0.0,
+              "length": 2.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0.0
+            },
+            {
+              "chord": "C#m",
+              "start": 2.0
+            },
+            {
+              "chord": "B/D#",
+              "start": 3.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.75,
+              "length": 0.25
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 1.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            },
+            {
+              "chord": "F#/E",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.0
+            },
+            {
+              "pitch": "A#4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D#m",
+              "start": 0.0
+            },
+            {
+              "chord": "G#m",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.5
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 4.0
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#sus4",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "key": "B"
+    }
+  ],
+  "notes": "Follows the numbered endings and successive semitone modulations. The title hook closes each verse over a partly instrumental refrain. Lyrics are omitted."
+}
