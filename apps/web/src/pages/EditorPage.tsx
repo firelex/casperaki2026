@@ -7,6 +7,7 @@ import { EditorHeader } from '../layout/EditorHeader';
 import { StatusBar } from '../layout/StatusBar';
 import { MusicVideoView } from '../editor/MusicVideoView';
 import { AssistantPanel } from '../editor/AssistantPanel';
+import { ScriptPanel } from '../editor/script/ScriptPanel';
 import { TimelineView } from '../editor/TimelineView';
 import { HistoryView } from '../editor/HistoryView';
 import { songsApi, songsQueryKeys } from '../api/songs';
@@ -98,12 +99,13 @@ export function EditorPage({ tab }: { tab: EditorTab }) {
 function TabBody({ tab }: { tab: EditorTab }) {
   if (tab === 'video') return <MusicVideoView />;
   if (tab === 'history') return <HistoryView />;
-  // The Song tab: the tracks, with the song assistant alongside (collapsible).
+  // The Song tab: the tracks, with the Script panel and the song assistant alongside (each collapsible).
   return (
     <div className="flex h-full min-h-0">
       <div className="min-w-0 flex-1">
         <TimelineView />
       </div>
+      <ScriptPanel />
       <AssistantPanel />
     </div>
   );

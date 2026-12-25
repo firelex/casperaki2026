@@ -1,0 +1,32 @@
+{
+  "name": "@casperaki/song-script",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lua scripting for songs: small programs in PICO-8's Lua (z8lua, the same Lua as the family's games console) that read and change a song, run in a Web Worker in the browser or in Node.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src", "wasm"],
+  "scripts": {
+    "build": "tsc && mkdir -p dist/wasm && cp src/wasm/z8lua.mjs src/wasm/z8lua.wasm src/wasm/z8lua.d.mts dist/wasm/",
+    "build:wasm": "bash wasm/build.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@casperaki/music-theory": "workspace:*",
+    "@casperaki/song-edit": "workspace:*",
+    "@casperaki/song-schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "~5.8.3",
+    "vitest": "^2.1.9"
+  }
+}

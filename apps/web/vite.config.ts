@@ -351,6 +351,9 @@ function versionEngineImports(): Plugin {
 export default defineConfig({
   define: { __ENGINE_VERSION__: JSON.stringify(engineVersion) },
   plugins: [react(), tailwindcss(), renderDemoFixtures(), versionEngineImports()],
+  // The Script panel's worker (src/editor/script/scriptWorker.ts) loads the Lua WebAssembly build, an ES module that
+  // finds its .wasm next to itself: the worker has to be an ES module too.
+  worker: { format: 'es' },
   // The video engine (@casperaki/video/avatar) is a git dependency whose pnpm folder name holds a "#": Rollup cannot
   // resolve its own imports from there, so they come from this app's copies (same versions as the engine's).
   resolve: {

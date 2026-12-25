@@ -8,6 +8,13 @@ the repository was changed.
 All paths below are relative to the repository root unless they start with `casperaki64/`, which means
 `/Users/mattsinalco/mathias/apps/casperaki64/apps/code/`.
 
+**Status (2026-12-25): the first slice (section 6.1) is built**, in `packages/song-script` and the Script panel
+(`apps/web/src/editor/script`). One change from this proposal, decided by the owner: it runs **z8lua, PICO-8's Lua**,
+the same Lua as the games console (casperaki64), not standard Lua 5.4, so children learn one Lua for both. Scripts
+therefore use PICO-8's functions (`add`, `del`, `all`, `count`, `flr`, `sub`, `rnd`, ...) instead of the `string`,
+`table` and `math` libraries, and numbers are 16.16 fixed point (checked at every crossing). The API is as in section 4,
+with `drums.hits(section)` added; see `packages/song-script/src/prelude.ts` and `src/session.ts`.
+
 ---
 
 ## 0. The idea in one paragraph
