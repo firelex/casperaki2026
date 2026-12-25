@@ -635,7 +635,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (config.c64DistDir) {
     const c64 = resolve(config.c64DistDir);
     readFileSync(join(c64, 'index.html')); // fail at startup, naming the path, if the page is not built
-    app.get('/c64', (_req, res) => res.redirect(301, '/c64/'));
+    // Express routes match with or without the last slash: only the bare /c64 goes to /c64/.
+    app.get('/c64', (req, res, next) => (req.path === '/c64' ? res.redirect(301, '/c64/') : next()));
     app.use(
       '/c64',
       express.static(c64, {
