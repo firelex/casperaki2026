@@ -8,6 +8,70 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Hummed introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "The first ending adds a bar before returning to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "The second ending leads into the breakdown."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Sparse vocal breakdown leads to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "The coda supplies the final bar of the chorus."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "The introduction's hummed melody returns to close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,63 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Intro includes a wordless vocal figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Ends with the title pickup before the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Vocable drop, with the next verse pickup in its final bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Ends with D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 7,
+      "notes": "The second pass branches to the coda after seven full bars of the drop."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Call-and-response vocal bridge with the title melody sung above it."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "The bridge response returns over the drop harmony to close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

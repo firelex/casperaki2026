@@ -7,6 +7,76 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "The first numbered ending is an instrumental turnaround into the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "In the second ending the closing chorus line returns over sparse accompaniment."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6
+    },
+    {
+      "type": "Bridge",
+      "bars": 2,
+      "notes": "Two-bar vocal build ends with D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "The coda closes with a two-bar vocal line and one held chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

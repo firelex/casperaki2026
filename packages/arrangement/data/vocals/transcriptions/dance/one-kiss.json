@@ -7,6 +7,69 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Short opening statement of the title hook."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar instrumental lead-in played twice with alternate endings."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar instrumental figure played twice."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "The D.S. returns to the chorus, then branches to the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Four-bar closing figure played twice with alternate endings."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

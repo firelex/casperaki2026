@@ -7,6 +7,61 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 133,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "First numbered ending returns to the alternate verse lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Spoken title phrase over the breakdown."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar breakdown repeated with a different final vocal response."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Two statements of the four-bar build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Short refrain over the stripped-back accompaniment, before the full chorus returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16
+    },
+    {
+      "type": "Outro",
+      "bars": 1
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

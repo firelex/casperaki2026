@@ -7,6 +7,65 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 129,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Lead-in vocal begins in the fourth bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 7
+    },
+    {
+      "type": "Instrumental",
+      "bars": 9,
+      "notes": "Instrumental drop, with a vocal pickup in the final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Includes the vocal pickup before D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 16
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "The coda supplies the held vocal tail at the To Coda split."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 7
+    },
+    {
+      "type": "Chorus",
+      "bars": 9
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Wordless vocal over the closing progression."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

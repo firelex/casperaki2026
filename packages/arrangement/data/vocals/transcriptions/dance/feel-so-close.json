@@ -7,6 +7,62 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Intro follows both numbered endings."
+    },
+    {
+      "type": "Verse",
+      "bars": 12
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Four-bar instrumental figure played four times."
+    },
+    {
+      "type": "Verse",
+      "bars": 12
+    },
+    {
+      "type": "Chorus",
+      "bars": 4
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Four passes, with a held vocal tail on the first only."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Four-bar vocal breakdown played three times."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Returns the title phrase over the instrumental figure."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Four final passes, with the held vocal tail on the first only."
+    },
+    {
+      "type": "Outro",
+      "bars": 4
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

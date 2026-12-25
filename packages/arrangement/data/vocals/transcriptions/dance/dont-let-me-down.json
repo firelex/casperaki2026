@@ -7,6 +7,77 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 162,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 14
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 10,
+      "notes": "The first numbered ending returns to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "The second ending extends the drop."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 18,
+      "notes": "The bridge ends with D.S. al Coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Two-bar coda lead-in before the new repeat."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "The fourth ending takes the short vocal pickup into the outro."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Outro",
+      "bars": 8
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

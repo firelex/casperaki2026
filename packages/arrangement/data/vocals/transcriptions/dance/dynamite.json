@@ -7,6 +7,57 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 115,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Two-beat sung pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 7
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The first ending returns to verse two."
+    },
+    {
+      "type": "Verse",
+      "bars": 7
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The second ending goes straight to the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 18
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Includes the sung lead-in before D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "The segno returns to bar two of the chorus, through the To Coda sign."
+    },
+    {
+      "type": "Outro",
+      "bars": 2
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

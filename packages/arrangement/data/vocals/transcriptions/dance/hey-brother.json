@@ -7,6 +7,59 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2
+    },
+    {
+      "type": "Verse",
+      "bars": 10,
+      "notes": "Verse bars 4 and 9 are in 2/4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7
+    },
+    {
+      "type": "Verse",
+      "bars": 10,
+      "notes": "Verse bars 4 and 9 are in 2/4. The second verse uses its own lyric line under the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Bridge bars 2 and 6 are in 2/4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7
+    },
+    {
+      "type": "Instrumental",
+      "bars": 24,
+      "notes": "First pass of the instrumental drop."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Two-bar first ending returns to the shared second and third verse notation."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 24,
+      "notes": "Second pass of the instrumental drop."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "One-bar second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

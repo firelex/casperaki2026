@@ -7,6 +7,66 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 94,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "The opening refrain has a pickup in the final bar of the intro."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "The first numbered ending contains the returning refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "The second ending leads into the contrasting sung passage and ends with D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Four-bar coda vocal, played twice with alternate endings."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Wordless build into the final chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "The coda vocal returns over the final accompaniment and is repeated."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

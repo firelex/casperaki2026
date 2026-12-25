@@ -7,6 +7,70 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 126,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Intro melody returns at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The first ending loops back to verse two."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The second ending leads into the backing-vocal breakdown."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Ends with the D.S. al Coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Returns directly to the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "In the coda, the bass pattern and chord spelling change at the chorus entrance."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

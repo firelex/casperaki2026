@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "The title phrase leads into the first drop."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar instrumental figure played twice, with the title phrase in the first ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Four-bar wordless vocal figure played twice with alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Four-bar drop with the title phrase played twice."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar instrumental break played twice before D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "The repeat uses its third and fourth endings after the D.S. and branches to the coda at the To Coda sign."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 1,
+      "notes": "The coda supplies the last bar of the wordless-vocal sequence."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Four bars played twice with alternate endings."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

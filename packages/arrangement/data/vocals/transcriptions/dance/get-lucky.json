@@ -7,6 +7,86 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 116,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First pass of the four-bar lead-in, with a verse pickup in its final measure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Uses the alternate printed chorus ending on the second verse pass."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Repeated filtered-vocal figure."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Four bars played twice, then D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "The coda adds one final statement of the title hook."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Instrumental loop is marked repeat to fade."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

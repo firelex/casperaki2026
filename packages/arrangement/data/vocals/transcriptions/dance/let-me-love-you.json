@@ -8,6 +8,55 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "The first ending of the drop contains the pickup to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "The alternate ending completes the second drop."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Eight-bar instrumental reprise of the introduction with a chorus pickup in its final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

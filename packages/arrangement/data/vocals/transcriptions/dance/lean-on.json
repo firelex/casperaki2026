@@ -7,6 +7,56 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "The first numbered ending repeats the verse and chorus with alternate verse lyrics."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "The second numbered ending changes the response before the vocal tag."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "The segno returns to the chorus through the To Coda sign."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "The coda supplies the last response."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

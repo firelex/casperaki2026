@@ -8,6 +8,71 @@
   "timeSignature": "4/4",
   "tempo": 104,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "The first verse pickup begins in the last intro bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Wordless refrain with the title hook."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "The first drop ends with the second verse pickup before D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "The coda supplies the final bar of the second build."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar drop figure played twice with alternate endings."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Final drop includes the written two-bar repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 7,
+      "notes": "Closing figure includes two numbered endings and a held chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

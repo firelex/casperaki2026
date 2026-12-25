@@ -7,6 +7,71 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 90,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short sung pickup at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Title hook over the drop."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4
+    },
+    {
+      "type": "Bridge",
+      "bars": 4
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Processed vocal effect before D.S. al Coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "The D.S. takes the same 2/4 lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Instrumental coda recalls the intro."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

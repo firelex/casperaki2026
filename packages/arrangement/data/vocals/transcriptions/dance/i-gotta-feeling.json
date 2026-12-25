@@ -7,6 +7,80 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 130,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Opening repeat returns to the second statement of the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Rap",
+      "bars": 8,
+      "notes": "Rhythmic vocal written with cross noteheads."
+    },
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Rap",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Rap",
+      "bars": 16
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Rap",
+      "bars": 8
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Pitched weekday chant."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Two-bar vocal tag."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

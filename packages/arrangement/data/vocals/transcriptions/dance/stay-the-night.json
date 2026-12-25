@@ -7,6 +7,62 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two eight-bar statements of the chorus, with a different response in the second."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Short return of the title chorus before the bridge."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "One-bar instrumental transition."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The D.S. returns to the full chorus and the coda supplies the final two bars."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Instrumental drop with a brief title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Instrumental ending recalls the drop figure."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
