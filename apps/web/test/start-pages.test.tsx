@@ -15,7 +15,6 @@ import { FOUNDERS, TeamPage } from '../src/pages/start/TeamPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { MakePage } from '../src/pages/make/MakePage';
-import { C64Page } from '../src/pages/c64/C64Page';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
 import { VIDEOS } from '../src/pages/tv/videos';
 
@@ -149,28 +148,6 @@ describe('the school entries', () => {
       body: 'Mix a real song. Bring the vocals forward, balance the drums and make it stick.',
       image: '/start/production-school.webp',
     });
-  });
-});
-
-describe('Casperaki 64’s public page (/c64)', () => {
-  it('explains the three programs in chapters, with real screenshots that exist, none twice', () => {
-    const page = html(C64Page);
-    for (const id of ['make', 'build', 'think', 'parents']) expect(page).toContain(`id="${id}"`);
-    for (const title of ['Make music.', 'Build games.', 'Think ahead.', 'You decide how it helps.']) expect(page).toContain(title);
-    const pictures = [...page.matchAll(/<img src="([^"]+)"/gu)].map((m) => m[1]!).filter((p) => !p.endsWith('.svg'));
-    expect(pictures.length).toBe(10);
-    expect(new Set(pictures).size).toBe(pictures.length);
-    for (const p of pictures) {
-      expect(p, p).toMatch(/^\/(64\/screens|start\/inside)\//u);
-      expect(existsSync(PUBLIC + p), p).toBe(true);
-    }
-    expect(existsSync(PUBLIC + '/64/scene.webp')).toBe(true);
-  });
-
-  it('opens MAKE here and THINK on the gateway', () => {
-    const page = html(C64Page);
-    expect(page).toMatch(/href="\/make"[^>]*>Open MAKE</u);
-    expect(page).toContain('href="https://datigator.tail705b8f.ts.net/chess/"');
   });
 });
 

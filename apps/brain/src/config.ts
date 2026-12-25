@@ -131,6 +131,10 @@ const ConfigSchema = z.object({
   // When set, the brain serves the built web app (apps/web/dist) at / with
   // an SPA fallback, so one origin carries both the UI and /api.
   webDistDir: z.string().optional(),
+  // When set, the brain serves Casperaki 64's public page at /c64/: the built
+  // folder of firelex/casperaki64's apps/site (its dist/), on datigator
+  // ~/casperaki64/apps/site/dist. The page's source lives there, not here.
+  c64DistDir: z.string().optional(),
   // --- Admins ---
   // Comma-separated sign-in emails that may browse the sound catalog (it
   // shows the source library / preset names). Unset = nobody.
@@ -192,6 +196,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     melodyEditsPath: env.BRAIN_MELODY_EDITS_PATH,
     mixConfigPath: env.CASPERAKI_MIX_CONFIG,
     webDistDir: env.BRAIN_WEB_DIST_DIR,
+    c64DistDir: env.BRAIN_C64_DIST_DIR || undefined,
     beatThisPython: env.BEAT_THIS_PYTHON || undefined,
     humLabDir: env.BRAIN_HUM_LAB_DIR || undefined,
     humServiceUrl: env.HUM_SERVICE_URL || undefined,

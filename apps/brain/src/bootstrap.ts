@@ -631,6 +631,25 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     res.status(404).json({ error: 'not_found' });
   });
 
+  // Casperaki 64's public page (firelex/casperaki64 apps/site, built there): /c64 and everything under it.
+  if (config.c64DistDir) {
+    const c64 = resolve(config.c64DistDir);
+    readFileSync(join(c64, 'index.html')); // fail at startup, naming the path, if the page is not built
+    app.get('/c64', (_req, res) => res.redirect(301, '/c64/'));
+    app.use(
+      '/c64',
+      express.static(c64, {
+        redirect: false,
+        setHeaders: (res, path) => {
+          res.setHeader('cache-control', path.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
+        },
+      }),
+    );
+    app.use('/c64', (_req, res) => {
+      res.status(404).type('text').send('Not found on Casperaki 64’s page.');
+    });
+  }
+
   if (config.webDistDir) {
     const dist = resolve(config.webDistDir);
     const indexHtml = join(dist, 'index.html');
