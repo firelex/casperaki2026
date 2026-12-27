@@ -91,7 +91,7 @@ function SuiteMenu() {
     <div className="suite suite-music" ref={root}>
       <button type="button" className="suite-brand" title="The Casperaki apps" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <img src="/brand/casperaki-logo.svg" alt="Casperaki" />
-        <span>music</span>
+        <span>make</span>
         <i className="suite-caret" aria-hidden="true" />
       </button>
       <div className="suite-menu" role="menu" hidden={!open}>
