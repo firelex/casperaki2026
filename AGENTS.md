@@ -42,9 +42,11 @@ divergent local copy.
 - Add tests for behavioral changes.
 - Run the tests that cover your change, not whole suites. The brain has two sets
   (`apps/brain/vitest.config.ts` lists the slow files): `pnpm -C apps/brain test:fast`
-  (a few minutes) for most changes; `pnpm -C apps/brain test:slow` (whole Sing, vocal FX,
-  casting and transcribe jobs) only when the change touches singing, vocal effects,
-  casting or transcription, or before a large merge. `pnpm -C apps/brain test` runs both.
+  (a few minutes) for most changes; `pnpm -C apps/brain test:slow` (whole Sing, vocal FX
+  and transcribe jobs) only when the change touches singing, vocal effects or
+  transcription, or before a large merge. `pnpm -C apps/brain test` runs both. The casting
+  and talent show have no tests (owner, 2026-12-27: their audio-mixing tests hung ffmpeg on the Mac).
+- Run each test once, with your change: don't re-run suites without it to compare.
 
 ## Disk: keep only what is in use
 
