@@ -20,6 +20,9 @@ export const SUITE_APPS = [
   { id: 'chess', name: 'casperaki chess', what: 'Think: puzzles, openings, games', href: `${CASPERAKI64}/chess/` },
 ] as const;
 
+/** Casperaki 64's parent page (PIN-protected), the menu's last item below a hairline, as in suite.js. */
+export const SUITE_PARENT = { name: 'for parents', what: 'Time, apps and the helper', href: `${CASPERAKI64}/parent/` } as const;
+
 /** MAKE's places, in the bar. `match`: the addresses that light the link. */
 export const MAKE_LINKS = [
   { name: 'Make', to: '/make', match: ['/make'] },
@@ -111,6 +114,11 @@ function SuiteMenu() {
             </a>
           ),
         )}
+        <div className="suite-rule" aria-hidden="true" />
+        <a className="suite-item suite-item-parent" role="menuitem" href={SUITE_PARENT.href}>
+          <b>{SUITE_PARENT.name}</b>
+          <small>{SUITE_PARENT.what}</small>
+        </a>
       </div>
     </div>
   );
