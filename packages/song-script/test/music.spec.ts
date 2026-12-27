@@ -122,6 +122,11 @@ describe('music programs on the studio', () => {
     expect((await failure('loop("p", "c4", { sound = "pad", channel = 1 })')).message).toContain('the studio has no channels to choose');
     expect((await failure('loop("p", "c4", { sound = "pad", pan = 2 })')).message).toContain('pan must be a number from -1 to 1');
     expect((await failure('music.channels(2)\nloop("d", "kick")')).message).toContain('the studio has no channels to choose');
+    const noiz = await failure('loop("d", "snare", { noiz = true })');
+    expect(noiz.message).toContain('noiz is one of the chip\'s filters: it cannot be used with music.use("studio")');
+    // an accent is 1.4 times as loud, the most a note can be
+    const accent = await piece('loop("p", "C4 c4", { sound = "keys" })', { bars: 1 });
+    expect(accent.piece.notes.map((n) => n.volume)).toEqual([1.4, 1].map((v) => expect.closeTo(v, 3)));
   });
 
   it('notes go from C-1 to G9 on the studio (the MIDI range)', async () => {
@@ -142,6 +147,10 @@ describe('music programs on the studio', () => {
 
   it('stops a program without loops, an endless one, and keeps what PICO-8 does not have out of reach', async () => {
     expect((await failure('x = 1')).message).toContain('the program made no loops');
+    // tempo alone does not make a music program (the library says so, then the song maker)
+    const tempoOnly = await run('tempo(100)');
+    expect(tempoOnly.ok ? null : tempoOnly.error.message).toContain('the program made no loops');
+    expect(tempoOnly.output.some((l) => l.includes('there are no loops, so tempo() does nothing'))).toBe(true);
     const slow = await runMusicProgram({ code: 'while true do end', seed: 1, sounds: SOUNDS, barsWithoutArrangement: 4, limits: { ...SCRIPT_LIMITS, timeLimitMs: 200 } });
     expect(slow.ok ? null : slow.error.kind).toBe('timeout');
     const r = await piece('print(tostr(debug) .. " " .. tostr(string) .. " " .. tostr(coroutine))\nloop("d", "kick")');

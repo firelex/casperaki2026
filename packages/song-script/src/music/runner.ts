@@ -36,7 +36,7 @@ export type MusicRunResult =
   | { readonly ok: false; readonly error: ScriptErrorInfo; readonly output: readonly string[] };
 
 export async function runMusicProgram(options: MusicRunOptions): Promise<MusicRunResult> {
-  const host = new StudioHost(options.sounds, options.seed);
+  const host = new StudioHost(options.sounds, options.seed, options.code);
   const output = (): string[] => {
     const note = host.seedNote();
     return note === undefined ? [...host.output] : [...host.output, note];

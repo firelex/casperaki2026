@@ -23,6 +23,8 @@ export const LIBRARY_TEMPO = 120;
 /** The most lines and characters one run may print (as for song scripts). */
 const MAX_LINES = 1_000;
 const MAX_CHARS = 100_000;
+/** The loudest a note can be: full volume (1) with an accent (1.4 times). */
+export const MAX_VOLUME = 1.4;
 /** The most notes one program may make for a song. */
 export const MAX_PIECE_NOTES = 50_000;
 
@@ -73,10 +75,15 @@ export class StudioHost {
   private failure: ScriptError | null = null;
   readonly output: string[] = [];
 
+  private readonly lines: string[];
+
   constructor(
     studio: StudioSounds,
     private readonly seed: number,
+    /** The program's text: music.lua reads a function loop's lines from it (__music_source). */
+    code: string,
   ) {
+    this.lines = code.split('\n');
     if (!Number.isInteger(seed) || seed < 1 || seed > 32767) throw new Error(`the run's seed must be a whole number from 1 to 32767, not ${seed}`);
     this.rng = createRng(seed);
     const entries: SoundEntry[] = [];
@@ -148,6 +155,24 @@ export class StudioHost {
       __music_counts: () => '',
       __music_status: () => {
         throw new Error('internal: the music screen was drawn while a song was being made');
+      },
+      // A function loop's text, lines from-to: part of the loop's signature, which live changes compare.
+      __music_source: (a) => {
+        const from = num(a[0], 'first line'), to = num(a[1], 'last line');
+        if (!(from >= 1 && to >= from && to <= this.lines.length)) throw new Error(`music host: lines ${from}-${to} are not in the program (${this.lines.length} lines)`);
+        return this.lines.slice(from - 1, to).join('\n');
+      },
+      // A loop that failed after its first cycle: music.lua reports it too (the piece's reports), so nothing more here.
+      __music_notice: () => undefined,
+      // Live changes (Ctrl+Enter while the music plays) are the console's: a song is made in one run.
+      __music_now: () => {
+        throw new Error('internal: a live change reached a program that makes a song');
+      },
+      __music_drop: () => {
+        throw new Error('internal: a live change reached a program that makes a song');
+      },
+      __music_live: () => {
+        throw new Error('internal: a live change reached a program that makes a song');
       },
       __music_pick_seed: () => {
         this.seedPicked = true;
@@ -238,7 +263,8 @@ export class StudioHost {
   private use(name: LuaValue): LuaValue[] {
     if (name === 'chip') return [null, CHIP_HERE];
     if (name !== null && name !== 'studio') throw new Error(`music host: unknown sound source ${JSON.stringify(name)}`);
-    return ['studio', this.sounds.map((s) => s.name).join(','), MUSIC_DRUMS.join(','), HONOURED, '', IMPOSSIBLE, 0, 127, 0];
+    // The last value is the sounds made with the noise wave (the only ones the chip's noiz changes): the studio has none.
+    return ['studio', this.sounds.map((s) => s.name).join(','), MUSIC_DRUMS.join(','), HONOURED, '', IMPOSSIBLE, 0, 127, 0, ''];
   }
 
   private tempo(bpm: number, glideBars: number): void {
@@ -287,6 +313,8 @@ export class StudioHost {
     if (!s) throw new Error(`music host: settings ${sid} were never sent`);
     const e = this.sounds[sound];
     if (!e) throw new Error(`music host: sound ${sound} is not a studio sound`);
+    // The library makes volumes up to 1.4 (full volume with an accent), as the console's host expects.
+    if (!(volume >= 0 && volume <= MAX_VOLUME)) throw new Error(`music host: volume ${volume} is outside 0 to ${MAX_VOLUME}`);
     if (this.notes.length >= MAX_PIECE_NOTES) throw new Error(`the program made more than ${MAX_PIECE_NOTES} notes, more than a song can hold; make it shorter or with fewer notes`);
     if (e.kind === 'drum') {
       this.notes.push({ loop: name, bar, tick, length, kind: 'drum', asked: e.name, sound: e.target, pitch: null, kit: s.kit, volume, settings: sid });

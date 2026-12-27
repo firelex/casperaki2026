@@ -104,7 +104,18 @@ school worked because its songs hold a chord a beat. The engine adapter already 
   beat" played with the transport showing it playing; a wrong sound name showed its line and the names sharing a
   word; two kits showed the brain's sentence.
 
-## 6. For steps 5 and 6
+## 6. After casperaki64's step 2 and library fixes (same day)
+
+The copy now comes from casperaki64 `087096f` (step 4's master change merged with step 2's live changes and the library
+fixes). For the song maker: a program is a music program only once it makes a loop (a program with `tempo` alone is
+told so by the library, then stopped by the song maker: "the program made no loops"); the host gives the sounds made
+with the noise wave (none on the studio, where `noiz` is refused as a chip setting); the host answers
+`__music_source` with the program's lines (function loops' signatures) and refuses the live-change calls
+(`__music_now`, `__music_drop`, `__music_live`); note volumes above 1.4 (full volume with an accent) are an error,
+as in the console's host, and 1.4 becomes velocity 127. The chip's headroom (`MUSIC_LEVEL` 0.7) is the chip's only:
+the studio's loudness is the instruments' own, set by velocity.
+
+## 7. For steps 5 and 6
 
 - The studio's host contract is in `packages/song-script/src/music/host.ts`: the source tuple from `__music_use`
   (names list with common names, `studio.<name>`, `studio.kit.<name>` and the drums; honoured and impossible settings;
