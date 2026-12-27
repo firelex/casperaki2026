@@ -135,6 +135,12 @@ const ConfigSchema = z.object({
   // folder of firelex/casperaki64's apps/site (its dist/), on datigator
   // ~/casperaki64/apps/site/dist. The page's source lives there, not here.
   c64DistDir: z.string().optional(),
+  // --- Casperaki 64's console (routes/musicCodeConsole.ts) ---
+  // The key casperaki code's server sends with a console song (its config's studio.keyFile holds the same text).
+  // Unset: console songs answer 503. Kept in brain.env, never in git.
+  consoleKey: z.string().min(32, 'BRAIN_CONSOLE_KEY must be at least 32 characters (a long random key)').optional(),
+  // How long making a console song's sound may take (waiting for other renders included) before it is stopped.
+  consoleRenderTimeoutSec: z.coerce.number().int().positive().default(120),
   // --- Admins ---
   // Comma-separated sign-in emails that may browse the sound catalog (it
   // shows the source library / preset names). Unset = nobody.
@@ -216,6 +222,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     assistantLlmModel: env.ASSISTANT_LLM_MODEL || undefined,
     assistantLlmKey: env.ASSISTANT_LLM_KEY || undefined,
     videoRenderConcurrency: env.VIDEO_RENDER_CONCURRENCY || undefined,
+    consoleKey: env.BRAIN_CONSOLE_KEY || undefined,
+    consoleRenderTimeoutSec: env.BRAIN_CONSOLE_RENDER_TIMEOUT_SEC || undefined,
     adminEmails: env.BRAIN_ADMIN_EMAILS,
     demoLogin: env.BRAIN_DEMO_LOGIN || undefined,
   });

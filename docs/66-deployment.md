@@ -47,7 +47,10 @@ browser ──https──> Cloudflare tunnel "jeffhub-api" (~/.cloudflared/jeffh
    instruments`). `BRAIN_RENDER_MIX=1` (the default) turns on the per-lane mix and the rack FX.
 3. **encode**: ffmpeg writes `out.mp3` (for playback); `out.wav` is the download.
 
-A 100–200 s song takes about 20–40 s. Songs are content-addressed, so a render is valid forever for its song id.
+A 100–200 s song takes about 20–40 s. Casperaki 64's console also renders songs here (`music.use("studio")`,
+`POST /api/music-code/console/play`, docs/music-code-studio.md section 8): it needs `BRAIN_CONSOLE_KEY` in
+`brain.env` (the same text as the key file of casperaki code's `studio` config) and stops a console render, killing its
+processes, after `BRAIN_CONSOLE_RENDER_TIMEOUT_SEC` (default 120). Songs are content-addressed, so a render is valid forever for its song id.
 Saving an edit gives the song a new id, which needs a new render. A job that was running when the brain restarted
 shows as failed ("interrupted"). Press Render again to retry it. Each step's log is in the song's render
 directory.
