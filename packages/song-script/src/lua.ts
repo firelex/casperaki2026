@@ -43,7 +43,14 @@ const LUA_ERRSYNTAX = 3;
 const LUA_ERRMEM = 4;
 /** The chunk name scripts run under (the shim's message handler looks for it to find the script's line). */
 export const SCRIPT_CHUNK = '=script';
+/** The chunk name music programs run under: the games console's name for a program, which the music library
+ *  (music.lua) looks for to name the program's line, and the shim's message handler too. */
+export const PROGRAM_CHUNK = '=cart';
 const PRELUDE_CHUNK = '=prelude';
+/** Calls the host makes into Lua (the music library's __music_tick and kin). */
+const HOST_CHUNK = '=host';
+/** The chunks whose lines are the person's own: an error there is shown with its line. */
+const OWN_CHUNKS: ReadonlySet<string> = new Set([SCRIPT_CHUNK.slice(1), PROGRAM_CHUNK.slice(1)]);
 /** Lua's own message when the allocator refuses to grow (the memory cap). */
 const OUT_OF_MEMORY = 'not enough memory';
 
@@ -128,12 +135,18 @@ export class LuaVM {
 
   /** Run the prelude: errors there are bugs in this package, not in a script. */
   runPrelude(code: string): void {
+    this.runLibrary(code, PRELUDE_CHUNK);
+  }
+
+  /** Run a part of the preludes under its own chunk name (the music library runs as "=music", as in the console):
+   *  errors there are bugs in this package, not in a script. */
+  runLibrary(code: string, chunkName: string): void {
     this.startedAt = performance.now();
     this.stalled = false;
     try {
-      this.runChunk(code, PRELUDE_CHUNK);
+      this.runChunk(code, chunkName);
     } catch (e) {
-      throw new Error(`internal: the Lua prelude failed: ${e instanceof Error ? e.message : String(e)}`);
+      throw new Error(`internal: the Lua prelude ${chunkName} failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -143,6 +156,22 @@ export class LuaVM {
     this.stalled = false;
     this.runChunk(code, SCRIPT_CHUNK);
     // A script that catches the time-limit error itself (pcall at the very top) still ends here.
+    if (this.stalled) throw this.timeoutError(null);
+  }
+
+  /** Compile and run a music program (chunk "=cart"). Starts the time limit, which covers the host calls that
+   *  follow (runHost) until the next run. Throws ScriptError as runScript does. */
+  runProgram(code: string): void {
+    this.startedAt = performance.now();
+    this.stalled = false;
+    this.runChunk(code, PROGRAM_CHUNK);
+    if (this.stalled) throw this.timeoutError(null);
+  }
+
+  /** Run a call into Lua made by the host (such as "__music_tick()") within the time limit of the program run
+   *  before it. Errors are the program's (ScriptError, with its line when the error was in the program's code). */
+  runHost(code: string): void {
+    this.runChunk(code, HOST_CHUNK);
     if (this.stalled) throw this.timeoutError(null);
   }
 
@@ -169,7 +198,7 @@ export class LuaVM {
     const handlerLine = m._z_errline() > 0 ? m._z_errline() : null;
     // Lua puts "chunk:line: " in front of messages; only the script's own chunk gives a line worth showing.
     const prefix = /^([^:\s]+):(\d+): /.exec(raw);
-    const prefixLine = prefix && prefix[1] === SCRIPT_CHUNK.slice(1) ? Number(prefix[2]) : null;
+    const prefixLine = prefix && OWN_CHUNKS.has(prefix[1]!) ? Number(prefix[2]) : null;
     const message = raw.replace(/^[^:\s]+:\d+: /, '');
     if (message === '__stalled') return this.timeoutError(handlerLine ?? prefixLine);
     if (status === LUA_ERRMEM || message === OUT_OF_MEMORY) {

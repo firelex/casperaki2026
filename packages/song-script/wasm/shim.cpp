@@ -5,8 +5,13 @@
 //   - no PICO-8 RAM: the music app has no screen, sprites or memory map;
 //   - a memory cap: the Lua state gets an allocator that refuses to grow past a limit, so a runaway script
 //     fails with Lua's "not enough memory" error instead of eating the browser tab;
-//   - only the libraries the prelude needs are opened (base, PICO-8 functions, coroutine, table, string);
-//     io, os, package, debug and the eris persistence library are never opened.
+//   - only the libraries the preludes need are opened (base, PICO-8 functions, coroutine, table, string, debug);
+//     io, os, package and the eris persistence library are never opened. debug is there for the music library
+//     (music.lua keeps debug.getinfo, to name the program's line in its messages); both preludes remove the global
+//     `debug` before a script runs, as the games console does, so no script can reach it (debug.sethook would undo
+//     the time limit).
+//   - errors find their line in a script ("=script", a song script) or a music program ("=cart", the chunk name
+//     the games console gives programs, which music.lua looks for).
 //
 // Values cross the boundary through fixed buffers of `Val` records:
 //   type 0 nil, 1 boolean (num = 0/1), 2 number (num = raw 16.16 fixed-point bits),
@@ -47,6 +52,7 @@ static std::string err_msg;
 static char retbuf[0x40000];  // host writes returned string bytes here
 static int err_line = -1;
 static const char *SCRIPT_CHUNK = "=script";
+static const char *CART_CHUNK = "=cart";
 static int hook_every_n = 1000;
 
 // --- memory cap -------------------------------------------------------------------------------------------------
@@ -139,13 +145,14 @@ static void count_hook(lua_State *Ls, lua_Debug *) {
 
 // --- errors -----------------------------------------------------------------------------------------------------
 
-// Message handler: remember the line of the innermost frame that belongs to the script (not the prelude).
+// Message handler: remember the line of the innermost frame that belongs to the script or music program (not a
+// prelude).
 static int msgh(lua_State *Ls) {
     lua_Debug ar;
     err_line = -1;
     for (int level = 0; lua_getstack(Ls, level, &ar); level++) {
         lua_getinfo(Ls, "Sl", &ar);
-        if (std::strcmp(ar.source, SCRIPT_CHUNK) == 0 && ar.currentline > 0) {
+        if ((std::strcmp(ar.source, SCRIPT_CHUNK) == 0 || std::strcmp(ar.source, CART_CHUNK) == 0) && ar.currentline > 0) {
             err_line = ar.currentline;
             break;
         }
@@ -194,6 +201,8 @@ int z_init(int hook_every, int mem_limit) {
     luaL_requiref(L, LUA_TABLIBNAME, luaopen_table, 1);
     lua_pop(L, 1);
     luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
+    lua_pop(L, 1);
+    luaL_requiref(L, LUA_DBLIBNAME, luaopen_debug, 1);
     lua_pop(L, 1);
     hook_every_n = hook_every;
     lua_sethook(L, count_hook, LUA_MASKCOUNT, hook_every);

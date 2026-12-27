@@ -22,7 +22,7 @@ const section = (n: number, key: string, ts: TimeSignature) => ({
 });
 
 /** The chord on a key's tonic ("A" in A major, "F#m" in F# minor). Throws on a key it cannot read. */
-function tonicChord(key: string): string {
+export function tonicChord(key: string): string {
   const { mode } = parseKey(key);
   const root = /^([A-Ga-g])([#b]?)/u.exec(key)!;
   return `${root[1]!.toUpperCase()}${root[2]!}${mode === 'minor' ? 'm' : ''}`;

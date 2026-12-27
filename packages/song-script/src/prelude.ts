@@ -1,5 +1,8 @@
 // The Lua prelude: run once in every fresh Lua state, before the script.
 //
+// It is made of three parts: the PICO-8 helpers (HELPERS) and the hiding of what PICO-8 does not have (HIDE) are shared
+// with music programs (src/music/prelude.ts); the song API between them is the song scripts' own.
+//
 // It does two things:
 //   1. It gives scripts PICO-8's helper functions written in Lua (add, del, deli, count, all, foreach, sub, inext,
 //      rnd, srand, print, pack, unpack, cocreate, ...), copied from the games console's prelude
@@ -20,7 +23,8 @@
 //
 // Methods are called with a dot, never a colon (`bass.notes("chorus1")`): they are closures that already know their
 // object. A colon call passes the object as the first argument; each method spots that and says to use a dot.
-export const PRELUDE = String.raw`
+/** PICO-8's helper functions written in Lua, and pcall, xpcall and coresume that let the memory limit through. */
+export const HELPERS = String.raw`
 local _insert, _remove, _ssub = table.insert, table.remove, string.sub
 local _pack, _unpack = table.pack, table.unpack
 local _co = coroutine
@@ -106,6 +110,10 @@ end
 local _coresume = _co.resume
 function coresume(c, ...) return limits_pass(_coresume(c, ...)) end
 
+`;
+
+/** The song API (song scripts only). It uses the locals HELPERS declares, so it runs in one chunk after them. */
+const SONG_API = String.raw`
 -- The host functions ------------------------------------------------------------------------------------------------
 
 local H = {}
@@ -338,7 +346,13 @@ end
 function loop(section) H.action("loop", section_name(section, "loop")) end
 function stop() H.action("stop") end
 
+`;
+
+/** Hide what PICO-8 does not have (as the console does): the last part of every prelude. */
+export const HIDE = String.raw`
 -- Hide what PICO-8 does not have (as the console does).
 string, table, math, coroutine, debug, io, os, package = nil, nil, nil, nil, nil, nil, nil, nil
 require, dofile, loadfile, load, loadstring, collectgarbage, module = nil, nil, nil, nil, nil, nil, nil
 `;
+
+export const PRELUDE = HELPERS + SONG_API + HIDE;

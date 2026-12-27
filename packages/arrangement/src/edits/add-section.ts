@@ -11,7 +11,7 @@ import { FOUR_FOUR, genreLabel, genreRecipe, parseSong, timeSignatureOf, type So
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { CHILDREN_TUNES_PARAM } from '../vocals/catchy/children-tunes.js';
 import { WRITTEN_LYRICS_PARAM } from '../vocals/written-lyrics.js';
-import { generatorParams, TrackEditError } from './track-edits.js';
+import { generatorParams, refuseMusicProgramSong, TrackEditError } from './track-edits.js';
 
 /** Default length per section type, in bars. */
 const DEFAULT_BARS: Record<(typeof SECTION_TYPES)[number], number> = {
@@ -38,6 +38,7 @@ export function nextSectionName(type: string, taken: ReadonlySet<string>): strin
  * them). Other sections' recorded words are left out of the regeneration: only the new section is kept from it.
  */
 export function addSection(working: Song, type: string, index: number, bars?: number, words?: readonly string[]): { song: Song; name: string } {
+  refuseMusicProgramSong(working, 'Add section');
   if (!(SECTION_TYPES as readonly string[]).includes(type)) {
     throw new TrackEditError(400, 'unknown_section_type', `Unknown section type "${type}" (one of ${SECTION_TYPES.join(', ')}).`);
   }

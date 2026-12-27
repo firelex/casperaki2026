@@ -346,6 +346,7 @@ export {
 } from './edits/recorded.js';
 export {
   editTrack,
+  refuseMusicProgramSong,
   FAMILY_LABELS,
   generatorParams,
   spliceTrack,
@@ -449,7 +450,7 @@ export {
   type TranscribedNote,
   type UserAudioUpload,
 } from './edits/user-audio.js';
-export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-song.js';
+export { coverUserAudio, EMPTY_SECTION_BARS, emptySong, tonicChord } from './edits/empty-song.js';
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
 export { refitLyrics, setLeadMelody, type PlayedNote } from './edits/played-melody.js';

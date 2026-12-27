@@ -7,7 +7,7 @@ import { ChordSymbolSchema, pulsesPerBar, type Song, type TimeSignature } from '
 
 import { CHORDS_PARAM } from '../chords/index.js';
 import { orchestrate } from '../orchestrate/index.js';
-import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
+import { generatorParams, refuseMusicProgramSong, spliceTrack, TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK, recordParams } from './vocal-edits.js';
 import { timeSignatureOf } from '@casperaki/song-schema/time-signature';
 
@@ -33,6 +33,7 @@ const followsChords = (def: { readonly instrumentGroup?: string }): boolean =>
  * chord symbol.
  */
 export function setSectionChords(working: Song, sections: readonly string[], bars: readonly (readonly string[])[]): Song {
+  refuseMusicProgramSong(working, 'Change chords');
   if (sections.length === 0) throw new TrackEditError(400, 'no_sections', 'Choose at least one section to set the chords of.');
   if (new Set(sections).size !== sections.length) throw new TrackEditError(400, 'duplicate_section', `A section is listed twice: ${sections.join(', ')}.`);
   for (const name of sections) {

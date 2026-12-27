@@ -39,3 +39,4 @@ export {
   type DiagnosticSeverity,
   type DiagnosticAction,
 } from './errors.js';
+export * from './music-program.js';

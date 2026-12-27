@@ -15,7 +15,7 @@
 // SPLICES only the edited track into the working song, section by section.
 
 import { createRng } from '@casperaki/music-theory';
-import { baseGenre, loopMetreRefusal, parseSong, timeSignatureOf, type InstrumentDefinition, type SegmentPayload, type Song } from '@casperaki/song-schema';
+import { baseGenre, isMusicProgramSong, loopMetreRefusal, parseSong, timeSignatureOf, type InstrumentDefinition, type SegmentPayload, type Song } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
@@ -129,6 +129,20 @@ function namesTaken(song: Song): string[] {
   return [...new Set([...trackNames(song), ...takenTrackNames(song)])];
 }
 
+/**
+ * A song a music program made ("Make song", docs/music-code-studio.md): its parts are the program's notes, not the
+ * generator's patterns, so an edit that makes parts again from the generator would replace them with patterns the
+ * program never wrote. Refused (409), naming the edit.
+ */
+export function refuseMusicProgramSong(song: Song, edit: string): void {
+  if (!isMusicProgramSong(song)) return;
+  throw new TrackEditError(
+    409,
+    'music_program_song',
+    `This song was made by a music program, so its parts are the program's notes, not patterns: ${edit} would make them again from patterns. Change the program and press Make song again.`,
+  );
+}
+
 /** The generator parameters of a song (409 when it has no generator block). */
 export function generatorParams(song: Song): GenerateParams {
   const g = song.generator;
@@ -163,6 +177,9 @@ export function generatorParams(song: Song): GenerateParams {
  * working song. Returns the new working song and the edited track's name.
  */
 export function editTrack(working: Song, op: TrackEditRequest): { song: Song; track: string } {
+  if (op.kind === 'changeSound' || op.kind === 'newPattern' || op.kind === 'addClip' || op.kind === 'addTrack') {
+    refuseMusicProgramSong(working, { changeSound: 'Change sound', newPattern: 'New pattern', addClip: 'Add here', addTrack: 'Add track' }[op.kind]);
+  }
   if ((op.kind === 'changeSound' || op.kind === 'addTrack') && op.soundId !== undefined) refuseLoopOfOtherMetre(working, op.soundId);
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   if (op.kind === 'setDrumKit') return setDrumKit(working, op.kit);

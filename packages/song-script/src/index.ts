@@ -7,3 +7,8 @@ export { EXAMPLE_SCRIPTS, type ExampleScript } from './examples.js';
 export { handleScriptRequest, type ScriptRequest, type ScriptWorkerMessage } from './worker.js';
 export { DRUM_PITCHES, MAX_ADDED_NOTES, MAX_PRINTED_LINES, type PageAction } from './session.js';
 export type { LuaLimits } from './lua.js';
+export { runMusicProgram, MUSIC_LIMITS, MAX_SONG_BARS, type MusicRunOptions, type MusicRunResult } from './music/runner.js';
+export { handleMusicRequest, type MusicRequest, type MusicWorkerMessage } from './music/worker.js';
+export { COMMON_SOUNDS, LIBRARY_TEMPO, MAX_PIECE_NOTES, MUSIC_DRUMS } from './music/host.js';
+export { MUSIC_EXAMPLES, type MusicExample } from './music/examples.js';
+export { TICKS_PER_BEAT, type MusicPiece, type PieceNote, type PieceSection, type PieceSettings, type StudioSounds } from './music/piece.js';
