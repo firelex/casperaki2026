@@ -17,7 +17,7 @@
 .c64-link[aria-current='page'] { color: #fff; border-bottom-color: #c040ff; border-radius: 8px 8px 0 0; }
 
 /* The suite menu (the same rules as suite.css in casperaki code and chess). */
-.suite { position: relative; display: inline-block; flex-shrink: 0; }
+.suite { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; } /* as in suite.css: the logo at the same height in every bar */
 .suite-brand {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; margin: -6px -10px;
   background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
