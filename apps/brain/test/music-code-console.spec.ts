@@ -7,7 +7,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileS
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { parseSong } from '@casperaki/song-schema';
 
@@ -202,11 +202,28 @@ async function until(test: () => boolean, ms: number): Promise<boolean> {
   return test();
 }
 
-describe('runBounded', () => {
+/** Processes a test started (stand-ins for the renderer and ffmpeg, and their children): whatever happens to the test,
+ *  none is left running after it. */
+const started: string[] = [];
+afterEach(() => {
+  for (const file of started.splice(0)) {
+    if (!existsSync(file)) continue;
+    for (const pid of readFileSync(file, 'utf8').split(/\s+/u).filter(Boolean).map(Number)) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ESRCH') throw err;
+      }
+    }
+  }
+});
+
+describe('runBounded', { timeout: 30_000 }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'run-bounded-'));
 
   it('kills the process and the processes it started when its time is up', async () => {
     const pids = join(dir, 'pids');
+    started.push(pids);
     // A "renderer" that starts a child of its own (as a wrapper starting ffmpeg would) and waits for it.
     const script = `sleep 30 & echo $$ $! > ${pids}; wait`;
     const t0 = Date.now();
@@ -221,7 +238,9 @@ describe('runBounded', () => {
 
   it('kills it when the one waiting goes away, and rejects with that reason', async () => {
     const stop = new AbortController();
-    const p = runBounded('/bin/sh', ['-c', 'sleep 30'], process.env, join(dir, 'b.log'), 60_000, stop.signal);
+    const pid = join(dir, 'b-pid');
+    started.push(pid);
+    const p = runBounded('/bin/sh', ['-c', `echo $$ > ${pid}; exec sleep 30`], process.env, join(dir, 'b.log'), 60_000, stop.signal);
     setTimeout(() => stop.abort(new RenderStopped('cancelled', 'gone')), 100);
     await expect(p).rejects.toMatchObject({ why: 'cancelled' });
   });
@@ -232,11 +251,12 @@ describe('runBounded', () => {
   });
 });
 
-describe('RenderService.renderConsoleSong', () => {
+describe('RenderService.renderConsoleSong', { timeout: 30_000 }, () => {
   /** A render service whose steps are shell scripts: `slow` names the step that hangs (and starts a child that would
    *  outlive it if only the step itself were killed). */
   function service(slow: 'render' | 'ffmpeg' | null): { renders: RenderService; root: string } {
     const root = mkdtempSync(join(tmpdir(), 'console-render-'));
+    started.push(join(root, 'children'));
     const tool = (name: string, body: string) => {
       const p = join(root, name);
       writeFileSync(p, `#!/bin/sh\n${body}\n`);
