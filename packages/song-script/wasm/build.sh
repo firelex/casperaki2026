@@ -13,7 +13,7 @@ if [ ! -d "$Z" ]; then
 fi
 git -C "$Z" checkout -q "$COMMIT"
 SRC=""
-# The same z8lua files as the console's build. The debug and eris libraries (and linit.c, which would open them)
+# The same z8lua files as the console's build. The eris library (and linit.c, which would open everything)
 # are compiled in but never opened: the shim opens only the libraries it names.
 for f in lapi lauxlib lbaselib lbitlib lcode lcorolib lctype ldblib ldebug ldo ldump lfunc lgc linit \
          llex lmem lobject lopcodes lparser lpico8lib lstate lstring lstrlib ltable ltablib ltm lundump lvm lzio eris; do

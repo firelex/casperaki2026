@@ -8,7 +8,7 @@ import { DRUM_OVERRIDES_PARAM, DRUM_PATTERN_CHOICES, chosenDrumOverridesOf, type
 import { SECTION_FILLS_PARAM } from '../arrangement-polish/fills.js';
 import type { FillSize } from '../arrangement-polish/fill-vocabulary.js';
 import { orchestrate } from '../orchestrate/index.js';
-import { generatorParams, generatorSections, spliceTrack, TrackEditError } from './track-edits.js';
+import { generatorParams, generatorSections, refuseMusicProgramSong, spliceTrack, TrackEditError } from './track-edits.js';
 
 const DRUMS = 'Drums';
 const END_FILL = 'patternEndOfSegment';
@@ -35,6 +35,7 @@ function withInner(working: Song, inner: Record<string, unknown>): Song {
  * pattern's; its fills stay.
  */
 export function setDrumPattern(working: Song, edit: { readonly sections: readonly string[]; readonly pattern: DrumPatternChoice | null }): Song {
+  refuseMusicProgramSong(working, 'Drum pattern');
   checkSections(working, edit.sections);
   if (edit.pattern !== null && !DRUM_PATTERN_CHOICES.includes(edit.pattern)) throw new TrackEditError(400, 'bad_pattern', `"${edit.pattern}" is not a drum pattern.`);
   const params = generatorParams(working);
@@ -66,6 +67,7 @@ export function setDrumPattern(working: Song, edit: { readonly sections: readonl
  * song's own figures, or none (null). The fills inside the sections and their drum pattern stay.
  */
 export function newSectionFill(working: Song, edit: { readonly sections: readonly string[]; readonly size: FillSize | null }): Song {
+  refuseMusicProgramSong(working, 'New fill');
   checkSections(working, edit.sections);
   const params = generatorParams(working);
   const base = orchestrate(params);

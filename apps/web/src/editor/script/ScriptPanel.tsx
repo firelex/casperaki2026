@@ -8,10 +8,30 @@ import { useLiveTransport } from '../../audio/useLiveTransport';
 import { useSession } from '../../state/session';
 import { CHAT_THEME } from '../AssistantPanel';
 import { buildSequencerModel } from '../sequencerModel';
+import { MusicProgramPanel } from './MusicProgramPanel';
 import { makeScriptWorker, runScriptInWorker } from './runScriptInWorker';
 import { scriptOutcome, type ScriptOutcome } from './scriptOutcome';
 
 const OPEN_STORAGE = 'casperaki.script.open';
+const MODE_STORAGE = 'casperaki.script.mode';
+
+/** What the panel's Lua does: change the open song (a script), or make a new song (a music program). */
+type ScriptMode = 'script' | 'music';
+
+function readMode(): ScriptMode {
+  try {
+    return window.localStorage.getItem(MODE_STORAGE) === 'music' ? 'music' : 'script';
+  } catch {
+    return 'script';
+  }
+}
+function writeMode(mode: ScriptMode): void {
+  try {
+    window.localStorage.setItem(MODE_STORAGE, mode);
+  } catch {
+    // Not remembered in this browser; the mode still changes now.
+  }
+}
 
 function readOpen(): boolean {
   try {
@@ -31,7 +51,8 @@ function writeOpen(on: boolean): void {
 /**
  * The Script panel, on the Song tab next to the assistant: a small Lua program (PICO-8's Lua, the same as the games
  * console) that reads and changes the open song (docs/lua-scripting-proposal.md). Run sends the song and the script
- * to a Web Worker; the changed song comes back whole and lands as one undoable edit.
+ * to a Web Worker; the changed song comes back whole and lands as one undoable edit. Its second mode, "Make a song",
+ * runs a music program and makes a new song of it (MusicProgramPanel, docs/music-code-studio.md).
  */
 export function ScriptPanel() {
   const [open, setOpenState] = useState(readOpen);
@@ -57,6 +78,40 @@ export function ScriptPanel() {
 }
 
 function OpenScriptPanel({ onClose }: { onClose(): void }) {
+  const [mode, setModeState] = useState<ScriptMode>(readMode);
+  const setMode = (m: ScriptMode) => {
+    setModeState(m);
+    writeMode(m);
+  };
+  const tab = (m: ScriptMode, label: string, title: string) => (
+    <button
+      type="button"
+      onClick={() => setMode(m)}
+      aria-pressed={mode === m}
+      title={title}
+      className={`rounded-full px-2.5 py-0.5 text-[12px] ${mode === m ? 'bg-white/15 text-white' : 'text-white/55 hover:text-white'}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <aside className="flex w-[420px] shrink-0 flex-col border-l border-black/70 bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Script">
+      <div className="flex items-center gap-2 border-b border-black/60 px-3 py-2">
+        <span className="text-[14px] font-semibold">Script</span>
+        <div className="flex gap-1" role="group" aria-label="What the Lua does">
+          {tab('script', 'Change this song', 'A script that reads and changes the open song')}
+          {tab('music', 'Make a song', 'A music program of loops that becomes a new song')}
+        </div>
+        <button type="button" onClick={onClose} className="ml-auto h-7 w-7 rounded-full border border-white/20 text-[12px] text-white/70 hover:border-white/60 hover:text-white" aria-label="Close the Script panel" title="Close the Script panel">
+          ✕
+        </button>
+      </div>
+      {mode === 'script' ? <SongScriptBody /> : <MusicProgramPanel />}
+    </aside>
+  );
+}
+
+function SongScriptBody() {
   const { viewSong, applyEdit } = useSession();
   const transport = useLiveTransport();
   const [code, setCode] = useState(EXAMPLE_SCRIPTS[0]!.code);
@@ -126,14 +181,7 @@ function OpenScriptPanel({ onClose }: { onClose(): void }) {
   }, [viewSong, code, applyEdit]);
 
   return (
-    <aside className="flex w-[420px] shrink-0 flex-col border-l border-black/70 bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Script">
-      <div className="flex items-center gap-2 border-b border-black/60 px-3 py-2">
-        <span className="text-[14px] font-semibold">Script</span>
-        <span className="text-[12px] text-white/45">change the song with Lua</span>
-        <button type="button" onClick={onClose} className="ml-auto h-7 w-7 rounded-full border border-white/20 text-[12px] text-white/70 hover:border-white/60 hover:text-white" aria-label="Close the Script panel" title="Close the Script panel">
-          ✕
-        </button>
-      </div>
+    <>
       <div className="flex flex-wrap gap-1.5 border-b border-black/60 px-3 py-2">
         <span className="w-full text-[11px] text-white/45">Examples</span>
         {EXAMPLE_SCRIPTS.map((ex) => (
@@ -185,6 +233,6 @@ function OpenScriptPanel({ onClose }: { onClose(): void }) {
           Scripts change notes, drum hits, mutes and sections. Making a part again (new pattern, new melody, new chords) writes it anew and replaces changes made here.
         </p>
       </div>
-    </aside>
+    </>
   );
 }

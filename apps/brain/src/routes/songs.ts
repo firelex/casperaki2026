@@ -524,6 +524,13 @@ function renderJson(songId: string, renders: RenderService | undefined): RenderJ
   };
 }
 
+/** The project of `songId` as the API answers it (for routes outside this router that save songs, e.g. music programs). */
+export function projectJsonOf(store: SongsStore, owner: string, songId: string, renders: RenderService | undefined) {
+  const p = store.getProject(owner, songId);
+  if (!p) throw new Error(`no project of ${owner} is on song ${songId}`);
+  return projectJson(p, renders);
+}
+
 function projectJson(p: ProjectRow, renders: RenderService | undefined) {
   return {
     id: p.songId,

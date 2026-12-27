@@ -37,7 +37,7 @@ export interface GenerateDialogProps {
 }
 
 const TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
-const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+export const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   ...TONICS.map((t) => ({ value: t, label: `${t} major` })),
   ...TONICS.map((t) => ({ value: `${t}m`, label: `${t} minor` })),
 ];

@@ -39,6 +39,7 @@ import { createSuggestionsRouter } from './routes/suggestions.js';
 import { createSchoolsRouter } from './routes/schools.js';
 import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
+import { createMusicCodeRouter } from './routes/musicCode.js';
 import { playableRanges, type PlayableRange } from './sounds/playableRanges.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
@@ -329,6 +330,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (!artwork) console.warn('[brain] ARTWORK_SERVICE_URL / BRAIN_ARTWORK_DIR not set — new songs get no artwork.');
   (app.locals as { artworkTasks?: ArtworkTasks }).artworkTasks = artwork;
   app.use(createSongsRouter({ store, renders, ...(playback ? { mixConfig: () => playback.mixConfig } : {}), ...(titler ? { onPlaceholderTitle: (u) => titler.name(u) } : {}), ...(artwork ? { artwork } : {}) }));
+  // Songs made from music programs ("Make song" in the Script panel, docs/music-code-studio.md).
+  app.use(createMusicCodeRouter({ store, renders, ...(titler ? { onPlaceholderTitle: (u) => titler.name(u) } : {}), ...(artwork ? { artwork } : {}) }));
   app.use(createDawExportRouter({ store, exports: dawExports, ownerOf }));
   app.use(createPlaybackRouter({ store, playback, ownerOf }));
   // Background tasks on songs (src/tasks/tasks.ts): writing lyrics needs the language model; singing the vocals service,
