@@ -40,6 +40,7 @@ import { createSchoolsRouter } from './routes/schools.js';
 import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
 import { createMusicCodeRouter } from './routes/musicCode.js';
+import { createMusicCodeConsoleRouter, type ConsoleSongRenderer } from './routes/musicCodeConsole.js';
 import { playableRanges, type PlayableRange } from './sounds/playableRanges.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
@@ -98,6 +99,8 @@ export interface CreateAppDeps {
   /** Optional injected render service (tests). Bootstrap builds one when
    *  CASPERAKI_SAMPLE_LIBRARY_ROOT is configured. */
   readonly renders?: RenderService;
+  /** Renders Casperaki 64's console songs (default: the render service). */
+  readonly consoleSongs?: ConsoleSongRenderer;
   /** Tests: the DAW export jobs. */
   readonly dawExports?: DawExportService;
   /** The notes each sound can play (tests); by default read from the sound library, when one is set up. */
@@ -196,6 +199,19 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     res.json({ ok: true, service: '@casperaki/brain' });
   });
 
+  // Casperaki 64's console songs: casperaki code's server calls this with its own key, for a child who has no
+  // Casperaki account (decision D8), so it sits before the session check. The renderer is made further down.
+  let consoleSongs: ConsoleSongRenderer | undefined = deps.consoleSongs;
+  app.use(
+    createMusicCodeConsoleRouter({
+      key: config.consoleKey,
+      renders: () => consoleSongs,
+      scratchDir: join(dirname(resolve(config.rendersDir)), 'console-songs'),
+      timeoutMs: config.consoleRenderTimeoutSec * 1000,
+    }),
+  );
+  if (!config.consoleKey) console.warn('[brain] BRAIN_CONSOLE_KEY not set — songs from Casperaki 64\'s console answer 503.');
+
   const admins = new Set(config.adminEmails);
   const isAdmin = (email: string) => admins.has(email.toLowerCase());
   const demoSecret = config.demoLogin ? config.sessionSecret || resolveDevSessionSecret(config.authDbPath) : null;
@@ -245,6 +261,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           ...(config.vocalTakesDir ? { vocalTakesDir: config.vocalTakesDir } : {}),
         })
       : undefined);
+  consoleSongs ??= renders;
   // A version a song no longer keeps takes its render with it.
   if (renders) store.onSongsDropped((ids) => ids.forEach((id) => renders.forget(id)));
   // DAW exports (stems / REAPER / Logic) next to the renders: <rendersDir>/../daw-exports.

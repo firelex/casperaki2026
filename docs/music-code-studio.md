@@ -129,3 +129,37 @@ the studio's loudness is the instruments' own, set by velocity.
 - The console still refuses `music.use("studio")` (its host returns the reason); step 6 changes only its host.
 - Vocal edits (Write melody, Rap, ...) are not refused on music-program songs; what they do to such a song was not
   checked (the songs have no vocal tracks).
+
+## 8. Songs from Casperaki 64's console (step 6; step 5 dropped)
+
+Built 2026-12-27 on branch `feat/music-code-console`, with casperaki64's `music/studio-console` (its
+`docs/music-code.md` section 14 has the whole design: the console side, the screens, the book chapter, the decisions).
+The owner dropped step 5 (live coding inside Casperaki): Casperaki's audio engine is unchanged, and section 7's notes
+for a live host no longer apply. A console program that says `music.use("studio")` becomes a song exactly as Make
+song makes one, and the console plays the rendered sound.
+
+- **The route**: `POST /api/music-code/console/play` (`apps/brain/src/routes/musicCodeConsole.ts`), body
+  `{ code, seed, style, key, bars }` (the console sends style `edm`, key `C`, 16 bars). It runs the program with
+  `runMusicProgram` (this package's runner, here in the brain, with `MUSIC_LIMITS`), refuses more than 3 minutes of
+  music (`CONSOLE_MAX_SECONDS`), makes the song with `songFromPiece`, and renders it. 200: `{ audio (MP3, base64),
+  seconds, bpm, bars, report: { kept, lost }, output }`; 400 `program_error` (`kind`, `line`, `message`, `output`),
+  `cannot_make_song`, `too_long`, `invalid_body`, `no_login`; 401 `not_the_console`; 503 `console_not_configured` /
+  `render_not_configured`; 504 `render_timeout`. Nothing is stored (no project); the render folder
+  `<BRAIN_RENDERS_DIR>/../console-songs/<id>/` is removed after the answer (a failed one keeps its logs, not its sound).
+- **Trust (decision D8)**: the route is mounted before the session check, since a console child has no Casperaki
+  account. Only casperaki code's server may call it: it sends `X-Casperaki64-Key`, compared in constant time with
+  `BRAIN_CONSOLE_KEY`, and the child's login as `X-Casperaki64-Login` (for the log only).
+- **Rendering with a time limit**: `RenderService.renderConsoleSong` lowers, renders, masters and encodes (ffmpeg with
+  `-nostdin`) in the render queue, all within `BRAIN_CONSOLE_RENDER_TIMEOUT_SEC` (default 120) from the moment it is
+  queued. Past it, a job still waiting leaves the queue without starting, and a running step is killed by `runBounded`:
+  each step is the leader of its own process group and the whole group gets SIGKILL, so no renderer or ffmpeg is left
+  running. The same when the console closes the request. Both reject with `RenderStopped` (`why`: `timeout` or
+  `cancelled`). Song renders and `renderMix` still use `runLogged` as before.
+- **The program runs in the brain's own thread**, within the runner's 5-second limit: a program that loops for ever
+  holds the brain for those 5 seconds. A worker thread would avoid that; it was not needed for one family's use.
+- **Configuration** (in `brain.env`, never in git): `BRAIN_CONSOLE_KEY` (at least 32 characters; the same text as the
+  file casperaki code's config names in `studio.keyFile`; unset: the route answers 503), `BRAIN_CONSOLE_RENDER_TIMEOUT_SEC`
+  (optional, seconds). Rendering needs `CASPERAKI_SAMPLE_LIBRARY_ROOT` and the render tools, as song renders do.
+- **Tests**: `apps/brain/test/music-code-console.spec.ts`.
+- **Not changed**: `music.lua` and its pin (the console's library did not change), the web app, the engine.
+- **Deploy this first**, then casperaki64 (its section 14.9).

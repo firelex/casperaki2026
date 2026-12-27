@@ -25,7 +25,7 @@
 // survives a restart. A job that was queued or running when the process
 // stopped is reported as failed ("interrupted"), never silently re-run.
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -221,13 +221,73 @@ export class RenderService {
     });
   }
 
+  /** A song for Casperaki 64's console (`music.use("studio")`, docs/music-code-studio.md section 8): lowered, rendered,
+   *  mastered and encoded to `dir`/out.mp3, in turn with the other renders, and all of it within `deadlineMs` from
+   *  now (waiting in the queue counts). When the time is up, or `signal` aborts (the console went away), the step
+   *  that is running is stopped: its process and every process it started are killed (runBounded), and the promise
+   *  rejects with RenderStopped. Nothing of the render is left running. The MP3's path. */
+  renderConsoleSong(dir: string, canonical: string, deadlineMs: number, signal: AbortSignal): Promise<string> {
+    if (!(deadlineMs > 0)) throw new Error(`renderConsoleSong: the time limit must be above 0 ms, got ${deadlineMs}`);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'song-in.json'), canonical);
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(new RenderStopped('timeout', `the song took longer than ${Math.round(deadlineMs / 1000)} s to make, so it was stopped`)), deadlineMs);
+    const cancel = () => stop.abort(new RenderStopped('cancelled', 'the console stopped waiting for the song'));
+    if (signal.aborted) cancel();
+    else signal.addEventListener('abort', cancel, { once: true });
+    const run: StepRunner = (cmd, args, env, logPath, timeoutMs) => runBounded(cmd, args, env, logPath, timeoutMs, stop.signal);
+    const unmastered = join(dir, 'out-unmastered.wav');
+    const mastered = join(dir, 'out.wav');
+    const mp3 = join(dir, 'out.mp3');
+    const c = this.config;
+    return new Promise((resolvePromise, reject) => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+      };
+      const job = {
+        oneOff: async () => {
+          stop.signal.removeEventListener('abort', leaveQueue);
+          try {
+            await this.lowerAndRender(dir, unmastered, undefined, undefined, run);
+            const reference = masteringReferenceOf(canonical, c.masteringReferencesDir);
+            const env = { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: c.sampleLibraryRoot };
+            await run(c.masteringBin, [unmastered, mastered, 'sergree', ...(reference ? [reference] : [])], env, join(dir, 'master.log'), MASTER_TIMEOUT_MS);
+            if (!existsSync(mastered)) throw new Error('mastering exited cleanly but wrote no out.wav (see master.log)');
+            await run(c.ffmpegBin, ['-nostdin', ...mp3EncodeArgs(mastered, mp3, MP3_HEADROOM_DB, canonical)], env, join(dir, 'encode.log'), ENCODE_TIMEOUT_MS);
+            if (!existsSync(mp3)) throw new Error('ffmpeg exited cleanly but wrote no out.mp3 (see encode.log)');
+            finish();
+            resolvePromise(mp3);
+          } catch (err) {
+            finish();
+            reject(err);
+          }
+        },
+      };
+      // Stopped while it waits in the queue (behind a long song render): it leaves the queue, nothing was started.
+      const leaveQueue = () => {
+        const i = this.queue.indexOf(job);
+        if (i < 0) return;
+        this.queue.splice(i, 1);
+        finish();
+        reject(stop.signal.reason);
+      };
+      stop.signal.addEventListener('abort', leaveQueue, { once: true });
+      this.queue.push(job);
+      if (stop.signal.aborted) leaveQueue();
+      void this.drain();
+    });
+  }
+
   /** Lowers `dir`/song-in.json and renders it (with `dir`/mix-config.json when there is one) to `wav`, unmastered;
-   *  `solo`: only that group bus (CASPERAKI_SOLO, e.g. "vocals": the vocals with their own effects, nothing else). */
-  private async lowerAndRender(dir: string, wav: string, onStep?: (step: 'lower' | 'render') => void, solo?: string): Promise<void> {
+   *  `solo`: only that group bus (CASPERAKI_SOLO, e.g. "vocals": the vocals with their own effects, nothing else).
+   *  `run` runs each step's process (runLogged, or runBounded for a render that can be stopped). */
+  private async lowerAndRender(dir: string, wav: string, onStep?: (step: 'lower' | 'render') => void, solo?: string, run: StepRunner = runLogged): Promise<void> {
     const c = this.config;
     const env = { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: c.sampleLibraryRoot };
     onStep?.('lower');
-    await runLogged(
+    await run(
       c.nodeBin,
       [c.emitScript],
       {
@@ -240,7 +300,7 @@ export class RenderService {
       LOWER_TIMEOUT_MS,
     );
     onStep?.('render');
-    await runLogged(
+    await run(
       c.renderBin,
       [dir, wav, c.stubSamplesDir, c.sampleLibraryRoot],
       {
@@ -305,6 +365,90 @@ export class RenderService {
       this.set({ ...base, state: 'failed', startedAt, finishedAt: new Date().toISOString(), error: message });
     }
   }
+}
+
+/** Runs one step's process: runLogged's arguments. */
+type StepRunner = (cmd: string, args: string[], env: NodeJS.ProcessEnv, logPath: string, timeoutMs: number) => Promise<void>;
+
+/** A render that was stopped: its time ran out ('timeout'), or the one waiting for it went away ('cancelled'). The
+ *  message is a sentence for the person waiting. */
+export class RenderStopped extends Error {
+  constructor(
+    readonly why: 'timeout' | 'cancelled',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RenderStopped';
+  }
+}
+
+/** The most output of one process kept for its log (the rest is cut, and the log says so). */
+const MAX_LOG_BYTES = 4 * 1024 * 1024;
+
+/** Like runLogged, but the process can be stopped: when `timeoutMs` passes or `stop` aborts, the process and every
+ *  process it started (it runs as the leader of its own process group) are killed with SIGKILL, so no ffmpeg or
+ *  renderer is left behind, and the promise rejects with the abort's reason (a RenderStopped for its own timeout).
+ *  It settles only once the process has exited. */
+export function runBounded(cmd: string, args: string[], env: NodeJS.ProcessEnv, logPath: string, timeoutMs: number, stop: AbortSignal): Promise<void> {
+  return new Promise((resolvePromise, reject) => {
+    if (stop.aborted) {
+      reject(stop.reason);
+      return;
+    }
+    const child = spawn(cmd, args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const out: Buffer[] = [];
+    let kept = 0;
+    let cut = false;
+    const keep = (b: Buffer) => {
+      if (kept + b.length > MAX_LOG_BYTES) {
+        cut = true;
+        return;
+      }
+      kept += b.length;
+      out.push(b);
+    };
+    child.stdout.on('data', keep);
+    child.stderr.on('data', keep);
+    let stoppedBy: unknown;
+    const kill = (reason: unknown) => {
+      if (stoppedBy !== undefined) return;
+      stoppedBy = reason;
+      if (child.pid === undefined) return;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch (err) {
+        // ESRCH: the group has already gone (the process exited just now). Anything else is a real failure.
+        if ((err as NodeJS.ErrnoException).code !== 'ESRCH') throw err;
+      }
+    };
+    const onAbort = () => kill(stop.reason);
+    stop.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => kill(new RenderStopped('timeout', `${cmd.split('/').pop()} took longer than ${timeoutMs / 1000} s, so it was stopped`)), timeoutMs);
+    let spawnError: Error | undefined;
+    child.on('error', (err) => {
+      spawnError = err;
+    });
+    child.on('close', (code, sig) => {
+      clearTimeout(timer);
+      stop.removeEventListener('abort', onAbort);
+      const text = Buffer.concat(out).toString('utf8');
+      writeFileSync(logPath, `$ ${cmd} ${args.join(' ')}\n--- output ---\n${text}${cut ? '\n[output cut]' : ''}\n${stoppedBy !== undefined ? `--- stopped: ${(stoppedBy as Error).message ?? String(stoppedBy)}\n` : ''}`);
+      if (stoppedBy !== undefined) {
+        reject(stoppedBy);
+        return;
+      }
+      if (spawnError) {
+        reject(new Error(`${cmd.split('/').pop()} could not be started: ${spawnError.message}`));
+        return;
+      }
+      if (code !== 0) {
+        const tail = text.trim().split('\n').slice(-6).join('\n');
+        reject(new Error(`${cmd.split('/').pop()} failed: ${code === null ? `killed by ${sig}` : `exit code ${code}`}\n${tail}`));
+        return;
+      }
+      resolvePromise();
+    });
+  });
 }
 
 /** Run a child process, writing its combined output to `logPath`. Rejects
