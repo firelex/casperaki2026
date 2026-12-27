@@ -10,18 +10,20 @@ import './casperaki64.css';
 /** Where Casperaki 64 and its other programs live: the gateway, a host of its own (this app is casperaki.com). */
 export const CASPERAKI64 = 'https://datigator.tail705b8f.ts.net';
 
-/** Casperaki 64 and its programs (MAKE, BUILD, THINK), as in the suite menu of the other programs (suite.js in
- *  firelex/casperaki64 packages/suite; change them together). Here Casperaki 64's home is its public page at /c64
- *  (built in firelex/casperaki64 apps/site, served by the brain) and MAKE is this app's /make. */
+/** Casperaki 64 and its programs (MAKE, BUILD, THINK, DISCOVER), as in the suite menu of the other programs (suite.js
+ *  in firelex/casperaki64 packages/suite; change them together). In the menu each program is its verb (`label`, in its
+ *  colour). Here Casperaki 64's home is its public page at /c64 (built in firelex/casperaki64 apps/site, served by the
+ *  brain) and MAKE is this app's /make. */
 export const SUITE_APPS = [
-  { id: 'home', name: 'casperaki 64', what: 'The computer: all three programs', href: '/c64' },
-  { id: 'music', name: 'casperaki music', what: 'Make: songs, piano, drums and mixing', href: '/make' },
-  { id: 'code', name: 'casperaki code', what: 'Build: your own games', href: `${CASPERAKI64}/code/` },
-  { id: 'chess', name: 'casperaki chess', what: 'Think: puzzles, openings, games', href: `${CASPERAKI64}/chess/` },
+  { id: 'home', name: 'casperaki 64', label: 'casperaki 64', what: 'The computer: all four programs', href: '/c64' },
+  { id: 'music', name: 'casperaki music', label: 'make', what: 'Music: songs, piano, drums and mixing', href: '/make' },
+  { id: 'code', name: 'casperaki code', label: 'build', what: 'Code: your own games', href: `${CASPERAKI64}/code/` },
+  { id: 'chess', name: 'casperaki chess', label: 'think', what: 'Chess: puzzles, openings, games', href: `${CASPERAKI64}/chess/` },
+  { id: 'discover', name: 'casperaki discover', label: 'discover', what: 'An encyclopedia to explore', href: `${CASPERAKI64}/64/discover.html` },
 ] as const;
 
 /** Casperaki 64's parent page (PIN-protected), the menu's last item below a hairline, as in suite.js. */
-export const SUITE_PARENT = { name: 'for parents', what: 'Time, apps and the helper', href: `${CASPERAKI64}/parent/` } as const;
+export const SUITE_PARENT = { name: 'for parents', label: 'for parents', what: 'Time, apps and the helper', href: `${CASPERAKI64}/parent/` } as const;
 
 /** MAKE's places, in the bar. `match`: the addresses that light the link. */
 export const MAKE_LINKS = [
@@ -103,20 +105,20 @@ function SuiteMenu() {
         </div>
         {SUITE_APPS.map((a) =>
           a.id === 'music' ? (
-            <div key={a.id} className="suite-item here" role="menuitem">
-              <b>{a.name}</b>
+            <div key={a.id} className={`suite-item suite-item-${a.id} here`} role="menuitem">
+              <b>{a.label}</b>
               <small>{a.what}</small>
             </div>
           ) : (
-            <a key={a.id} className="suite-item" role="menuitem" href={a.href}>
-              <b>{a.name}</b>
+            <a key={a.id} className={`suite-item suite-item-${a.id}`} role="menuitem" href={a.href}>
+              <b>{a.label}</b>
               <small>{a.what}</small>
             </a>
           ),
         )}
         <div className="suite-rule" aria-hidden="true" />
         <a className="suite-item suite-item-parent" role="menuitem" href={SUITE_PARENT.href}>
-          <b>{SUITE_PARENT.name}</b>
+          <b>{SUITE_PARENT.label}</b>
           <small>{SUITE_PARENT.what}</small>
         </a>
       </div>
