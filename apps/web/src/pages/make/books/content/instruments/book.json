@@ -1,0 +1,11 @@
+{
+  "shelf": "music",
+  "number": 6,
+  "title": "Instruments",
+  "subtitle": "How they make their sound, and how they play together",
+  "blurb": "A guitar string, a buzzing pair of lips, a column of air in a tube, a drum skin, a chip inside a computer: every instrument makes its sound by shaking something. Find out why a tuba growls and a flute sings high above it, how a synthesiser builds a sound from numbers, and what job each player has in an orchestra or a band. Then hear the parts fit together.",
+  "cover": {
+    "board": "#2c7da0",
+    "ink": "#ffffff"
+  }
+}

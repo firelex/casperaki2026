@@ -116,12 +116,24 @@ export class Reader {
       this.showPage(this.pageOf(place));
     });
     this.observer.observe(this.stage);
+    // The pages are measured with the fonts the page has; when its fonts finish loading (the pixel font of the headings
+    // comes later), the text is measured again, keeping the place.
+    document.fonts.addEventListener('loadingdone', this.fontsLoaded);
+    void document.fonts.ready.then(this.fontsLoaded);
   }
+
+  private readonly fontsLoaded = () => {
+    if (!this.layout || !this.root.isConnected || this.turning) return;
+    const place = this.placeOf(this.page);
+    this.lay(this.size());
+    this.showPage(this.pageOf(place));
+  };
 
   /** Stop the sound and stop watching the size (the page is leaving). */
   close() {
     this.stopPlaying();
     this.observer.disconnect();
+    document.fonts.removeEventListener('loadingdone', this.fontsLoaded);
   }
 
   /** Open at the start of a chapter. */
@@ -173,6 +185,16 @@ export class Reader {
     const step = cw + GAP;
     const origin = strip.getBoundingClientRect().left;
     const pageAt = (e: Element) => Math.round((e.getBoundingClientRect().left - origin) / step);
+    // A heading left alone at the foot of a page (what it heads went over to the next) starts the next page instead:
+    // CSS's break-after: avoid is not kept in columns. One at a time, as each move shifts the pages after it.
+    for (let moved = 0; moved < 200; moved++) {
+      const alone = [...strip.querySelectorAll<HTMLElement>('.ch-sub, .try-head')].find((h) => {
+        const next = h.nextElementSibling;
+        return next !== null && pageAt(next) !== pageAt(h);
+      });
+      if (!alone) break;
+      (alone.classList.contains('try-head') ? alone.parentElement! : alone).style.breakBefore = 'column';
+    }
     const starts = [...strip.querySelectorAll('.chapter')].map(pageAt);
     const contents = pageAt(strip.querySelector('.toc')!);
     const pages = pageAt(strip.querySelector('.strip-end')!) + 1;

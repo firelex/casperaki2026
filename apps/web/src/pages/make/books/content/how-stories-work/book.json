@@ -1,0 +1,11 @@
+{
+  "shelf": "write",
+  "number": 1,
+  "title": "How Stories Work",
+  "subtitle": "From a first idea to a finished tale",
+  "blurb": "Every story ever told started with someone asking \"what if?\" This book shows you how stories are built: a character who wants something, a problem in the way, a place that feels real and an ending that makes it all worth it. By the last chapter you will have planned, written and polished a story of your own.",
+  "cover": {
+    "board": "#1e6fd9",
+    "ink": "#ffffff"
+  }
+}

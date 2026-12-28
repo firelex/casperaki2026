@@ -84,11 +84,11 @@ describe('make·music', () => {
     expect(state.chats[0]).toMatchObject({ endpoint: '/api/assistant/make-chat', chatId: null, extraBody: { part: 'studio', work: null } });
   });
 
-  it('LEARN has MAKE\u2019s five books, read here, and Music from Code, read in casperaki code', () => {
+  it('LEARN has MAKE\u2019s eight music books, read here, and Music from Code, read in casperaki code', () => {
     const page = at('/make/music/learn');
     expect(tabs(page, 'music').filter((t) => t.lit).map((t) => t.name)).toEqual(['Learn']);
-    expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Reading Music', 'Chords and Keys', 'Rhythm and Beats', 'Songwriting', 'Music Production', 'Music from Code']);
-    for (const id of ['reading-music', 'chords-and-keys', 'rhythm-and-beats', 'songwriting', 'music-production']) expect(page).toContain(`href="/make/music/learn/${id}"`);
+    expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Reading Music', 'Chords and Keys', 'Rhythm and Beats', 'Songwriting', 'Music Production', 'Instruments', 'Music Through Time', 'Your Voice', 'Music from Code']);
+    for (const id of ['reading-music', 'chords-and-keys', 'rhythm-and-beats', 'songwriting', 'music-production', 'instruments', 'music-through-time', 'your-voice']) expect(page).toContain(`href="/make/music/learn/${id}"`);
     expect(page).toContain('href="https://casperaki64.test/code/?from=make#learn/music-from-code"');
   });
 });
@@ -108,7 +108,8 @@ describe('make·write', () => {
       expect(page).toContain(`+ New ${t.one}`);
       expect(page).not.toContain('Coming soon');
     }
-    expect(at('/make/write/learn')).toContain('The first books are being written.');
+    const shelf = at('/make/write/learn');
+    for (const id of ['how-stories-work', 'characters-and-dialogue', 'poems', 'writing-scripts', 'writing-a-book', 'words-and-sentences']) expect(shelf).toContain(`href="/make/write/learn/${id}"`);
   });
 
   it('lists only this login’s pieces of this kind, from the browser', () => {

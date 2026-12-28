@@ -1,0 +1,11 @@
+{
+  "shelf": "write",
+  "number": 5,
+  "title": "Writing a Book",
+  "subtitle": "Planning, writing and finishing a long story in chapters",
+  "blurb": "A short story is over in minutes, but a book is a whole world to get lost in. This book shows you how to grow an idea into a story long enough to fill chapters, with friends, enemies, twists and a cliffhanger at the end of every one. By the last page you will know how to plan it, write it, keep going and finish it.",
+  "cover": {
+    "board": "#00897b",
+    "ink": "#ffffff"
+  }
+}

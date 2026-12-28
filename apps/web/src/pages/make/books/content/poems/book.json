@@ -1,0 +1,11 @@
+{
+  "shelf": "write",
+  "number": 3,
+  "title": "Poems",
+  "subtitle": "Playing with sounds, beats and pictures",
+  "blurb": "A poem can be three lines about a frosty window or a whole page about a hamster who lives in a shoe. This book shows you how poets play with sounds, beats and pictures, and how to write haiku, limericks, shape poems and poems with no rules at all. By the end you will have a notebook full of your own poems, and you will know how to make each one better.",
+  "cover": {
+    "board": "#8e3fc9",
+    "ink": "#ffe9a8"
+  }
+}

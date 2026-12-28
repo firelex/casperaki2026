@@ -1,0 +1,11 @@
+{
+  "shelf": "music",
+  "number": 7,
+  "title": "Music Through Time",
+  "subtitle": "From bone flutes to beats on a computer",
+  "blurb": "Forty thousand years ago someone carved a flute from a bird's bone. Since then people have chanted in stone churches, danced to lutes, cheered at symphonies, swung to jazz and spun records at parties. Travel through the whole story of music, hear how each age sounded, and find out how every new style borrows from the ones before.",
+  "cover": {
+    "board": "#8a5a2b",
+    "ink": "#ffe9b0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "shelf": "music",
+  "number": 8,
+  "title": "Your Voice",
+  "subtitle": "Singing with breath, heart and a good ear",
+  "blurb": "You carry an instrument with you everywhere you go, and you have been playing it since the day you were born. This book shows you how your voice really works, how to warm it up and look after it, and how to sing in tune, with feeling and with friends. By the end you will be singing a song you made up yourself, and recording it in Casperaki Studio.",
+  "cover": {
+    "board": "#c2185b",
+    "ink": "#ffffff"
+  }
+}
