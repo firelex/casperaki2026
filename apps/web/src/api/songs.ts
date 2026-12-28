@@ -35,10 +35,13 @@ export interface GenerateRequest {
   readonly melody?: boolean;
 }
 
-export type RenderState = 'none' | 'queued' | 'running' | 'done' | 'failed';
+/** unavailable: the brain makes no server renders (no sample library); RenderInfo.message says why. */
+export type RenderState = 'none' | 'unavailable' | 'queued' | 'running' | 'done' | 'failed';
 
 export interface RenderInfo {
   readonly state: RenderState;
+  /** Why renders are unavailable (state unavailable). */
+  readonly message?: string;
   readonly step?: 'lower' | 'render' | 'master' | 'encode';
   readonly queuePosition?: number;
   readonly error?: string;
@@ -216,6 +219,8 @@ export function renderLabel(r: RenderInfo | undefined): string {
     case undefined:
     case 'none':
       return 'not rendered';
+    case 'unavailable':
+      return 'exports are off here';
     case 'queued':
       return r.queuePosition ? `queued (${r.queuePosition} ahead)` : 'queued';
     case 'running':

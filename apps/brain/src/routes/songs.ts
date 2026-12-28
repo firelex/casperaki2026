@@ -432,8 +432,8 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     return res.status(202).json(renderJson(stored.id, renders));
   });
 
+  // The status answers on every brain (the editor asks it of each song it opens): "unavailable" where renders are off.
   router.get('/api/songs/:id/render', (req, res) => {
-    if (!renders) return renderNotConfigured(res);
     if (!store.getProject(ownerOf(req), req.params.id)) return res.status(404).json({ error: 'not_found', id: req.params.id });
     return res.json(renderJson(req.params.id, renders));
   });
@@ -493,7 +493,9 @@ function renderNotConfigured(res: Response): Response {
 }
 
 export interface RenderJson {
-  readonly state: 'none' | RenderStatus['state'];
+  /** unavailable: this brain makes no server renders (no sample library); `message` says why. */
+  readonly state: 'none' | 'unavailable' | RenderStatus['state'];
+  readonly message?: string;
   readonly step?: RenderStatus['step'];
   readonly queuePosition?: number;
   readonly error?: string;
@@ -505,8 +507,11 @@ export interface RenderJson {
   readonly unmasteredWavUrl?: string;
 }
 
+/** What a song's render status says on a brain that makes no server renders (the Mac's, playing from datigator). */
+const RENDERS_OFF = 'Exports (WAV and MP3) are made on the server, and this one has no sample library (CASPERAKI_SAMPLE_LIBRARY_ROOT is not set).';
+
 function renderJson(songId: string, renders: RenderService | undefined): RenderJson {
-  if (!renders) return { state: 'none' };
+  if (!renders) return { state: 'unavailable', message: RENDERS_OFF };
   const st = renders.status(songId);
   if (!st) return { state: 'none' };
   const base = `/api/songs/${songId}/render`;

@@ -47,6 +47,8 @@ function describeBase(
     case undefined:
     case 'none':
       return { tone: 'missing', label: 'Not rendered yet — press Render to hear this song' };
+    case 'unavailable':
+      return { tone: 'missing', label: `Exports are off here — ${render.message ?? 'this server makes no renders'}` };
     case 'queued':
       return {
         tone: 'pending',

@@ -187,7 +187,7 @@ export function ProjectsPage() {
       else next.add(id);
       return next;
     });
-  const exportable = projects.filter((p) => selected.has(p.id) && p.render.state !== 'done' && !renderInFlight(p.render)).map((p) => p.id);
+  const exportable = projects.filter((p) => selected.has(p.id) && p.render.state !== 'done' && p.render.state !== 'unavailable' && !renderInFlight(p.render)).map((p) => p.id);
   const filtersOn = Boolean(needle || genreFilter || keyFilter);
   const actionError = removal.error ?? rename.error ?? render.error ?? bulkDelete.error ?? bulkRender.error ?? playKey.error;
 
@@ -726,6 +726,10 @@ function SongMenu({
         ) : renderInFlight(r) ? (
           <DropdownMenuItem className={`${item} text-white/50`} disabled>
             Exporting: {renderLabel(r)}
+          </DropdownMenuItem>
+        ) : r.state === 'unavailable' ? (
+          <DropdownMenuItem className={`${item} text-white/50`} disabled title={r.message}>
+            Export WAV / MP3: off on this server
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem className={item} onSelect={onRender}>

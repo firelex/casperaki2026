@@ -151,7 +151,7 @@ describe('projects', () => {
     expect(project.title).toBe('Dance in A');
     const list = (await (await fetch(`${h.url}/api/songs`)).json()) as { projects: Array<{ id: string; genre: string; bpm: number; render: { state: string } }> };
     expect(list.projects).toHaveLength(1);
-    expect(list.projects[0]).toMatchObject({ id, genre: 'edm', bpm: 124, render: { state: 'none' } });
+    expect(list.projects[0]).toMatchObject({ id, genre: 'edm', bpm: 124, render: { state: 'unavailable' } });
   });
 
   it('lists each song with its section outline', async () => {
@@ -216,11 +216,14 @@ describe('projects', () => {
     expect(res.status).toBe(400);
   });
 
-  it('answers 503 for render routes when rendering is not configured', async () => {
+  it('answers 503 to starting a render when rendering is not configured, and says so in the status', async () => {
     const { id } = await generate(h);
     const res = await fetch(`${h.url}/api/songs/${id}/render`, { method: 'POST' });
     expect(res.status).toBe(503);
     expect(((await res.json()) as { error: string }).error).toBe('render_not_configured');
+    const status = await fetch(`${h.url}/api/songs/${id}/render`);
+    expect(status.status).toBe(200);
+    expect(await status.json()).toMatchObject({ state: 'unavailable', message: expect.stringMatching(/no sample library/u) });
   });
 
   it('answers JSON 404 for unknown /api routes', async () => {
