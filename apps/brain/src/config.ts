@@ -139,9 +139,11 @@ const ConfigSchema = z.object({
   assistantLlmUrl: z.string().url().optional(),
   assistantLlmModel: z.string().min(1).optional(),
   assistantLlmKey: z.string().min(1).optional(),
-  /** How the model is asked not to reason first: "deepseek" sends DeepSeek's chat-template switch (thinking: false),
-   *  "none" sends nothing (a model whose server refuses that switch, e.g. Mistral on vLLM: it reasons first). */
-  assistantLlmThinkingSwitch: z.enum(['deepseek', 'none']).default('deepseek'),
+  /** How the model is asked not to reason first (owner, 2026-12-28: no reasoning in any of the app's model calls, or as
+   *  little as the model allows): "deepseek" sends DeepSeek's chat-template switch (thinking: false); "low" sends
+   *  reasoning_effort "low" (Mistral on vLLM: it refuses the chat-template switch and has no "off", and "low" is its
+   *  least); "none" sends nothing. */
+  assistantLlmThinkingSwitch: z.enum(['deepseek', 'low', 'none']).default('deepseek'),
   /** Frames the video renderer draws in parallel (default: the engine's, 8). */
   videoRenderConcurrency: z.coerce.number().int().positive().optional(),
   // --- Production web serving ---

@@ -31,8 +31,9 @@ export interface LlmEndpoint {
   readonly baseUrl: string;
   readonly model: string;
   readonly apiKey?: string;
-  /** "deepseek": ask it not to reason first (DeepSeek's chat-template switch); "none": send no such switch. */
-  readonly thinkingSwitch: 'deepseek' | 'none';
+  /** "deepseek": ask it not to reason first (DeepSeek's chat-template switch); "low": as little reasoning as the
+   *  server allows (reasoning_effort "low": Mistral on vLLM, which has no "off"); "none": send no such switch. */
+  readonly thinkingSwitch: 'deepseek' | 'low' | 'none';
 }
 
 export class OpenAiCompatibleLlm implements AssistantLlm {
@@ -54,7 +55,7 @@ export class OpenAiCompatibleLlm implements AssistantLlm {
           tools,
           tool_choice: 'auto',
           temperature: 0.3,
-          ...(ep.thinkingSwitch === 'deepseek' ? { chat_template_kwargs: { thinking: false } } : {}),
+          ...(ep.thinkingSwitch === 'deepseek' ? { chat_template_kwargs: { thinking: false } } : ep.thinkingSwitch === 'low' ? { reasoning_effort: 'low' } : {}),
           stream: true,
         }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
