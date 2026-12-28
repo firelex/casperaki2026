@@ -326,3 +326,15 @@ a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
 .mb-cell-on { background: var(--board); }
 .mb-cell-now { outline: 2px solid #1d1b26; outline-offset: -1px; }
 .mb-cell-on.mb-cell-now { background: #c040ff; }
+/* A writing book's examples: a sample (a passage set apart like a printed page) and a rewrite (before and after). */
+.mb-sample { margin: 0 0 13px; padding: 10px 14px 10px 16px; border-left: 4px solid var(--board); border-radius: 3px; background: #fffdf7; box-shadow: 2px 3px 0 rgb(0 0 0 / .1); break-inside: avoid; }
+.mb-sample-label, .mb-rewrite-label { display: block; margin-bottom: 4px; font: 13px/1 var(--pixel); letter-spacing: 1px; text-transform: uppercase; color: var(--board); }
+.mb-lines { font: 15px/1.5 Georgia, 'Times New Roman', serif; color: var(--ink-1); }
+.strip .mb-line { margin: 0; white-space: pre-wrap; }
+.strip .mb-gap { height: .75em; }
+.mb-rewrite { margin: 0 0 13px; display: flex; flex-direction: column; gap: 6px; break-inside: avoid; }
+.mb-rewrite-part { padding: 8px 14px 9px; border-radius: 3px; background: #fffdf7; box-shadow: 2px 3px 0 rgb(0 0 0 / .1); }
+.mb-rewrite-part.before { border-left: 4px solid #b8ad97; }
+.mb-rewrite-part.before .mb-rewrite-label { color: #8a8170; }
+.mb-rewrite-part.before .mb-lines { color: #5d574d; }
+.mb-rewrite-part.after { border-left: 4px solid var(--board); }

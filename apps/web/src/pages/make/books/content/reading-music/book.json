@@ -1,7 +1,11 @@
 {
+  "shelf": "music",
   "number": 1,
   "title": "Reading Music",
   "subtitle": "From five lines to your first whole tune",
   "blurb": "Those dots and lines on a page of music are a secret code, and it is much easier to crack than it looks. Chapter by chapter you will learn to read where each note sits, how long it lasts and when to stay silent, until you can read and play a whole tune by yourself. Every example plays, and its notes light up as they sound.",
-  "cover": { "board": "#2a6fdb", "ink": "#ffffff" }
+  "cover": {
+    "board": "#2a6fdb",
+    "ink": "#ffffff"
+  }
 }

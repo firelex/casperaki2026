@@ -251,6 +251,21 @@ export class Reader {
         }
         return box;
       }
+      case 'sample': {
+        const box = el('figure', 'mb-sample');
+        if (b.label) box.append(el('figcaption', 'mb-sample-label', b.label));
+        box.append(lines(b.lines));
+        return box;
+      }
+      case 'rewrite': {
+        const box = el('figure', 'mb-rewrite');
+        const before = el('div', 'mb-rewrite-part before');
+        before.append(el('span', 'mb-rewrite-label', 'Before'), lines(b.before));
+        const after = el('div', 'mb-rewrite-part after');
+        after.append(el('span', 'mb-rewrite-label', 'After'), lines(b.after));
+        box.append(before, after);
+        return box;
+      }
       case 'abc':
       case 'beat':
       case 'listen': {
@@ -543,6 +558,17 @@ export class Reader {
       else this.prev();
     });
   }
+}
+
+/** A passage's lines as written (a blank line: a gap), **bold** kept. */
+function lines(text: string[]): HTMLElement {
+  const box = el('div', 'mb-lines');
+  for (const t of text) {
+    const line = el('p', t.trim() ? 'mb-line' : 'mb-line mb-gap');
+    line.append(...inline(t));
+    box.append(line);
+  }
+  return box;
 }
 
 /** A drum grid: a row of steps per drum, the steps that play filled. */

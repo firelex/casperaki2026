@@ -31,6 +31,16 @@ describe('a chapter', () => {
   });
 });
 
+describe('a writing book\u2019s examples', () => {
+  it('keep a sample\u2019s lines and label, and split a rewrite at its "---"', () => {
+    const c = parseChapter(`${head}\n\`\`\`sample A haiku\n\nAn old silent pond\n\nA frog jumps in\n\`\`\`\n\n\`\`\`rewrite\nThe dog was sad.\n---\nThe dog lay with his nose on his paws.\n\`\`\`\n${end}`, 'w.md');
+    expect(c.blocks[0]).toEqual({ kind: 'sample', label: 'A haiku', lines: ['An old silent pond', '', 'A frog jumps in'] });
+    expect(c.blocks[1]).toEqual({ kind: 'rewrite', before: ['The dog was sad.'], after: ['The dog lay with his nose on his paws.'] });
+    expect(() => parseChapter(`${head}\n\`\`\`rewrite\nOnly one version.\n\`\`\`\n${end}`, 'r.md')).toThrow(/r\.md line 6: a rewrite is the first version, one line "---"/u);
+    expect(() => parseChapter(`${head}\n\`\`\`sample\n\n\`\`\`\n${end}`, 's.md')).toThrow(/a sample is empty/u);
+  });
+});
+
 describe('a drum grid', () => {
   it('names a drum it does not know, a bad cell, rows of different lengths and part beats', () => {
     expect(() => parseBeat(['cowbell: x . . .'], 'g')).toThrow(/no drum called "cowbell"/u);
@@ -43,10 +53,10 @@ describe('a drum grid', () => {
 
 describe('a book', () => {
   it('numbers its chapters from the file names, with no gaps', () => {
-    const json = JSON.stringify({ number: 1, title: 'T', subtitle: 'S', blurb: 'B', cover: { board: '#112233', ink: '#ffffff' } });
+    const json = JSON.stringify({ shelf: 'music', number: 1, title: 'T', subtitle: 'S', blurb: 'B', cover: { board: '#112233', ink: '#ffffff' } });
     const ch = `${head}\nText.\n${end}`;
     expect(makeBook('t', json, { '02-b.md': ch, '01-a.md': ch }).chapters.map((c) => [c.number, c.id])).toEqual([[1, 'a'], [2, 'b']]);
     expect(() => makeBook('t', json, { '01-a.md': ch, '03-c.md': ch })).toThrow(/t\/03-c\.md: chapter 2 expected here/u);
-    expect(() => makeBook('t', JSON.stringify({ number: 1, title: 'T', subtitle: 'S', blurb: 'B', cover: { board: 'red', ink: '#fff' } }), { '01-a.md': ch })).toThrow(/"cover" must be/u);
+    expect(() => makeBook('t', JSON.stringify({ shelf: 'music', number: 1, title: 'T', subtitle: 'S', blurb: 'B', cover: { board: 'red', ink: '#fff' } }), { '01-a.md': ch })).toThrow(/"cover" must be/u);
   });
 });

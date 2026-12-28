@@ -1,7 +1,11 @@
 {
+  "shelf": "music",
   "number": 4,
   "title": "Songwriting",
   "subtitle": "From a first idea to a finished song",
   "blurb": "Every song you love started as a tiny idea in somebody's head: a line, a hum, a tapping finger. This book shows you how to grow your own idea into a real song, with a verse, a chorus, words that fit and a tune that sticks. By the last page you will have written one, and you will know how to write the next.",
-  "cover": { "board": "#e0a100", "ink": "#2a1650" }
+  "cover": {
+    "board": "#e0a100",
+    "ink": "#2a1650"
+  }
 }

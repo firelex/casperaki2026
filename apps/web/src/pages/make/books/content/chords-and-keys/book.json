@@ -1,7 +1,11 @@
 {
+  "shelf": "music",
   "number": 2,
   "title": "Chords and Keys",
   "subtitle": "How notes team up",
   "blurb": "Why do some notes sound sweet together and others crunch? Why does one chord sound sunny and another sad, and why do thousands of songs use the same four chords? Build your own chords, find the home note of any tune and learn to put a melody on top.",
-  "cover": { "board": "#d8452e", "ink": "#fff3c4" }
+  "cover": {
+    "board": "#d8452e",
+    "ink": "#fff3c4"
+  }
 }

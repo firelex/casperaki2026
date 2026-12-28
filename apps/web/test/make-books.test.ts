@@ -1,42 +1,53 @@
 // MAKE's books (src/pages/make/books/content/<book>/): each folder makes a book (book.json and NN-<id>.md chapters in
-// the format of src/pages/make/books/format.ts), every score is ABC that abcjs reads without a warning, and each book
-// keeps to the shape its writers were given. MAKE_BOOK=<id> checks one book only (a writer checking their own).
+// the format of src/pages/make/books/format.ts), and each keeps to the shape its writers were given: a music book's
+// examples are scores, drum grids and before-and-afters (every score read by abcjs without a warning), a writing book's
+// are samples and rewrites.
+//   MAKE_BOOK=<id>          checks one book only (a writer checking their own)
+//   MAKE_BOOKS_DIR=drafts   checks the books being written in src/pages/make/books/drafts/ instead
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import abcjs from 'abcjs';
 import { describe, expect, it } from 'vitest';
 
-import { makeBook, type Block } from '../src/pages/make/books/format';
-import { booksFrom } from '../src/pages/make/books/library';
+import { booksFrom, makeBook, type Block, type Shelf } from '../src/pages/make/books/format';
 
-const CONTENT = new URL('../src/pages/make/books/content', import.meta.url).pathname;
+const BOOKS = new URL('../src/pages/make/books', import.meta.url).pathname;
+const dirName = process.env.MAKE_BOOKS_DIR ?? 'content';
+if (!['content', 'drafts'].includes(dirName)) throw new Error(`MAKE_BOOKS_DIR must be content or drafts, not "${dirName}"`);
+const DIR = join(BOOKS, dirName);
 const only = process.env.MAKE_BOOK;
-const folders = readdirSync(CONTENT, { withFileTypes: true }).filter((d) => d.isDirectory() && (!only || d.name === only)).map((d) => d.name);
+const folders = existsSync(DIR) ? readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && (!only || d.name === only)).map((d) => d.name) : [];
 
 const words = (blocks: Block[]) =>
   blocks.map((b) => ('text' in b ? (Array.isArray(b.text) ? b.text.join(' ') : b.text) : 'items' in b ? b.items.join(' ') : '')).join(' ').split(/\s+/u).filter(Boolean).length;
-const examples = (blocks: Block[]) => blocks.filter((b) => b.kind === 'abc' || b.kind === 'beat' || b.kind === 'listen');
+const EXAMPLES: Record<Shelf, { kinds: Block['kind'][]; min: number; max: number }> = {
+  music: { kinds: ['abc', 'beat', 'listen'], min: 2, max: 5 },
+  write: { kinds: ['sample', 'rewrite'], min: 2, max: 6 },
+};
 
 describe('MAKE\u2019s books', () => {
-  if (only) it(`has the book ${only}`, () => expect(folders).toEqual([only]));
+  if (only) it(`has the book ${only} in ${dirName}/`, () => expect(folders).toEqual([only]));
 
   for (const id of folders) {
     describe(id, () => {
-      const dir = join(CONTENT, id);
+      const dir = join(DIR, id);
       const files = readdirSync(dir);
       const book = makeBook(id, readFileSync(join(dir, 'book.json'), 'utf8'), Object.fromEntries(files.filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(dir, f), 'utf8')])));
+      const rule = EXAMPLES[book.shelf];
 
-      it('has eight chapters, each 450 to 1100 words with two to five examples', () => {
+      it(`has eight chapters, each 450 to 1100 words with ${rule.min} to ${rule.max} examples of its shelf's kinds`, () => {
         expect(files.filter((f) => f !== 'book.json' && !f.endsWith('.md')), 'only book.json and chapter files').toEqual([]);
         expect(book.chapters).toHaveLength(8);
         for (const c of book.chapters) {
           const n = words(c.blocks);
           expect(n, `${c.id}: ${n} words`).toBeGreaterThanOrEqual(450);
           expect(n, `${c.id}: ${n} words`).toBeLessThanOrEqual(1100);
-          const ex = examples(c.blocks).length;
-          expect(ex, `${c.id}: ${ex} examples`).toBeGreaterThanOrEqual(2);
-          expect(ex, `${c.id}: ${ex} examples`).toBeLessThanOrEqual(5);
+          const ex = c.blocks.filter((b) => ['abc', 'beat', 'listen', 'sample', 'rewrite'].includes(b.kind));
+          const wrong = ex.filter((b) => !rule.kinds.includes(b.kind)).map((b) => b.kind);
+          expect(wrong, `${c.id}: a ${book.shelf} book's examples are ${rule.kinds.join(', ')}`).toEqual([]);
+          expect(ex.length, `${c.id}: ${ex.length} examples`).toBeGreaterThanOrEqual(rule.min);
+          expect(ex.length, `${c.id}: ${ex.length} examples`).toBeLessThanOrEqual(rule.max);
           expect(c.summary.length, `${c.id}: summary under 90 characters`).toBeLessThan(90);
         }
       });
@@ -59,12 +70,15 @@ describe('MAKE\u2019s books', () => {
     });
   }
 
-  if (!only) {
-    it('make the shelf in their numbers\u2019 order, numbered from 1 with no two the same', () => {
-      const json = Object.fromEntries(folders.map((f) => [`./content/${f}/book.json`, readFileSync(join(CONTENT, f, 'book.json'), 'utf8')]));
-      const md = Object.fromEntries(folders.flatMap((f) => readdirSync(join(CONTENT, f)).filter((x) => x.endsWith('.md')).map((x) => [`./content/${f}/${x}`, readFileSync(join(CONTENT, f, x), 'utf8')])));
+  if (!only && dirName === 'content') {
+    it('stand on their shelves in their numbers\u2019 order, each shelf numbered from 1 with no two the same', () => {
+      const json = Object.fromEntries(folders.map((f) => [`./content/${f}/book.json`, readFileSync(join(DIR, f, 'book.json'), 'utf8')]));
+      const md = Object.fromEntries(folders.flatMap((f) => readdirSync(join(DIR, f)).filter((x) => x.endsWith('.md')).map((x) => [`./content/${f}/${x}`, readFileSync(join(DIR, f, x), 'utf8')])));
       const books = booksFrom(json, md);
-      expect(books.map((b) => b.number)).toEqual(books.map((_, i) => i + 1));
+      for (const shelf of ['music', 'write'] as const) {
+        const on = books.filter((b) => b.shelf === shelf);
+        expect(on.map((b) => b.number), `the ${shelf} shelf`).toEqual(on.map((_, i) => i + 1));
+      }
     });
   }
 });

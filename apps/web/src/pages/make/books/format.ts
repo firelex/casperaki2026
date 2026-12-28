@@ -11,6 +11,10 @@
 //                     and "steps: 4" (steps per beat, 4 by default) before them
 //   ```listen effect=reverb   a before-and-after: the score (ABC) or drum grid below it, played with the effect on or
 //                     off (effects: EFFECTS below; "source=beat" when the body is a drum grid)
+// The writing books (make·write's shelf) have their own two kinds of example instead:
+//   ```sample A story opening   a passage to read, set apart like a printed page (its line breaks kept: poems and
+//                     scripts); the words after "sample" are its label (optional)
+//   ```rewrite        a before-and-after of some writing: the first version, a line "---", the better version
 //   # Things to try   the last section of every chapter: ideas to try at the piano, in Studio or out loud.
 
 export type Block =
@@ -21,7 +25,13 @@ export type Block =
   | { kind: 'tip'; text: string[] }
   | { kind: 'abc'; abc: string }
   | { kind: 'beat'; beat: Beat }
-  | { kind: 'listen'; effect: Effect; source: { abc: string } | { beat: Beat } };
+  | { kind: 'listen'; effect: Effect; source: { abc: string } | { beat: Beat } }
+  | { kind: 'sample'; label: string | null; lines: string[] }
+  | { kind: 'rewrite'; before: string[]; after: string[] };
+
+/** The two shelves: make·music's Learn and make·write's Learn. */
+export const SHELVES = ['music', 'write'] as const;
+export type Shelf = (typeof SHELVES)[number];
 
 export const DRUMS = ['kick', 'snare', 'hat', 'open', 'clap', 'tom', 'crash'] as const;
 export type Drum = (typeof DRUMS)[number];
@@ -48,6 +58,8 @@ export interface Chapter {
 }
 
 export interface BookInfo {
+  /** Which Learn shelf it stands on; numbered from 1 on each. */
+  shelf: Shelf;
   number: number;
   title: string;
   subtitle: string;
@@ -130,8 +142,27 @@ export function parseChapter(md: string, name: string): Omit<Chapter, 'id' | 'nu
       if (end < 0) throw new Error(`${name}: an example opened at line ${offset + i + 1} is not closed with \`\`\``);
       const body = lines.slice(i + 1, end);
       const kind = fence[1]!;
-      const opts = Object.fromEntries(fence[2]!.trim().split(/\s+/u).filter(Boolean).map((o) => o.split('=') as [string, string]));
       const where = `${name} line ${offset + i + 1}`;
+      if (kind === 'sample') {
+        const label = fence[2]!.trim();
+        const sampleLines = trimBlank(body);
+        if (!sampleLines.length) throw new Error(`${where}: a sample is empty`);
+        blocks.push({ kind: 'sample', label: label || null, lines: sampleLines });
+        i = end;
+        continue;
+      }
+      if (kind === 'rewrite') {
+        if (fence[2]!.trim()) throw new Error(`${where}: a rewrite takes no label`);
+        const cut = body.indexOf('---');
+        if (cut < 0 || body.indexOf('---', cut + 1) >= 0) throw new Error(`${where}: a rewrite is the first version, one line "---", then the better version`);
+        const before = trimBlank(body.slice(0, cut));
+        const after = trimBlank(body.slice(cut + 1));
+        if (!before.length || !after.length) throw new Error(`${where}: a rewrite needs both versions`);
+        blocks.push({ kind: 'rewrite', before, after });
+        i = end;
+        continue;
+      }
+      const opts = Object.fromEntries(fence[2]!.trim().split(/\s+/u).filter(Boolean).map((o) => o.split('=') as [string, string]));
       if (kind === 'abc') {
         if (Object.keys(opts).length) throw new Error(`${where}: an abc example takes no options`);
         blocks.push({ kind: 'abc', abc: body.join('\n') });
@@ -145,7 +176,7 @@ export function parseChapter(md: string, name: string): Omit<Chapter, 'id' | 'nu
         if (source !== 'abc' && source !== 'beat') throw new Error(`${where}: source must be abc or beat, not "${source}"`);
         for (const k of Object.keys(opts)) if (k !== 'effect' && k !== 'source') throw new Error(`${where}: unknown option "${k}"`);
         blocks.push({ kind: 'listen', effect: effect as Effect, source: source === 'beat' ? { beat: parseBeat(body, where) } : { abc: body.join('\n') } });
-      } else throw new Error(`${where}: unknown kind of example "${kind}" (abc, beat or listen)`);
+      } else throw new Error(`${where}: unknown kind of example "${kind}" (abc, beat, listen, sample or rewrite)`);
       i = end;
       continue;
     }
@@ -177,12 +208,22 @@ export function parseChapter(md: string, name: string): Omit<Chapter, 'id' | 'nu
   return { title: meta.title!, summary: meta.summary!, blocks };
 }
 
+/** Lines without the blank ones at the start and end. */
+function trimBlank(lines: string[]): string[] {
+  let a = 0;
+  let b = lines.length;
+  while (a < b && !lines[a]!.trim()) a++;
+  while (b > a && !lines[b - 1]!.trim()) b--;
+  return lines.slice(a, b);
+}
+
 const COLOUR = /^#[0-9a-f]{6}$/u;
 
 export function parseBookInfo(json: unknown, name: string): BookInfo {
   if (typeof json !== 'object' || json === null) throw new Error(`${name}: not an object`);
   const j = json as Record<string, unknown>;
-  for (const k of Object.keys(j)) if (!['number', 'title', 'subtitle', 'blurb', 'cover'].includes(k)) throw new Error(`${name}: unknown key "${k}"`);
+  for (const k of Object.keys(j)) if (!['shelf', 'number', 'title', 'subtitle', 'blurb', 'cover'].includes(k)) throw new Error(`${name}: unknown key "${k}"`);
+  if (!(SHELVES as readonly unknown[]).includes(j.shelf)) throw new Error(`${name}: "shelf" must be ${SHELVES.map((x) => `"${x}"`).join(' or ')}`);
   const text = (k: string) => {
     if (typeof j[k] !== 'string' || !(j[k] as string).trim()) throw new Error(`${name}: "${k}" must be text`);
     return j[k] as string;
@@ -190,7 +231,7 @@ export function parseBookInfo(json: unknown, name: string): BookInfo {
   if (!Number.isInteger(j.number)) throw new Error(`${name}: "number" must be a whole number`);
   const cover = j.cover as Record<string, unknown> | undefined;
   if (!cover || !COLOUR.test(String(cover.board)) || !COLOUR.test(String(cover.ink))) throw new Error(`${name}: "cover" must be { "board": "#rrggbb", "ink": "#rrggbb" }`);
-  return { number: j.number as number, title: text('title'), subtitle: text('subtitle'), blurb: text('blurb'), cover: { board: String(cover.board), ink: String(cover.ink) } };
+  return { shelf: j.shelf as Shelf, number: j.number as number, title: text('title'), subtitle: text('subtitle'), blurb: text('blurb'), cover: { board: String(cover.board), ink: String(cover.ink) } };
 }
 
 /** A book from its folder's files: book.json's text and each chapter file's name and text. */
@@ -206,4 +247,28 @@ export function makeBook(id: string, bookJson: string, chapterFiles: Record<stri
     });
   if (!chapters.length) throw new Error(`${id}: a book needs at least one chapter`);
   return { id, ...info, chapters };
+}
+
+/** Builds the books from files keyed "./content/<book>/<file>"; on each shelf, a book's number orders it. */
+export function booksFrom(jsonFiles: Record<string, string>, chapterFiles: Record<string, string>): Book[] {
+  const books = Object.entries(jsonFiles).map(([path, json]) => {
+    const id = /^\.\/content\/([a-z0-9-]+)\/book\.json$/u.exec(path)?.[1];
+    if (!id) throw new Error(`MAKE's books: a book folder is named in lower case letters, digits and dashes: ${path}`);
+    const chapters = Object.fromEntries(
+      Object.entries(chapterFiles)
+        .filter(([p]) => p.startsWith(`./content/${id}/`))
+        .map(([p, md]) => [p.slice(`./content/${id}/`.length), md]),
+    );
+    return makeBook(id, json, chapters);
+  });
+  for (const p of Object.keys(chapterFiles)) {
+    const folder = /^\.\/content\/([^/]+)\//u.exec(p)?.[1];
+    if (!books.some((b) => b.id === folder)) throw new Error(`MAKE's books: ${p} is in a folder without a book.json`);
+  }
+  books.sort((a, b) => a.shelf.localeCompare(b.shelf) || a.number - b.number);
+  for (let i = 1; i < books.length; i++) {
+    const [p, b] = [books[i - 1]!, books[i]!];
+    if (p.shelf === b.shelf && p.number === b.number) throw new Error(`MAKE's books: two books on the ${b.shelf} shelf are number ${b.number}`);
+  }
+  return books;
 }

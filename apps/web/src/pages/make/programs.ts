@@ -1,5 +1,6 @@
 import { CASPERAKI64 } from '../../layout/suite';
-import { MUSIC_BOOKS } from './books/library';
+import type { Book } from './books/format';
+import { MUSIC_BOOKS, WRITE_BOOKS } from './books/library';
 
 /**
  * Casperaki 64's MAKE is two programs (owner, 2026-12-28), laid out like BUILD (casperaki code) and THINK (casperaki
@@ -81,6 +82,14 @@ const MUSIC_FROM_CODE: ShelfBook = {
   link: { href: `${CASPERAKI64}/code/?from=make#learn/music-from-code` },
 };
 
+/** One of MAKE's own books on its shelf: it opens in MAKE's reader. */
+function onShelf(b: Book): ShelfBook {
+  return {
+    id: b.id, number: `Book ${b.number}`, title: b.title, subtitle: b.subtitle, blurb: b.blurb,
+    board: b.cover.board, ink: b.cover.ink, series: 'casperaki make', link: { to: `/make/${b.shelf}/learn/${b.id}` },
+  };
+}
+
 export const WRITE_TABS: readonly WriteTab[] = [
   {
     id: 'stories', name: 'Stories', to: '/make/write/stories', match: ['/make/write/stories'], one: 'story',
@@ -120,10 +129,7 @@ export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
     shelfLead: 'Books about music to read next to the studio and the schools.',
     // MAKE's own books (books/content/), then Music from Code from casperaki code's library.
     books: [
-      ...MUSIC_BOOKS.map((b): ShelfBook => ({
-        id: b.id, number: `Book ${b.number}`, title: b.title, subtitle: b.subtitle, blurb: b.blurb,
-        board: b.cover.board, ink: b.cover.ink, series: 'casperaki make', link: { to: `/make/music/learn/${b.id}` },
-      })),
+      ...MUSIC_BOOKS.map(onShelf),
       MUSIC_FROM_CODE,
     ],
   },
@@ -135,7 +141,7 @@ export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
     learn: { name: 'Learn', to: '/make/write/learn', match: ['/make/write/learn'] },
     tabs: WRITE_TABS,
     shelfLead: 'Books about writing: how stories, poems and scripts are made.',
-    books: [],
+    books: WRITE_BOOKS.map(onShelf),
   },
 };
 

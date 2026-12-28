@@ -14,7 +14,7 @@ import { MAKE_PROGRAMS, WRITE_TABS, type MakeProgramId, type ShelfBook } from '.
  *   /make/music/learn    → make·music's bookshelf
  *   /make/write          → make·write's first tab, Stories
  *   /make/write/<tab>    → a make·write tab: your stories (poems...), the page, the helper
- *   /make/write/learn    → make·write's bookshelf
+ *   /make/write/learn    → make·write's bookshelf; /make/<music|write>/learn/<book>(/<chapter>) a book
  * Public, like the start page: Studio and the schools ask to sign in. Any other address under /make says that MAKE has
  * no such page, naming it.
  */
@@ -24,10 +24,12 @@ export function MakeRoutes() {
       <Route index element={<Navigate to={MAKE_PROGRAMS.music.home} replace />} />
       <Route path="music" element={<MusicDesk />} />
       <Route path="music/learn" element={<LearnTab program="music" />} />
-      <Route path="music/learn/:book" element={<BookReader />} />
-      <Route path="music/learn/:book/:chapter" element={<BookReader />} />
+      <Route path="music/learn/:book" element={<BookReader shelf="music" />} />
+      <Route path="music/learn/:book/:chapter" element={<BookReader shelf="music" />} />
       <Route path="write" element={<Navigate to={WRITE_TABS[0].to} replace />} />
       <Route path="write/learn" element={<LearnTab program="write" />} />
+      <Route path="write/learn/:book" element={<BookReader shelf="write" />} />
+      <Route path="write/learn/:book/:chapter" element={<BookReader shelf="write" />} />
       {WRITE_TABS.map((t) => (
         <Route key={t.id} path={`write/${t.id}`} element={<WriteDesk key={t.id} tab={t} />} />
       ))}
