@@ -88,7 +88,7 @@ describe('make·music', () => {
     const page = at('/make/music/learn');
     expect(tabs(page, 'music').filter((t) => t.lit).map((t) => t.name)).toEqual(['Learn']);
     expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Music from Code']);
-    expect(page).toContain('href="https://casperaki64.test/code/#learn/music-from-code"');
+    expect(page).toContain('href="https://casperaki64.test/code/?from=make#learn/music-from-code"');
   });
 });
 

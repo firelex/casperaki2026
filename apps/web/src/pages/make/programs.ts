@@ -76,7 +76,7 @@ const MUSIC_FROM_CODE: ShelfBook = {
   board: '#5b2a86',
   ink: '#ffd23f',
   series: 'casperaki code',
-  href: `${CASPERAKI64}/code/#learn/music-from-code`,
+  href: `${CASPERAKI64}/code/?from=make#learn/music-from-code`,
 };
 
 export const WRITE_TABS: readonly WriteTab[] = [
