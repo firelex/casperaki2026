@@ -307,7 +307,10 @@ a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
 .strip-end { display: block; height: 1px; }
 /* MAKE's examples on the page, where code has its code boxes: a score or a drum grid, with Play (and an effect switch). */
 .mb-example { margin: 0 0 13px; padding: 10px 12px 10px; border-radius: 6px; background: #fffdf7; border-left: 4px solid var(--board); box-shadow: 2px 3px 0 rgb(0 0 0 / .12); break-inside: avoid; }
-.mb-score svg { display: block; }
+/* A score still wider than the page (its lines wrap first) scrolls sideways in its box instead of being cut off. */
+.mb-scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: #c9b9d9 transparent; }
+.mb-scroll > .mb-score { width: max-content; min-width: 100%; }
+.mb-score svg { display: block; max-width: none; }
 .mb-score .mb-note-on, .mb-score .mb-note-on * { fill: #c040ff; stroke: #c040ff; }
 .mb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .mb-play { font: 500 13px var(--sans); color: #fff; background: #c040ff; border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer; }

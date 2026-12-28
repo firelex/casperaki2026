@@ -40,7 +40,11 @@ const EFFECT_NAME: Record<Effect, string> = {
 };
 /** A score drawn large enough for a child to read, across its box (`width`: the box's inner width). */
 const SCALE = 1.3;
-const abcOptions = (width: number) => ({ add_classes: true, staffwidth: Math.max(160, (width - 8) / SCALE), scale: SCALE, paddingtop: 4, paddingbottom: 4, paddingleft: 0, paddingright: 0 });
+/** A line longer than the page wraps onto the next, as in printed music (what still does not fit scrolls sideways). */
+const abcOptions = (width: number) => ({
+  add_classes: true, staffwidth: Math.max(160, (width - 8) / SCALE), scale: SCALE, paddingtop: 4, paddingbottom: 4, paddingleft: 0, paddingright: 0,
+  wrap: { minSpacing: 1.6, maxSpacing: 2.6, preferredMeasuresPerLine: 4 },
+});
 /** The score with its last line stretched across the staff too (abcjs stretches only lines that wrap). */
 const stretched = (abc: string) => abc.replace(/^(X:.*)$/mu, '$1\n%%stretchlast true');
 const LOOPS = 4;
@@ -167,7 +171,7 @@ export class Reader {
     strip.style.columnWidth = `${cw}px`;
     strip.style.columnGap = `${GAP}px`;
     // The scores, drawn at the page's width before anything is measured (their height depends on it).
-    strip.querySelectorAll<HTMLElement>('[data-abc]').forEach((box) => abcjs.renderAbc(box, stretched(this.abcOf(box.dataset.abc!)), abcOptions(box.clientWidth)));
+    strip.querySelectorAll<HTMLElement>('[data-abc]').forEach((box) => abcjs.renderAbc(box, stretched(this.abcOf(box.dataset.abc!)), abcOptions(box.parentElement!.clientWidth)));
     const step = cw + GAP;
     const origin = strip.getBoundingClientRect().left;
     const pageAt = (e: Element) => Math.round((e.getBoundingClientRect().left - origin) / step);
@@ -257,9 +261,12 @@ export class Reader {
         const beat = b.kind === 'beat' ? b.beat : b.kind === 'listen' && 'beat' in b.source ? b.source.beat : null;
         if (beat) box.append(grid(beat));
         else {
+          // abcjs sets overflow: hidden on the box it draws in, so the scrolling is the box around it.
+          const scroll = el('div', 'mb-scroll');
           const score = el('div', 'mb-score');
           score.dataset.abc = key;
-          box.append(score);
+          scroll.append(score);
+          box.append(scroll);
         }
         const controls = el('div', 'mb-controls');
         const go = el('button', 'mb-play', '▶ Play');
@@ -458,7 +465,7 @@ export class Reader {
       // Drawn again in this page, so the notes to light are this page's.
       const scoreBox = box.querySelector<HTMLElement>('.mb-score')!;
       const abc = this.abcOf(key);
-      const [tune] = abcjs.renderAbc(scoreBox, stretched(abc), abcOptions(scoreBox.clientWidth));
+      const [tune] = abcjs.renderAbc(scoreBox, stretched(abc), abcOptions(scoreBox.parentElement!.clientWidth));
       if (!tune) throw new Error(`${this.book.title}: abcjs drew no tune for ${key}`);
       const perQuarter = 60 / abcTempo(abc);
       const notes = pieceNotes(tune.setUpAudio({}).tracks).map((n) => {
