@@ -27,3 +27,14 @@
 .poem-scheme { margin-right: auto; }
 .poem-scheme strong { letter-spacing: 0.08em; color: #4a4658; }
 .poem-scheme-error { color: #a1361f; }
+
+/* The poem with the syllables of each line beside it: the counts sit on a mirror of the text behind the textarea
+   (the same font, padding and wrapping, scrolled with it), in the space the textarea leaves on its right. */
+.poem-write { position: relative; flex: 1; min-height: 0; }
+.poem-write > .make-paper-text { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; box-sizing: border-box; padding-right: 3.2em; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4; scrollbar-gutter: stable; }
+.poem-mirror { overflow: hidden; color: transparent; pointer-events: none; user-select: none; }
+.poem-text { overflow-y: auto; z-index: 1; }
+.poem-line { position: relative; }
+.poem-count { position: absolute; top: 0; left: 100%; margin-left: 0.8em; font: 600 13px/30.6px system-ui, sans-serif; color: #8a7fb0; }
+.poem-count-unknown { color: #b0782a; }
+.poem-unknown { color: #b0782a; }

@@ -10,15 +10,30 @@ import { describe, expect, it, vi } from 'vitest';
 import { WRITE_TABS } from '../src/pages/make/programs';
 import { PoemView } from '../src/pages/make/write/PoemPage';
 import { fetchRhymeScheme, IDLE, lookUpRhymes, SORRY, wordAt, type RhymeScheme, type RhymeState } from '../src/pages/make/write/rhymes';
+import type { SyllableCounts } from '../src/pages/make/write/stanzas';
 import type { Piece } from '../src/pages/make/writings';
 
 const POEM = 'My cat sat on the mat,\nand wore a funny hat.';
 const tab = WRITE_TABS.find((t) => t.id === 'poems')!;
 const piece = (text: string): Piece => ({ id: 'p1', kind: 'poems', title: 'My Cat', text, updatedAt: '2026-12-28T10:00:00Z' }) as Piece;
 const noop = () => undefined;
-const view = (state: RhymeState, scheme: RhymeScheme | null = null) =>
+const view = (state: RhymeState, scheme: RhymeScheme | null = null, counts: SyllableCounts | null = null, text = POEM) =>
   renderToStaticMarkup(
-    createElement(PoemView, { piece: piece(POEM), tab, state, scheme, onTitle: noop, onText: noop, onSelect: noop, onRhymes: noop, onCopy: noop, onClose: noop }),
+    createElement(PoemView, {
+      piece: piece(text),
+      tab,
+      state,
+      scheme,
+      counts,
+      onTitle: noop,
+      onText: noop,
+      onSelect: noop,
+      onRhymes: noop,
+      onCopy: noop,
+      onClose: noop,
+      onScroll: noop,
+      onNewStanza: noop,
+    }),
   );
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 

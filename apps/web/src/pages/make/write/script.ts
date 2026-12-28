@@ -30,7 +30,8 @@ export const KINDS: Kind[] = ['scene', 'action', 'character', 'parenthetical', '
 /** The names on screen. */
 export const KIND_LABEL: Record<Kind, string> = {
   scene: 'Scene heading',
-  action: 'Action',
+  // Screenwriters call it "action"; children know it better as the scene's description. (The kind id stays 'action'.)
+  action: 'Scene description',
   character: 'Character',
   parenthetical: 'Parenthetical',
   dialogue: 'Dialogue',
@@ -40,7 +41,7 @@ export const KIND_LABEL: Record<Kind, string> = {
 /** What an empty element of each kind shows in grey. */
 export const KIND_PLACEHOLDER: Record<Kind, string> = {
   scene: 'INT. KITCHEN - DAY',
-  action: 'What we see happen',
+  action: 'Rain on the window. Gran counts the jam jars.',
   character: 'NAME',
   parenthetical: 'how it is said',
   dialogue: 'What they say',
@@ -296,4 +297,33 @@ export function suggestions(elements: ScriptElement[], index: number): string[] 
     return ['DAY', 'NIGHT'].filter((t) => t.startsWith(m[2]) && t !== m[2]).map((t) => `${m[1]} - ${t}`);
   }
   return [];
+}
+
+// ---- Scenes ----
+
+/** The script's scenes, numbered in order: each scene heading's element index, number and words. */
+export function scenes(elements: ScriptElement[]): { index: number; number: number; text: string }[] {
+  const out: { index: number; number: number; text: string }[] = [];
+  elements.forEach((e, index) => {
+    if (e.kind === 'scene') out.push({ index, number: out.length + 1, text: e.text });
+  });
+  return out;
+}
+
+/** The index of the scene (in scenes()) that element `index` is in, or -1 before the first scene heading. */
+export function sceneAt(elements: ScriptElement[], index: number): number {
+  return scenes(elements).filter((s) => s.index <= index).length - 1;
+}
+
+/**
+ * A new scene: an empty scene heading at the end of the script, with the caret in it. When the script already ends in
+ * an empty element (but a speech's empty dialogue), that element becomes the scene heading instead of leaving it
+ * empty above.
+ */
+export function newScene(elements: ScriptElement[]): Edit {
+  const last = elements[elements.length - 1];
+  if (last && last.text === '' && last.kind !== 'dialogue' && last.kind !== 'parenthetical') {
+    return { elements: replaceAt(elements, elements.length - 1, { kind: 'scene', text: '' }), focus: { index: elements.length - 1, caret: 0 } };
+  }
+  return { elements: [...elements, { kind: 'scene', text: '' }], focus: { index: elements.length, caret: 0 } };
 }

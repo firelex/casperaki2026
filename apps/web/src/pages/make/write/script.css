@@ -37,3 +37,9 @@
 .script-offer button[aria-selected='true'], .script-offer button:hover { background: #ece4fb; }
 /* The closing bracket straight after the words: the box as wide as what is in it (or its example), up to the column. */
 .script-parenthetical textarea { flex: 0 1 auto; field-sizing: content; min-width: 1ch; }
+
+/* The New scene button and the list of scenes that jumps to one. */
+.script-scenes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.script-tool { border: 1px solid #d8cfb8; border-radius: 999px; background: #f3ecdb; padding: 3px 10px; font: 600 12px/1.4 system-ui, sans-serif; color: #2a2638; cursor: pointer; }
+.script-tool:hover { background: #eadfc4; }
+.script-scene-list { max-width: 22em; border: 1px solid #d8cfb8; border-radius: 999px; background: #fffdf7; padding: 3px 8px; font: 600 12px/1.4 system-ui, sans-serif; color: #4a4658; cursor: pointer; }

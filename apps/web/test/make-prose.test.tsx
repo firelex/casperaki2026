@@ -17,9 +17,27 @@ const sse = (...events: unknown[]) => new Response(events.map((e) => `data: ${JS
 const tab = (id: string) => WRITE_TABS.find((t) => t.id === id)!;
 const piece = (text: string): Piece => ({ id: 'p1', kind: 'stories', title: 'The Angry Boy', text, updatedAt: '2026-12-28T10:00:00Z' }) as Piece;
 const noop = () => undefined;
-const view = (text: string, state: CheckState, id = 'stories') =>
+const view = (text: string, state: CheckState, id = 'stories', caret = 0) =>
   renderToStaticMarkup(
-    createElement(ProseView, { piece: piece(text), tab: tab(id), state, onTitle: noop, onText: noop, onScroll: noop, onCheck: noop, onShow: noop, onFix: noop, onDismiss: noop, onClose: noop }),
+    createElement(ProseView, {
+      piece: piece(text),
+      tab: tab(id),
+      state,
+      caret,
+      onTitle: noop,
+      onText: noop,
+      onScroll: noop,
+      onCheck: noop,
+      onCaret: noop,
+      onNewChapter: noop,
+      onGoToChapter: noop,
+      onRenumber: noop,
+      onCheckChapter: noop,
+      onShow: noop,
+      onFix: noop,
+      onDismiss: noop,
+      onClose: noop,
+    }),
   );
 
 async function check(o: { kind: 'spelling' | 'writing'; text: string; selection?: { start: number; end: number }; answer: Response | (() => Promise<Response>) }) {

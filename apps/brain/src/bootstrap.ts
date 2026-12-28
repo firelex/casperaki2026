@@ -82,6 +82,7 @@ import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
 import { createMakeAssistantRouter } from './assistant/makeRoute.js';
 import { createRhymeRouter } from './make/rhymeRoute.js';
+import { createSyllableRouter } from './make/syllableRoute.js';
 import { createMakeCheckRouter } from './make/checkRoute.js';
 import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
 import { VideoService } from './video/videoService.js';
@@ -628,6 +629,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createMakeAssistantRouter({ llm: assistantLlm }));
   app.use(createRhymeRouter());
+  app.use(createSyllableRouter());
   app.use(createMakeCheckRouter({ llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
   app.use(

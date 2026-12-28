@@ -38,3 +38,7 @@
 .prose-fix { border: 1px solid #c9b88f; border-radius: 999px; background: #fff; padding: 3px 10px; font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
 .prose-dismiss { border: 0; background: transparent; font-size: 18px; line-height: 1; color: #8a8496; cursor: pointer; }
 .prose-dismiss:hover { color: #2a2638; }
+
+/* A book's chapters: the New chapter button, the list that jumps to a chapter, and the renumber button. */
+.prose-chapter-list { max-width: 16em; border: 1px solid #d6ccb2; border-radius: 999px; background: #fffdf7; padding: 4px 10px; font: 600 14px/1.2 system-ui, sans-serif; color: #2a2638; cursor: pointer; }
+.prose-renumber { border-color: #e0b04a; background: #fbefcc; }

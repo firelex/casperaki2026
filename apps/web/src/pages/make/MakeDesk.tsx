@@ -10,6 +10,7 @@ import type { MakeProgramId, WriteTab } from './programs';
 import { PoemPage } from './write/PoemPage';
 import { ProsePage } from './write/ProsePage';
 import { ScriptPage } from './write/ScriptPage';
+import { FileButtons } from './write/FileButtons';
 import { words } from './write/words';
 import { useShelf, type Piece } from './writings';
 
@@ -137,6 +138,15 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
         <button type="button" className="make-go make-new" onClick={() => setOpenId(add(tab.id).id)}>
           + New {tab.one}
         </button>
+        <FileButtons
+          tab={tab}
+          open={open}
+          onImported={({ title, text }) => {
+            const piece = add(tab.id);
+            update(piece.id, { title, text });
+            setOpenId(piece.id);
+          }}
+        />
         {mine.length === 0 ? (
           <p className="make-quiet">Nothing here yet. Start your first {tab.one}!</p>
         ) : (

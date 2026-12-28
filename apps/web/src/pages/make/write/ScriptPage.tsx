@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 
 import type { WriteTab } from '../programs';
 import type { Piece } from '../writings';
-import { applyKey, CAPITALS, KIND_LABEL, KIND_PLACEHOLDER, KINDS, parseScript, serializeScript, suggestions, upperKeep, withKind, type EditKey, type Kind, type ScriptElement } from './script';
+import { applyKey, CAPITALS, KIND_LABEL, KIND_PLACEHOLDER, KINDS, newScene, parseScript, sceneAt, scenes, serializeScript, suggestions, upperKeep, withKind, type EditKey, type Kind, type ScriptElement } from './script';
 import { words } from './words';
 import './script.css';
 
 /** What each kind is for, in the help under "How a script is laid out". */
 const KIND_HELP: Record<Kind, string> = {
   scene: 'where and when: INT. (inside) or EXT. (outside), the place, then DAY or NIGHT',
-  action: 'what we see happen, in the present tense',
+  action: 'what we see and hear in the scene, in the present tense. Screenwriters call this “action”',
   character: 'the name of who speaks, in capitals',
   parenthetical: 'how a line is said, in brackets, under the name',
   dialogue: 'what they say, under their name',
@@ -117,11 +117,43 @@ export function ScriptPage({ piece, tab, onChange }: { piece: Piece; tab: WriteT
 
   const setKind = (kind: Kind) => commit(replace(at, withKind(elements[at], kind)), { index: at, caret: box(at).selectionEnd });
   const take = (text: string) => commit(replace(at, { kind: elements[at].kind, text }), { index: at, caret: text.length });
+  const addScene = () => {
+    const edit = newScene(elements);
+    commit(edit.elements, edit.focus);
+  };
+  const sceneList = scenes(elements);
+  const currentScene = sceneAt(elements, at);
 
   return (
     <div className={`make-paper make-paper-${tab.id}`}>
       <input className="make-paper-title" value={piece.title} placeholder={`Title of your ${tab.one}`} aria-label="Title" onChange={(e) => onChange({ title: e.target.value })} />
       <div className="script-tools">
+        <div className="script-scenes">
+          <button type="button" className="script-tool" onClick={addScene}>
+            New scene
+          </button>
+          {sceneList.length > 0 && (
+            <select
+              className="script-scene-list"
+              aria-label="Go to a scene"
+              value={currentScene >= 0 ? String(currentScene) : ''}
+              onChange={(e) => {
+                if (e.target.value !== '') focusAt(sceneList[Number(e.target.value)].index, 0);
+              }}
+            >
+              {currentScene < 0 && (
+                <option value="" disabled>
+                  Go to a scene
+                </option>
+              )}
+              {sceneList.map((sc, i) => (
+                <option key={sc.index} value={String(i)}>
+                  {sc.number}. {sc.text.trim() || '(no heading yet)'}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         <div className="script-kinds" role="group" aria-label="Kind of line">
           {KINDS.map((k) => (
             <button key={k} type="button" className="script-kind" aria-pressed={elements[at].kind === k} onMouseDown={(e) => e.preventDefault()} onClick={() => setKind(k)}>
@@ -135,7 +167,7 @@ export function ScriptPage({ piece, tab, onChange }: { piece: Piece; tab: WriteT
               <kbd>Tab</kbd> takes the suggestion ·{' '}
             </>
           ) : null}
-          <kbd>Enter</kbd> next line · <kbd>Tab</kbd> change the kind · <kbd>Shift</kbd>+<kbd>Tab</kbd> back
+          <kbd>Enter</kbd> next line (after a scene heading comes its Scene description) · <kbd>Tab</kbd> change the kind · <kbd>Shift</kbd>+<kbd>Tab</kbd> back
         </p>
         <details className="script-help">
           <summary>How a script is laid out</summary>
@@ -147,7 +179,7 @@ export function ScriptPage({ piece, tab, onChange }: { piece: Piece; tab: WriteT
             ))}
           </ul>
           <p>
-            Writing a play? Write each speech as an Action line, like GRAN: Where have you been? Read more in{' '}
+            Writing a play? Write each speech as a Scene description line, like GRAN: Where have you been? Read more in{' '}
             <Link to="/make/write/learn/writing-scripts/the-page">How a play is set out</Link> and{' '}
             <Link to="/make/write/learn/writing-scripts/film">Writing for film and video</Link>.
           </p>
