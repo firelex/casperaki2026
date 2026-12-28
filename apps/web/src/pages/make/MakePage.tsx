@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
 import { BookReader } from './books/BookReader';
+import { fitWords } from './books/fit';
 import { MusicDesk, WriteDesk } from './MakeDesk';
 import { MAKE_PROGRAMS, WRITE_TABS, type MakeProgramId, type ShelfBook } from './programs';
 
@@ -72,19 +73,49 @@ export function LearnTab({ program }: { program: MakeProgramId }) {
   );
 }
 
+/** A title kept as big as fits its box (fitWords), sized again when the pixel font is in and when the box resizes. */
+function useFitWords<T extends HTMLElement>(largest: number, text: string) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) throw new Error(`useFitWords: the title "${text}" is not mounted`);
+    let live = true;
+    let width = -1;
+    const fit = () => {
+      if (!live || el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitWords(el, largest);
+    };
+    fit();
+    void document.fonts.ready.then(() => {
+      width = -1;
+      fit();
+    });
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [largest, text]);
+  return ref;
+}
+
 function BookOnShelf({ book }: { book: ShelfBook }) {
+  const cover = useFitWords<HTMLSpanElement>(30, book.title);
+  const heading = useFitWords<HTMLHeadingElement>(32, book.title);
   return (
     <article className="make-book">
       <BookLink link={book.link} className="make-cover" style={{ background: book.board, color: book.ink }} aria-label={`Read ${book.title}`}>
         <span className="make-cover-number">{book.number}</span>
-        <span className="make-cover-title" style={{ ['--chars' as string]: Math.max(...book.title.split(/\s+/u).map((w) => w.length)) }}>
+        <span ref={cover} className="make-cover-title">
           {book.title}
         </span>
         <span className="make-cover-sub">{book.subtitle}</span>
         <span className="make-cover-series">{book.series}</span>
       </BookLink>
       <div className="make-book-text">
-        <h2 className="make-book-title">{book.title}</h2>
+        <h2 ref={heading} className="make-book-title">{book.title}</h2>
         <p className="make-book-sub">{book.subtitle}</p>
         <p className="make-book-blurb">{book.blurb}</p>
         <BookLink link={book.link} className="make-card-go">

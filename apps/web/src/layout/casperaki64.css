@@ -123,12 +123,12 @@ a.suite-item:hover { background: #20252e; }
 }
 .make-cover:hover, .make-cover:focus-visible { transform: translateY(-4px); outline: none; }
 .make-cover-number { padding: 4px 10px 2px; border-radius: 4px; background: #ffd23f; color: #1a1030; font: 14px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; }
-/* The title as big as fits: its longest word across the cover's 182px of text (the pixel font is about 0.85em a letter). */
-.make-cover-title { max-width: 100%; font: min(30px, calc(176px / var(--chars) / 0.86))/1.05 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; overflow-wrap: anywhere; }
+/* Its size is set by fitWords (books/fit.ts): as big as fits, up to 30px, no word broken. */
+.make-cover-title { width: 100%; font: 30px/1.05 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; }
 .make-cover-sub { margin-top: auto; font-size: 13px; line-height: 1.35; color: #fff; }
 .make-cover-series { font: 600 10px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.25em; text-transform: uppercase; color: rgb(255 255 255 / 0.7); }
 .make-book-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.make-book-title { margin: 0; font: 32px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.make-book-title { margin: 0; width: 100%; font: 32px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
 .make-book-sub { margin: 0; color: #e3b8ff; font-size: 15px; }
 .make-book-blurb { margin: 0 0 6px; color: #c9cfee; font-size: 15px; line-height: 1.55; }
 .make-empty { margin: 12px 0 0; font-size: 18px; color: #dfe5ff; }
@@ -278,7 +278,7 @@ a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
 .endpaper { height: 100%; break-after: column; border-radius: 4px; background: radial-gradient(circle at 50% 50%, rgb(255 229 0 / .22) 0 2px, transparent 3px) 0 0 / 18px 18px, var(--board); }
 .titlepage { min-height: 100%; break-after: column; display: flex; flex-direction: column; justify-content: center; text-align: center; }
 .tp-series { margin: 0 0 14px; font: 16px/1 var(--pixel); letter-spacing: 2px; color: var(--board); text-transform: uppercase; }
-.tp-title { margin: 0; font: min(66px, calc(var(--page-h) * .075), calc((var(--page-w) - 96px) / 7))/.9 var(--pixel); color: var(--ink-1); text-transform: uppercase; }
+.tp-title { margin: 0; font: 66px/.9 var(--pixel); color: var(--ink-1); text-transform: uppercase; }
 .tp-sub { margin: 14px 0 0; font-size: min(18px, calc(var(--page-h) * .025)); color: var(--ink-2); }
 .tp-rule { width: 64px; height: 6px; margin: min(26px, calc(var(--page-h) * .03)) auto; background: var(--board); }
 .tp-blurb { margin: 0 auto; max-width: 30em; font-size: min(14px, calc(var(--page-h) * .02)); line-height: 1.45; color: var(--ink-2); }

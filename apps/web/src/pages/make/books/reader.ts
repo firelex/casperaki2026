@@ -14,6 +14,7 @@
 import abcjs from 'abcjs';
 
 import { pieceNotes } from '../../../schools/piano/pieces';
+import { fitWords } from './fit';
 import type { Beat, Block, Book, Chapter, Effect } from './format';
 import { audio, beatTimes, play, type Note, type Playing } from './sound';
 
@@ -180,6 +181,9 @@ export class Reader {
     strip.style.height = `${inner.clientHeight}px`;
     strip.style.columnWidth = `${cw}px`;
     strip.style.columnGap = `${GAP}px`;
+    // The title as big as fits the page, no word broken (the largest size the page's height allows, as in the CSS).
+    const tp = strip.querySelector<HTMLElement>('.tp-title')!;
+    fitWords(tp, Math.min(66, size.pageH * 0.075));
     // The scores, drawn at the page's width before anything is measured (their height depends on it).
     strip.querySelectorAll<HTMLElement>('[data-abc]').forEach((box) => abcjs.renderAbc(box, stretched(this.abcOf(box.dataset.abc!)), abcOptions(box.parentElement!.clientWidth)));
     const step = cw + GAP;
