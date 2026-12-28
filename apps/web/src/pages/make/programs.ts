@@ -113,7 +113,18 @@ export const WRITE_TABS: readonly WriteTab[] = [
   },
 ];
 
+/** In the Casperaki 64 menu's order: make·write first (owner, 2026-12-28), as in casperaki64's <casperaki-menu>. */
 export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
+  write: {
+    id: 'write',
+    word: 'write',
+    what: 'Stories, books, poems and scripts',
+    home: '/make/write',
+    learn: { name: 'Learn', to: '/make/write/learn', match: ['/make/write/learn'] },
+    tabs: WRITE_TABS,
+    shelfLead: 'Books about writing: how stories, poems and scripts are made.',
+    books: WRITE_BOOKS.map(onShelf),
+  },
   music: {
     id: 'music',
     word: 'music',
@@ -132,16 +143,6 @@ export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
       ...MUSIC_BOOKS.map(onShelf),
       MUSIC_FROM_CODE,
     ],
-  },
-  write: {
-    id: 'write',
-    word: 'write',
-    what: 'Stories, books, poems and scripts',
-    home: '/make/write',
-    learn: { name: 'Learn', to: '/make/write/learn', match: ['/make/write/learn'] },
-    tabs: WRITE_TABS,
-    shelfLead: 'Books about writing: how stories, poems and scripts are made.',
-    books: WRITE_BOOKS.map(onShelf),
   },
 };
 
