@@ -1,7 +1,9 @@
 // A production lesson's sound: its song loaded once on the detail player (patternPlayer) under `production:<songId>`,
 // with the mix of the part playing (an example's A or B, or the pupil's practice settings) applied live: every lane's
 // fader trim, the muted set and the solo set. The mix is applied whenever it changes and again whenever the player
-// reports the song loaded (a load builds a new engine, which starts from the song's standard mix).
+// reports the song loaded (a load builds a new engine, which starts from the song's standard mix). A lesson with knobs
+// (knobs.ts) also has each knob's setting applied: a send level per lane, or plugin parameters on a bus, planned from the
+// mix the engine resolves for the song while the lesson is prepared.
 
 import type { Song } from '@casperaki/song-schema';
 import { sectionStartSec } from '@casperaki/song-schema/vocal-fx';
@@ -10,18 +12,22 @@ import { beatsPerBar, timeSignatureOf } from '@casperaki/song-schema/time-signat
 import type { PlaybackPayload } from '../../api/playback';
 import { livePlayer, patternPlayer, type LiveState, type LoopRange } from '../../audio/livePlayer';
 import { trackOfLane } from '../../audio/vocalLanes';
+import { knobOf } from './check';
+import { knobId, MASTER, planKnobs, pluginParams, sendDb, type KnobPlan, type KnobKind, type KnobRef } from './knobs';
 import type { MixSettings, ProductionLesson } from './lesson';
 
 /** The player key of a lesson song: one load per song, whatever the lesson or the part playing. */
 export const lessonKey = (songId: string): string => `production:${songId}`;
 
-/** Every lane a lesson names: in its examples' mixes, its steps' starting mixes, controls and rules. */
+/** Every lane a lesson names: in its examples' mixes, its steps' starting mixes, controls and rules (a knob on the
+ *  whole song, MASTER, names no lane). */
 export function lessonLanes(lesson: ProductionLesson): string[] {
   const lanes = new Set<string>();
   const ofMix = (m: MixSettings) => {
     for (const l of Object.keys(m.trims)) lanes.add(l);
     for (const l of m.muted) lanes.add(l);
     for (const l of m.solo) lanes.add(l);
+    for (const l of Object.keys(m.knobs ?? {})) lanes.add(l);
   };
   for (const e of lesson.examples) {
     ofMix(e.a.mix);
@@ -31,23 +37,58 @@ export function lessonLanes(lesson: ProductionLesson): string[] {
     ofMix(s.start);
     for (const c of s.controls) lanes.add(c.lane);
     for (const r of s.rules) lanes.add(r.lane);
+    for (const r of s.knobRules ?? []) lanes.add(r.lane);
   }
+  lanes.delete(MASTER);
   return [...lanes];
 }
 
-/** The loop of a song section (seconds; its bars in the song's metre, as the engine places sections). */
-export function sectionLoop(song: Song, section: string): LoopRange {
-  const s = song.songStructure.find((x) => x.name === section);
-  if (!s) throw new Error(`The lesson song has no section "${section}".`);
+/** Every knob a lesson names: in its controls, knob rules and mixes, each once. */
+export function lessonKnobs(lesson: ProductionLesson): KnobRef[] {
+  const out = new Map<string, KnobRef>();
+  const add = (lane: string, knob: KnobKind) => out.set(knobId({ lane, knob }), { lane, knob });
+  const ofMix = (m: MixSettings) => {
+    for (const [lane, ks] of Object.entries(m.knobs ?? {})) for (const k of Object.keys(ks) as KnobKind[]) add(lane, k);
+  };
+  for (const e of lesson.examples) {
+    ofMix(e.a.mix);
+    ofMix(e.b.mix);
+  }
+  for (const s of lesson.practice) {
+    ofMix(s.start);
+    for (const c of s.controls) if (c.kind === 'knob') add(c.lane, c.knob);
+    for (const r of s.knobRules ?? []) add(r.lane, r.knob);
+  }
+  return [...out.values()];
+}
+
+/** The loop of a song section (seconds; its bars in the song's metre, as the engine places sections); with `through`,
+ *  on to the end of that later section. */
+export function sectionLoop(song: Song, section: string, through?: string): LoopRange {
+  const endOf = (name: string) => {
+    const s = song.songStructure.find((x) => x.name === name);
+    if (!s) throw new Error(`The lesson song has no section "${name}".`);
+    return sectionStartSec(song, name) + (s.bars.length * beatsPerBar(timeSignatureOf(song)) * 60) / song.bpm;
+  };
+  const end = endOf(section);
   const start = sectionStartSec(song, section);
-  return { start, end: start + (s.bars.length * beatsPerBar(timeSignatureOf(song)) * 60) / song.bpm };
+  if (through === undefined) return { start, end };
+  const last = endOf(through);
+  if (last <= end) throw new Error(`The loop from "${section}" runs through "${through}", which does not come after it.`);
+  return { start, end: last };
 }
 
 /** What in the lesson the song cannot give (sections it names that the song does not have), one line each. */
 export function lessonSongProblems(lesson: ProductionLesson, song: Song): string[] {
   const have = new Set(song.songStructure.map((s) => s.name));
-  const named = [...new Set([...lesson.examples.map((e) => e.section), ...lesson.practice.map((s) => s.section)])];
-  return named.filter((n) => !have.has(n)).map((n) => `The lesson song has no section "${n}" (its sections: ${[...have].join(', ')}).`);
+  const parts = [...lesson.examples, ...lesson.practice];
+  const named = [...new Set(parts.flatMap((p) => (p.through === undefined ? [p.section] : [p.section, p.through])))];
+  const missing = named.filter((n) => !have.has(n)).map((n) => `The lesson song has no section "${n}" (its sections: ${[...have].join(', ')}).`);
+  if (missing.length) return missing;
+  const order = song.songStructure.map((s) => s.name);
+  return parts
+    .filter((p) => p.through !== undefined && order.indexOf(p.through) <= order.indexOf(p.section))
+    .map((p) => `The loop from "${p.section}" runs through "${p.through}", which does not come after it.`);
 }
 
 /**
@@ -72,6 +113,8 @@ export function missingLanes(lessonLanes: readonly string[], engineLanes: readon
 
 export class LessonAudio {
   private laneProblem: string | undefined;
+  /** How each knob reaches the engine, once the lesson is prepared (only for a lesson with knobs). */
+  private plans: Map<string, KnobPlan> | undefined;
   private prev: Pick<LiveState, 'key' | 'status'> = { key: undefined, status: 'idle' };
   private readonly listeners = new Set<() => void>();
 
@@ -82,6 +125,8 @@ export class LessonAudio {
     private readonly fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
     /** The mix heard until hear() or play() names another. */
     private heard: MixSettings,
+    /** Every knob the lesson names (lessonKnobs); a lesson of volume 1 has none. */
+    private readonly knobs: readonly KnobRef[] = [],
   ) {}
 
   /** The lesson opens: one thing plays at a time (the song player pauses). Returns the close: the lesson's sound stops
@@ -100,13 +145,23 @@ export class LessonAudio {
 
   /** Get the lesson's song ready on page load, so Play only starts the engine: resolves when it is, rejects when it
    *  cannot be. `progress` hears the sounds fetched so far. */
-  prepare(progress: (done: number, total: number) => void): Promise<void> {
-    return patternPlayer.prepareAndWait(this.key, this.fetchPayload, progress);
+  async prepare(progress: (done: number, total: number) => void): Promise<void> {
+    await patternPlayer.prepareAndWait(this.key, this.fetchPayload, progress);
+    if (this.knobs.length === 0) return;
+    // The knobs need the song's mix: each part's bus and sends, and the plugins on the buses.
+    this.plans = planKnobs(this.knobs, await patternPlayer.mixOf(this.key, this.fetchPayload));
+    if (patternPlayer.isLoaded(this.key)) this.apply();
   }
 
   /** Why the lesson cannot be played on this song (a lane the song does not have), once the song has loaded. */
   problem(): string | undefined {
     return this.laneProblem;
+  }
+
+  /** The parts that share a knob's plugin with its part (their bus), once prepared; undefined before, or for a send. */
+  sharedWith(lane: string, knob: KnobKind): readonly string[] | undefined {
+    const p = this.plans?.get(knobId({ lane, knob }));
+    return p?.kind === 'plugin' ? p.sharedWith : undefined;
   }
 
   subscribe(fn: () => void): () => void {
@@ -160,5 +215,23 @@ export class LessonAudio {
     for (const lane of muted) if (!mix.muted.includes(lane)) patternPlayer.setMuted(lane, false);
     for (const lane of mix.muted) if (!muted.includes(lane)) patternPlayer.setMuted(lane, true);
     patternPlayer.setSoloLanes(mix.solo);
+    if (this.knobs.length === 0) return;
+    if (!this.plans) {
+      // Loaded before the knobs were planned (prepare has not finished, or failed and says why): play nothing the
+      // lesson did not ask for. prepare() applies the mix once they are planned.
+      void patternPlayer.pause();
+      return;
+    }
+    for (const k of this.knobs) {
+      const plan = this.plans.get(knobId(k));
+      if (!plan) throw new Error(`LessonAudio: the knob ${knobId(k)} was not planned`);
+      const steps = knobOf(mix, k.lane, k.knob);
+      if (plan.kind === 'send') {
+        const db = sendDb(plan.standardDb, steps);
+        for (const lane of plan.lanes) patternPlayer.proMix(this.key, { laneSend: { lane, bus: plan.bus, db } });
+      } else {
+        for (const p of pluginParams(plan.knob, plan.std, steps)) patternPlayer.proMix(this.key, { busParam: { bus: plan.bus, slot: plan.slot, index: p.index, value: p.value } });
+      }
+    }
   }
 }

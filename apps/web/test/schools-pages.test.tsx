@@ -231,7 +231,7 @@ describe('the practice controls (shared by Learn and the piano school)', () => {
 });
 
 describe('the production school', () => {
-  it('lists its eight volumes with their topics, volume 2 coming soon', () => {
+  it('lists its eight volumes with their topics, every one with its lessons', () => {
     const html = at('/schools/production');
     expect(PRODUCTION.volumes).toHaveLength(8);
     expect(PRODUCTION.volumes[0]!.title).toBe('Listening and Balance');
@@ -239,7 +239,9 @@ describe('the production school', () => {
       expect(text(html)).toContain(v.title);
       expect(text(html)).toContain(v.topic);
     }
-    expect(text(at('/schools/production/2'))).toContain('Coming soon');
+    expect(text(html)).not.toContain('Coming soon');
+    for (const v of PRODUCTION.volumes) expect(html).toContain(`href="/schools/production/${v.number}"`);
+    expect(at('/schools/production/2')).toContain('href="/schools/production/2/1"');
   });
 
   it('prints "Theory and practice" at the foot of a lesson card', () => {

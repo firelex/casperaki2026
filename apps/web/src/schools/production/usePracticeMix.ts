@@ -4,6 +4,8 @@
 
 import { useState } from 'react';
 
+import { knobOf } from './check';
+import { KNOBS, type KnobKind } from './knobs';
 import type { MixSettings, PracticeStep } from './lesson';
 
 export interface PracticeMixState {
@@ -36,6 +38,30 @@ export function faderPosition(step: PracticeStep, s: MixSettings, lane: string):
 /** The settings with one lane's fader moved to `position` on its slider: its trim is the start's plus the position. */
 export function withFaderAt(step: PracticeStep, s: MixSettings, lane: string, position: number): MixSettings {
   return withTrim(s, lane, (step.start.trims[lane] ?? 0) + position);
+}
+
+/** The settings with one knob at `steps` from the standard mix. */
+export function withKnob(s: MixSettings, lane: string, knob: KnobKind, steps: number): MixSettings {
+  if (!Number.isInteger(steps)) throw new Error(`withKnob: the ${knob} knob of "${lane}" must be a whole number of steps, got ${steps}`);
+  const def = KNOBS[knob];
+  if (steps < def.min || steps > def.max) throw new Error(`withKnob: the ${knob} knob of "${lane}" goes from ${def.min} to ${def.max}, not ${steps}`);
+  return { ...s, knobs: { ...s.knobs, [lane]: { ...s.knobs?.[lane], [knob]: steps } } };
+}
+
+/** How far a knob's slider runs each way from where the step started it: its whole travel, so either end stop can be
+ *  reached from any start. Like a fader, the slider is centred on the start and shows only the movement from it. */
+export const knobTravel = (knob: KnobKind): number => KNOBS[knob].max - KNOBS[knob].min;
+
+/** Where a knob sits on its slider: the movement from the step's start (0 = where the step started it). */
+export function knobPosition(step: PracticeStep, s: MixSettings, lane: string, knob: KnobKind): number {
+  return knobOf(s, lane, knob) - knobOf(step.start, lane, knob);
+}
+
+/** The settings with one knob moved to `position` on its slider: the start's setting plus the position, held at the
+ *  knob's end stops (a knob turned past its end stays there, as a real one does). */
+export function withKnobAt(step: PracticeStep, s: MixSettings, lane: string, knob: KnobKind, position: number): MixSettings {
+  const def = KNOBS[knob];
+  return withKnob(s, lane, knob, Math.min(def.max, Math.max(def.min, knobOf(step.start, lane, knob) + Math.round(position))));
 }
 
 /** The settings with one lane muted or not. */

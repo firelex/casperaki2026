@@ -57,9 +57,24 @@ export const PRACTISE: readonly Practise[] = [
   { book: 'music-production', chapter: 'building-in-layers', school: 'production', volume: 1, lessons: [1, 2], studio: true },
   { book: 'music-production', chapter: 'the-mix', school: 'production', volume: 1, lessons: [3, 4, 7, 10], studio: true },
   { book: 'music-production', chapter: 'finishing', school: 'production', volume: 1, lessons: [8, 9], studio: true },
+  // The production school's volumes 2 to 8, each beside the chapter it practises.
+  { book: 'music-production', chapter: 'building-in-layers', school: 'production', volume: 5, lessons: [1, 6] },
+  { book: 'music-production', chapter: 'the-mix', school: 'production', volume: 6, lessons: [1, 2, 7] },
+  { book: 'music-production', chapter: 'the-mix', school: 'production', volume: 7, lessons: [4, 5] },
+  { book: 'music-production', chapter: 'tone-controls', school: 'production', volume: 2, lessons: [1, 2, 3, 4, 5, 6, 7, 8], studio: true },
+  { book: 'music-production', chapter: 'tone-controls', school: 'production', volume: 6, lessons: [3, 4] },
+  { book: 'music-production', chapter: 'space', school: 'production', volume: 3, lessons: [1, 2, 3, 4, 5, 6, 7, 8], studio: true },
+  { book: 'music-production', chapter: 'space', school: 'production', volume: 6, lessons: [6, 8] },
+  { book: 'music-production', chapter: 'squash-and-crunch', school: 'production', volume: 4, lessons: [1, 2, 3, 4, 5, 6, 7], studio: true },
+  { book: 'music-production', chapter: 'squash-and-crunch', school: 'production', volume: 6, lessons: [5] },
+  { book: 'music-production', chapter: 'finishing', school: 'production', volume: 5, lessons: [2, 3, 4, 5] },
+  { book: 'music-production', chapter: 'finishing', school: 'production', volume: 7, lessons: [1, 2, 3, 6] },
+  { book: 'music-production', chapter: 'finishing', school: 'production', volume: 8, lessons: [6] },
 
   // Your Voice: after recording your voice, making it heard in the mix.
   { book: 'your-voice', chapter: 'your-own-songs', school: 'production', volume: 1, lessons: [4, 7], studio: true },
+  { book: 'your-voice', chapter: 'your-own-songs', school: 'production', volume: 6, lessons: [4, 6, 9] },
+  { book: 'your-voice', chapter: 'singing-together', school: 'production', volume: 6, lessons: [7] },
 
   // Instruments, and Music Through Time.
   { book: 'instruments', chapter: 'percussion', school: 'drums', volume: 1, lessons: [13, 16] },

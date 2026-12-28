@@ -9,13 +9,13 @@ import { patternPlayer } from '../audio/livePlayer';
 import { useLiveState } from '../audio/useLivePlayer';
 import { SchoolHeader } from '../layout/SchoolHeader';
 import { ReadAboutIt } from '../learn/ReadAboutIt';
-import { partName } from '../schools/production/partName';
-import { checkStep, type CheckResult } from '../schools/production/check';
+import { checkStep, controlPartName, type CheckResult } from '../schools/production/check';
+import { KNOBS, type KnobKind } from '../schools/production/knobs';
 import { FADER_STEP_DB, FADER_TRAVEL_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
 import { TutorPanel } from '../schools/production/TutorPanel';
-import { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, sectionLoop } from '../schools/production/lessonAudio';
+import { LessonAudio, lessonKey, lessonKnobs, lessonLanes, lessonSongProblems, sectionLoop } from '../schools/production/lessonAudio';
 import { PRODUCTION } from '../schools/production/school';
-import { faderPosition, usePracticeMix, withFaderAt, withMuted, withSolo } from '../schools/production/usePracticeMix';
+import { faderPosition, knobPosition, knobTravel, usePracticeMix, withFaderAt, withKnobAt, withMuted, withSolo } from '../schools/production/usePracticeMix';
 import { findExercise, type SchoolVolume } from '../schools/school';
 
 /** What Check says when every rule of the step holds. */
@@ -38,7 +38,8 @@ export function checkLine(step: PracticeStep, settings: MixSettings): string {
   return r.ok ? WELL_DONE : r.message;
 }
 
-const laneTitle = partName;
+/** A strip's name: the part's readable name, or "Whole song" for the master knobs. */
+const laneTitle = controlPartName;
 
 /**
  * A lesson of the music production school (docs/superpowers/specs/2026-12-05-production-school-design.md): what it
@@ -244,6 +245,35 @@ function UprightFader({ startMark, className, ...input }: InputHTMLAttributes<HT
   );
 }
 
+/** A knob on a channel strip: a slider centred where the step started it (a mark there), with no numbers. */
+function StripKnob({ lane, knob, sharedWith, value, onChange }: { lane: string; knob: KnobKind; sharedWith: readonly string[] | undefined; value: number; onChange: (position: number) => void }) {
+  const def = KNOBS[knob];
+  const travel = knobTravel(knob);
+  const name = `${laneTitle(lane)} ${def.label.toLowerCase()}`;
+  const shared = sharedWith && sharedWith.length ? `It also changes ${sharedWith.map(laneTitle).join(', ')}: they share these controls.` : '';
+  return (
+    <label className="flex flex-col gap-1 rounded-[6px] bg-black/30 px-1.5 py-1.5" title={`${def.title}.${shared ? ` ${shared}` : ''}`}>
+      <span className="text-center text-[12px] font-semibold leading-tight text-white/80">{def.label}</span>
+      <span className="relative flex min-h-[28px] items-center">
+        <span className="pointer-events-none absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 rounded-full bg-white/25" aria-hidden="true" />
+        <input
+          type="range"
+          min={-travel}
+          max={travel}
+          step={1}
+          value={value}
+          onChange={(ev) => onChange(Number(ev.target.value))}
+          className="relative w-full accent-sky-300"
+          aria-label={name}
+          aria-valuetext={name}
+          data-knob={`${lane}/${knob}`}
+        />
+      </span>
+      {shared ? <span className="text-[11px] leading-tight text-white/45">Also: {sharedWith!.map(laneTitle).join(', ')}</span> : null}
+    </label>
+  );
+}
+
 /** The examples and the practice on the lesson's song, and the tutor's place beside them. */
 export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; song: Song }) {
   if (lesson.practice.length === 0) throw new Error(`Lesson ${lesson.number} ("${lesson.title}") has no practice step`);
@@ -254,7 +284,7 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
   const practice = usePracticeMix(key, step);
   // (Made once per lesson and song: it starts with the first step's start, and hears what the effect below names.)
   const audio = useMemo(
-    () => new LessonAudio(key, lessonLanes(lesson), (signal) => playbackApi.forSong(song, signal), lesson.practice[0]!.start),
+    () => new LessonAudio(key, lessonLanes(lesson), (signal) => playbackApi.forSong(song, signal), lesson.practice[0]!.start, lessonKnobs(lesson)),
     [key, lesson, song],
   );
   useEffect(() => audio.open(), [audio]);
@@ -305,15 +335,15 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
     setPlayed((was) => ({ any: true, examples: p.kind === 'example' && !was.examples.includes(p.index) ? [...was.examples, p.index] : was.examples }));
     if (p.kind === 'example') {
       const e = lesson.examples[p.index]!;
-      audio.play(sectionLoop(song, e.section), e[p.side].mix);
-    } else audio.play(sectionLoop(song, step.section), practice.settings);
+      audio.play(sectionLoop(song, e.section, e.through), e[p.side].mix);
+    } else audio.play(sectionLoop(song, step.section, step.through), practice.settings);
   };
   const chooseStep = (i: number) => {
     if (i === stepIndex) return;
     setStepIndex(i);
     setChecked(undefined);
     // Practising on: the new step's section and its own start are heard at once.
-    if (playing && part?.kind === 'practice') audio.play(sectionLoop(song, lesson.practice[i]!.section), lesson.practice[i]!.start);
+    if (playing && part?.kind === 'practice') audio.play(sectionLoop(song, lesson.practice[i]!.section, lesson.practice[i]!.through), lesson.practice[i]!.start);
   };
   const check = () => {
     const line = checkLine(step, practice.settings);
@@ -474,8 +504,13 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
                   {strips.map((lane) => {
                     const muted = practice.settings.muted.includes(lane);
                     const solo = practice.settings.solo.includes(lane);
+                    const knobs = step.controls.flatMap((c) => (c.kind === 'knob' && c.lane === lane ? [c.knob] : []));
                     return (
-                      <div key={lane} className="flex w-[92px] flex-col items-stretch gap-2 rounded-[8px] border border-line bg-gradient-to-b from-[#20232c] to-[#181a21] p-2" data-strip={lane}>
+                      <div
+                        key={lane}
+                        className={`flex ${knobs.length ? 'w-[132px]' : 'w-[92px]'} flex-col items-stretch gap-2 rounded-[8px] border border-line bg-gradient-to-b from-[#20232c] to-[#181a21] p-2`}
+                        data-strip={lane}
+                      >
                         {faders.includes(lane) ? (
                           <UprightFader
                             startMark
@@ -489,9 +524,19 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
                             title={`${laneTitle(lane)} level`}
                             data-fader={lane}
                           />
-                        ) : (
+                        ) : knobs.length === 0 ? (
                           <div className="mx-auto h-[200px] w-[14px] rounded-full border border-dashed border-white/10" aria-hidden="true" />
-                        )}
+                        ) : null}
+                        {knobs.map((knob) => (
+                          <StripKnob
+                            key={knob}
+                            lane={lane}
+                            knob={knob}
+                            sharedWith={audio.sharedWith(lane, knob)}
+                            value={knobPosition(step, practice.settings, lane, knob)}
+                            onChange={(position) => practice.set(withKnobAt(step, practice.settings, lane, knob, position))}
+                          />
+                        ))}
                         {mutes.includes(lane) ? (
                           <button
                             type="button"
