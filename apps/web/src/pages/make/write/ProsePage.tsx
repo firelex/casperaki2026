@@ -288,8 +288,8 @@ function NotesList({ state, notes, onShow, onFix, onDismiss, onClose }: Omit<Pro
       <div className="prose-notes-head">
         <strong>{spelling ? 'Spelling' : 'Your writing'}</strong>
         <span>{notes.length ? count : spelling ? 'No spelling slips found. Well done!' : 'Nothing to point out. Keep going!'}</span>
-        <button type="button" className="prose-close" onClick={onClose}>
-          Close notes
+        <button type="button" className="prose-close" onClick={onClose} aria-label="Close the notes" title="Close the notes">
+          ×
         </button>
       </div>
       {state.unplaced > 0 && (

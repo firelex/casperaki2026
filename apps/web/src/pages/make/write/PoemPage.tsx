@@ -230,8 +230,8 @@ function RhymeBox({ state, onCopy, onClose }: { state: Extract<RhymeState, { pha
       <div className="poem-rhymes-head">
         <strong>Rhymes for “{rhymes.word}”</strong>
         {rhymes.known && <span>{state.copied ? `Copied “${state.copied}”. Paste it where you like.` : 'Click a word to copy it.'}</span>}
-        <button type="button" className="poem-close" onClick={onClose}>
-          Close
+        <button type="button" className="poem-close" onClick={onClose} aria-label="Close the rhymes" title="Close the rhymes">
+          ×
         </button>
       </div>
       {!rhymes.known ? (

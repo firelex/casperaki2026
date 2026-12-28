@@ -19,9 +19,10 @@
 .prose-mark-active { background: rgb(90 150 250 / 0.4); box-shadow: 0 0 0 2px rgb(60 120 230 / 0.7); }
 
 .prose-notes { max-height: 38%; overflow-y: auto; border-top: 2px solid #e4dcc8; padding-top: 8px; font: 14px/1.45 system-ui, sans-serif; color: #2a2638; }
-.prose-notes-head { display: flex; align-items: baseline; gap: 10px; }
+.prose-notes-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 4px 10px 6px 0; background: #fbf8f0; }
 .prose-notes-head span { color: #6b6578; }
-.prose-close { margin-left: auto; border: 0; background: transparent; color: #6b6578; text-decoration: underline; cursor: pointer; font: inherit; }
+.prose-close { margin-left: auto; flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid #d8cfb8; border-radius: 50%; background: #fbf8f0; color: #4a4658; font: 18px/1 system-ui, sans-serif; cursor: pointer; }
+.prose-close:hover, .prose-close:focus-visible { background: #efe6d2; color: #1d1b26; outline: none; }
 .prose-unplaced { margin: 6px 0 0; color: #8a5a00; }
 .prose-praise { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: #e3f3df; color: #23502a; }
 .prose-note-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

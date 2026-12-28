@@ -9,9 +9,10 @@
 .poem-status-error { color: #a1361f; font-weight: 600; }
 
 .poem-rhymes { max-height: 40%; overflow-y: auto; border-top: 2px solid #e4dcc8; padding-top: 8px; font: 14px/1.45 system-ui, sans-serif; color: #2a2638; }
-.poem-rhymes-head { display: flex; align-items: baseline; gap: 10px; }
+.poem-rhymes-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 4px 10px 6px 0; background: #fbf8f0; }
 .poem-rhymes-head span { color: #6b6578; }
-.poem-close { margin-left: auto; border: 0; background: transparent; color: #6b6578; text-decoration: underline; cursor: pointer; font: inherit; }
+.poem-close { margin-left: auto; flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid #d8cfb8; border-radius: 50%; background: #fbf8f0; color: #4a4658; font: 18px/1 system-ui, sans-serif; cursor: pointer; }
+.poem-close:hover, .poem-close:focus-visible { background: #efe6d2; color: #1d1b26; outline: none; }
 .poem-kind { margin: 8px 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6a3f99; }
 .poem-kind-note { text-transform: none; letter-spacing: 0; font-weight: 400; color: #6b6578; }
 .poem-group { display: flex; align-items: baseline; gap: 8px; margin: 2px 0; }
