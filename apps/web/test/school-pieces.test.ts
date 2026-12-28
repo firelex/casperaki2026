@@ -67,7 +67,7 @@ describe('the piano pieces', () => {
     expect(COMPOSERS).toContain('Johann Friedrich Franz Burgmüller');
     expect(new Set(COMPOSERS).size).toBe(COMPOSERS.length);
     // The filter's buttons: one surname each, the attributed Bach piece under Bach, every piece under one button.
-    expect(COMPOSER_NAMES).toEqual(['Bach', 'Mozart', 'Handel', 'Schumann', 'Tchaikovsky', 'Burgmüller', 'Zelter', 'Schubert']);
+    expect(COMPOSER_NAMES).toEqual(['Bach', 'Burgmüller', 'Handel', 'Mozart', 'Schubert', 'Schumann', 'Tchaikovsky', 'Zelter']);
     expect(COMPOSER_NAMES.reduce((n, name) => n + piecesBy(name).length, 0)).toBe(PIECES.length);
     expect(piecesBy('burgmuller').map((p) => p.slug)).toEqual(['24-burgmuller-la-candeur', '25-burgmuller-la-pastorale']);
     expect(piecesBy('  SCHUMANN ')).toHaveLength(6);
