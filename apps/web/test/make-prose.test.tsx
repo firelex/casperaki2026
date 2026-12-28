@@ -5,6 +5,7 @@
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { WRITE_TABS } from '../src/pages/make/programs';
@@ -19,7 +20,7 @@ const piece = (text: string): Piece => ({ id: 'p1', kind: 'stories', title: 'The
 const noop = () => undefined;
 const view = (text: string, state: CheckState, id = 'stories', caret = 0) =>
   renderToStaticMarkup(
-    createElement(ProseView, {
+    createElement(MemoryRouter, null, createElement(ProseView, {
       piece: piece(text),
       tab: tab(id),
       state,
@@ -37,7 +38,7 @@ const view = (text: string, state: CheckState, id = 'stories', caret = 0) =>
       onFix: noop,
       onDismiss: noop,
       onClose: noop,
-    }),
+    })),
   );
 
 async function check(o: { kind: 'spelling' | 'writing'; text: string; selection?: { start: number; end: number }; answer: Response | (() => Promise<Response>) }) {

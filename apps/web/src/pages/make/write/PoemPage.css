@@ -39,3 +39,5 @@
 .poem-count { position: absolute; top: 0; left: 100%; margin-left: 0.8em; font: 600 13px/30.6px system-ui, sans-serif; color: #8a7fb0; }
 .poem-count-unknown { color: #b0782a; }
 .poem-unknown { color: #b0782a; }
+
+.poem-book a { color: #6a3fb5; }

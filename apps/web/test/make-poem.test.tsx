@@ -5,6 +5,7 @@
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { WRITE_TABS } from '../src/pages/make/programs';
@@ -19,7 +20,7 @@ const piece = (text: string): Piece => ({ id: 'p1', kind: 'poems', title: 'My Ca
 const noop = () => undefined;
 const view = (state: RhymeState, scheme: RhymeScheme | null = null, counts: SyllableCounts | null = null, text = POEM) =>
   renderToStaticMarkup(
-    createElement(PoemView, {
+    createElement(MemoryRouter, null, createElement(PoemView, {
       piece: piece(text),
       tab,
       state,
@@ -33,7 +34,7 @@ const view = (state: RhymeState, scheme: RhymeScheme | null = null, counts: Syll
       onClose: noop,
       onScroll: noop,
       onNewStanza: noop,
-    }),
+    })),
   );
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 

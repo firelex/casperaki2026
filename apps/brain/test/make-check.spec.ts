@@ -159,3 +159,20 @@ describe('without a model', () => {
     expect(((await res.json()) as { code: string }).code).toBe('assistant_not_configured');
   });
 });
+
+describe('the writing rules’ books and chapters', () => {
+  it('are chapters of make·write’s Learn books, with those titles (the desk links each note to its chapter)', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const content = new URL('../../web/src/pages/make/books/content/', import.meta.url).pathname;
+    const books = readdirSync(content).map((dir) => {
+      const info = JSON.parse(readFileSync(`${content}${dir}/book.json`, 'utf8')) as { title: string };
+      const chapters = readdirSync(`${content}${dir}`).filter((f) => f.endsWith('.md')).sort().map((f) => /^title: (.*)$/mu.exec(readFileSync(`${content}${dir}/${f}`, 'utf8'))![1]);
+      return { title: info.title, chapters };
+    });
+    for (const r of WRITING_RULES) {
+      const book = books.find((b) => b.title === r.book);
+      expect(book, `${r.id}: no book called ${r.book}`).toBeDefined();
+      expect(book!.chapters[r.chapter - 1], `${r.id}: ${r.book} chapter ${r.chapter}`).toBe(r.chapterTitle);
+    }
+  });
+});

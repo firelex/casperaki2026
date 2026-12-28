@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
+import { Link } from 'react-router-dom';
+
 import type { WriteTab } from '../programs';
 import type { Piece } from '../writings';
 import { fetchRhymeScheme, IDLE, lookUpRhymes, MARK_A_WORD, ONE_WORD, syllables, wordAt, type RhymeScheme, type RhymeState } from './rhymes';
 import { countLabel, fetchSyllables, newStanza, type SyllableCounts } from './stanzas';
+import { chapterPath } from './learn';
 import { words } from './words';
 import './PoemPage.css';
 
@@ -253,7 +256,9 @@ function RhymeBox({ state, onCopy, onClose }: { state: Extract<RhymeState, { pha
             Near rhymes <span className="poem-kind-note">(half rhymes): they sound alike, but not exactly, like “home” and “stone”</span>
           </h3>
           {rhymes.near.length === 0 ? <p className="poem-none">No near rhymes found.</p> : <ul className="poem-words">{rhymes.near.map(word)}</ul>}
-          <p className="poem-book">Pick the word that says what you mean, not just the first one that fits. (Poems, chapter 2: The sound of words)</p>
+          <p className="poem-book">
+            Pick the word that says what you mean, not just the first one that fits. <Link to={chapterPath('Poems', 2)}>Read: Poems, chapter 2: The sound of words</Link>
+          </p>
         </>
       )}
     </section>

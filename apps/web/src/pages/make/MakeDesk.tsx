@@ -11,6 +11,7 @@ import { PoemPage } from './write/PoemPage';
 import { ProsePage } from './write/ProsePage';
 import { ScriptPage } from './write/ScriptPage';
 import { FileButtons } from './write/FileButtons';
+import { bookPath, writeBook } from './write/learn';
 import { words } from './write/words';
 import { useShelf, type Piece } from './writings';
 
@@ -176,6 +177,7 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
             ))}
           </ul>
         )}
+        <ReadAboutIt tab={tab} />
         <p className="make-quiet make-small">Kept on this computer, in this browser.</p>
       </div>
     </>
@@ -197,6 +199,28 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
     </div>
   );
   return <Desk program="write" left={left} middle={middle} right={<Helper part={tab.id} hello={tab.hello} work={work} />} />;
+}
+
+/** The Learn shelf's books about this kind of writing, as small covers that open them. */
+function ReadAboutIt({ tab }: { tab: WriteTab }) {
+  return (
+    <section className="make-read" aria-label="Read about it">
+      <h3 className="make-read-title">Read about it</h3>
+      <ul className="make-read-list">
+        {tab.books.map((id) => {
+          const b = writeBook(id);
+          return (
+            <li key={id}>
+              <Link to={bookPath(id)} className="make-read-book" style={{ background: b.cover.board, color: b.cover.ink }}>
+                <span className="make-read-name">{b.title}</span>
+                <span className="make-read-sub">{b.subtitle}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 /** The page of the open piece: each kind has its own, with its own helpers (write/). */

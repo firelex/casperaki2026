@@ -287,3 +287,14 @@ describe('the scene description', () => {
     expect(html).toContain('Screenwriters call this “action”');
   });
 });
+
+describe('the desks’ links to the Learn shelf', () => {
+  it('name books that are on it, and chapters by book title and number', async () => {
+    const { WRITE_TABS } = await import('../src/pages/make/programs');
+    const { bookPath, chapterPath } = await import('../src/pages/make/write/learn');
+    for (const tab of WRITE_TABS) for (const id of tab.books) expect(bookPath(id)).toBe(`/make/write/learn/${id}`);
+    expect(chapterPath('Poems', 2)).toBe('/make/write/learn/poems/the-sound-of-words');
+    expect(() => chapterPath('Poems', 9)).toThrow(/no chapter 9/u);
+    expect(() => chapterPath('Nope', 1)).toThrow(/no book called "Nope"/u);
+  });
+});

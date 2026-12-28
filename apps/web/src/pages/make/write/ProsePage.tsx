@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
+import { Link } from 'react-router-dom';
+
 import type { WriteTab } from '../programs';
 import type { Piece } from '../writings';
 import { chapterAt, chapterName, findChapters, inOrder, newChapter, renumber } from './chapters';
 import { applyFix, IDLE, relocate, runCheck, segments, TOO_LONG, type CheckKind, type CheckState, type Note } from './check';
+import { chapterPath } from './learn';
 import { words } from './words';
 import './ProsePage.css';
 
@@ -301,7 +304,8 @@ function NotesList({ state, notes, onShow, onFix, onDismiss, onClose }: Omit<Pro
       <ul className="prose-note-list">
         {notes.map((n) => (
           <li key={n.id} className={`prose-note prose-note-${n.kind}${state.active === n.id ? ' prose-note-active' : ''}`}>
-            <button type="button" className="prose-note-main" onClick={() => onShow(n)}>
+            <div className="prose-note-body">
+              <button type="button" className="prose-note-main" onClick={() => onShow(n)}>
               {n.kind === 'spelling' ? (
                 <span className="prose-note-title">
                   <span className="prose-quote">{n.quote}</span> → <strong>{n.fix}</strong>
@@ -313,12 +317,13 @@ function NotesList({ state, notes, onShow, onFix, onDismiss, onClose }: Omit<Pro
               )}
               <span className="prose-explain">{n.explain}</span>
               {n.tip && <span className="prose-tip">Try this: {n.tip}</span>}
-              {n.book && (
-                <span className="prose-book">
-                  {n.book}, chapter {n.chapter}: {n.chapterTitle}
-                </span>
+              </button>
+              {n.book && n.chapter !== undefined && (
+                <Link className="prose-book" to={chapterPath(n.book, n.chapter)}>
+                  Read: {n.book}, chapter {n.chapter}: {n.chapterTitle}
+                </Link>
               )}
-            </button>
+            </div>
             <span className="prose-note-acts">
               {n.fix !== undefined && (
                 <button type="button" className="prose-fix" onClick={() => onFix(n)}>
