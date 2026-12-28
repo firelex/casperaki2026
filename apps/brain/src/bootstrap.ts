@@ -81,6 +81,7 @@ import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
 import { createMakeAssistantRouter } from './assistant/makeRoute.js';
+import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
@@ -216,7 +217,13 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const admins = new Set(config.adminEmails);
   const isAdmin = (email: string) => admins.has(email.toLowerCase());
   const demoSecret = config.demoLogin ? config.sessionSecret || resolveDevSessionSecret(config.authDbPath) : null;
-  if (demoSecret) {
+  if (config.gatewayLogin && config.demoLogin) throw new Error('BRAIN_GATEWAY_LOGIN and BRAIN_DEMO_LOGIN are both set: choose one way of signing in');
+  if (config.gatewayLogin) {
+    console.warn('[brain] BRAIN_GATEWAY_LOGIN=1: the login the gateway names (X-Gateway-Login) is trusted, OIDC is not used.');
+    app.use(attachGatewayUser());
+    app.use('/api/auth', gatewayAuthRouter({ isAdmin }));
+    app.use('/api', requireSession());
+  } else if (demoSecret) {
     const needsGateway = config.demoLogin === 'gateway';
     console.warn(`[brain] BRAIN_DEMO_LOGIN=${needsGateway ? 'gateway' : '1'}: fake demo sign-in (demo@example.com)${needsGateway ? ' for gateway logins only' : ''}, OIDC is not used.`);
     app.use(attachDemoSession(demoSecret, needsGateway));

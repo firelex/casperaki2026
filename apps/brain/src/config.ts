@@ -30,6 +30,12 @@ const ConfigSchema = z.object({
     .enum(['0', '1', 'gateway'])
     .default('0')
     .transform((v) => (v === '0' ? false : v === '1' ? ('open' as const) : ('gateway' as const))),
+  /** Trust the login a gateway in front names (X-Gateway-Login) instead of OIDC (src/auth/gatewayAuth.ts): '1' only
+   *  for Casperaki 64 on one computer, behind its stand-in gateway. */
+  gatewayLogin: z
+    .enum(['0', '1'])
+    .default('0')
+    .transform((v) => v === '1'),
   authDbPath: z.string().default('./data/auth.sqlite'),
   webOrigin: z.string().default('http://localhost:5173'),
   oidcIssuerUrl: z.string().optional(),
@@ -226,6 +232,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     consoleRenderTimeoutSec: env.BRAIN_CONSOLE_RENDER_TIMEOUT_SEC || undefined,
     adminEmails: env.BRAIN_ADMIN_EMAILS,
     demoLogin: env.BRAIN_DEMO_LOGIN || undefined,
+    gatewayLogin: env.BRAIN_GATEWAY_LOGIN || undefined,
   });
 }
 
