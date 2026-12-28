@@ -73,7 +73,7 @@ export function TrackOverview({
   const exportPdf = async () => {
     setPdf('making');
     try {
-      const abc = notesToAbc(scoreNotes, { beats, key: songKey, bpm, timeSignature, marks, barNumbers: true });
+      const abc = notesToAbc(scoreNotes, { beats, key: songKey, bpm, timeSignature, marks, barNumbers: true, ...(track.isVocal ? { voice: true } : {}) });
       await downloadScorePdf(abc, {
         fileName: `${safeName(songTitle)}-${safeName(track.name)}.pdf`,
         songTitle,
@@ -156,6 +156,7 @@ export function TrackOverview({
             <p className="px-5 py-10 text-[14px] text-white/55">The engine plays no notes for this track.</p>
           ) : view === 'score' ? (
             <Score notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} timeSignature={timeSignature} beat={playheadBeat} marks={marks}
+              voice={track.isVocal}
               barNumbers
               title={songTitle}
               subtitle={`Part: ${soundName ? `${track.name} (${soundName})` : track.name}`}

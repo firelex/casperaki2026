@@ -183,7 +183,7 @@ export function BandView({
       </header>
       {scoreNotes.length ? (
         <div className="shrink-0">
-          <Score notes={scoreNotes} beats={Math.max(model.beatsPerBar, totalBeats)} songKey={song.key} bpm={bpm} timeSignature={model.timeSignature} beat={beat} chords={chords} oneLine caption="" />
+          <Score notes={scoreNotes} beats={Math.max(model.beatsPerBar, totalBeats)} songKey={song.key} bpm={bpm} timeSignature={model.timeSignature} beat={beat} chords={chords} voice oneLine caption="" />
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-5 pb-5">

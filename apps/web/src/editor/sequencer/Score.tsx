@@ -68,6 +68,7 @@ export function Score<N extends ScoreNote>({
   timeSignature,
   staffOf,
   grandStaff,
+  voice,
   keepCase,
   barsPerLine,
   staffWidth,
@@ -101,6 +102,8 @@ export function Score<N extends ScoreNote>({
   staffOf?: (n: N) => 'treble' | 'bass';
   /** Always both staves, whole-bar rests in empty bars, each staff's words under it (the piano school). */
   grandStaff?: boolean;
+  /** A vocal part: always one treble staff (notation.ts). */
+  voice?: boolean;
   /** Every bar on one line, scrolling sideways to keep the note being played in view (the band view). */
   oneLine?: boolean;
   /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
@@ -172,7 +175,7 @@ export function Score<N extends ScoreNote>({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm: songBpm, timeSignature, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}), ...(barsPerLine ? { barsPerLine } : {}) }),
+      notesToAbc(notes, { beats, key: songKey, bpm: songBpm, timeSignature, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(voice ? { voice } : {}), ...(keepCase ? { keepCase } : {}), ...(barsPerLine ? { barsPerLine } : {}) }),
     [abcText, notes, beats, songKey, songBpm, timeSignature, oneLine, marks, barNumbers, title, subtitle, chords, staffOf, grandStaff, keepCase, barsPerLine],
   );
   useEffect(() => {

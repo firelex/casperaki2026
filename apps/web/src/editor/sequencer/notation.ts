@@ -18,6 +18,7 @@
  *     sharps; b2, b3, b6, b7 as flats); accidentals
  *     are written only where they differ from the key signature or from an
  *     earlier accidental in the same bar;
+ *   - a vocal part (option `voice`) is always one treble staff, whatever its range;
  *   - a sung part (notes with syllables) stays on one staff, with its lyrics
  *     under the notes (ABC w: lines): a syllable on a note's first written
  *     piece, held (_) over its tied pieces, skipped (*) on a note without one;
@@ -482,6 +483,9 @@ export function notesToAbc<N extends ScoreNote>(
     staffOf?: (n: N) => 'treble' | 'bass';
     /** Always both staves, a whole-bar rest in each empty bar, and each staff's words under it (the piano school). */
     grandStaff?: boolean;
+    /** A vocal part: always one staff in the treble clef (owner, 2026-12-28), never a grand staff or the bass clef,
+     *  whatever its range (low notes go on ledger lines below it). */
+    voice?: boolean;
     /** Keep the words' capitals as stored (the piano school); lower case (but "I") when absent. */
     keepCase?: boolean;
     /** Bars a line (the piano school's full-screen score); four when absent. */
@@ -498,7 +502,8 @@ export function notesToAbc<N extends ScoreNote>(
   const total = Math.round(opts.beats * STEPS_PER_BEAT);
   if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${ts}`);
   const key = parseKey(opts.key);
-  const staffOf: (n: N) => 'treble' | 'bass' = opts.staffOf ?? ((n) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass'));
+  if (opts.voice && (opts.grandStaff || opts.staffOf)) throw new Error('notesToAbc: a vocal part (voice) is one treble staff; it takes no grandStaff or staffOf');
+  const staffOf: (n: N) => 'treble' | 'bass' = opts.voice ? () => 'treble' : (opts.staffOf ?? ((n) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass')));
   const staves = notes.map((n) => {
     const staff = staffOf(n);
     if (staff !== 'treble' && staff !== 'bass') throw new Error(`notesToAbc: staffOf gave "${String(staff)}" for the note at beat ${n.start} (pitch ${n.pitch}); it must be "treble" or "bass"`);

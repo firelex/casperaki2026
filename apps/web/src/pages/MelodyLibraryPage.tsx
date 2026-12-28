@@ -629,7 +629,7 @@ function MelodyDetail({ bank, id, onDirty }: { bank: string; id: string; onDirty
           )}
         </ZoomedRoll>
       ) : (
-        <Score notes={scoreNotes} beats={cur.beats} songKey="C" bpm={e.tempo} timeSignature={EDIT_METRE} beat={playBeat} chords={scoreChords} caption="The melody at sung pitch and its chords, rounded to 16ths." />
+        <Score notes={scoreNotes} beats={cur.beats} songKey="C" bpm={e.tempo} timeSignature={EDIT_METRE} beat={playBeat} chords={scoreChords} voice caption="The melody at sung pitch and its chords, rounded to 16ths." />
       )}
       </div>
       {view === 'roll' ? (

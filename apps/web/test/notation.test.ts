@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { notesToAbc, parseKey, stepInKey } from '../src/editor/sequencer/notation';
+import { notesToAbc, parseKey, stepInKey, type ScoreNote } from '../src/editor/sequencer/notation';
 
 const n = (pitch: number, start: number, length: number) => ({ pitch, start, length });
 const body = (abc: string, voice: 1 | 2) => abc.split('\n').find((l) => l.startsWith(`[V:${voice}]`))!.slice(6);
@@ -203,5 +203,30 @@ describe('notesToAbc in the song’s metre', () => {
 
   it('6/8 bars are 3 beats: whole bars of 6/8 or an error', () => {
     expect(() => notesToAbc(jig, { timeSignature: '6/8', beats: 4, key: 'C' })).toThrow('4 beats is not whole bars of 6/8');
+  });
+});
+
+describe('a vocal part', () => {
+  const FOUR: Parameters<typeof notesToAbc>[1]['timeSignature'] = '4/4';
+  // A low voice crossing middle C, without words: by pitch alone it would be split onto a grand staff.
+  const low: ScoreNote[] = [
+    { pitch: 48, start: 0, length: 1 },
+    { pitch: 52, start: 1, length: 1 },
+    { pitch: 62, start: 2, length: 1 },
+    { pitch: 43, start: 3, length: 1 },
+  ];
+  it('is always one staff in the treble clef, whatever its range (owner, 2026-12-28)', () => {
+    const abc = notesToAbc(low, { beats: 4, key: 'C', timeSignature: FOUR, voice: true });
+    expect(abc).toContain('V:1 clef=treble');
+    expect(abc).not.toMatch(/clef=bass|V:2|%%score/u);
+    const allLow = notesToAbc([{ pitch: 40, start: 0, length: 4 }], { beats: 4, key: 'C', timeSignature: FOUR, voice: true });
+    expect(allLow).toContain('V:1 clef=treble');
+    expect(allLow).not.toContain('clef=bass');
+  });
+  it('takes no grand staff or staff choice', () => {
+    expect(() => notesToAbc(low, { beats: 4, key: 'C', timeSignature: FOUR, voice: true, grandStaff: true })).toThrow(/one treble staff/u);
+  });
+  it('is unlike an instrument part, which still goes on a grand staff across middle C', () => {
+    expect(notesToAbc(low, { beats: 4, key: 'C', timeSignature: FOUR })).toContain('clef=bass');
   });
 });
