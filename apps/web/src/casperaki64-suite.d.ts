@@ -7,6 +7,36 @@ declare module '@casperaki64/suite/suite.js' {
   export function suiteGuard(app: 'make', where: { api: string; home: string }): () => void;
 }
 declare module '@casperaki64/suite/suite.css';
+declare module '@casperaki64/suite/book.css';
+declare module '@casperaki64/suite/book.js' {
+  /** A title as big as fits its box (from `largest` pixels down), no word broken. */
+  export function fitWords(box: HTMLElement, largest: number): void;
+  /** Casperaki 64's book reader: the pages, their turning, the contents, the remembered place; the chapters' insides are
+   *  the program's (chapterBody), and so are its buttons on the pages (clickable, click). */
+  export class BookPages {
+    constructor(
+      book: { id: string; title: string; subtitle: string; blurb: string; board: string; picture?: string; before?: string[]; endNote: string; chapters: readonly { id: string; title: string; summary: string }[] },
+      opts: {
+        storageKey: string;
+        barTitle: string;
+        series: string;
+        back: { label: string; go(): void };
+        actions?: { label: string; cls: string; go(): void }[];
+        inline(text: string): Node[];
+        chapterBody(chapter: { id: string; title: string; summary: string }, index: number): Node[];
+        clickable?: string;
+        click?(button: HTMLElement): void;
+        beforeMeasure?(strip: HTMLElement): void;
+        leaving?(): void;
+        shown?(): void;
+      },
+    );
+    readonly root: HTMLElement;
+    openChapter(id: string): void;
+    key(e: KeyboardEvent): boolean;
+    close(): void;
+  }
+}
 
 declare namespace React {
   namespace JSX {

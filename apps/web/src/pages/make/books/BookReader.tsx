@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import '@casperaki64/suite/book.css';
+
 import { Casperaki64Bar } from '../../../layout/Casperaki64Bar';
 import type { Shelf } from './format';
 import { findBook } from './library';
 import { Reader } from './reader';
 
 /**
- * A MAKE book, read like casperaki code's books (reader.ts): under its program's bar (make·music or make·write), the
+ * A MAKE book, in Casperaki 64's book reader as casperaki code's books are (reader.ts): under its program's bar (make·music or make·write), the
  * open book with its pages, its contents and the arrows that turn them, and "← Make's books" back to its shelf.
  * /make/<shelf>/learn/<book>/<chapter>
  * opens it at that chapter; without one, where the reader left it.
