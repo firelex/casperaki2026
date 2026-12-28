@@ -27,8 +27,16 @@ export interface AssistantLlm {
 
 const TIMEOUT_MS = 120_000;
 
+export interface LlmEndpoint {
+  readonly baseUrl: string;
+  readonly model: string;
+  readonly apiKey?: string;
+  /** "deepseek": ask it not to reason first (DeepSeek's chat-template switch); "none": send no such switch. */
+  readonly thinkingSwitch: 'deepseek' | 'none';
+}
+
 export class OpenAiCompatibleLlm implements AssistantLlm {
-  constructor(private readonly endpoint: { baseUrl: string; model: string; apiKey?: string }) {}
+  constructor(private readonly endpoint: LlmEndpoint) {}
 
   async turn(messages: readonly ChatMessage[], tools: readonly unknown[], onText: (text: string) => void, signal: AbortSignal): Promise<ModelTurn> {
     const ep = this.endpoint;
@@ -46,7 +54,7 @@ export class OpenAiCompatibleLlm implements AssistantLlm {
           tools,
           tool_choice: 'auto',
           temperature: 0.3,
-          chat_template_kwargs: { thinking: false },
+          ...(ep.thinkingSwitch === 'deepseek' ? { chat_template_kwargs: { thinking: false } } : {}),
           stream: true,
         }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),

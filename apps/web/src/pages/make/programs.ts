@@ -48,6 +48,8 @@ export interface WriteTab extends MakeTab {
   placeholder: string;
   /** The helper's first words, before the child asks anything. */
   hello: string;
+  /** One line under the tab's name on its start screen. */
+  lead: string;
 }
 
 export type WriteKind = 'stories' | 'books' | 'poems' | 'scripts';
@@ -93,21 +95,25 @@ function onShelf(b: Book): ShelfBook {
 export const WRITE_TABS: readonly WriteTab[] = [
   {
     id: 'stories', name: 'Stories', to: '/make/write/stories', match: ['/make/write/stories'], one: 'story',
+    lead: 'A short story: a character, a problem, and what they do about it. Your helper asks questions and checks your spelling; the words are yours.',
     placeholder: 'Once upon a time\u2026 or start anywhere you like.',
     hello: 'Stuck for an idea, or not sure what happens next? Ask me. I\u2019ll ask you questions and help you plan, and you write the story.',
   },
   {
     id: 'books', name: 'Books', to: '/make/write/books', match: ['/make/write/books'], one: 'book',
+    lead: 'A long story, chapter by chapter. Plan it, write it, then check your spelling and your writing against what the books teach.',
     placeholder: 'Chapter 1\u2026',
     hello: 'A book is a big job. Ask me to help you plan the chapters, or keep your characters straight. The words are yours.',
   },
   {
     id: 'poems', name: 'Poems', to: '/make/write/poems', match: ['/make/write/poems'], one: 'poem',
+    lead: 'Play with sounds, rhythm and pictures in words. Mark a word to find words that rhyme with it.',
     placeholder: 'A line, a feeling, a picture\u2026',
     hello: 'Ask me about rhyme, rhythm, or forms like the haiku and the limerick. I can help you find words, and you write the poem.',
   },
   {
     id: 'scripts', name: 'Scripts', to: '/make/write/scripts', match: ['/make/write/scripts'], one: 'script',
+    lead: 'A play or a film: scenes, characters and what they say. The page sets it out like a real script as you type.',
     placeholder: 'SCENE 1. A kitchen, early morning.\nMUM: ...',
     hello: 'Writing a play or a film? Ask me how to set out a scene, or how to give each character their own voice.',
   },

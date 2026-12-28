@@ -38,6 +38,9 @@ importers:
       better-sqlite3:
         specifier: ^11.3.0
         version: 11.10.0
+      cmu-pronouncing-dictionary:
+        specifier: ^3.0.0
+        version: 3.0.0
       dotenv:
         specifier: ^16.4.5
         version: 16.6.1
@@ -50,6 +53,12 @@ importers:
       openid-client:
         specifier: ^6.8.4
         version: 6.8.4
+      subtlex-word-frequencies:
+        specifier: ^2.0.0
+        version: 2.0.0
+      word-list:
+        specifier: ^4.1.0
+        version: 4.1.0
       yazl:
         specifier: ^3.3.1
         version: 3.3.1
@@ -180,8 +189,8 @@ importers:
         specifier: git+https://github.com/firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e
         version: git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)
       '@casperaki64/suite':
-        specifier: github:firelex/casperaki64#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite
-        version: git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite
+        specifier: github:firelex/casperaki64#9e4d0832835741df7ec95825a790cb72f742dfd5&path:/packages/suite
+        version: git+https://git@github.com:firelex/casperaki64.git#9e4d0832835741df7ec95825a790cb72f742dfd5&path:/packages/suite
       '@fontsource-variable/archivo':
         specifier: ^5.3.0
         version: 5.3.0
@@ -492,8 +501,8 @@ packages:
     resolution: {commit: e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e, repo: git@github.com:firelex/casperaki-video.git, type: git}
     version: 0.1.0
 
-  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite':
-    resolution: {commit: 15bc3988bf951a21dd9221b9d714f289af738ad8, path: /packages/suite, repo: git@github.com:firelex/casperaki64.git, type: git}
+  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#9e4d0832835741df7ec95825a790cb72f742dfd5&path:/packages/suite':
+    resolution: {commit: 9e4d0832835741df7ec95825a790cb72f742dfd5, path: /packages/suite, repo: git@github.com:firelex/casperaki64.git, type: git}
     version: 0.0.0
 
   '@dimforge/rapier3d-compat@0.12.0':
@@ -2395,6 +2404,9 @@ packages:
     resolution: {integrity: sha512-k7ndgKhwoQveBL+/1tqGJYNz097I7WOvwbmmU2AR5+magtbjPWQTS1C5vzGkBC8Ym8UWRzfKUzUUqFLypY4Q+w==}
     engines: {node: '>=20'}
 
+  cmu-pronouncing-dictionary@3.0.0:
+    resolution: {integrity: sha512-6y5X4OxsYFnHERo6WSVPnLrk53G07MOQ8aUb2z555JgwynpbZsHR0a//WdN6DUcmE1j2auTF2TtL4PpoKze8QQ==}
+
   codepage@1.15.0:
     resolution: {integrity: sha512-3g6NUTPd/YtuuGrhMnOMRjFc+LJw/bnMp3+0r/Wcz3IXUuCosKRJvMphm5+Q+bvTVGcJJuRvVLuYba+WojaFaA==}
     engines: {node: '>=0.8'}
@@ -3668,6 +3680,9 @@ packages:
     peerDependencies:
       webpack: ^5.27.0
 
+  subtlex-word-frequencies@2.0.0:
+    resolution: {integrity: sha512-N/8uDDV4zD+PZNOCKvhBfOfSQo2CAKb/icKRsWQpRBNw9nh0Pt+Pt/fQIRaEpaawVIPSlyTekf9zHX/zQi0+Yg==}
+
   suffix-thumb@6.1.0:
     resolution: {integrity: sha512-Lh1ZP+tj1TWnlw3RsR6eY/ARhZ3fIPrquE2Xts/wnGB7j1od2OZbCrWYsahkuaLqY7omsNKDUA6JITtE4elhfw==}
     engines: {node: '>=18'}
@@ -4017,6 +4032,10 @@ packages:
     resolution: {integrity: sha512-/p9K7bEh0Dj6WbXg4JG0xvLQmIadrner1bi45VMJTfnbVHsc7yIajZyoSoK60/dtVBs12Fm6WkUI5/3WAVsNMw==}
     engines: {node: '>=0.8'}
 
+  word-list@4.1.0:
+    resolution: {integrity: sha512-4vtKyH8lGfaY8DHLTKQDfDxPixdK6BC/2W38TsPE07Wc8uPrMIbEO3quxBFSa2BfsDyG6pW47UEN/9tfYxN6BA==}
+    engines: {node: '>=18'}
+
   word@0.3.0:
     resolution: {integrity: sha512-OELeY0Q61OXpdUfTp+oweA/vtLVg5VDOXh+3he3PNzLGG/y0oylSOC1xRVj0+l4vQ3tj/bB1HVHv1ocXkQceFA==}
     engines: {node: '>=0.8'}
@@ -4348,7 +4367,7 @@ snapshots:
       - webpack-cli
       - yauzl
 
-  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite': {}
+  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#9e4d0832835741df7ec95825a790cb72f742dfd5&path:/packages/suite': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
@@ -6225,6 +6244,8 @@ snapshots:
       strip-ansi: 7.2.0
       wrap-ansi: 9.0.2
 
+  cmu-pronouncing-dictionary@3.0.0: {}
+
   codepage@1.15.0: {}
 
   color-convert@2.0.1:
@@ -7594,6 +7615,8 @@ snapshots:
     dependencies:
       webpack: 5.105.0(esbuild@0.28.1)(lightningcss@1.32.0)
 
+  subtlex-word-frequencies@2.0.0: {}
+
   suffix-thumb@6.1.0: {}
 
   supports-color@7.2.0:
@@ -7959,6 +7982,8 @@ snapshots:
       stackback: 0.0.2
 
   wmf@1.0.2: {}
+
+  word-list@4.1.0: {}
 
   word@0.3.0: {}
 

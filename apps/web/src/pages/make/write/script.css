@@ -1,0 +1,39 @@
+/* make·write's script page (ScriptPage.tsx): a screenplay page as Final Draft sets it out, in a Courier font, 60
+   characters to the line. Each element sits in its own column: action full width, the character's name far in,
+   dialogue in a narrower column under it, a parenthetical between, transitions to the right. */
+
+.script-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.script-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.script-kind { border: 1px solid #d8cfb8; border-radius: 999px; background: transparent; padding: 3px 10px; font: 600 12px/1.4 system-ui, sans-serif; color: #4a4658; cursor: pointer; }
+.script-kind:hover { border-color: #7a5ad8; color: #1d1b26; }
+.script-kind[aria-pressed='true'] { border-color: #6a4bc4; background: #6a4bc4; color: #fff; }
+.script-hint { margin: 0; font: 12px/1.4 system-ui, sans-serif; color: #8a8496; }
+.script-hint kbd { border: 1px solid #d8cfb8; border-radius: 3px; padding: 0 4px; font: inherit; color: #4a4658; background: #fffdf7; }
+.script-help { flex-basis: 100%; font: 13px/1.5 system-ui, sans-serif; color: #4a4658; }
+.script-help summary { cursor: pointer; color: #6a4bc4; font-weight: 600; width: max-content; }
+.script-help ul { margin: 6px 0; padding-left: 18px; }
+.script-help p { margin: 0 0 4px; }
+.script-help a { color: #6a4bc4; }
+
+.script-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0 24px; }
+.script-sheet { width: 100%; max-width: 61ch; margin: 0 auto; font: 16px/1.5 'Courier Prime', 'Courier New', Courier, ui-monospace, monospace; color: #1d1b26; }
+
+.script-el { position: relative; display: flex; margin-top: 1.5em; }
+.script-el:first-child { margin-top: 0; }
+.script-el textarea { display: block; flex: 1; min-width: 0; height: 1.5em; margin: 0; padding: 0; border: 0; background: transparent; resize: none; overflow: hidden; font: inherit; color: inherit; outline: none; }
+.script-el textarea::placeholder { color: #c4bca8; }
+.script-el.is-current::before { content: ''; position: absolute; left: -14px; top: 0.25em; bottom: 0.25em; width: 3px; border-radius: 2px; background: #d9ccf5; }
+
+.script-scene textarea { font-weight: 700; text-transform: uppercase; }
+.script-character { margin-left: min(22ch, 36%); }
+.script-character textarea { text-transform: uppercase; }
+.script-dialogue { margin-top: 0; margin-left: min(10ch, 16%); max-width: 35ch; }
+.script-parenthetical { margin-top: 0; margin-left: min(16ch, 26%); max-width: 26ch; }
+.script-bracket { flex: none; }
+.script-transition textarea { text-align: right; text-transform: uppercase; }
+
+.script-offer { position: absolute; z-index: 2; top: 100%; left: 0; display: flex; flex-direction: column; min-width: 14ch; border: 1px solid #d8cfb8; border-radius: 4px; background: #fffdf7; box-shadow: 0 6px 16px rgb(0 0 0 / 0.15); }
+.script-offer button { border: 0; background: transparent; padding: 2px 8px; text-align: left; font: inherit; color: #1d1b26; cursor: pointer; }
+.script-offer button[aria-selected='true'], .script-offer button:hover { background: #ece4fb; }
+/* The closing bracket straight after the words: the box as wide as what is in it (or its example), up to the column. */
+.script-parenthetical textarea { flex: 0 1 auto; field-sizing: content; min-width: 1ch; }

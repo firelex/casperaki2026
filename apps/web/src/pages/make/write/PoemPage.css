@@ -1,0 +1,29 @@
+/* A poem's page: the Rhymes button, the box of rhymes for the marked word under the poem, and the rhyme scheme in
+   the foot. */
+
+.poem-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.poem-tool { border: 1px solid #d6ccb2; border-radius: 999px; background: #f3ecdb; padding: 5px 14px; font: 600 14px/1.2 system-ui, sans-serif; color: #2a2638; cursor: pointer; }
+.poem-tool:hover:not(:disabled) { background: #eadfc4; }
+.poem-tool:disabled { opacity: 0.55; cursor: default; }
+.poem-status { font-size: 13px; color: #8a8496; }
+.poem-status-error { color: #a1361f; font-weight: 600; }
+
+.poem-rhymes { max-height: 40%; overflow-y: auto; border-top: 2px solid #e4dcc8; padding-top: 8px; font: 14px/1.45 system-ui, sans-serif; color: #2a2638; }
+.poem-rhymes-head { display: flex; align-items: baseline; gap: 10px; }
+.poem-rhymes-head span { color: #6b6578; }
+.poem-close { margin-left: auto; border: 0; background: transparent; color: #6b6578; text-decoration: underline; cursor: pointer; font: inherit; }
+.poem-kind { margin: 8px 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6a3f99; }
+.poem-kind-note { text-transform: none; letter-spacing: 0; font-weight: 400; color: #6b6578; }
+.poem-group { display: flex; align-items: baseline; gap: 8px; margin: 2px 0; }
+.poem-syllables { flex: none; width: 82px; font-size: 12px; color: #8a8496; }
+.poem-words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.poem-word { border: 1px solid #e0d6bd; border-radius: 6px; background: #f7f1e3; padding: 1px 8px; font: 16px/1.4 Georgia, 'Times New Roman', serif; color: #1d1b26; cursor: pointer; }
+.poem-word:hover { background: #efe4c9; }
+.poem-word-copied { background: #e3f3df; border-color: #9ccc95; }
+.poem-none { margin: 4px 0; color: #4a4658; }
+.poem-book { margin: 8px 0 0; font-size: 12px; color: #8a8496; }
+
+.poem-foot { display: flex; gap: 16px; justify-content: flex-end; }
+.poem-scheme { margin-right: auto; }
+.poem-scheme strong { letter-spacing: 0.08em; color: #4a4658; }
+.poem-scheme-error { color: #a1361f; }

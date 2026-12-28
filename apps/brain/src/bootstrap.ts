@@ -75,12 +75,14 @@ import { createVideoRouter } from './routes/video.js';
 import { createVocalFxRouter } from './routes/vocalFx.js';
 import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
-import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
+import { OpenAiCompatibleLlm, type AssistantLlm, type LlmEndpoint } from './assistant/llm.js';
 import { createAssistantRouter } from './assistant/route.js';
 import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
 import { createMakeAssistantRouter } from './assistant/makeRoute.js';
+import { createRhymeRouter } from './make/rhymeRoute.js';
+import { createMakeCheckRouter } from './make/checkRoute.js';
 import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
@@ -625,6 +627,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createMakeAssistantRouter({ llm: assistantLlm }));
+  app.use(createRhymeRouter());
+  app.use(createMakeCheckRouter({ llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
   app.use(
     createPatternsRouter({
@@ -759,10 +763,10 @@ function requireMixConfig(path: string | undefined): string {
 }
 
 /** The assistant's endpoint when both its URL and model are set; one without the other is a configuration error. */
-function assistantEndpoint(config: BrainConfig): { baseUrl: string; model: string; apiKey?: string } | undefined {
-  const { assistantLlmUrl: baseUrl, assistantLlmModel: model, assistantLlmKey: apiKey } = config;
+function assistantEndpoint(config: BrainConfig): LlmEndpoint | undefined {
+  const { assistantLlmUrl: baseUrl, assistantLlmModel: model, assistantLlmKey: apiKey, assistantLlmThinkingSwitch: thinkingSwitch } = config;
   if (!baseUrl && !model) return undefined;
   if (!baseUrl || !model) throw new Error('ASSISTANT_LLM_URL and ASSISTANT_LLM_MODEL must be set together (brain.env).');
-  return { baseUrl, model, ...(apiKey ? { apiKey } : {}) };
+  return { baseUrl, model, thinkingSwitch, ...(apiKey ? { apiKey } : {}) };
 }
 

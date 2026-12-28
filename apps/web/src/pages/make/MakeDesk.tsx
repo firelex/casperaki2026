@@ -7,6 +7,10 @@ import { useAuth } from '../../auth/AuthContext';
 import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
 import { songsApi, songsQueryKeys, type Project } from '../../api/songs';
 import type { MakeProgramId, WriteTab } from './programs';
+import { PoemPage } from './write/PoemPage';
+import { ProsePage } from './write/ProsePage';
+import { ScriptPage } from './write/ScriptPage';
+import { words } from './write/words';
 import { useShelf, type Piece } from './writings';
 
 /**
@@ -16,7 +20,7 @@ import { useShelf, type Piece } from './writings';
  */
 function Desk({ program, left, middle, right }: { program: MakeProgramId; left: ReactNode; middle: ReactNode; right: ReactNode }) {
   return (
-    <div className="suite-page-bg make-desk-page">
+    <div className="suite-page make-desk-page">
       <Casperaki64Bar program={program} />
       <main className="make-desk">
         <aside className="make-panel make-left">{left}</aside>
@@ -159,6 +163,9 @@ function SongOnScreen({ song }: { song: Project }) {
 
 // ---- make·write: a kind of writing --------------------------------------------------------------------------------
 
+/** Each make·write tab's start picture (the owner's, like the music schools' rooms): public/make/write-<tab>.webp. */
+const writePicture = (tab: WriteTab['id']) => `/make/write-${tab}.webp`;
+
 /** A make·write tab: your pieces of this kind on the left, the page in the middle, the helper. */
 export function WriteDesk({ tab }: { tab: WriteTab }) {
   const { user } = useAuth();
@@ -213,25 +220,24 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
   const middle = open ? (
     <Page key={open.id} piece={open} tab={tab} onChange={(change) => update(open.id, change)} />
   ) : (
-    <div className="make-paper make-paper-empty">
-      <h1 className="make-screen-title">{tab.name}</h1>
-      <p>Pick a {tab.one} on the left, or start a new one.</p>
-      <button type="button" className="make-go" onClick={() => setOpenId(add(tab.id).id)}>
-        New {tab.one}
-      </button>
+    <div className="make-screen">
+      <div className="make-screen-hero" style={{ backgroundImage: `url(${writePicture(tab.id)})` }}>
+        <div className="make-screen-text">
+          <h1 className="make-screen-title">{tab.name}</h1>
+          <p>{tab.lead}</p>
+          <button type="button" className="make-go" onClick={() => setOpenId(add(tab.id).id)}>
+            New {tab.one}
+          </button>
+        </div>
+      </div>
     </div>
   );
   return <Desk program="write" left={left} middle={middle} right={<Helper part={tab.id} hello={tab.hello} work={work} />} />;
 }
 
+/** The page of the open piece: each kind has its own, with its own helpers (write/). */
 function Page({ piece, tab, onChange }: { piece: Piece; tab: WriteTab; onChange: (change: { title?: string; text?: string }) => void }) {
-  return (
-    <div className={`make-paper make-paper-${tab.id}`}>
-      <input className="make-paper-title" value={piece.title} placeholder={`Title of your ${tab.one}`} aria-label="Title" onChange={(e) => onChange({ title: e.target.value })} />
-      <textarea className="make-paper-text" value={piece.text} placeholder={tab.placeholder} aria-label={`Your ${tab.one}`} onChange={(e) => onChange({ text: e.target.value })} />
-      <p className="make-paper-foot">{words(piece.text)} words</p>
-    </div>
-  );
+  if (tab.id === 'scripts') return <ScriptPage piece={piece} tab={tab} onChange={onChange} />;
+  if (tab.id === 'poems') return <PoemPage piece={piece} tab={tab} onChange={onChange} />;
+  return <ProsePage piece={piece} tab={tab} onChange={onChange} />;
 }
-
-const words = (text: string) => (text.trim() ? text.trim().split(/\s+/u).length : 0);

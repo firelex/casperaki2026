@@ -131,6 +131,9 @@ const ConfigSchema = z.object({
   assistantLlmUrl: z.string().url().optional(),
   assistantLlmModel: z.string().min(1).optional(),
   assistantLlmKey: z.string().min(1).optional(),
+  /** How the model is asked not to reason first: "deepseek" sends DeepSeek's chat-template switch (thinking: false),
+   *  "none" sends nothing (a model whose server refuses that switch, e.g. Mistral on vLLM: it reasons first). */
+  assistantLlmThinkingSwitch: z.enum(['deepseek', 'none']).default('deepseek'),
   /** Frames the video renderer draws in parallel (default: the engine's, 8). */
   videoRenderConcurrency: z.coerce.number().int().positive().optional(),
   // --- Production web serving ---
@@ -230,6 +233,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     assistantLlmUrl: env.ASSISTANT_LLM_URL || undefined,
     assistantLlmModel: env.ASSISTANT_LLM_MODEL || undefined,
     assistantLlmKey: env.ASSISTANT_LLM_KEY || undefined,
+    assistantLlmThinkingSwitch: env.ASSISTANT_LLM_THINKING_SWITCH || undefined,
     videoRenderConcurrency: env.VIDEO_RENDER_CONCURRENCY || undefined,
     parentUrl: env.BRAIN_PARENT_URL || undefined,
     consoleKey: env.BRAIN_CONSOLE_KEY || undefined,

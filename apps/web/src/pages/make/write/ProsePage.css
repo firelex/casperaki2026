@@ -1,0 +1,40 @@
+/* A story's or book's page: the checker's buttons, the text with its notes highlighted on a mirror behind the
+   textarea (the same font, padding and wrapping, scrolled with it), and the list of notes. */
+
+.prose-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.prose-tool { border: 1px solid #d6ccb2; border-radius: 999px; background: #f3ecdb; padding: 5px 14px; font: 600 14px/1.2 system-ui, sans-serif; color: #2a2638; cursor: pointer; }
+.prose-tool:hover:not(:disabled) { background: #eadfc4; }
+.prose-tool:disabled { opacity: 0.55; cursor: default; }
+.prose-status { font-size: 13px; color: #8a8496; }
+.prose-status-error { color: #a1361f; font-weight: 600; }
+
+.prose-write { position: relative; flex: 1; min-height: 0; }
+.prose-write > .make-paper-text { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4; scrollbar-gutter: stable; }
+.prose-mirror { overflow: hidden; color: transparent; pointer-events: none; user-select: none; }
+.prose-text { overflow-y: auto; z-index: 1; }
+
+.prose-mark { color: transparent; border-radius: 3px; }
+.prose-mark-spelling { background: rgb(230 80 60 / 0.22); box-shadow: inset 0 -2px 0 rgb(200 50 30 / 0.7); }
+.prose-mark-writing { background: rgb(240 190 40 / 0.35); }
+.prose-mark-active { background: rgb(90 150 250 / 0.4); box-shadow: 0 0 0 2px rgb(60 120 230 / 0.7); }
+
+.prose-notes { max-height: 38%; overflow-y: auto; border-top: 2px solid #e4dcc8; padding-top: 8px; font: 14px/1.45 system-ui, sans-serif; color: #2a2638; }
+.prose-notes-head { display: flex; align-items: baseline; gap: 10px; }
+.prose-notes-head span { color: #6b6578; }
+.prose-close { margin-left: auto; border: 0; background: transparent; color: #6b6578; text-decoration: underline; cursor: pointer; font: inherit; }
+.prose-unplaced { margin: 6px 0 0; color: #8a5a00; }
+.prose-praise { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: #e3f3df; color: #23502a; }
+.prose-note-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prose-note { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; background: #f4efe2; border-left: 4px solid #e0c060; }
+.prose-note-spelling { border-left-color: #d0604a; }
+.prose-note-active { background: #e6eefc; }
+.prose-note-main { flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.prose-quote { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.prose-quote::before { content: '“'; }
+.prose-quote::after { content: '”'; }
+.prose-tip { color: #3a4f8a; }
+.prose-book { font-size: 12px; color: #8a8496; }
+.prose-note-acts { display: flex; gap: 6px; align-items: center; }
+.prose-fix { border: 1px solid #c9b88f; border-radius: 999px; background: #fff; padding: 3px 10px; font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
+.prose-dismiss { border: 0; background: transparent; font-size: 18px; line-height: 1; color: #8a8496; cursor: pointer; }
+.prose-dismiss:hover { color: #2a2638; }
