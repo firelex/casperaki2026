@@ -80,6 +80,7 @@ import { createAssistantRouter } from './assistant/route.js';
 import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
+import { createMakeAssistantRouter } from './assistant/makeRoute.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
@@ -610,6 +611,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
+  app.use(createMakeAssistantRouter({ llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
   app.use(
     createPatternsRouter({

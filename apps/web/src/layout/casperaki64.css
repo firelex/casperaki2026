@@ -112,8 +112,6 @@ a.suite-item:hover { background: #20252e; }
 }
 .c64-chip:hover { color: #fff; background: rgb(192 64 255 / 0.18); }
 .c64-chip[aria-current='page'] { color: #fff; background: #c040ff; }
-/* Studio's tab: its door, one wide card. */
-.make-main > .make-card-studio { min-height: 420px; }
 /* LEARN: a shelf of books, cover beside its text, two to a row. */
 .make-shelf { padding: 24px 28px 32px; border-radius: 14px; background: rgb(11 15 42 / 0.82); border: 1px solid #2a2f5c; }
 .make-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 40px; }
@@ -133,12 +131,57 @@ a.suite-item:hover { background: #20252e; }
 .make-book-sub { margin: 0; color: #e3b8ff; font-size: 15px; }
 .make-book-blurb { margin: 0 0 6px; color: #c9cfee; font-size: 15px; line-height: 1.55; }
 .make-empty { margin: 12px 0 0; font-size: 18px; color: #dfe5ff; }
-/* A make·write tab that is not built yet. */
-.make-coming { max-width: 760px; padding: 28px 32px 32px; border-radius: 14px; background: rgb(11 15 42 / 0.82); border: 1px solid #2a2f5c; }
-.make-coming .make-head { margin-bottom: 18px; align-items: center; }
-.make-soon { padding: 6px 12px 4px; border-radius: 999px; border: 2px solid #c040ff; color: #e3b8ff; font: 14px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; }
-.make-points { margin: 18px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 17px; line-height: 1.5; color: #dfe5ff; list-style: square; }
-.make-points li::marker { color: #c040ff; }
-.make-note { margin: 22px 0 0; font-size: 15px; color: #a9b0d6; }
 @media (max-width: 1100px) { .make-books { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .make-book { flex-direction: column; } }
+
+/* ---- MAKE's tabs as a desk, like casperaki code and chess: left panel, the work in the middle, the helper ---- */
+.make-desk-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+.make-desk { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+.make-panel { min-height: 0; display: flex; flex-direction: column; border-radius: 10px; background: rgb(22 27 46 / 0.94); border: 1px solid #2a3152; overflow: hidden; }
+.make-panel-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px 10px; font: 22px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
+.make-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff0000; }
+.make-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.make-go {
+  align-self: flex-start; display: inline-flex; align-items: center; padding: 8px 16px 6px; border: 0; border-radius: 999px; background: #c040ff; color: #fff; cursor: pointer;
+  font: 16px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none;
+}
+.make-go:hover { background: #d066ff; }
+.make-new { align-self: stretch; justify-content: center; }
+.make-quiet { margin: 0; font-size: 14px; line-height: 1.45; color: #9aa3c0; }
+.make-small { margin-top: auto; font-size: 12px; }
+.make-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.make-item-row { display: flex; align-items: center; gap: 4px; }
+.make-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: #e6e7ea; text-align: left; cursor: pointer; }
+.make-item:hover { background: rgb(255 255 255 / 0.05); }
+.make-item[aria-pressed='true'] { background: rgb(192 64 255 / 0.2); box-shadow: inset 3px 0 0 #c040ff; }
+.make-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.make-item-sub { font-size: 12px; color: #9aa3c0; }
+.make-x { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #6f789a; font-size: 18px; cursor: pointer; }
+.make-x:hover { color: #fff; background: rgb(255 255 255 / 0.06); }
+.make-sure { font-size: 12px; color: #e3b8ff; white-space: nowrap; }
+.make-sure button { border: 0; background: none; color: #fff; text-decoration: underline; cursor: pointer; font-size: 12px; }
+.make-bubble { margin: 0; padding: 12px; border-radius: 8px; background: #20263d; font-size: 14px; line-height: 1.5; color: #e6e7ea; }
+.make-chat { flex: 1; min-height: 0; }
+/* The middle: a screen in a grey frame, like code's console. */
+.make-middle { min-height: 0; min-width: 0; display: flex; }
+.make-screen { flex: 1; display: flex; padding: 14px; border-radius: 14px; background: #2b2f3a; box-shadow: inset 0 0 0 2px #3a3f4c, 0 16px 40px rgb(0 0 0 / 0.5); }
+.make-screen-hero { flex: 1; display: flex; align-items: flex-end; border-radius: 8px; background: #0b0f2a center / cover no-repeat; box-shadow: inset 0 0 0 2px #000; overflow: hidden; }
+.make-screen-text { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 28px 32px 32px; background: linear-gradient(transparent, rgb(5 6 20 / 0.92) 40%); }
+.make-screen-text p { margin: 0; max-width: 60ch; font-size: 17px; line-height: 1.5; color: #dfe5ff; }
+.make-screen-title { margin: 0; font: clamp(36px, 4vw, 56px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgb(192 64 255 / 0.6); }
+/* make·write's page: paper on the desk. */
+.make-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 32px 40px 16px; border-radius: 6px; background: #fbf8f0; color: #1d1b26; box-shadow: 0 16px 40px rgb(0 0 0 / 0.5); }
+.make-paper-empty { justify-content: center; align-items: flex-start; gap: 16px; }
+.make-paper-empty .make-screen-title { color: #1d1b26; text-shadow: none; }
+.make-paper-empty p { margin: 0; font-size: 17px; color: #4a4658; }
+.make-paper-title { border: 0; border-bottom: 2px solid #e4dcc8; background: transparent; padding: 4px 0 8px; font: 700 26px/1.2 Georgia, 'Times New Roman', serif; color: #1d1b26; outline: none; }
+.make-paper-text { flex: 1; min-height: 0; resize: none; border: 0; background: transparent; padding: 0; font: 18px/1.7 Georgia, 'Times New Roman', serif; color: #1d1b26; outline: none; }
+.make-paper-scripts .make-paper-text { font: 16px/1.6 'Courier New', ui-monospace, monospace; }
+.make-paper-poems .make-paper-text { padding-left: 8%; }
+.make-paper-foot { margin: 0; font-size: 12px; color: #8a8496; text-align: right; }
+@media (max-width: 1100px) {
+  .make-desk-page { height: auto; min-height: 100vh; overflow: visible; }
+  .make-desk { grid-template-columns: 1fr; }
+  .make-middle { min-height: 60vh; }
+  .make-right { min-height: 420px; }
+}

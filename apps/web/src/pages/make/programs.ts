@@ -4,7 +4,9 @@ import { CASPERAKI64 } from '../../layout/suite';
  * Casperaki 64's MAKE is two programs (owner, 2026-12-28), laid out like BUILD (casperaki code) and THINK (casperaki
  * chess): a bar with the program's name, a LEARN tab for its bookshelf, and a tab for each thing to do.
  *   make·music (/make/music): Studio, the piano, drum and production schools.
- *   make·write (/make/write): helpers for stories, books, poems and scripts. Not built yet: each tab says what it will be.
+ *   make·write (/make/write): stories, books, poems and scripts, written on a page with a helper beside it.
+ * Each program's tabs are laid out like code's and chess's: a panel on the left, the work in the middle, the helper on
+ * the right (MakeDesk.tsx).
  * /make opens make·music.
  */
 
@@ -34,14 +36,18 @@ export interface ShelfBook {
   href: string;
 }
 
-/** A make·write tab that is not built yet: what it will be, on its page. */
-export interface ComingTab extends MakeTab {
-  id: string;
-  /** What it will be, one sentence for the page's heading. */
-  lead: string;
-  /** What the helper will do, a few points. */
-  points: readonly string[];
+/** A make·write tab: one kind of writing, with its list on the left, its page in the middle and the helper. */
+export interface WriteTab extends MakeTab {
+  id: WriteKind;
+  /** One piece of it, in words: "story". */
+  one: string;
+  /** The page's empty text, a nudge to start. */
+  placeholder: string;
+  /** The helper's first words, before the child asks anything. */
+  hello: string;
 }
+
+export type WriteKind = 'stories' | 'books' | 'poems' | 'scripts';
 
 export interface MakeProgram {
   id: MakeProgramId;
@@ -73,38 +79,26 @@ const MUSIC_FROM_CODE: ShelfBook = {
   href: `${CASPERAKI64}/code/#learn/music-from-code`,
 };
 
-export const WRITE_TABS: readonly ComingTab[] = [
+export const WRITE_TABS: readonly WriteTab[] = [
   {
-    id: 'stories',
-    name: 'Stories',
-    to: '/make/write/stories',
-    match: ['/make/write/stories'],
-    lead: 'A helper for short stories: find an idea, plan it, and write it in your own words.',
-    points: ['Find an idea when the page is empty', 'Plan a beginning, a middle and an end', 'Ask about a sentence that does not sound right'],
+    id: 'stories', name: 'Stories', to: '/make/write/stories', match: ['/make/write/stories'], one: 'story',
+    placeholder: 'Once upon a time\u2026 or start anywhere you like.',
+    hello: 'Stuck for an idea, or not sure what happens next? Ask me. I\u2019ll ask you questions and help you plan, and you write the story.',
   },
   {
-    id: 'books',
-    name: 'Books',
-    to: '/make/write/books',
-    match: ['/make/write/books'],
-    lead: 'A helper for longer books, written chapter by chapter.',
-    points: ['Keep notes on your characters and places', 'Plan the chapters before you write them', 'Pick up where you stopped last time'],
+    id: 'books', name: 'Books', to: '/make/write/books', match: ['/make/write/books'], one: 'book',
+    placeholder: 'Chapter 1\u2026',
+    hello: 'A book is a big job. Ask me to help you plan the chapters, or keep your characters straight. The words are yours.',
   },
   {
-    id: 'poems',
-    name: 'Poems',
-    to: '/make/write/poems',
-    match: ['/make/write/poems'],
-    lead: 'A helper for poems: rhyme, rhythm and shape.',
-    points: ['Find words that rhyme, or try a poem that does not', 'Count the beats in a line', 'Try out forms like the haiku and the limerick'],
+    id: 'poems', name: 'Poems', to: '/make/write/poems', match: ['/make/write/poems'], one: 'poem',
+    placeholder: 'A line, a feeling, a picture\u2026',
+    hello: 'Ask me about rhyme, rhythm, or forms like the haiku and the limerick. I can help you find words, and you write the poem.',
   },
   {
-    id: 'scripts',
-    name: 'Scripts',
-    to: '/make/write/scripts',
-    match: ['/make/write/scripts'],
-    lead: 'A helper for plays and films: scenes, characters and what they say.',
-    points: ['Set out a scene the way actors read it', 'Give each character a voice of their own', 'Read it aloud to hear how it sounds'],
+    id: 'scripts', name: 'Scripts', to: '/make/write/scripts', match: ['/make/write/scripts'], one: 'script',
+    placeholder: 'SCENE 1. A kitchen, early morning.\nMUM: ...',
+    hello: 'Writing a play or a film? Ask me how to set out a scene, or how to give each character their own voice.',
   },
 ];
 
@@ -127,7 +121,7 @@ export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
   write: {
     id: 'write',
     word: 'write',
-    what: 'Stories, books, poems and scripts (coming)',
+    what: 'Stories, books, poems and scripts',
     home: '/make/write',
     learn: { name: 'Learn', to: '/make/write/learn', match: ['/make/write/learn'] },
     tabs: WRITE_TABS,
