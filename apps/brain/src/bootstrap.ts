@@ -85,6 +85,7 @@ import { createMakeAssistantRouter } from './assistant/makeRoute.js';
 import { createRhymeRouter } from './make/rhymeRoute.js';
 import { createSyllableRouter } from './make/syllableRoute.js';
 import { createMakeCheckRouter } from './make/checkRoute.js';
+import { householdLlm, readHelperModels } from './assistant/helperModels.js';
 import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
@@ -637,10 +638,15 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
-  app.use(createMakeAssistantRouter({ llm: assistantLlm }));
+  // MAKE's helper and writing checks use the model the household chose on Casperaki 64's parent page.
+  if (config.parentUrl && !config.helperModelsFile) throw new Error('BRAIN_HELPER_MODELS is not set: with BRAIN_PARENT_URL, MAKE\'s helpers use the household\'s model, from casperaki code\'s config.json (its "models")');
+  const makeLlmFor = config.parentUrl && config.helperModelsFile
+    ? householdLlm({ models: readHelperModels(config.helperModelsFile), parentUrl: config.parentUrl, own: assistantLlm, fetch: deps.parentFetch })
+    : undefined;
+  app.use(createMakeAssistantRouter({ llm: assistantLlm, llmFor: makeLlmFor }));
   app.use(createRhymeRouter());
   app.use(createSyllableRouter());
-  app.use(createMakeCheckRouter({ llm: assistantLlm }));
+  app.use(createMakeCheckRouter({ llm: assistantLlm, llmFor: makeLlmFor }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
   app.use(
     createPatternsRouter({

@@ -34,6 +34,9 @@ export interface LlmEndpoint {
   /** "deepseek": ask it not to reason first (DeepSeek's chat-template switch); "low": as little reasoning as the
    *  server allows (reasoning_effort "low": Mistral on vLLM, which has no "off"); "none": send no such switch. */
   readonly thinkingSwitch: 'deepseek' | 'low' | 'none';
+  /** More request fields for this model (temperature, chat_template_kwargs...), sent after the defaults: the household's
+   *  helper models carry their own (helperModels.ts). */
+  readonly params?: Readonly<Record<string, unknown>>;
 }
 
 export class OpenAiCompatibleLlm implements AssistantLlm {
@@ -56,6 +59,7 @@ export class OpenAiCompatibleLlm implements AssistantLlm {
           ...(tools.length ? { tools, tool_choice: 'auto' } : {}),
           temperature: 0.3,
           ...(ep.thinkingSwitch === 'deepseek' ? { chat_template_kwargs: { thinking: false } } : ep.thinkingSwitch === 'low' ? { reasoning_effort: 'low' } : {}),
+          ...ep.params,
           stream: true,
         }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),

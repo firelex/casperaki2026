@@ -15,7 +15,7 @@
 // chosen over asking again: a retry doubles the wait on a slow reasoning model and may miss again.)
 // Nothing the child writes is logged or stored.
 
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 
 import type { AssistantLlm, ChatMessage } from '../assistant/llm.js';
@@ -372,11 +372,18 @@ async function checkPiece(llm: AssistantLlm, body: CheckBody, piece: { start: nu
   return { notes, unplaced, praise: answer.data.praise };
 }
 
-export function createMakeCheckRouter(deps: { llm: AssistantLlm | undefined }): Router {
+/** `llmFor`: the model for this request (the household's: assistant/helperModels.ts); without it, `llm` for everyone. */
+export function createMakeCheckRouter(deps: { llm: AssistantLlm | undefined; llmFor?: (req: Request) => Promise<AssistantLlm | undefined> }): Router {
   const router = Router();
 
   router.post('/api/assistant/make-check', async (req, res) => {
-    if (!deps.llm) {
+    let llm: AssistantLlm | undefined;
+    try {
+      llm = deps.llmFor ? await deps.llmFor(req) : deps.llm;
+    } catch (e) {
+      return res.status(502).json({ error: 'The checker is not available right now.', code: 'helper_model_unavailable', message: (e as Error).message });
+    }
+    if (!llm) {
       return res.status(503).json({ error: 'The checker is not available right now.', code: 'assistant_not_configured', message: 'The checker has no language model: set ASSISTANT_LLM_URL and ASSISTANT_LLM_MODEL in brain.env.' });
     }
     const parsed = Body.safeParse(req.body);
@@ -387,7 +394,6 @@ export function createMakeCheckRouter(deps: { llm: AssistantLlm | undefined }): 
       return res.status(400).json({ error, code: tooLong ? 'text_too_long' : 'invalid_body', message: issue ? `${issue.path.join('.')}: ${issue.message}` : 'invalid body' });
     }
     const body = parsed.data;
-    const llm = deps.llm;
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     const send = (event: Record<string, unknown>) => res.write(`data: ${JSON.stringify(event)}\n\n`);

@@ -8,7 +8,7 @@
 // Answer: server-sent events, as the other assistant routes'. No tools, nothing changes, and nothing the child writes is
 // logged or stored.
 
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 
 import type { AssistantLlm, ChatMessage } from './llm.js';
@@ -79,11 +79,18 @@ export function makeSystemPrompt(b: MakeChatBody): string {
   ].join('\n');
 }
 
-export function createMakeAssistantRouter(deps: { llm: AssistantLlm | undefined }): Router {
+/** `llmFor`: the model for this request (the household's: helperModels.ts); without it, `llm` for everyone. */
+export function createMakeAssistantRouter(deps: { llm: AssistantLlm | undefined; llmFor?: (req: Request) => Promise<AssistantLlm | undefined> }): Router {
   const router = Router();
 
   router.post('/api/assistant/make-chat', async (req, res) => {
-    if (!deps.llm) {
+    let llm: AssistantLlm | undefined;
+    try {
+      llm = deps.llmFor ? await deps.llmFor(req) : deps.llm;
+    } catch (e) {
+      return res.status(502).json({ error: 'The helper is not available right now.', code: 'helper_model_unavailable', message: (e as Error).message });
+    }
+    if (!llm) {
       return res.status(503).json({ error: 'The helper is not available right now.', code: 'assistant_not_configured', message: 'The helper has no language model: set ASSISTANT_LLM_URL and ASSISTANT_LLM_MODEL in brain.env.' });
     }
     const parsed = Body.safeParse(req.body);
@@ -107,7 +114,7 @@ export function createMakeAssistantRouter(deps: { llm: AssistantLlm | undefined 
     ];
     try {
       const finished = await runToolLoop({
-        llm: deps.llm,
+        llm,
         messages,
         tools: [],
         send,
