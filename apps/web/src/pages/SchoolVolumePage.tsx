@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 
 import { SchoolHeader } from '../layout/SchoolHeader';
+import { ReadAboutVolume } from '../learn/ReadAboutIt';
 import { findVolume, type SchoolCatalogue, type SchoolItem } from '../schools/school';
 
 /** A volume of a school: its exercises as cards (number, title and what each teaches), each opening the
@@ -31,6 +32,7 @@ export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: Sch
                 <h1 className="sc-title sc-title-volume">{found.volume.title}</h1>
                 <p className="sc-lead">{found.volume.topic}</p>
               </div>
+              <ReadAboutVolume school={school.id} volume={found.volume.number} />
               {found.volume.exercises.length === 0 ? (
                 <p className="sc-card sc-card-soon sc-lead">
                   Coming soon: the {school.itemName}s of this volume are not written yet.

@@ -183,6 +183,19 @@ a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
 .sc-card-small .sc-badge { width: 40px; height: 40px; font-size: 19px; }
 .sc-card-name { margin-top: 2px; font-size: 18px; font-weight: 700; line-height: 1.25; }
 .sc-card-small .sc-card-topic { font-size: 15px; }
+/* "Read about it": the book chapters that explain a school's lessons (src/learn/links.ts), on a volume's page and a
+   school's page. */
+.sc-read { display: flex; flex-direction: column; gap: 10px; }
+.sc-read-head { margin: 0; font: 20px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c); padding-top: 3px; }
+.sc-read-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.sc-read-link { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 2px solid rgb(192 64 255 / 0.55); color: #fff; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+.sc-read-link small { font-size: 13px; color: var(--muted); }
+.sc-read-link b { font-size: 16px; font-weight: 700; line-height: 1.25; }
+a.sc-read-link:hover, a.sc-read-link:focus-visible { transform: translateY(-2px); box-shadow: 0 0 22px rgb(192 64 255 / 0.5); outline: none; }
+.sc-books { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 16px; color: var(--muted); }
+.sc-book-link { padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgb(192 64 255 / 0.6); background: rgb(10 13 34 / 0.7); color: #e3b8ff; text-decoration: none; }
+.sc-book-link:hover, .sc-book-link:focus-visible { color: #fff; border-color: var(--c); outline: none; }
+@media (prefers-reduced-motion: reduce) { .sc-read-link { transition: none; } }
 
 
 /* ---- MAKE's books: Casperaki 64's book reader (packages/suite book.css, as casperaki code's), in MAKE's purple with its
@@ -225,3 +238,14 @@ a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
 .mb-rewrite-part.before .mb-rewrite-label { color: #8a8170; }
 .mb-rewrite-part.before .mb-lines { color: #5d574d; }
 .mb-rewrite-part.after { border-left: 4px solid var(--board); }
+/* "Practise it" at the end of a chapter a school practises (src/learn/links.ts): its lessons, and Make it in Studio.
+   Kept whole on one page, so its heading is never left alone at a page's foot. */
+.mb-practise { margin: 16px 0 4px; padding: 10px 14px 12px; border-radius: 8px; background: #f3e9ff; border: 2px solid #c040ff; break-inside: avoid; }
+.strip .mb-practise-head { margin: 0 0 6px; font: 22px/1 var(--pixel); color: #6a1fa8; text-transform: var(--book-case, none); }
+.strip .mb-practise-school { margin: 6px 0 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.mb-practise-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.mb-practise-link { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 4px 8px; border: none; border-radius: 6px; background: #fff; color: var(--ink-1); font: 500 14.5px/1.3 var(--sans); text-align: left; cursor: pointer; }
+.mb-practise-link:hover { background: #e6d2ff; }
+.mb-practise-num { min-width: 1.6em; font: 600 13px var(--mono); color: #c040ff; }
+.mb-practise-studio { margin-top: 8px; font: 600 13.5px var(--sans); color: #fff; background: #c040ff; border: none; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.mb-practise-studio:hover { background: #a92ee6; }

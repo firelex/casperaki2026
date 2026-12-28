@@ -5,11 +5,15 @@
 // MAKE's examples play on the page: a score (drawn by abcjs; Play redraws it in that page to light its notes as they
 // sound), a drum grid (its steps light), and a before-and-after with an effect switch. The pages are copies, so their
 // buttons are handled by one click handler on the book (data-play, data-effect), as code's Try it buttons are.
+//
+// A chapter that a school practises (src/learn/links.ts) ends with a "Practise it" box: its lessons, and Make it in
+// Studio where that fits. Its buttons (data-href) go to those pages inside the app, by `go`.
 
 import abcjs from 'abcjs';
 
 import { BookPages } from '@casperaki64/suite/book.js';
 
+import { practiseFor, SCHOOL_NAME, STUDIO_HREF } from '../../../learn/links';
 import { pieceNotes } from '../../../schools/piano/pieces';
 import type { Beat, Block, Book, Chapter, Effect } from './format';
 import { audio, beatTimes, play, type Note, type Playing } from './sound';
@@ -56,6 +60,8 @@ export class Reader {
   constructor(
     private readonly book: Book,
     back: { label: string; go(): void },
+    /** Goes to a page of the app (a lesson, Studio). */
+    private readonly go: (href: string) => void,
   ) {
     this.pages = new BookPages(
       { id: book.id, title: book.title, subtitle: book.subtitle, blurb: book.blurb, board: book.cover.board, endNote: `That was ${book.title}. Now go and make something with it.`, chapters: book.chapters },
@@ -66,7 +72,7 @@ export class Reader {
         back,
         inline,
         chapterBody: (c, ci) => this.chapterBody(c as Chapter, ci),
-        clickable: '[data-play], [data-effect]',
+        clickable: '[data-play], [data-effect], [data-href]',
         click: (t) => this.clicked(t),
         // The scores, drawn at the page's width before anything is measured (their height depends on it).
         beforeMeasure: (strip) => strip.querySelectorAll<HTMLElement>('[data-abc]').forEach((box) => abcjs.renderAbc(box, stretched(this.abcOf(box.dataset.abc!)), abcOptions(box.parentElement!.clientWidth))),
@@ -93,7 +99,7 @@ export class Reader {
     return this.pages.key(e);
   }
 
-  /** A chapter's text; "Things to try" and what follows it in a dashed box. */
+  /** A chapter's text; "Things to try" and what follows it in a dashed box; then "Practise it" when a school does. */
   private chapterBody(c: Chapter, ci: number): Node[] {
     const out: Node[] = [];
     let into: HTMLElement | null = null;
@@ -108,7 +114,40 @@ export class Reader {
       if (into) into.append(node);
       else out.push(node);
     });
+    const practise = this.practiseBox(c);
+    if (practise) out.push(practise);
     return out;
+  }
+
+  /** The lessons that practise the chapter, by school and volume, and Make it in Studio; null when none does. */
+  private practiseBox(c: Chapter): HTMLElement | null {
+    const box = practiseFor(this.book.id, c.id);
+    if (!box) return null;
+    const aside = el('aside', 'mb-practise');
+    aside.append(el('h3', 'mb-practise-head', 'Practise it'));
+    let list: HTMLElement | null = null;
+    let group = '';
+    for (const l of box.lessons) {
+      const name = `${SCHOOL_NAME[l.school]} · Volume ${l.volume}`;
+      if (name !== group) {
+        group = name;
+        aside.append(el('p', 'mb-practise-school', name));
+        list = el('ul', 'mb-practise-list');
+        aside.append(list);
+      }
+      const li = el('li', '');
+      const btn = el('button', 'mb-practise-link');
+      btn.dataset.href = l.href;
+      btn.append(el('span', 'mb-practise-num', String(l.lesson)), el('span', '', l.title));
+      li.append(btn);
+      list!.append(li);
+    }
+    if (box.studio) {
+      const studio = el('button', 'mb-practise-studio', 'Make it in Studio ›');
+      studio.dataset.href = STUDIO_HREF;
+      aside.append(studio);
+    }
+    return aside;
   }
 
   private block(b: Block, key: string): HTMLElement {
@@ -202,6 +241,7 @@ export class Reader {
   // ---- the examples ------------------------------------------------------------------------------------------------
 
   private clicked(t: HTMLElement) {
+    if (t.dataset.href !== undefined) return this.go(t.dataset.href);
     if (t.dataset.effect !== undefined) return this.toggleEffect(t.dataset.effect);
     const key = t.dataset.play!;
     if (this.playing?.key === key) return this.stopPlaying();

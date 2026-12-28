@@ -12,6 +12,7 @@ import { usePlayClock } from '../editor/sequencer/playClock';
 import { PracticeControls } from '../editor/sequencer/PracticeControls';
 import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { SchoolHeader } from '../layout/SchoolHeader';
+import { ReadAboutIt } from '../learn/ReadAboutIt';
 import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/fullScreen';
 import { exerciseLoop, exerciseTimeSignature, findExercise, type School, type SchoolExercise, type SchoolItem, type SchoolVolume, type ScoreLayout } from '../schools/school';
 
@@ -353,6 +354,7 @@ function ExercisePractice<E extends SchoolExercise>({
             {exercise.title}
           </span>
           {full ? null : <ExerciseHeadingNote exercise={exercise} />}
+          {full ? null : <ReadAboutIt school={school.id} volume={volume.number} lesson={exercise.number} />}
           {playButton}
           {practiceControls}
           {listen?.bar}
@@ -431,6 +433,7 @@ function ExercisePractice<E extends SchoolExercise>({
         </Link>
         <div className="min-w-0 flex-1">
           <ExerciseHeading exercise={exercise} />
+          <ReadAboutIt school={school.id} volume={volume.number} lesson={exercise.number} />
         </div>
         {exerciseLinks}
       </div>

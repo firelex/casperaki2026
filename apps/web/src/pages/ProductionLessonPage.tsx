@@ -8,6 +8,7 @@ import { schoolsApi } from '../api/schools';
 import { patternPlayer } from '../audio/livePlayer';
 import { useLiveState } from '../audio/useLivePlayer';
 import { SchoolHeader } from '../layout/SchoolHeader';
+import { ReadAboutIt } from '../learn/ReadAboutIt';
 import { partName } from '../schools/production/partName';
 import { checkStep, type CheckResult } from '../schools/production/check';
 import { FADER_STEP_DB, FADER_TRAVEL_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
@@ -149,7 +150,10 @@ export function LessonView({ volume, lesson, children }: { volume: SchoolVolume<
         </nav>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 sm:px-6">
-        <div className="mx-auto max-w-[1200px]">{children}</div>
+        <div className="mx-auto max-w-[1200px]">
+          <ReadAboutIt school={PRODUCTION.id} volume={volume.number} lesson={lesson.number} className="pt-3" />
+          {children}
+        </div>
       </div>
     </main>
   );

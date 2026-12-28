@@ -27,7 +27,7 @@ export function BookReader({ shelf }: { shelf: Shelf }) {
     if (!book || !chapterKnown) return;
     const into = box.current;
     if (!into) throw new Error('BookReader: the book’s box is not mounted');
-    const reader = new Reader(book, { label: '← Make’s books', go: () => navigate(shelfPath) });
+    const reader = new Reader(book, { label: '← Make’s books', go: () => navigate(shelfPath) }, (href) => navigate(href));
     into.replaceChildren(reader.root);
     if (params.chapter) reader.openChapter(params.chapter);
     const keys = (e: KeyboardEvent) => {

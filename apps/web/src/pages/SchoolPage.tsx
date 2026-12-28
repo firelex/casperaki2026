@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { SchoolHeader } from '../layout/SchoolHeader';
+import { SchoolBooks } from '../learn/ReadAboutIt';
 import type { SchoolCatalogue, SchoolItem } from '../schools/school';
 import { srcSet } from './start/images';
 
@@ -29,6 +30,7 @@ export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCat
             <div className="sc-hero-text">
               <h1 className="sc-title">{school.title}</h1>
               <p className="sc-lead">{school.intro}</p>
+              <SchoolBooks school={school.id} />
             </div>
             {first ? (
               <Link to={`/schools/${school.id}/${first.number}`} className="sc-start">
