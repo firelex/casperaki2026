@@ -51,7 +51,7 @@ export function ProductionLessonPage() {
   if (params.volume === undefined || params.lesson === undefined) throw new Error('ProductionLessonPage: the route has no :volume or :lesson');
   const found = findExercise(PRODUCTION, params.volume, params.lesson);
   return (
-    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div className="suite-page flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
       {'error' in found ? (
         <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">

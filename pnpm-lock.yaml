@@ -34,7 +34,7 @@ importers:
         version: link:../../packages/song-script
       '@casperaki/video':
         specifier: git+https://github.com/firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e
-        version: git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(lightningcss@1.32.0)(typescript@5.8.3)
+        version: git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)
       better-sqlite3:
         specifier: ^11.3.0
         version: 11.10.0
@@ -178,7 +178,10 @@ importers:
         version: link:../../packages/song-script
       '@casperaki/video':
         specifier: git+https://github.com/firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e
-        version: git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)
+        version: git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)
+      '@casperaki64/suite':
+        specifier: github:firelex/casperaki64#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite
+        version: git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite
       '@fontsource-variable/archivo':
         specifier: ^5.3.0
         version: 5.3.0
@@ -488,6 +491,10 @@ packages:
   '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e':
     resolution: {commit: e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e, repo: git@github.com:firelex/casperaki-video.git, type: git}
     version: 0.1.0
+
+  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite':
+    resolution: {commit: 15bc3988bf951a21dd9221b9d714f289af738ad8, path: /packages/suite, repo: git@github.com:firelex/casperaki64.git, type: git}
+    version: 0.0.0
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -4245,14 +4252,14 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)':
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)':
     dependencies:
       '@pixiv/three-vrm': 3.6.0(three@0.187.0)
       '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
-      '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/cli': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
+      '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/cli': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
       '@remotion/renderer': 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(three@0.187.0)
+      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
       esbuild: 0.28.2
       puppeteer-core: 25.19.0
       react: 19.3.1
@@ -4293,12 +4300,12 @@ snapshots:
       - webpack-cli
       - yauzl
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(lightningcss@1.32.0)(typescript@5.8.3)':
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#e33d60c10c88ec2c0a433ec6c7e86c2f0778f08e(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)':
     dependencies:
       '@pixiv/three-vrm': 3.6.0(three@0.187.0)
       '@react-three/fiber': 9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
-      '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/cli': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
+      '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/cli': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
       '@remotion/renderer': 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
       esbuild: 0.28.2
@@ -4340,6 +4347,8 @@ snapshots:
       - utf-8-validate
       - webpack-cli
       - yauzl
+
+  '@casperaki64/suite@git+https://git@github.com:firelex/casperaki64.git#15bc3988bf951a21dd9221b9d714f289af738ad8&path:/packages/suite': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
@@ -5331,7 +5340,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(three@0.187.0)':
+  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)':
     dependencies:
       '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0)
       react: 19.3.1

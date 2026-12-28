@@ -21,7 +21,7 @@ export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCat
   const first = school.volumes.find((v) => v.exercises.length > 0);
   const picture = PICTURE[school.id];
   return (
-    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div className="suite-page flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="sc-main">

@@ -1,55 +1,12 @@
-/* Casperaki 64's look inside casperaki (MAKE: /make and the schools): the bar with the suite menu, as in casperaki
-   code and chess (their suite.css; the menu's rules below are the same), and the pixel font of the headings. */
+/* Casperaki 64's look inside casperaki (MAKE: /make and the schools). The bar's look, Casperaki 64's menu, the tabs,
+   LEARN and the backdrop are firelex/casperaki64's packages/suite (suite.css, menu.js), the same in every program;
+   what is here is MAKE's own. The pixel font of the headings and the menu: */
 @font-face { font-family: 'Jeff Pixel'; src: url('/64/fonts/JeffPixel.woff2') format('woff2'); font-display: swap; }
 
-.c64-bar {
-  position: sticky; top: 0; z-index: 30; flex-shrink: 0; display: flex; align-items: center; gap: 28px; height: 56px;
-  padding: 0 20px; background: rgb(11 15 42 / 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid #222b55;
-  font-family: 'Archivo Variable', var(--font-sans);
-}
+/* suite.css's header.suite-bar, kept at the top while the page scrolls, over a blur. */
+.c64-bar { position: sticky; top: 0; z-index: 30; flex-shrink: 0; gap: 28px; backdrop-filter: blur(10px); font-family: 'Archivo Variable', var(--font-sans); }
 .c64-links { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; }
-.c64-link {
-  padding: 6px 12px 4px; border-radius: 8px; white-space: nowrap; color: rgb(255 255 255 / 0.78);
-  font: 18px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em;
-  border-bottom: 3px solid transparent; transition: color 150ms, background-color 150ms;
-}
-.c64-link:hover { color: #fff; background: rgb(255 255 255 / 0.06); }
-.c64-link[aria-current='page'] { color: #fff; border-bottom-color: #c040ff; border-radius: 8px 8px 0 0; }
-
-/* The suite menu (the same rules as suite.css in casperaki code and chess). */
-.suite { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; } /* as in suite.css: the logo at the same height in every bar */
-.suite-brand {
-  display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; margin: -6px -10px;
-  background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
-  font: 600 15px 'JetBrains Mono', ui-monospace, Menlo, monospace; letter-spacing: 1px; color: #ff0000;
-}
-.suite-brand:hover, .suite-brand[aria-expanded='true'] { border-color: #3a3f4a; background: rgba(255, 255, 255, .04); }
-.suite-brand img { height: 15px; display: block; }
-.suite-caret { width: 0; height: 0; border: 4px solid transparent; border-top-color: #8f9db0; margin-top: 4px; }
-.suite-menu {
-  position: absolute; top: calc(100% + 10px); left: -10px; z-index: 100; width: max-content; min-width: 280px; padding: 0 0 6px;
-  background: #1a1d27; border: 1px solid #3a3f4a; border-radius: 12px; overflow: hidden;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .6); text-align: left;
-}
-.suite-menu[hidden] { display: none; }
-.suite-strip { display: flex; height: 4px; margin-bottom: 6px; }
-.suite-strip i { flex: 1; }
-.suite-strip i:nth-child(1) { background: #ff0000; } .suite-strip i:nth-child(2) { background: #00c2ff; }
-.suite-strip i:nth-child(3) { background: #61ff00; } .suite-strip i:nth-child(4) { background: #ad00ff; }
-.suite-strip i:nth-child(5) { background: #ffe500; } .suite-strip i:nth-child(6) { background: #2cd5c2; }
-.suite-item { display: flex; flex-direction: column; gap: 2px; padding: 9px 16px; text-decoration: none; color: #ffffff; }
-a.suite-item:hover { background: #20252e; }
-.suite-item b { white-space: nowrap; font: 20px/1 'Jeff Pixel', 'JetBrains Mono', monospace; padding-top: 3px; text-transform: uppercase; }
-.suite-item small { font: 13px/1.3 'Atkinson Hyperlegible Next', system-ui, sans-serif; color: #8f9db0; }
-/* Each program's verb in its colour, as on the desktop; the program you are in has a lit background (as in suite.css). */
-.suite-item-home b, .suite-item-parent b { color: #ff0000; }
-.suite-item-music b { color: #c040ff; } .suite-item-code b { color: #00c2ff; } .suite-item-chess b { color: #ffe500; } .suite-item-discover b { color: #ff8c1a; }
-.suite-item.here { background: #20252e; box-shadow: inset 3px 0 0 currentColor; }
-/* The parent page: below a hairline, last in the menu, quieter than the programs (as in suite.css). */
-.suite-rule { height: 1px; margin: 6px 16px; background: #2e323b; }
-.suite-item-parent b { font-size: 16px; }
-/* MAKE's name in its purple, as BUILD's is cyan and THINK's yellow (suite.css in casperaki code and chess). */
-.suite-music .suite-brand, .suite-music .suite-item.here b { color: #c040ff; }
+.c64-links .suite-learn { margin-right: 10px; }
 
 /* ---- MAKE (/make): the night sky of Casperaki 64's desktop, the programs as glowing purple frames ---- */
 .make-page {
@@ -92,26 +49,11 @@ a.suite-item:hover { background: #20252e; }
   .make-card, .make-card:hover { transition: none; transform: none; }
 }
 
-/* ---- The schools: the suite's backdrop and pixel headings, as in casperaki code and chess ---- */
-/* The same backdrop as body.suite-page in their suite.css: the night-sky city, fixed to the window, darkened so the
-   panels stay in front. */
-.suite-page-bg {
-  background: linear-gradient(180deg, rgba(13, 13, 23, .5), rgba(13, 13, 23, .7)), url('/brand/suite-backdrop.png') center bottom / cover no-repeat fixed, #0d0d17;
-}
+/* ---- The schools: pixel headings, as in casperaki code and chess (the backdrop is suite.css's .suite-page) ---- */
 /* A school page's heading in the pixel font, as the panels' headings in code and chess. */
 .school-title { margin: 0; font: 26px/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
 
 /* ---- MAKE's two programs (owner, 2026-12-28), laid out like casperaki code and chess ---- */
-/* make·music / make·write beside the logo: the dot quieter. */
-.suite-dot { margin: 0 1px; opacity: 0.6; }
-/* LEARN as a button before the tabs, like casperaki code's LEARN; lit when its shelf is open. */
-.c64-chip {
-  margin-right: 10px; padding: 6px 14px 4px; border: 2px solid #c040ff; border-radius: 8px; white-space: nowrap; color: #e3b8ff;
-  font: 18px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em;
-  transition: color 150ms, background-color 150ms;
-}
-.c64-chip:hover { color: #fff; background: rgb(192 64 255 / 0.18); }
-.c64-chip[aria-current='page'] { color: #fff; background: #c040ff; }
 /* LEARN: a shelf of books, cover beside its text, two to a row. */
 .make-shelf { padding: 24px 28px 32px; border-radius: 14px; background: rgb(11 15 42 / 0.82); border: 1px solid #2a2f5c; }
 .make-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 40px; }

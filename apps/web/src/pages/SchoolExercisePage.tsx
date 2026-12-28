@@ -80,7 +80,7 @@ export function SchoolExercisePage<E extends SchoolExercise>({ school }: { schoo
     el.requestFullscreen().catch((err: unknown) => setFullError(`Full screen was refused: ${why(err)}`));
   };
   return (
-    <div ref={root} className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div ref={root} className="suite-page flex h-screen w-screen flex-col overflow-hidden text-white">
       {view.full ? null : <SchoolHeader />}
       {'error' in found ? (
         <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">

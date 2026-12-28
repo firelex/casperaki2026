@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig, type Plugin } from 'vite';
@@ -348,9 +348,47 @@ function versionEngineImports(): Plugin {
   };
 }
 
+/** @casperaki64/suite (Casperaki 64's menu and shared styles) comes from GitHub, and pnpm keeps such a package in a
+ *  folder whose name has a "#" (the commit), which Vite cannot serve (it reads "#" as the end of an address). Its
+ *  files are taken through this app's node_modules/@casperaki64/suite link instead, a path without one. */
+function casperaki64Suite(): Plugin {
+  const dir = fileURLToPath(new URL('./node_modules/@casperaki64/suite/', import.meta.url));
+  return {
+    name: 'casperaki64-suite',
+    enforce: 'pre',
+    resolveId(id, importer) {
+      // Its own files import each other (suite.js imports ./menu.js): through the link too.
+      const inside = importer?.startsWith(dir) && id.startsWith('./');
+      if (!id.startsWith('@casperaki64/suite/') && !inside) return null;
+      const file = inside ? join(dirname(importer!.split('?')[0]), id) : join(dir, id.slice('@casperaki64/suite/'.length));
+      if (!existsSync(file)) throw new Error(`${id}: there is no ${file} (pnpm install in casperaki music?)`);
+      return file;
+    },
+    // Its styles' pictures (suite.css's url('./backdrop.png')) would be looked up in pnpm's folder too, so they get an
+    // address of their own, /casperaki64-suite/<file>: served from the link in development, and written into the build.
+    transform(code, id) {
+      if (!id.startsWith(dir) || !id.endsWith('.css')) return null;
+      return code.replace(/url\((['"]?)\.\/([\w.-]+)\1\)/gu, (_m, q: string, name: string) => {
+        const file = join(dir, name);
+        if (!existsSync(file)) throw new Error(`@casperaki64/suite: ${id} names ${name}, which it does not have`);
+        if (this.environment.config.command === 'build') this.emitFile({ type: 'asset', fileName: `casperaki64-suite/${name}`, source: readFileSync(file) });
+        return `url(${q}/casperaki64-suite/${name}${q})`;
+      });
+    },
+    configureServer(server) {
+      server.middlewares.use('/casperaki64-suite/', (req, res, next) => {
+        const name = (req.url ?? '').split('?')[0].replace(/^\//u, '');
+        if (!/^[\w.-]+\.(png|svg|webp|woff2)$/u.test(name) || !existsSync(join(dir, name))) return next();
+        res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.webp') ? 'image/webp' : 'font/woff2');
+        res.end(readFileSync(join(dir, name)));
+      });
+    },
+  };
+}
+
 export default defineConfig({
   define: { __ENGINE_VERSION__: JSON.stringify(engineVersion) },
-  plugins: [react(), tailwindcss(), renderDemoFixtures(), versionEngineImports()],
+  plugins: [casperaki64Suite(), react(), tailwindcss(), renderDemoFixtures(), versionEngineImports()],
   // The Script panel's worker (src/editor/script/scriptWorker.ts) loads the Lua WebAssembly build, an ES module that
   // finds its .wasm next to itself: the worker has to be an ES module too.
   worker: { format: 'es' },

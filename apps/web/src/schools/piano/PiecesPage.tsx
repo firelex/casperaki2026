@@ -18,7 +18,7 @@ const BUTTON = 'inline-flex min-h-[44px] items-center justify-center gap-2 round
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div className="suite-page flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6">{children}</div>

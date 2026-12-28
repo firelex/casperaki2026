@@ -11,7 +11,7 @@ export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: Sch
   if (params.volume === undefined) throw new Error('SchoolVolumePage: the route has no :volume');
   const found = findVolume(school, params.volume);
   return (
-    <div className="suite-page-bg flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div className="suite-page flex h-screen w-screen flex-col overflow-hidden text-white">
       <SchoolHeader />
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="sc-main flex flex-col gap-6">

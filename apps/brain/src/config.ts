@@ -144,6 +144,9 @@ const ConfigSchema = z.object({
   // --- Casperaki 64's console (routes/musicCodeConsole.ts) ---
   // The key casperaki code's server sends with a console song (its config's studio.keyFile holds the same text).
   // Unset: console songs answer 503. Kept in brain.env, never in git.
+  /** Casperaki 64's parent server (its time limits and on/off switches for MAKE: src/routes/parent.ts), e.g.
+   *  http://127.0.0.1:8809 on datigator. Unset: /api/parent/ answers 503 and MAKE's pages stay covered. */
+  parentUrl: z.string().url().optional(),
   consoleKey: z.string().min(32, 'BRAIN_CONSOLE_KEY must be at least 32 characters (a long random key)').optional(),
   // How long making a console song's sound may take (waiting for other renders included) before it is stopped.
   consoleRenderTimeoutSec: z.coerce.number().int().positive().default(120),
@@ -228,6 +231,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     assistantLlmModel: env.ASSISTANT_LLM_MODEL || undefined,
     assistantLlmKey: env.ASSISTANT_LLM_KEY || undefined,
     videoRenderConcurrency: env.VIDEO_RENDER_CONCURRENCY || undefined,
+    parentUrl: env.BRAIN_PARENT_URL || undefined,
     consoleKey: env.BRAIN_CONSOLE_KEY || undefined,
     consoleRenderTimeoutSec: env.BRAIN_CONSOLE_RENDER_TIMEOUT_SEC || undefined,
     adminEmails: env.BRAIN_ADMIN_EMAILS,

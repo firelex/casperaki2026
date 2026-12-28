@@ -87,6 +87,7 @@ import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
 import { optimizeForBrowser } from './casting/browserFiles.js';
 import { createShowcaseRouter } from './routes/showcase.js';
+import { createParentRouter } from './routes/parent.js';
 
 /** How often the brain polls a running vocals-service job (ms). */
 const SING_POLL_MS = 2000;
@@ -103,6 +104,8 @@ export interface CreateAppDeps {
   readonly renders?: RenderService;
   /** Renders Casperaki 64's console songs (default: the render service). */
   readonly consoleSongs?: ConsoleSongRenderer;
+  /** Tests: stands in for Casperaki 64's parent server (src/routes/parent.ts). */
+  readonly parentFetch?: typeof fetch;
   /** Tests: the DAW export jobs. */
   readonly dawExports?: DawExportService;
   /** The notes each sound can play (tests); by default read from the sound library, when one is set up. */
@@ -197,6 +200,9 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   // Showcase's press downloads are public (Showcase is): mounted before the /api session check.
   if (!config.showcaseDir) console.warn('[brain] BRAIN_SHOWCASE_DIR not set — Showcase downloads answer 503.');
   app.use(createShowcaseRouter({ showcaseDir: config.showcaseDir }));
+  // MAKE's parent settings: by the gateway's login, not a Casperaki session, so before the session check.
+  if (!config.parentUrl) console.warn('[brain] BRAIN_PARENT_URL not set — /api/parent/ answers 503, and MAKE stays covered.');
+  app.use(createParentRouter({ parentUrl: config.parentUrl, fetch: deps.parentFetch }));
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true, service: '@casperaki/brain' });
   });

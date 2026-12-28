@@ -41,7 +41,7 @@ export function BookReader({ shelf }: { shelf: Shelf }) {
   }, [book, chapterKnown, params.chapter, navigate, shelfPath]);
 
   return (
-    <div className="suite-page-bg make-desk-page">
+    <div className="suite-page make-desk-page">
       <Casperaki64Bar program={shelf} />
       <main className="mb-reader-page">
         {book && chapterKnown ? (

@@ -57,7 +57,7 @@ const panels = (page: string) => [...page.matchAll(/<aside class="make-panel (ma
 describe('make·music', () => {
   it('has the bar: LEARN, then Studio and the three schools; Studio lit', () => {
     const page = at('/make/music');
-    expect(page).toContain('make<span class="suite-dot">·</span>music');
+    expect(page).toContain('<casperaki-menu current="music" logo="/brand/casperaki-logo.svg" home="https://casperaki64.test" make="">');
     expect(tabs(page, 'music')).toEqual([
       { href: '/make/music/learn', name: 'Learn', lit: false },
       { href: '/make/music', name: 'Studio', lit: true },
@@ -134,16 +134,9 @@ describe('make·write', () => {
 });
 
 describe('MAKE', () => {
-  it('opens make·music; the menu has the other programs on the gateway and MAKE’s two in MAKE’s place', () => {
+  it('has Casperaki 64’s menu: the other programs on the gateway, MAKE’s two here (the menu itself: casperaki64’s menu.test.js)', () => {
     const page = at('/make/write/stories');
-    expect([...page.matchAll(/<a class="suite-item suite-item-(?:home|code|chess|discover)" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
-      'https://casperaki64.test/64/',
-      'https://casperaki64.test/code/',
-      'https://casperaki64.test/chess/',
-      'https://casperaki64.test/64/discover.html',
-    ]);
-    expect(page).toContain('<a class="suite-item suite-item-music" role="menuitem" href="/make/music" data-discover="true"><b>make·music</b>');
-    expect(page).toContain('<div class="suite-item suite-item-music here" role="menuitem"><b>make·write</b>');
+    expect(page).toContain('<casperaki-menu current="write" logo="/brand/casperaki-logo.svg" home="https://casperaki64.test" make="">');
     expect(existsSync(PUBLIC + '/64/fonts/JeffPixel.woff2')).toBe(true);
   });
 

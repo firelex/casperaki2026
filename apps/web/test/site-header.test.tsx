@@ -86,9 +86,10 @@ describe('the site header', () => {
 describe('the schools’ header (Casperaki 64’s MAKE)', () => {
   it('is Casperaki 64’s bar, the school lit among MAKE’s places; Sign in when signed out, the tasks and the account menu when signed in', () => {
     const html = at('/schools/drums/1/10', createElement(SchoolHeader));
-    expect(html).toContain('<header class="c64-bar">');
+    expect(html).toContain('<header class="suite-bar c64-bar"');
+    expect(html).toContain('<casperaki-menu current="music"');
     expect(html).not.toContain('class="site-header"');
-    expect(html).toMatch(/<a class="c64-link" aria-current="page" href="\/schools\/drums"[^>]*>Drums<\/a>/u);
+    expect(html).toMatch(/<a class="suite-tab" aria-current="page" href="\/schools\/drums"[^>]*>Drums<\/a>/u);
     expect(html.match(/aria-current="page"/gu)).toHaveLength(1);
     expect(html).toContain('>Sign in</button>');
     auth.user = { isAdmin: false, email: 'a@b.c', name: 'Ann' };
