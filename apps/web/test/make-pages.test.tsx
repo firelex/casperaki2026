@@ -88,7 +88,7 @@ describe('make·music', () => {
     const page = at('/make/music/learn');
     expect(tabs(page, 'music').filter((t) => t.lit).map((t) => t.name)).toEqual(['Learn']);
     expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Music from Code']);
-    expect(page).toContain('href="https://datigator.tail705b8f.ts.net/code/#learn/music-from-code"');
+    expect(page).toContain('href="https://casperaki64.test/code/#learn/music-from-code"');
   });
 });
 
@@ -135,10 +135,10 @@ describe('MAKE', () => {
   it('opens make·music; the menu has the other programs on the gateway and MAKE’s two in MAKE’s place', () => {
     const page = at('/make/write/stories');
     expect([...page.matchAll(/<a class="suite-item suite-item-(?:home|code|chess|discover)" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
-      '/c64',
-      'https://datigator.tail705b8f.ts.net/code/',
-      'https://datigator.tail705b8f.ts.net/chess/',
-      'https://datigator.tail705b8f.ts.net/64/discover.html',
+      'https://casperaki64.test/64/',
+      'https://casperaki64.test/code/',
+      'https://casperaki64.test/chess/',
+      'https://casperaki64.test/64/discover.html',
     ]);
     expect(page).toContain('<a class="suite-item suite-item-music" role="menuitem" href="/make/music" data-discover="true"><b>make·music</b>');
     expect(page).toContain('<div class="suite-item suite-item-music here" role="menuitem"><b>make·write</b>');
