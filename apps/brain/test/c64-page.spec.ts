@@ -1,22 +1,11 @@
-// Casperaki 64's public page: built in firelex/casperaki64 (apps/site) and served by the brain at /c64/ when
-// BRAIN_C64_DIST_DIR names its dist/ folder.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+// Casperaki 64's public site lives on its own host (casperaki64.com): casperaki.com/c64 and everything under it go
+// there for good (BRAIN_C64_URL), keeping the rest of the address.
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore } from '../src/store.js';
-
-function pageDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'c64-'));
-  mkdirSync(join(dir, 'assets'));
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Casperaki 64</title>');
-  writeFileSync(join(dir, 'assets', 'main-abc.js'), 'console.log(1)');
-  return dir;
-}
 
 async function serve(env: Record<string, string>) {
   const app = createApp(loadConfig(env as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }) });
@@ -26,27 +15,17 @@ async function serve(env: Record<string, string>) {
   return { base, close: () => new Promise((r) => server.close(r)) };
 }
 
-describe('Casperaki 64’s public page at /c64', () => {
-  it('serves the built page, its hashed assets for good, and sends /c64 to /c64/', async () => {
-    const { base, close } = await serve({ BRAIN_C64_DIST_DIR: pageDir() });
+describe('casperaki.com/c64', () => {
+  it('goes to Casperaki 64’s own host for good, keeping the rest of the address', async () => {
+    const { base, close } = await serve({ BRAIN_C64_URL: 'https://casperaki64.test/' });
     try {
-      const page = await fetch(`${base}/c64/`);
-      expect(page.status).toBe(200);
-      expect(await page.text()).toContain('<title>Casperaki 64</title>');
-      expect(page.headers.get('cache-control')).toBe('no-cache');
-      const asset = await fetch(`${base}/c64/assets/main-abc.js`);
-      expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-      const bare = await fetch(`${base}/c64`, { redirect: 'manual' });
-      expect(bare.status).toBe(301);
-      expect(bare.headers.get('location')).toBe('/c64/');
-      expect((await fetch(`${base}/c64/nothing.png`)).status).toBe(404);
+      for (const [from, to] of [['/c64', 'https://casperaki64.test/'], ['/c64/', 'https://casperaki64.test/'], ['/c64/why/', 'https://casperaki64.test/why/'], ['/c64/make/?x=1', 'https://casperaki64.test/make/?x=1']]) {
+        const r = await fetch(`${base}${from}`, { redirect: 'manual' });
+        expect(r.status, from).toBe(301);
+        expect(r.headers.get('location'), from).toBe(to);
+      }
     } finally {
       await close();
     }
-  });
-
-  it('refuses to start when the folder has no built page', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'c64-empty-'));
-    expect(() => createApp(loadConfig({ BRAIN_C64_DIST_DIR: empty } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }) })).toThrow(/index\.html/);
   });
 });

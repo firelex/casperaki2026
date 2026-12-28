@@ -150,10 +150,9 @@ const ConfigSchema = z.object({
   // When set, the brain serves the built web app (apps/web/dist) at / with
   // an SPA fallback, so one origin carries both the UI and /api.
   webDistDir: z.string().optional(),
-  // When set, the brain serves Casperaki 64's public page at /c64/: the built
-  // folder of firelex/casperaki64's apps/site (its dist/), on datigator
-  // ~/casperaki64/apps/site/dist. The page's source lives there, not here.
-  c64DistDir: z.string().optional(),
+  /** Where Casperaki 64's public site is (https://casperaki64.com): /c64 and everything under it go there for good
+   *  (owner, 2026-12-28: casperaki64.com is the site's own host). */
+  c64Url: z.string().url().optional(),
   // --- Casperaki 64's console (routes/musicCodeConsole.ts) ---
   // The key casperaki code's server sends with a console song (its config's studio.keyFile holds the same text).
   // Unset: console songs answer 503. Kept in brain.env, never in git.
@@ -230,7 +229,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     playbackFrom: env.BRAIN_PLAYBACK_FROM || undefined,
     playbackKey: env.BRAIN_PLAYBACK_KEY || undefined,
     webDistDir: env.BRAIN_WEB_DIST_DIR,
-    c64DistDir: env.BRAIN_C64_DIST_DIR || undefined,
+    c64Url: env.BRAIN_C64_URL || undefined,
     beatThisPython: env.BEAT_THIS_PYTHON || undefined,
     humLabDir: env.BRAIN_HUM_LAB_DIR || undefined,
     humServiceUrl: env.HUM_SERVICE_URL || undefined,
