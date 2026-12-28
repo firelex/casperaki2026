@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { CSSProperties, ReactNode } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
+import { BookReader } from './books/BookReader';
 import { MusicDesk, WriteDesk } from './MakeDesk';
 import { MAKE_PROGRAMS, WRITE_TABS, type MakeProgramId, type ShelfBook } from './programs';
 
@@ -23,6 +24,8 @@ export function MakeRoutes() {
       <Route index element={<Navigate to={MAKE_PROGRAMS.music.home} replace />} />
       <Route path="music" element={<MusicDesk />} />
       <Route path="music/learn" element={<LearnTab program="music" />} />
+      <Route path="music/learn/:book" element={<BookReader />} />
+      <Route path="music/learn/:book/:chapter" element={<BookReader />} />
       <Route path="write" element={<Navigate to={WRITE_TABS[0].to} replace />} />
       <Route path="write/learn" element={<LearnTab program="write" />} />
       {WRITE_TABS.map((t) => (
@@ -70,21 +73,36 @@ export function LearnTab({ program }: { program: MakeProgramId }) {
 function BookOnShelf({ book }: { book: ShelfBook }) {
   return (
     <article className="make-book">
-      <a href={book.href} className="make-cover" style={{ background: book.board, color: book.ink }} aria-label={`Read ${book.title}`}>
+      <BookLink link={book.link} className="make-cover" style={{ background: book.board, color: book.ink }} aria-label={`Read ${book.title}`}>
         <span className="make-cover-number">{book.number}</span>
-        <span className="make-cover-title">{book.title}</span>
+        <span className="make-cover-title" style={{ ['--chars' as string]: Math.max(...book.title.split(/\s+/u).map((w) => w.length)) }}>
+          {book.title}
+        </span>
         <span className="make-cover-sub">{book.subtitle}</span>
         <span className="make-cover-series">{book.series}</span>
-      </a>
+      </BookLink>
       <div className="make-book-text">
         <h2 className="make-book-title">{book.title}</h2>
         <p className="make-book-sub">{book.subtitle}</p>
         <p className="make-book-blurb">{book.blurb}</p>
-        <a href={book.href} className="make-card-go">
+        <BookLink link={book.link} className="make-card-go">
           Read
-        </a>
+        </BookLink>
       </div>
     </article>
+  );
+}
+
+/** A link to a book: in this app (MAKE's reader) or in another program's reader. */
+function BookLink({ link, children, ...rest }: { link: ShelfBook['link']; children: ReactNode; className: string; style?: CSSProperties; 'aria-label'?: string }) {
+  return 'to' in link ? (
+    <Link to={link.to} {...rest}>
+      {children}
+    </Link>
+  ) : (
+    <a href={link.href} {...rest}>
+      {children}
+    </a>
   );
 }
 

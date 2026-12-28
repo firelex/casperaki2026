@@ -1,4 +1,5 @@
 import { CASPERAKI64 } from '../../layout/suite';
+import { MUSIC_BOOKS } from './books/library';
 
 /**
  * Casperaki 64's MAKE is two programs (owner, 2026-12-28), laid out like BUILD (casperaki code) and THINK (casperaki
@@ -20,7 +21,8 @@ export interface MakeTab {
   match: readonly string[];
 }
 
-/** A book on a LEARN shelf. Its text lives elsewhere: READ opens it in its own reader (`href`). */
+/** A book on a LEARN shelf. READ opens it in MAKE's reader (`to`, an address in this app) or in another program's
+ *  reader (`href`, a whole address). */
 export interface ShelfBook {
   id: string;
   /** Where it belongs on its own shelf: "Book 13". */
@@ -33,7 +35,7 @@ export interface ShelfBook {
   ink: string;
   /** Whose reader opens it, under the cover: "casperaki code". */
   series: string;
-  href: string;
+  link: { to: string } | { href: string };
 }
 
 /** A make·write tab: one kind of writing, with its list on the left, its page in the middle and the helper. */
@@ -76,7 +78,7 @@ const MUSIC_FROM_CODE: ShelfBook = {
   board: '#5b2a86',
   ink: '#ffd23f',
   series: 'casperaki code',
-  href: `${CASPERAKI64}/code/?from=make#learn/music-from-code`,
+  link: { href: `${CASPERAKI64}/code/?from=make#learn/music-from-code` },
 };
 
 export const WRITE_TABS: readonly WriteTab[] = [
@@ -116,7 +118,14 @@ export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
       { name: 'Production', to: '/schools/production', match: ['/schools/production'] },
     ],
     shelfLead: 'Books about music to read next to the studio and the schools.',
-    books: [MUSIC_FROM_CODE],
+    // MAKE's own books (books/content/), then Music from Code from casperaki code's library.
+    books: [
+      ...MUSIC_BOOKS.map((b): ShelfBook => ({
+        id: b.id, number: `Book ${b.number}`, title: b.title, subtitle: b.subtitle, blurb: b.blurb,
+        board: b.cover.board, ink: b.cover.ink, series: 'casperaki make', link: { to: `/make/music/learn/${b.id}` },
+      })),
+      MUSIC_FROM_CODE,
+    ],
   },
   write: {
     id: 'write',

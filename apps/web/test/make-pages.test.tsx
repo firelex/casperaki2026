@@ -84,10 +84,11 @@ describe('make·music', () => {
     expect(state.chats[0]).toMatchObject({ endpoint: '/api/assistant/make-chat', chatId: null, extraBody: { part: 'studio', work: null } });
   });
 
-  it('LEARN has Music from Code, read in casperaki code', () => {
+  it('LEARN has MAKE\u2019s five books, read here, and Music from Code, read in casperaki code', () => {
     const page = at('/make/music/learn');
     expect(tabs(page, 'music').filter((t) => t.lit).map((t) => t.name)).toEqual(['Learn']);
-    expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Music from Code']);
+    expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Reading Music', 'Chords and Keys', 'Rhythm and Beats', 'Songwriting', 'Music Production', 'Music from Code']);
+    for (const id of ['reading-music', 'chords-and-keys', 'rhythm-and-beats', 'songwriting', 'music-production']) expect(page).toContain(`href="/make/music/learn/${id}"`);
     expect(page).toContain('href="https://casperaki64.test/code/?from=make#learn/music-from-code"');
   });
 });
