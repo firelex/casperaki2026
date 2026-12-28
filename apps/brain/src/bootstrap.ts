@@ -32,7 +32,8 @@ import { OpenAiChatModel, type ChatModel } from './llm/chatModel.js';
 import { MusicFlamingoListener } from './casting/listening.js';
 import { createDawExportRouter } from './routes/dawExport.js';
 import { DawExportService } from './export/dawExportService.js';
-import { createPlaybackRouter } from './routes/playback.js';
+import { createPlaybackRouter, createPlaybackServiceRouter } from './routes/playback.js';
+import { RemotePlayback } from './render/remotePlayback.js';
 import { songMixConfig } from './render/songVersion.js';
 import { createPatternsRouter } from './routes/patterns.js';
 import { createSuggestionsRouter } from './routes/suggestions.js';
@@ -223,6 +224,15 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   );
   if (!config.consoleKey) console.warn('[brain] BRAIN_CONSOLE_KEY not set — songs from Casperaki 64\'s console answer 503.');
 
+  // In-browser playback from another brain, or for other brains (src/render/remotePlayback.ts). Playback for other
+  // brains is by their key, not a Casperaki session, so before the session check; `playback` is made further down.
+  const remotePlayback = playbackRemote(config, deps);
+  if (remotePlayback) console.log(`[brain] In-browser playback is forwarded to ${remotePlayback.from} (BRAIN_PLAYBACK_FROM).`);
+  if (config.playbackKey && !remotePlayback) {
+    console.log('[brain] BRAIN_PLAYBACK_KEY set: other brains that send it get in-browser playback (POST /api/playback, samples, stubs).');
+    app.use(createPlaybackServiceRouter({ key: config.playbackKey, playback: () => playback }));
+  }
+
   const admins = new Set(config.adminEmails);
   const isAdmin = (email: string) => admins.has(email.toLowerCase());
   const demoSecret = config.demoLogin ? config.sessionSecret || resolveDevSessionSecret(config.authDbPath) : null;
@@ -367,7 +377,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   // Songs made from music programs ("Make song" in the Script panel, docs/music-code-studio.md).
   app.use(createMusicCodeRouter({ store, renders, ...(titler ? { onPlaceholderTitle: (u) => titler.name(u) } : {}), ...(artwork ? { artwork } : {}) }));
   app.use(createDawExportRouter({ store, exports: dawExports, ownerOf }));
-  app.use(createPlaybackRouter({ store, playback, ownerOf }));
+  app.use(createPlaybackRouter({ store, playback, ...(remotePlayback ? { remote: remotePlayback } : {}), ownerOf }));
   // Background tasks on songs (src/tasks/tasks.ts): writing lyrics needs the language model; singing the vocals service,
   // a folder for each task's step files and the takes folder.
   const lyricModel = deps.lyricModel ?? chatModel;
@@ -757,6 +767,23 @@ export function startServer(): { stop: () => Promise<void> } {
         });
       }),
   };
+}
+
+/** Playback forwarded to another brain (BRAIN_PLAYBACK_FROM with BRAIN_PLAYBACK_KEY), when set; refuses settings
+ *  that do not go together. */
+function playbackRemote(config: BrainConfig, deps: CreateAppDeps): RemotePlayback | undefined {
+  const { playbackFrom: from, playbackKey: key } = config;
+  if (from && !key) throw new Error('BRAIN_PLAYBACK_FROM needs BRAIN_PLAYBACK_KEY (the key the brain at that address accepts): set both or neither.');
+  if (!from) {
+    if (key && !config.sampleLibraryRoot && !deps.playback) {
+      throw new Error('BRAIN_PLAYBACK_KEY without BRAIN_PLAYBACK_FROM serves playback to other brains, which needs this brain\'s sample library (CASPERAKI_SAMPLE_LIBRARY_ROOT).');
+    }
+    return undefined;
+  }
+  if (config.sampleLibraryRoot || deps.playback) {
+    throw new Error('BRAIN_PLAYBACK_FROM and CASPERAKI_SAMPLE_LIBRARY_ROOT are both set: playback is either forwarded to another brain or made with this brain\'s sample library, not both.');
+  }
+  return new RemotePlayback({ baseUrl: from, key: key! });
 }
 
 function requireMixConfig(path: string | undefined): string {

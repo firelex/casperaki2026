@@ -93,6 +93,14 @@ const ConfigSchema = z.object({
   melodyEditsPath: z.string().default('./data/melody-edits.json'),
   /** casperaki_engine/config/mix-config.json; required for in-browser playback. */
   mixConfigPath: z.string().optional(),
+  /** Playback from another brain (src/render/remotePlayback.ts): that brain's base URL (e.g. datigator's brain). Set
+   *  with BRAIN_PLAYBACK_KEY and without CASPERAKI_SAMPLE_LIBRARY_ROOT, this brain forwards the in-browser playback
+   *  routes there. Unset: playback is this brain's own (or off without a sample library). */
+  playbackFrom: z.string().url().optional(),
+  /** The key between two brains for playback (X-Casperaki-Playback-Key). With BRAIN_PLAYBACK_FROM: the key this brain
+   *  sends. Alone (on the brain with the sample library): the key other brains must send to get POST /api/playback,
+   *  samples and stubs without a sign-in. Kept in brain.env, never in git. */
+  playbackKey: z.string().min(32, 'BRAIN_PLAYBACK_KEY must be at least 32 characters (a long random key)').optional(),
   // --- Music videos (src/video/) ---
   /** Python of the Beat This! environment (hum lab beat tracking). */
   beatThisPython: z.string().min(1).optional(),
@@ -213,6 +221,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     sampleCacheDir: env.BRAIN_SAMPLE_CACHE_DIR,
     melodyEditsPath: env.BRAIN_MELODY_EDITS_PATH,
     mixConfigPath: env.CASPERAKI_MIX_CONFIG,
+    playbackFrom: env.BRAIN_PLAYBACK_FROM || undefined,
+    playbackKey: env.BRAIN_PLAYBACK_KEY || undefined,
     webDistDir: env.BRAIN_WEB_DIST_DIR,
     c64DistDir: env.BRAIN_C64_DIST_DIR || undefined,
     beatThisPython: env.BEAT_THIS_PYTHON || undefined,

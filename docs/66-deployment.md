@@ -79,6 +79,31 @@ The live path plays the full mix and effects like the server render (the brain h
 `CASPERAKI_MIX_CONFIG`, i.e. casperaki_engine/config/mix-config.json; required). The WASM mix runs
 7.6-11.4x real time. Seeking renders 1.5 s silently first so reverb and delay tails are back.
 
+### Live playback from another brain (the Mac)
+
+Only datigator has the sample library, so a brain elsewhere (the Mac) gets live playback from datigator's brain
+(`apps/brain/src/render/remotePlayback.ts`). Two settings, in `brain.env`, never in git:
+
+- `BRAIN_PLAYBACK_KEY`: a long random key (at least 32 characters), the same text on both brains.
+- `BRAIN_PLAYBACK_FROM`: on the forwarding brain only, the base URL of the brain with the library (datigator's brain
+  as the Mac reaches it over Tailscale).
+
+On datigator, `BRAIN_PLAYBACK_KEY` alone: a request that carries it in the header `X-Casperaki-Playback-Key` passes
+the sign-in check on exactly `POST /api/playback`, `GET /api/playback/samples/:file` and
+`GET /api/playback/stubs/:name` (compared in constant time); nothing else opens with it, and a wrong key is 401 as
+without one. It needs the sample library (`CASPERAKI_SAMPLE_LIBRARY_ROOT`), or the brain refuses to start.
+
+On the Mac, `BRAIN_PLAYBACK_FROM` with `BRAIN_PLAYBACK_KEY` and no `CASPERAKI_SAMPLE_LIBRARY_ROOT` (the brain refuses
+to start with `BRAIN_PLAYBACK_FROM` alone, or with the library as well). The playback routes then forward:
+`POST /api/playback` as it is; `GET /api/songs/:id/playback` loads the song from the Mac's own store (owner check, the
+project's Pro-mode mix, `?dry=1`) and posts it; samples and stubs are streamed back with their content type and cache
+headers. The payload's URLs are relative, so the browser keeps asking the Mac. The remote's 400 and 404 come back as
+they are; anything else it answers (401 for a wrong key, 503, 500), and a remote that cannot be reached, is 502 with a
+message naming the remote and its status. The start-up log says where playback is forwarded to (never the key).
+Everything else that needs the library or the mix config stays off on the Mac, as without these settings: sound and
+pattern previews, the Suggestions page's mixes, saving a Pro-mode mix, server renders and loudness checks, exports and
+music videos.
+
 ## Suggestions (admins): pattern lab and Pro-mode mixes
 
 `/suggestions` (header link "Suggestions", also in the account menu; `/patterns` redirects there) has two
