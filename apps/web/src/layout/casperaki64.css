@@ -185,3 +185,49 @@ a.suite-item:hover { background: #20252e; }
   .make-middle { min-height: 60vh; }
   .make-right { min-height: 420px; }
 }
+
+/* ---- A school's page (piano, drums, production) in the look of Casperaki 64's Discover, in MAKE's purple ---- */
+.sc-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 24px 48px; --c: #c040ff; --panel: rgb(10 13 34 / 0.86); --text: #e6eaff; --muted: #a3aed2; }
+.sc-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: stretch; }
+.sc-hero-text { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.sc-title { margin: 0; padding-top: 6px; font: clamp(44px, 5vw, 70px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; color: var(--c); text-shadow: 0 0 26px rgb(192 64 255 / 0.5), 0 3px 0 #000; }
+.sc-lead { margin: 0; max-width: 32em; font-size: 19px; line-height: 1.55; color: var(--text); text-shadow: 0 1px 3px #000; }
+.sc-start { display: grid; grid-template-columns: 44% 1fr; min-height: 230px; overflow: hidden; border-radius: 18px; background: var(--panel); color: #fff; text-decoration: none;
+  border: 3px solid var(--c); box-shadow: 0 0 26px rgb(192 64 255 / 0.35); transition: transform 0.15s; }
+a.sc-start:hover, a.sc-start:focus-visible { transform: translateY(-3px); outline: none; }
+img.sc-start { width: 100%; object-fit: cover; display: block; }
+.sc-start-pic { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-start-text { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 20px 22px; }
+.sc-start-text small { font: 17px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); }
+.sc-start-text b { font: 34px/1.05 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; padding-top: 3px; }
+.sc-start-text span { font-size: 17px; line-height: 1.45; color: var(--text); }
+.sc-settings { margin-top: 26px; }
+.sc-section { margin: 34px 0 14px; padding-top: 4px; font: 28px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c); }
+.sc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.sc-card { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 190px; padding: 20px 20px 18px; border-radius: 18px; background: var(--panel); color: #fff; text-decoration: none;
+  border: 3px solid rgb(192 64 255 / 0.75); box-shadow: 0 0 20px rgb(192 64 255 / 0.3); transition: transform 0.15s, box-shadow 0.15s; }
+a.sc-card:hover, a.sc-card:focus-visible { transform: translateY(-4px); box-shadow: 0 0 34px rgb(192 64 255 / 0.6); outline: none; }
+.sc-badge { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #0b0f2a; border: 3px solid var(--c); color: var(--c); font: 22px/1 'Jeff Pixel', ui-monospace, monospace; padding-top: 3px; }
+.sc-card-title { margin-top: 4px; font: 24px/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; padding-top: 3px; }
+.sc-card-topic { font-size: 16px; line-height: 1.45; color: var(--text); }
+.sc-card-foot { margin-top: auto; padding-top: 6px; font-size: 15px; color: var(--muted); }
+/* Not ready yet: the school's shape, still readable, quieter. */
+.sc-card-soon { border: 3px dashed #3a4475; box-shadow: none; }
+.sc-card-soon .sc-badge { border-color: #3a4475; color: #7f8ab0; }
+.sc-card-soon .sc-card-title { color: #c9cfee; }
+.sc-card-soon .sc-card-topic { color: var(--muted); }
+.sc-card-soon .sc-card-foot { font: 14px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: #8f97c0; }
+.sc-card-section { --c: #ff5c8a; border-color: rgb(255 92 138 / 0.75); box-shadow: 0 0 20px rgb(255 92 138 / 0.3); }
+a.sc-card-section:hover { box-shadow: 0 0 34px rgb(255 92 138 / 0.6); }
+@media (max-width: 900px) { .sc-hero { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sc-card, .sc-start { transition: none; } }
+/* A volume's page: its exercises, smaller cards. */
+.sc-back a { font-size: 16px; color: var(--muted); text-decoration: none; }
+.sc-back a:hover { color: #fff; }
+.sc-kicker { font: 17px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); }
+.sc-title-volume { font-size: clamp(36px, 4vw, 54px); }
+.sc-cards-small { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.sc-card-small { min-height: 160px; padding: 16px 16px 14px; gap: 6px; }
+.sc-card-small .sc-badge { width: 40px; height: 40px; font-size: 19px; }
+.sc-card-name { margin-top: 2px; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.sc-card-small .sc-card-topic { font-size: 15px; }
