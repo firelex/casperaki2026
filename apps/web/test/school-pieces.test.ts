@@ -14,7 +14,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
   useLivePosition: () => 0,
 }));
 
-const { COMPOSERS, LEVELS, PIECES, findPiece, henleWord, parseLevel, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
+const { COMPOSERS, COMPOSER_NAMES, LEVELS, PIECES, findPiece, henleWord, parseLevel, pieceNotes, piecesBy, readPiece } = await import('../src/schools/piano/pieces');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 const { checkPieceFingering, pieceVoices } = await import('../src/schools/piano/pieceFingering');
 
@@ -66,6 +66,9 @@ describe('the piano pieces', () => {
   it('filters by composer however the name is typed, and lists each composer once', () => {
     expect(COMPOSERS).toContain('Johann Friedrich Franz Burgmüller');
     expect(new Set(COMPOSERS).size).toBe(COMPOSERS.length);
+    // The filter's buttons: one surname each, the attributed Bach piece under Bach, every piece under one button.
+    expect(COMPOSER_NAMES).toEqual(['Bach', 'Mozart', 'Handel', 'Schumann', 'Tchaikovsky', 'Burgmüller', 'Zelter', 'Schubert']);
+    expect(COMPOSER_NAMES.reduce((n, name) => n + piecesBy(name).length, 0)).toBe(PIECES.length);
     expect(piecesBy('burgmuller').map((p) => p.slug)).toEqual(['24-burgmuller-la-candeur', '25-burgmuller-la-pastorale']);
     expect(piecesBy('  SCHUMANN ')).toHaveLength(6);
     expect(piecesBy('')).toHaveLength(PIECES.length);

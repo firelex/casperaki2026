@@ -8,7 +8,7 @@ import { Card } from '@teamsuzie/ui'
 
 import { pianoVoice } from '../../audio/pianoVoice'
 import { SchoolHeader } from '../../layout/SchoolHeader'
-import { COMPOSERS, findPiece, henleWord, LEVELS, parseLevel, pieceNotes, PIECES, piecesBy, type LevelFilter, type Piece, type PieceNote } from './pieces'
+import { COMPOSER_NAMES, findPiece, henleWord, LEVELS, parseLevel, pieceNotes, PIECES, piecesBy, type LevelFilter, type Piece, type PieceNote } from './pieces'
 import { pianoPayload } from './pianoSound'
 
 const ON = 'cs-note-on'
@@ -55,8 +55,9 @@ function HenleEar({ level }: { level: number }) {
   )
 }
 
-/** Every piece as a card: title, composer, where it comes from. A composer typed in the filter (suggested as it is
- *  typed) keeps only their pieces; it is kept in the address (?composer=), so a filtered list can be shared. */
+/** Every piece as a card: title, composer, where it comes from. A composer's button keeps only their pieces, and a
+ *  Henle level's only that level's; both are kept in the address (?composer=, ?level=), so a filtered list can be
+ *  shared. */
 export function PiecesPage() {
   const [params, setParams] = useSearchParams()
   const composer = params.get('composer') ?? ''
@@ -84,6 +85,22 @@ export function PiecesPage() {
       {label}
     </button>
   )
+  const composerChip = (value: string, label: string) => {
+    const on = value === '' ? composer === '' : composer.toLowerCase() === value.toLowerCase()
+    return (
+      <button
+        key={value || 'any'}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        onClick={() => setComposer(value)}
+        className={`${CHIP} ${on ? 'border-white/60 bg-white/10 text-white' : 'border-line text-white/70 hover:border-white/40'}`}
+      >
+        {label}
+        {value ? <span className="ml-1.5 text-white/45">{piecesBy(value).length}</span> : null}
+      </button>
+    )
+  }
   return (
     <Page>
       <Back to="/schools/piano" label="Piano school" />
@@ -94,33 +111,13 @@ export function PiecesPage() {
           Schubert's Impromptus for advanced players. Each one plays at three speeds and prints from its PDF. The levels are the publisher Henle's, from 1 (easy) to 9 (very difficult).
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="composer-filter" className="text-[14px] text-white/70">
-          Composer
-        </label>
-        <input
-          id="composer-filter"
-          type="search"
-          list="composer-names"
-          value={composer}
-          onChange={(e) => setComposer(e.target.value)}
-          placeholder="Type a name, e.g. Bach"
-          autoComplete="off"
-          className="min-h-[44px] w-[280px] rounded-[8px] border border-line bg-panel px-3 text-[15px] text-white placeholder:text-white/35 focus:border-white/50 focus:outline-none"
-        />
-        <datalist id="composer-names">
-          {COMPOSERS.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <span className="text-[13px] text-white/50" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Composer">
+        <span className="mr-1 text-[14px] text-white/70">Composer</span>
+        {composerChip('', 'Any')}
+        {COMPOSER_NAMES.map((name) => composerChip(name, name))}
+        <span className="ml-1 text-[13px] text-white/50" aria-live="polite">
           {shown.length === PIECES.length ? `${PIECES.length} pieces` : `${shown.length} of ${PIECES.length} pieces`}
         </span>
-        {composer !== '' ? (
-          <button type="button" onClick={() => setComposer('')} className="min-h-[44px] rounded-[8px] border border-line px-3 text-[14px] text-white/75 hover:border-white/50">
-            Show all
-          </button>
-        ) : null}
       </div>
       <div className="-mt-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Henle level">
         <span className="mr-1 text-[14px] text-white/70">

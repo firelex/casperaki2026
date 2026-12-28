@@ -171,6 +171,10 @@ for (const slug of Object.keys(TEMPO_FOR_WORD)) {
 /** Every composer once, in the order of their first piece (as the list shows them). */
 export const COMPOSERS: readonly string[] = [...new Set(PIECES.map((p) => p.composer))]
 
+/** Each composer's surname once, in the order of their first piece: the composer filter's buttons. A piece attributed
+ *  ("Johann Sebastian Bach (attributed to Christian Petzold)") counts under the name before the brackets. */
+export const COMPOSER_NAMES: readonly string[] = [...new Set(COMPOSERS.map((c) => c.replace(/\s*\(.*\)\s*$/u, '').trim().split(/\s+/u).at(-1)!))]
+
 /** Letters only, lower case, accents dropped ("Burgmüller" → "burgmuller"), so a name matches however it is typed. */
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
