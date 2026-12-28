@@ -36,9 +36,10 @@ function fit(el: HTMLTextAreaElement) {
 /**
  * The page of a script in make·words, set out like a screenplay in Final Draft: each element (scene heading, action,
  * character, parenthetical, dialogue, transition) in its place and style. Enter, Tab, Backspace and the arrows follow
- * script.ts's rules; the text is saved as Fountain in piece.text.
+ * script.ts's rules; the text is saved as Fountain in piece.text. `titleLocked`: the title is not the writer's to change
+ * (a class play's scene, titled by the teacher).
  */
-export function ScriptPage({ piece, tab, onChange }: { piece: Piece; tab: WriteTab; onChange: (change: { title?: string; text?: string }) => void }) {
+export function ScriptPage({ piece, tab, onChange, titleLocked = false }: { piece: Piece; tab: WriteTab; onChange: (change: { title?: string; text?: string }) => void; titleLocked?: boolean }) {
   // A new, empty script starts with a scene heading, as in Final Draft. (MakeDesk gives each piece its own page.)
   const [elements, setElements] = useState<ScriptElement[]>(() => (piece.text === '' ? [{ kind: 'scene', text: '' }] : parseScript(piece.text)));
   const [at, setAt] = useState(0);
@@ -126,7 +127,7 @@ export function ScriptPage({ piece, tab, onChange }: { piece: Piece; tab: WriteT
 
   return (
     <div className={`make-paper make-paper-${tab.id}`}>
-      <input className="make-paper-title" value={piece.title} placeholder={`Title of your ${tab.one}`} aria-label="Title" onChange={(e) => onChange({ title: e.target.value })} />
+      <input className="make-paper-title" value={piece.title} placeholder={`Title of your ${tab.one}`} aria-label="Title" readOnly={titleLocked} onChange={(e) => onChange({ title: e.target.value })} />
       <div className="script-tools">
         <div className="script-scenes">
           <button type="button" className="script-tool" onClick={addScene}>

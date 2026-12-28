@@ -34,12 +34,15 @@ async function boot(env: Record<string, string>, answer: () => Response | Promis
 const MODELS = join(mkdtempSync(join(tmpdir(), 'helpers-')), 'config.json');
 writeFileSync(MODELS, JSON.stringify({ models: { deepseek: { url: 'http://deepseek.test/v1', model: 'ds', params: { chat_template_kwargs: { thinking: false } } } } }));
 
+/** MAKE's class plays' settings, with the MAKE bridge they need (required with BRAIN_PARENT_URL; not used here). */
+const C64 = { BRAIN_CLASS_PLAYS_DB: ':memory:', BRAIN_C64_ACCOUNTS_URL: 'http://127.0.0.1:9', BRAIN_C64_BRIDGE_KEY: 'k'.repeat(40), BRAIN_C64_CLIENT_IP: 'socket', BRAIN_C64_URL: 'http://localhost:6464/c64' };
+
 const as = (login: string, init: RequestInit = {}) => ({ ...init, headers: { 'x-gateway-login': login } });
 const STATE = { login: 'ben', blocked: { make: null } };
 
 describe('/api/parent/', () => {
   it('counts a minute in MAKE as the gateway\'s login and passes the answer on', async () => {
-    const { url, asked } = await boot({ BRAIN_GATEWAY_LOGIN: '1', BRAIN_PARENT_URL: 'http://parent.test/', BRAIN_HELPER_MODELS: MODELS }, () => Response.json(STATE));
+    const { url, asked } = await boot({ BRAIN_GATEWAY_LOGIN: '1', BRAIN_PARENT_URL: 'http://parent.test/', BRAIN_HELPER_MODELS: MODELS, ...C64 }, () => Response.json(STATE));
     const tick = await fetch(`${url}/api/parent/tick`, as('ben', { method: 'POST' }));
     expect(tick.status).toBe(200);
     expect(await tick.json()).toEqual(STATE);
@@ -51,7 +54,7 @@ describe('/api/parent/', () => {
   });
 
   it('answers 401 without a gateway login, 503 without a parent server, 502 when it fails', async () => {
-    const a = await boot({ BRAIN_DEMO_LOGIN: 'gateway', BRAIN_PARENT_URL: 'http://parent.test', BRAIN_HELPER_MODELS: MODELS }, () => new Response('no', { status: 500 }));
+    const a = await boot({ BRAIN_DEMO_LOGIN: 'gateway', BRAIN_PARENT_URL: 'http://parent.test', BRAIN_HELPER_MODELS: MODELS, ...C64 }, () => new Response('no', { status: 500 }));
     expect((await fetch(`${a.url}/api/parent/me`)).status).toBe(401);
     expect(await (await fetch(`${a.url}/api/parent/who`)).json()).toEqual({ login: null });
     expect(await (await fetch(`${a.url}/api/parent/who`, as('ben'))).json()).toEqual({ login: 'ben' });

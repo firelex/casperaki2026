@@ -10,8 +10,15 @@ import { useAuth } from '../../auth/AuthContext';
  * It is Casperaki 64's helper panel (HelperPanel from firelex/casperaki64 packages/suite, the same as casperaki code's
  * "Ask for help"); it is sent what is open (`work`) as each message goes, and which tab the child is on (`part`).
  * Signed out it asks to sign in. The chat is not saved: a new tab or page starts it again.
+ * `route`: another helper route instead (a class play's, which reads the play itself): its address and what it is sent
+ * besides the message and the history.
  */
-export function Helper({ part, hello, work }: { part: string; hello: string; work: { title: string; text: string } | null }) {
+export interface HelperRoute {
+  readonly url: string;
+  readonly extra: Record<string, unknown>;
+}
+
+export function Helper({ part, hello, work, route }: { part: string; hello: string; work: { title: string; text: string } | null; route?: HelperRoute }) {
   const { user, signIn } = useAuth();
   const box = useRef<HTMLDivElement>(null);
   // What is open when a message is sent, not when the panel was made.
@@ -31,7 +38,8 @@ export function Helper({ part, hello, work }: { part: string; hello: string; wor
         panel.setBusy(true);
         let answer: string;
         try {
-          answer = await askStream('/api/assistant/make-chat', { message: question, history: history.slice(), part, work: workNow.current, chatId: null }, (sofar) => panel.partial(sofar), stop.signal);
+          const body = route ? { message: question, history: history.slice(), chatId: null, ...route.extra } : { message: question, history: history.slice(), part, work: workNow.current, chatId: null };
+          answer = await askStream(route?.url ?? '/api/assistant/make-chat', body, (sofar) => panel.partial(sofar), stop.signal);
         } catch (e) {
           if (stop.signal.aborted) return; // the panel has gone (another tab)
           panel.setBusy(false);
@@ -47,7 +55,7 @@ export function Helper({ part, hello, work }: { part: string; hello: string; wor
       stop.abort();
       root.replaceChildren();
     };
-  }, [user, part, hello]);
+  }, [user, part, hello, route?.url, JSON.stringify(route?.extra)]);
 
   if (!user) {
     return (

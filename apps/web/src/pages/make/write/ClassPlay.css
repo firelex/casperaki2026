@@ -1,0 +1,65 @@
+/* make·words's class plays (ClassPlay.tsx): the whole play on the paper, scene by scene, in the script's own layout
+   (script.css), with the writers' names, the teacher's tools and comments in the page's plain type. */
+
+.play-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
+
+.play-paper { overflow-y: auto; gap: 14px; }
+.play-head { display: flex; flex-direction: column; gap: 6px; }
+.play-class { margin: 0; font: 600 13px/1.4 system-ui, sans-serif; color: #6a4bc4; text-transform: uppercase; letter-spacing: 0.04em; }
+.play-title { margin: 0; font: 700 28px/1.2 Georgia, 'Times New Roman', serif; color: #1d1b26; }
+.play-lead { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #4a4658; }
+.play-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.play-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.play-export { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.play-small { border: 1px solid #d8cfb8; border-radius: 999px; background: #f3ecdb; padding: 3px 10px; font: 600 12px/1.4 system-ui, sans-serif; color: #2a2638; cursor: pointer; }
+.play-small:hover:not(:disabled) { background: #eadfc4; }
+.play-small:disabled { opacity: 0.45; cursor: default; }
+.play-danger { color: #a3243b; border-color: #e8c0c7; }
+.play-paper input:not([type='checkbox']), .play-paper select { border: 1px solid #d8cfb8; border-radius: 6px; background: #fffdf7; padding: 4px 8px; font: 14px/1.4 system-ui, sans-serif; color: #1d1b26; min-width: 0; }
+.play-problem { margin: 0; font: 600 14px/1.4 system-ui, sans-serif; color: #a3243b; }
+.play-field { display: flex; flex-direction: column; gap: 4px; border: 0; margin: 0; padding: 0; font: 600 13px/1.4 system-ui, sans-serif; color: #4a4658; }
+.play-field legend { padding: 0; margin-bottom: 4px; }
+.play-draft-scenes { margin: 0 0 6px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-weight: 400; }
+.play-draft-scenes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.play-draft-scenes li > input { flex: 1 1 14em; }
+.play-draft-writers { flex-basis: 100%; font: 13px/1.4 system-ui, sans-serif; }
+.play-draft-writers summary { cursor: pointer; color: #6a4bc4; }
+
+.play-scenes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.play-scene { display: flex; flex-direction: column; gap: 10px; padding: 14px 0 6px; border-top: 2px solid #e4dcc8; }
+.play-scene.is-mine { border-top-color: #b9a2ef; }
+.play-scene-head { display: flex; flex-direction: column; gap: 4px; }
+.play-scene-title { margin: 0; font: 700 18px/1.3 Georgia, 'Times New Roman', serif; color: #1d1b26; }
+.play-scene-who { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: #6c6678; }
+.play-here { margin: 0; font: 600 13px/1.4 system-ui, sans-serif; color: #2f7d4f; }
+.play-empty { margin: 0; font: italic 14px/1.4 Georgia, serif; color: #8a8496; }
+.play-sheet { margin: 0; }
+.play-words { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.play-sheet .script-scene .play-words { font-weight: 700; text-transform: uppercase; }
+.play-sheet .script-character .play-words { text-transform: uppercase; }
+.play-sheet .script-transition .play-words { text-align: right; text-transform: uppercase; }
+
+.play-scene-tools, .play-comments { display: flex; flex-direction: column; gap: 6px; font: 13px/1.4 system-ui, sans-serif; color: #4a4658; }
+.play-comments { padding: 8px 10px; border-radius: 6px; background: #f3ecdb; }
+.play-comments-title { margin: 0; font: 700 13px/1.4 system-ui, sans-serif; }
+.play-comments ul { margin: 0; padding-left: 18px; }
+.play-comments input { flex: 1 1 16em; }
+.play-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid #e4dcc8; border-radius: 6px; }
+.play-pupils { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.play-history { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.play-history li > span { margin-right: 6px; }
+.play-add input { flex: 1 1 16em; }
+
+/* Writing a scene: the bar over the script editor. */
+.play-writer { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.play-writer > .make-paper { min-height: 0; }
+.play-writer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 6px; background: #fbf8f0; font: 13px/1.4 system-ui, sans-serif; color: #4a4658; }
+.play-writer-where { flex: 1; font-weight: 600; }
+.play-save { font-weight: 600; }
+.play-save-saved { color: #2f7d4f; }
+.play-save-problem { color: #a3243b; }
+.play-banner { margin: 0; padding: 8px 12px; border-radius: 6px; background: #fbf8f0; font: 14px/1.45 system-ui, sans-serif; color: #1d1b26; }
+.play-notice { background: #fff1c9; }
+.play-before summary, .play-comments-box summary { cursor: pointer; font-weight: 600; color: #6a4bc4; }
+.play-before .script-sheet { margin-top: 8px; max-height: 14em; overflow-y: auto; }
+.play-comments-box ul { margin: 6px 0 0; padding-left: 18px; }

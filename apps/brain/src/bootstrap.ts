@@ -87,12 +87,17 @@ import { createSyllableRouter } from './make/syllableRoute.js';
 import { createMakeCheckRouter } from './make/checkRoute.js';
 import { householdLlm, readHelperModels } from './assistant/helperModels.js';
 import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
+import { createC64Bridge } from './auth/c64Bridge.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
 import { optimizeForBrowser } from './casting/browserFiles.js';
 import { createShowcaseRouter } from './routes/showcase.js';
 import { createParentRouter } from './routes/parent.js';
+import { accountsAt, type Accounts } from './make/classPlays/accounts.js';
+import { createClassPlaysRouter } from './make/classPlays/route.js';
+import { ClassPlays } from './make/classPlays/service.js';
+import { ClassPlayStore, openClassPlaysDb } from './make/classPlays/store.js';
 
 /** How often the brain polls a running vocals-service job (ms). */
 const SING_POLL_MS = 2000;
@@ -142,6 +147,8 @@ export interface CreateAppDeps {
   readonly commit?: Committer;
   /** Where approved patterns are exported (tests point it at a copy). */
   readonly patternLibraryDirs?: PatternLibraryDirs;
+  /** Tests: stands in for Casperaki 64's accounts server (MAKE's class plays: make/classPlays/accounts.ts). */
+  readonly c64Accounts?: Accounts;
 }
 
 /** A stable dev session secret persisted next to the auth DB. Regenerating
@@ -205,6 +212,15 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   // Showcase's press downloads are public (Showcase is): mounted before the /api session check.
   if (!config.showcaseDir) console.warn('[brain] BRAIN_SHOWCASE_DIR not set — Showcase downloads answer 503.');
   app.use(createShowcaseRouter({ showcaseDir: config.showcaseDir }));
+  // Casperaki 64's app accounts (pupils, teachers, families) reach MAKE through the bridge's one-time handoff and this
+  // brain's own cookie for their login (src/auth/c64Bridge.ts): before the parent settings, the helpers and the session
+  // check, which all take that login as they take the gateway's.
+  if (config.c64Bridge) {
+    const bridge = createC64Bridge(config.c64Bridge);
+    app.use(bridge.router);
+    app.use('/api', bridge.attach);
+    console.log(`[brain] The MAKE bridge for Casperaki 64's app accounts is on (accounts server ${config.c64Bridge.accountsUrl}).`);
+  } else console.warn('[brain] BRAIN_C64_ACCOUNTS_URL not set — Casperaki 64\'s app accounts cannot open MAKE here (no MAKE bridge).');
   // MAKE's parent settings: by the gateway's login, not a Casperaki session, so before the session check.
   if (!config.parentUrl) console.warn('[brain] BRAIN_PARENT_URL not set — /api/parent/ answers 503, and MAKE stays covered.');
   app.use(createParentRouter({ parentUrl: config.parentUrl, fetch: deps.parentFetch }));
@@ -644,6 +660,29 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     ? householdLlm({ models: readHelperModels(config.helperModelsFile), parentUrl: config.parentUrl, own: assistantLlm, fetch: deps.parentFetch })
     : undefined;
   app.use(createMakeAssistantRouter({ llm: assistantLlm, llmFor: makeLlmFor }));
+  // MAKE's class plays: a class writes one play together (make/classPlays/). For Casperaki 64's logins (with
+  // BRAIN_PARENT_URL) the accounts server and the plays' own database are required.
+  if (config.parentUrl && !config.classPlaysDbPath) throw new Error("BRAIN_CLASS_PLAYS_DB is not set: with BRAIN_PARENT_URL, MAKE's class plays are kept in that SQLite file (outside the repository)");
+  if (config.classPlaysDbPath && !config.c64Bridge) throw new Error("BRAIN_CLASS_PLAYS_DB needs the MAKE bridge (BRAIN_C64_ACCOUNTS_URL and the rest): class plays ask Casperaki 64's accounts server who is in which class");
+  let classPlays: ClassPlays | undefined;
+  if (config.c64Bridge && config.classPlaysDbPath) {
+    const playStore = new ClassPlayStore(openClassPlaysDb(config.classPlaysDbPath));
+    disposers.push(() => { try { playStore.close(); } catch { /* best effort */ } });
+    const plays = new ClassPlays(playStore, deps.c64Accounts ?? accountsAt(config.c64Bridge.accountsUrl));
+    classPlays = plays;
+    // A deleted class takes its plays with it: checked a minute after start (the accounts server may start after this
+    // brain) and then every day.
+    const sweep = () => plays.sweepDeletedClasses().then(
+      (n) => n && console.log(`[class-plays] deleted the plays of ${n} deleted class${n === 1 ? '' : 'es'}`),
+      (e: Error) => console.error('[class-plays] could not check for deleted classes:', e.message),
+    );
+    const firstSweep = setTimeout(sweep, 60_000);
+    const sweepTimer = setInterval(sweep, 24 * 60 * 60 * 1000);
+    firstSweep.unref();
+    sweepTimer.unref();
+    disposers.push(() => { clearTimeout(firstSweep); clearInterval(sweepTimer); });
+  } else console.warn('[brain] BRAIN_CLASS_PLAYS_DB (with the MAKE bridge) not set — class plays answer 503.');
+  app.use(createClassPlaysRouter({ plays: classPlays, llmFor: makeLlmFor ?? (async () => assistantLlm) }));
   app.use(createRhymeRouter());
   app.use(createSyllableRouter());
   app.use(createMakeCheckRouter({ llm: assistantLlm, llmFor: makeLlmFor }));

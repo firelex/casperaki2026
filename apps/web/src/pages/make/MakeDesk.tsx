@@ -1,15 +1,17 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '../../auth/AuthContext';
 import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
 import { songsApi, songsQueryKeys, type Project } from '../../api/songs';
+import { classPlaysApi, isSchoolUser } from '../../api/classPlays';
 import { Helper } from './Helper';
 import type { MakeProgramId, WriteTab } from './programs';
 import { PoemPage } from './write/PoemPage';
 import { ProsePage } from './write/ProsePage';
 import { ScriptPage } from './write/ScriptPage';
+import { ClassPlayList, ClassPlayView, NewPlay } from './write/ClassPlay';
 import { FileButtons } from './write/FileButtons';
 import { bookPath, writeBook } from './write/learn';
 import { words } from './write/words';
@@ -132,11 +134,42 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
   const open = mine.find((p) => p.id === openId) ?? null;
   const work = useMemo(() => (open ? { title: open.title, text: open.text.slice(-30_000) } : null), [open]);
 
+  // Scripts, for a school's pupils and teachers: the class play (write/ClassPlay.tsx). ?play=<id> opens one, and
+  // ?class=<id> (the teacher's dashboard's link) starts a new one for that class.
+  const [params] = useSearchParams();
+  const plays = tab.id === 'scripts' && isSchoolUser(user?.id);
+  const playList = useQuery({ queryKey: ['class-plays'], queryFn: ({ signal }) => classPlaysApi.list(signal), enabled: plays });
+  const queries = useQueryClient();
+  const [playId, setPlayId] = useState<string | null>(() => (plays ? params.get('play') : null));
+  const [newPlayFor, setNewPlayFor] = useState<{ classId: string | null } | null>(() => (plays && params.get('class') ? { classId: params.get('class') } : null));
+  const [writingScene, setWritingScene] = useState<string | null>(null);
+  const openPiece = (id: string | null) => {
+    setPlayId(null);
+    setNewPlayFor(null);
+    setOpenId(id);
+  };
+  const openPlay = (id: string | null) => {
+    setOpenId(null);
+    setNewPlayFor(null);
+    setWritingScene(null);
+    setPlayId(id);
+  };
+  const playsChanged = () => void queries.invalidateQueries({ queryKey: ['class-plays'] });
+
   const left = (
     <>
       <h2 className="make-panel-title">Your {tab.name.toLowerCase()}</h2>
       <div className="make-panel-body">
-        <button type="button" className="make-go make-new" onClick={() => setOpenId(add(tab.id).id)}>
+        {plays && (
+          <ClassPlayList
+            list={playList.data ?? null}
+            error={playList.isError ? (playList.error instanceof Error ? playList.error.message : String(playList.error)) : null}
+            openId={playId}
+            onOpen={openPlay}
+            onNew={playList.data?.me.kind === 'teacher' ? () => (openPlay(null), setNewPlayFor({ classId: null })) : null}
+          />
+        )}
+        <button type="button" className="make-go make-new" onClick={() => openPiece(add(tab.id).id)}>
           + New {tab.one}
         </button>
         <FileButtons
@@ -145,7 +178,7 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
           onImported={({ title, text }) => {
             const piece = add(tab.id);
             update(piece.id, { title, text });
-            setOpenId(piece.id);
+            openPiece(piece.id);
           }}
         />
         {mine.length === 0 ? (
@@ -154,7 +187,7 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
           <ul className="make-list">
             {mine.map((p) => (
               <li key={p.id} className="make-item-row">
-                <button type="button" className="make-item" aria-pressed={p.id === openId} onClick={() => setOpenId(p.id)}>
+                <button type="button" className="make-item" aria-pressed={p.id === openId} onClick={() => openPiece(p.id)}>
                   <span className="make-item-title">{p.title || `Untitled ${tab.one}`}</span>
                   <span className="make-item-sub">{words(p.text)} words</span>
                 </button>
@@ -183,7 +216,19 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
     </>
   );
 
-  const middle = open ? (
+  const middle = newPlayFor && playList.data ? (
+    <NewPlay
+      list={playList.data}
+      classId={newPlayFor.classId}
+      onCancel={() => setNewPlayFor(null)}
+      onMade={(p) => {
+        playsChanged();
+        openPlay(p.id);
+      }}
+    />
+  ) : playId ? (
+    <ClassPlayView key={playId} playId={playId} tab={tab} onGone={() => (playsChanged(), openPlay(null))} onChanged={playsChanged} onWriting={setWritingScene} />
+  ) : open ? (
     <Page key={open.id} piece={open} tab={tab} onChange={(change) => update(open.id, change)} />
   ) : (
     <div className="make-screen">
@@ -191,15 +236,22 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
         <div className="make-screen-text">
           <h1 className="make-screen-title">{tab.name}</h1>
           <p>{tab.lead}</p>
-          <button type="button" className="make-go" onClick={() => setOpenId(add(tab.id).id)}>
+          <button type="button" className="make-go" onClick={() => openPiece(add(tab.id).id)}>
             New {tab.one}
           </button>
         </div>
       </div>
     </div>
   );
-  return <Desk program="write" left={left} middle={middle} right={<Helper part={tab.id} hello={tab.hello} work={work} />} />;
+  const helper = playId ? (
+    <Helper key={`${playId}:${writingScene}`} part={tab.id} hello={PLAY_HELLO} work={null} route={{ url: classPlaysApi.helperUrl(playId), extra: { sceneId: writingScene } }} />
+  ) : (
+    <Helper part={tab.id} hello={tab.hello} work={work} />
+  );
+  return <Desk program="write" left={left} middle={middle} right={helper} />;
 }
+
+const PLAY_HELLO = 'I can see the whole class play. Ask me about it: "what happened before my scene?", "how is this character’s name spelt?", "does my scene fit the rest?" I won’t write your lines, but I’ll help you write them.';
 
 /** The Learn shelf's books about this kind of writing, as small covers that open them. */
 function ReadAboutIt({ tab }: { tab: WriteTab }) {

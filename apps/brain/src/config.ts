@@ -7,6 +7,8 @@
 
 import { z } from 'zod';
 
+import { c64BridgeFromEnv, type C64BridgeConfig } from './auth/c64Bridge.js';
+
 const ConfigSchema = z.object({
   port: z.coerce.number().int().positive().default(16500),
   host: z.string().default('127.0.0.1'),
@@ -163,6 +165,11 @@ const ConfigSchema = z.object({
    *  so MAKE's helper and writing checks use the model the parents chose (src/assistant/helperModels.ts). Required with
    *  BRAIN_PARENT_URL: on Casperaki 64, every helper follows the parents' choice. */
   helperModelsFile: z.string().min(1).optional(),
+  /** MAKE's class plays (src/make/classPlays/): the SQLite file the plays are kept in (outside the repository). They
+   *  ask Casperaki 64's accounts server (the MAKE bridge's BRAIN_C64_ACCOUNTS_URL) which class a pupil (p.<username>)
+   *  or teacher (t.<id>) login is in and who is in a class, so they need the bridge. Required with BRAIN_PARENT_URL (a
+   *  brain for Casperaki 64's logins); unset elsewhere, the class-play routes answer 503 naming it. */
+  classPlaysDbPath: z.string().min(1).optional(),
   consoleKey: z.string().min(32, 'BRAIN_CONSOLE_KEY must be at least 32 characters (a long random key)').optional(),
   // How long making a console song's sound may take (waiting for other renders included) before it is stopped.
   consoleRenderTimeoutSec: z.coerce.number().int().positive().default(120),
@@ -175,7 +182,11 @@ const ConfigSchema = z.object({
     .transform((v) => v.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)),
 });
 
-export type BrainConfig = z.infer<typeof ConfigSchema>;
+export type BrainConfig = z.infer<typeof ConfigSchema> & {
+  /** The MAKE bridge for Casperaki 64's app accounts (src/auth/c64Bridge.ts: BRAIN_C64_ACCOUNTS_URL,
+   *  BRAIN_C64_BRIDGE_KEY, BRAIN_C64_CLIENT_IP, BRAIN_C64_URL), or null without it. */
+  c64Bridge: C64BridgeConfig | null;
+};
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
   if (env.NODE_ENV === 'production' && !env.SESSION_SECRET) {
@@ -187,7 +198,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
   if (env.NODE_ENV === 'production' && !env.CASPERAKI_SAMPLE_LIBRARY_ROOT) {
     throw new Error('CASPERAKI_SAMPLE_LIBRARY_ROOT is required in production (per-song rendering)');
   }
-  return ConfigSchema.parse({
+  const c64Bridge = c64BridgeFromEnv(env);
+  const parsed = ConfigSchema.parse({
     port: env.BRAIN_PORT,
     host: env.BRAIN_HOST,
     logLevel: env.BRAIN_LOG_LEVEL,
@@ -252,12 +264,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     videoRenderConcurrency: env.VIDEO_RENDER_CONCURRENCY || undefined,
     parentUrl: env.BRAIN_PARENT_URL || undefined,
     helperModelsFile: env.BRAIN_HELPER_MODELS || undefined,
+    classPlaysDbPath: env.BRAIN_CLASS_PLAYS_DB || undefined,
     consoleKey: env.BRAIN_CONSOLE_KEY || undefined,
     consoleRenderTimeoutSec: env.BRAIN_CONSOLE_RENDER_TIMEOUT_SEC || undefined,
     adminEmails: env.BRAIN_ADMIN_EMAILS,
     demoLogin: env.BRAIN_DEMO_LOGIN || undefined,
     gatewayLogin: env.BRAIN_GATEWAY_LOGIN || undefined,
   });
+  return { ...parsed, c64Bridge };
 }
 
 /** OIDC is "configured" only when issuer + client id/secret are all present. */

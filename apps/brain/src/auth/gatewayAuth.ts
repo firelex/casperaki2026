@@ -11,13 +11,15 @@
 
 import { Router, type RequestHandler } from 'express';
 
-import { demoReturnPath, gatewayLogin } from './demoAuth.js';
+import { c64Login } from './c64Bridge.js';
+import { demoReturnPath } from './demoAuth.js';
 
 export const gatewayUser = (login: string) => ({ id: `gateway:${login}`, email: `${login}@casperaki64.local`, name: login });
 
 export function attachGatewayUser(): RequestHandler {
   return (req, _res, next) => {
-    const login = gatewayLogin(req);
+    // The gateway's login, or an app account's from the MAKE bridge (c64Bridge.ts): the same user either way.
+    const login = c64Login(req);
     if (login) req.user = { ...gatewayUser(login), accessToken: '' };
     next();
   };

@@ -2,13 +2,14 @@
 // parents chose, once for the whole household, on Casperaki 64's parent page). The models are the ones casperaki code's
 // helper offers, read from the same file (BRAIN_HELPER_MODELS: its config.json, "models": { id: { url, model, params } });
 // which one is chosen, the parent server says (GET /api/me as the gateway's login: settings.helper.helperModel).
-// A visitor the gateway names no login for (casperaki.com's own visitors) gets this server's own model (ASSISTANT_LLM_*).
+// The login is the gateway's or an app account's from the MAKE bridge (src/auth/c64Bridge.ts). A visitor with neither
+// (casperaki.com's own visitors) gets this server's own model (ASSISTANT_LLM_*).
 
 import { readFileSync } from 'node:fs';
 
 import type { Request } from 'express';
 
-import { gatewayLogin } from '../auth/demoAuth.js';
+import { c64Login } from '../auth/c64Bridge.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './llm.js';
 
 export interface HelperModel {
@@ -48,7 +49,7 @@ export function householdLlm(deps: {
   const fetchImpl = deps.fetch ?? fetch;
   const made = new Map<string, AssistantLlm>();
   return async (req) => {
-    const login = gatewayLogin(req);
+    const login = c64Login(req);
     if (!login) return deps.own;
     const r = await fetchImpl(`${deps.parentUrl.replace(/\/$/u, '')}/api/me`, { headers: { 'X-Gateway-Login': login, accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
     const text = await r.text();
