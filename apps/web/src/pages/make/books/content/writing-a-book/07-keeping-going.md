@@ -12,7 +12,7 @@ Writing regularly, at around the same time and place, is called a **writing habi
 
 ## Word count goals
 
-Your **word count** is how many words you have written. make·write counts them for you. Setting a small goal, like 150 words a session, gives you something to aim for and a good feeling when you get there. Keep the goal small enough that you can nearly always reach it. You can always write more.
+Your **word count** is how many words you have written. make·words counts them for you. Setting a small goal, like 150 words a session, gives you something to aim for and a good feeling when you get there. Keep the goal small enough that you can nearly always reach it. You can always write more.
 
 Some writers keep a **writing log**, a little record of what they wrote each day. It is surprisingly cheering to look back at.
 
@@ -62,7 +62,7 @@ Then put it away for a few days, or even a week, and do not look at it. You will
 
 # Things to try
 
-Choose a writing time and a word count goal for this week. Write them at the top of your book in make·write.
+Choose a writing time and a word count goal for this week. Write them at the top of your book in make·words.
 
 Keep a writing log for one week. At the end, add up your words.
 

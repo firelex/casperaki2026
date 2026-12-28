@@ -1,4 +1,4 @@
-// make·write's script page: a script as Final Draft's elements, kept as Fountain text. Text of any kind opens and saves
+// make·words's script page: a script as Final Draft's elements, kept as Fountain text. Text of any kind opens and saves
 // back exactly; the editor's elements save as readable Fountain and open as the same elements; Enter, Tab, Backspace
 // and the arrows follow Final Draft's rules; a used name and INT. / EXT., DAY / NIGHT are offered. The web tests run
 // in node without a DOM, so typing is played through the same pure functions the page calls, and the page's markup

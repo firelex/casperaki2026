@@ -82,6 +82,6 @@ Think of a book you love. Write down its main character, one subplot, and how th
 
 Take a short story you have already written and ask: who else could be in it? What could go wrong next? Write three new problems.
 
-Start a new book in the Books tab of make·write. You do not need a title yet. Just write one sentence about who it might be about.
+Start a new book in the Books tab of make·words. You do not need a title yet. Just write one sentence about who it might be about.
 
 Tell someone a story out loud using "but" and "so" instead of "and then". Notice how it pulls the story along.

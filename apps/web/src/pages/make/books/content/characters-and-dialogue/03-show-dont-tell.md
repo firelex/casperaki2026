@@ -73,7 +73,7 @@ Alfie stopped at the shed door. He reached for the light switch from outside, st
 
 # Things to try
 
-Write "Jamie was kind" at the top of a page in make·write. Underneath, write a short scene that shows Jamie being kind without ever using the word.
+Write "Jamie was kind" at the top of a page in make·words. Underneath, write a short scene that shows Jamie being kind without ever using the word.
 
 Give your own character a hard choice between two things they want. Write what they choose, and how.
 

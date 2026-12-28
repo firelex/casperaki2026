@@ -9,7 +9,7 @@ import './ProsePage.css';
 
 type Shown = Extract<CheckState, { phase: 'shown' }>;
 
-/** The page of a prose in make·write (stories and books), with its spelling and writing checker: the notes it finds
+/** The page of a prose in make·words (stories and books), with its spelling and writing checker: the notes it finds
  *  are highlighted on a mirror of the text behind the textarea, and listed below it. A book also has its chapters
  *  (chapters.ts): a New chapter button, a list that jumps to a chapter, and a check of the chapter the caret is in. */
 export function ProsePage({ piece, tab, onChange }: { piece: Piece; tab: WriteTab; onChange: (change: { title?: string; text?: string }) => void }) {

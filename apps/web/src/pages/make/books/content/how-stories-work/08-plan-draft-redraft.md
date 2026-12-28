@@ -28,7 +28,7 @@ A **draft** is a version of your story that is not finished yet. Your first draf
 
 The most important thing about a first draft is this: it is meant to be messy. Do not stop to fix spellings. Do not go back and rewrite the first line ten times. If you cannot think of the right word, put a gap or write "something" and keep going. You cannot fix a story that is not written yet, so get to the end.
 
-In make·write's Stories tab, the helper can ask you questions when you are stuck, like "What does Isla do next?" or "What can she hear?" It will never write the story for you. The words are yours.
+In make·words's Stories tab, the helper can ask you questions when you are stuck, like "What does Isla do next?" or "What can she hear?" It will never write the story for you. The words are yours.
 
 ## Step three: redraft
 

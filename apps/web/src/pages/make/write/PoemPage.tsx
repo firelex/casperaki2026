@@ -10,7 +10,7 @@ import './PoemPage.css';
 /** How long after the child stops typing the rhyme scheme is worked out again. */
 const SCHEME_WAIT_MS = 700;
 
-/** The page of a poem in make·write, with its rhyme suggester: the child marks a word (double-clicks or selects it, or
+/** The page of a poem in make·words, with its rhyme suggester: the child marks a word (double-clicks or selects it, or
  *  presses Rhymes with the caret in it) and sees words that rhyme with it. Under the poem: its rhyme scheme. Beside
  *  each line: its syllables (on a mirror of the text behind the textarea); and a New stanza button. */
 export function PoemPage({ piece, tab, onChange }: { piece: Piece; tab: WriteTab; onChange: (change: { title?: string; text?: string }) => void }) {

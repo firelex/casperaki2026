@@ -116,12 +116,12 @@ function SongOnScreen({ song }: { song: Project }) {
   );
 }
 
-// ---- make·write: a kind of writing --------------------------------------------------------------------------------
+// ---- make·words: a kind of writing --------------------------------------------------------------------------------
 
-/** Each make·write tab's start picture (the owner's, like the music schools' rooms): public/make/write-<tab>.webp. */
+/** Each make·words tab's start picture (the owner's, like the music schools' rooms): public/make/write-<tab>.webp. */
 const writePicture = (tab: WriteTab['id']) => `/make/write-${tab}.webp`;
 
-/** A make·write tab: your pieces of this kind on the left, the page in the middle, the helper. */
+/** A make·words tab: your pieces of this kind on the left, the page in the middle, the helper. */
 export function WriteDesk({ tab }: { tab: WriteTab }) {
   const { user } = useAuth();
   const { pieces, add, update, remove } = useShelf(user?.id ?? 'guest');

@@ -67,4 +67,4 @@ Think of a moment from a story you like. Write down one thing a character thinks
 
 Sit somewhere busy, like a kitchen or a playground, and listen. Write down three things people say that show how they feel without saying the feeling.
 
-Open the Scripts tab in make·write and write four lines for two characters who have lost something. Do not use a narrator at all.
+Open the Scripts tab in make·words and write four lines for two characters who have lost something. Do not use a narrator at all.

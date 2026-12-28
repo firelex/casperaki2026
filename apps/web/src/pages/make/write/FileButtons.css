@@ -1,4 +1,4 @@
-/* make·write's Import and Export buttons, in the left panel under "+ New ...". */
+/* make·words's Import and Export buttons, in the left panel under "+ New ...". */
 
 .write-files { display: flex; flex-direction: column; gap: 6px; }
 .write-files-row { display: flex; gap: 6px; }

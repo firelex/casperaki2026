@@ -54,7 +54,7 @@ A flaw does not make a character bad. Nell is kind and brave and funny. She is a
 
 # Things to try
 
-In make·write, open the Stories tab and write down a name for a new character. Under it, write their want, their fear, one habit and one flaw, a line each.
+In make·words, open the Stories tab and write down a name for a new character. Under it, write their want, their fear, one habit and one flaw, a line each.
 
 Think of someone you know well (do not name them). What is one habit they have? Give a habit like it to your character.
 

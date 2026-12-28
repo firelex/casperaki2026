@@ -1,4 +1,4 @@
-// make·write's spelling and writing checker on a story or book page: pressing a button asks the brain (a mocked fetch)
+// make·words's spelling and writing checker on a story or book page: pressing a button asks the brain (a mocked fetch)
 // and shows its notes, highlighted in the text and listed; a spelling fix put in; notes dismissed, and kept on their
 // words as the child edits. The web tests run in node without a DOM, so the button's work (runCheck) and the page's
 // markup for each state (ProseView) are tested apart.

@@ -5,7 +5,7 @@ import { suiteGuard } from '@casperaki64/suite/suite.js';
 import { CASPERAKI64 } from './suite';
 
 /**
- * The parents' rules for MAKE (make·write, make·music and its lessons): while a page with Casperaki 64's bar is open,
+ * The parents' rules for MAKE (make·words, make·music and its lessons): while a page with Casperaki 64's bar is open,
  * suiteGuard (firelex/casperaki64 packages/suite) counts the child's minutes and covers MAKE when the parents switched
  * it off or the day's time is up. It asks this app's brain (/api/parent/, which asks the parent server), and only for
  * a Casperaki 64 login (/api/parent/who): casperaki.com's other visitors are not guarded. One guard for all the bars

@@ -8,7 +8,7 @@ So far in this book you have worked on words (chapters 1 and 2) and sentences (c
 
 ## What is a paragraph?
 
-A **paragraph** is a group of sentences about one idea, or one moment in a story. When the idea or the moment changes, you start a new paragraph. On a page, a new paragraph begins on a new line, either with a small gap before it or with its first line pushed in a little from the edge. Pushing it in is called **indenting**. In make·write and on most screens, a blank line between paragraphs does the job.
+A **paragraph** is a group of sentences about one idea, or one moment in a story. When the idea or the moment changes, you start a new paragraph. On a page, a new paragraph begins on a new line, either with a small gap before it or with its first line pushed in a little from the edge. Pushing it in is called **indenting**. In make·words and on most screens, a blank line between paragraphs does the job.
 
 Paragraphs help the reader in two ways. They show how your writing is organised, so the reader can follow it. And they give the eye a rest.
 

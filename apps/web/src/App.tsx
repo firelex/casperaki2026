@@ -45,7 +45,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *
  *   /                          → the start page: the reveal, Studio and Showcase (public)
  *   (/c64 is Casperaki 64's public page: built in firelex/casperaki64 apps/site, served by the brain, not a route here)
- *   /make…                     → Casperaki 64's MAKE: make·music (Studio's door, Learn) and make·write (pages/make, public)
+ *   /make…                     → Casperaki 64's MAKE: make·music (Studio's door, Learn) and make·words (pages/make, public)
  *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
  *   /showcase/:artist          → a pop star's page: backstory, video, model card, press kit (public)
  *   /team                      → the founders, their bios and why they made Casperaki (public)

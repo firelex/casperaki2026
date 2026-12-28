@@ -4,7 +4,7 @@ summary: what makes a story, and three ways to find ideas: what if, mixing two, 
 ---
 A list of things that happened is not quite a story. "I got up. I had toast. I went to school." Everything in it is true, but nobody leans forward to hear what comes next. Now try this: "I got up, and the dog was gone. The back gate was swinging open, and there were muddy paw prints leading towards the woods." Suddenly you want to know more. What changed?
 
-This book is about that change. It is about how stories work, from the very first spark of an idea to a finished story you can be proud of. You can try everything in it in make·write's Stories tab, in a notebook, or out loud with a friend.
+This book is about that change. It is about how stories work, from the very first spark of an idea to a finished story you can be proud of. You can try everything in it in make·words's Stories tab, in a notebook, or out loud with a friend.
 
 ## What makes a story
 

@@ -1,5 +1,5 @@
 /**
- * Import and export for make·write: a piece to and from a file, all in the browser (nothing is sent anywhere).
+ * Import and export for make·words: a piece to and from a file, all in the browser (nothing is sent anywhere).
  *
  *   .txt       the title on top (underlined with "="), a blank line, then the text exactly as written. A script's .txt
  *              is its Fountain text, like .fountain.

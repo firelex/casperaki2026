@@ -1,4 +1,4 @@
-// Syllable counts for make·write's Poems tab: how many syllables each line of a poem has, from the CMU pronouncing
+// Syllable counts for make·words's Poems tab: how many syllables each line of a poem has, from the CMU pronouncing
 // dictionary that the rhymes use (rhymes.ts; no model). The poems book (chapter 5, "Poems with rules") teaches forms
 // that count syllables: the haiku (5, 7, 5), the cinquain (2, 4, 6, 8, 2) and the limerick. Like every /api route,
 // this needs a signed-in user when the brain has sign-in (bootstrap.ts guards all of /api). Nothing the child writes

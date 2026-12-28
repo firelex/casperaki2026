@@ -1,4 +1,4 @@
-// make·write's structure buttons: a book's chapters (found in the text, New chapter, the chapter list, numbering them
+// make·words's structure buttons: a book's chapters (found in the text, New chapter, the chapter list, numbering them
 // again, checking one chapter), a script's scenes (New scene, the scene list) and a poem's stanzas and syllables (New
 // stanza, the count beside each line). The web tests run in node without a DOM, so the text changes are tested as the
 // pure functions the pages call, and the pages' markup with renderToStaticMarkup.

@@ -1,4 +1,4 @@
-// Rhymes for make·write's Poems tab: words that rhyme with a word the child marks, from a pronouncing dictionary (no
+// Rhymes for make·words's Poems tab: words that rhyme with a word the child marks, from a pronouncing dictionary (no
 // language model: instant, and always the same answer).
 //
 // Sources (all in the brain's package.json, none in the web bundle):

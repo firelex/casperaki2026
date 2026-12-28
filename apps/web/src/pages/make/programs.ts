@@ -6,7 +6,7 @@ import { MUSIC_BOOKS, WRITE_BOOKS } from './books/library';
  * Casperaki 64's MAKE is two programs (owner, 2026-12-28), laid out like BUILD (casperaki code) and THINK (casperaki
  * chess): a bar with the program's name, a LEARN tab for its bookshelf, and a tab for each thing to do.
  *   make·music (/make/music): Studio, the piano, drum and production schools.
- *   make·write (/make/write): stories, books, poems and scripts, written on a page with a helper beside it.
+ *   make·words (/make/write): stories, books, poems and scripts, written on a page with a helper beside it.
  * Each program's tabs are laid out like code's and chess's: a panel on the left, the work in the middle, the helper on
  * the right (MakeDesk.tsx).
  * /make opens make·music.
@@ -39,7 +39,7 @@ export interface ShelfBook {
   link: { to: string } | { href: string };
 }
 
-/** A make·write tab: one kind of writing, with its list on the left, its page in the middle and the helper. */
+/** A make·words tab: one kind of writing, with its list on the left, its page in the middle and the helper. */
 export interface WriteTab extends MakeTab {
   id: WriteKind;
   /** One piece of it, in words: "story". */
@@ -119,11 +119,11 @@ export const WRITE_TABS: readonly WriteTab[] = [
   },
 ];
 
-/** In the Casperaki 64 menu's order: make·write first (owner, 2026-12-28), as in casperaki64's <casperaki-menu>. */
+/** In the Casperaki 64 menu's order: make·words first (owner, 2026-12-28), as in casperaki64's <casperaki-menu>. */
 export const MAKE_PROGRAMS: Record<MakeProgramId, MakeProgram> = {
   write: {
     id: 'write',
-    word: 'write',
+    word: 'words',
     what: 'Stories, books, poems and scripts',
     home: '/make/write',
     learn: { name: 'Learn', to: '/make/write/learn', match: ['/make/write/learn'] },

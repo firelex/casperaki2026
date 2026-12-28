@@ -1,5 +1,5 @@
-// Casperaki 64's MAKE: make·music and make·write, laid out like casperaki code and chess (a panel on the left, the work
-// in the middle, the helper on the right), their bars and menu, the LEARN shelves, and make·write's shelf of pieces in
+// Casperaki 64's MAKE: make·music and make·words, laid out like casperaki code and chess (a panel on the left, the work
+// in the middle, the helper on the right), their bars and menu, the LEARN shelves, and make·words's shelf of pieces in
 // the browser. The helper is recorded; signed in or out is set per test.
 
 import { existsSync } from 'node:fs';
@@ -97,9 +97,9 @@ describe('make·music', () => {
   });
 });
 
-describe('make·write', () => {
+describe('make·words', () => {
   it('has LEARN and Stories, Books, Poems and Scripts, each a desk with its own pieces and the helper', () => {
-    expect(tabs(at('/make/write/poems'), 'write')).toEqual([
+    expect(tabs(at('/make/write/poems'), 'words')).toEqual([
       { href: '/make/write/learn', name: 'Learn', lit: false },
       { href: '/make/write/stories', name: 'Stories', lit: false },
       { href: '/make/write/books', name: 'Books', lit: false },

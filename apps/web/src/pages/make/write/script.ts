@@ -1,5 +1,5 @@
 /**
- * A script in make·write, as a list of elements in the way Final Draft sets out a screenplay: scene headings, action,
+ * A script in make·words, as a list of elements in the way Final Draft sets out a screenplay: scene headings, action,
  * a character's name, a parenthetical (how a line is said, in brackets), dialogue and transitions.
  *
  * The script is kept as plain text in Fountain (fountain.io), the plain-text screenplay format:

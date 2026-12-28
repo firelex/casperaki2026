@@ -34,7 +34,7 @@ function fit(el: HTMLTextAreaElement) {
 }
 
 /**
- * The page of a script in make·write, set out like a screenplay in Final Draft: each element (scene heading, action,
+ * The page of a script in make·words, set out like a screenplay in Final Draft: each element (scene heading, action,
  * character, parenthetical, dialogue, transition) in its place and style. Enter, Tab, Backspace and the arrows follow
  * script.ts's rules; the text is saved as Fountain in piece.text.
  */

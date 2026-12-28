@@ -1,4 +1,4 @@
-// POST /api/assistant/make-check — the spelling checker and the writing checker of make·write's Stories and Books tabs,
+// POST /api/assistant/make-check — the spelling checker and the writing checker of make·words's Stories and Books tabs,
 // for children aged 10 to 12. The model (the same one as the helper chat) reads the child's text and answers with notes
 // that quote the exact words they are about; it never rewrites the child's words (a spelling fix is the only change it
 // offers).

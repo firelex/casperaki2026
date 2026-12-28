@@ -1,4 +1,4 @@
-// Casperaki 64's parent settings for MAKE (make·write and make·music): the page's suiteGuard (firelex/casperaki64
+// Casperaki 64's parent settings for MAKE (make·words and make·music): the page's suiteGuard (firelex/casperaki64
 // packages/suite) asks here once a minute, and this asks Casperaki 64's parent server (BRAIN_PARENT_URL) as the login
 // the gateway names, the way casperaki code's and chess's servers do. MAKE's pages are on another address than the
 // parent page (casperaki.com, the parent page on the gateway's own), so the page cannot ask the parent server itself.

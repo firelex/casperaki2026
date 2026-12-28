@@ -72,7 +72,7 @@ A profile can grow while you write. If you discover halfway through a story that
 
 # Things to try
 
-In make·write, open the Stories tab and write a character profile for the character you made in chapter 1. Add a secret.
+In make·words, open the Stories tab and write a character profile for the character you made in chapter 1. Add a secret.
 
 Interview your character. Ask five questions from the list, and write each answer as fast as you can, in their words.
 

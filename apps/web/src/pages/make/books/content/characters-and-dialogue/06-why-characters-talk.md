@@ -73,7 +73,7 @@ A page of nothing but speech can feel like voices floating in the air. A page of
 
 # Things to try
 
-Write a short scene in make·write where one character brings news that changes everything. Use no more than six lines of dialogue.
+Write a short scene in make·words where one character brings news that changes everything. Use no more than six lines of dialogue.
 
 Pick a piece of news, like "The school trip is cancelled". Write how three different characters would say it, a line each.
 

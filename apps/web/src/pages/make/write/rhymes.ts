@@ -1,4 +1,4 @@
-// The rhyme suggester of a poem in make·write: the word the child marks, asking the brain for its rhymes
+// The rhyme suggester of a poem in make·words: the word the child marks, asking the brain for its rhymes
 // (GET /api/make/rhymes, apps/brain/src/make/rhymeRoute.ts, from a pronouncing dictionary, no model), and the poem's
 // rhyme scheme (POST /api/make/rhyme-scheme).
 

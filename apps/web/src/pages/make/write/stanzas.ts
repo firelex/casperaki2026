@@ -1,4 +1,4 @@
-// A poem's stanzas and syllables in make·write: the New stanza button's change to the text, and the syllable count
+// A poem's stanzas and syllables in make·words: the New stanza button's change to the text, and the syllable count
 // beside each line (POST /api/make/syllables, apps/brain/src/make/syllableRoute.ts, from the pronouncing dictionary
 // the rhymes use, no model). The poems book (chapter 5) counts syllables for haiku (5, 7, 5), cinquains (2, 4, 6, 8, 2)
 // and limericks.

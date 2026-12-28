@@ -69,4 +69,4 @@ For your main character, write down three things they would say and one thing th
 
 Listen carefully to how two people talk: at home, on the bus or in a TV programme. Later, write down from memory a few lines that sound like each of them. Keep the feeling of real talk, and cut the clutter.
 
-In make·write, open the Scripts tab and write a short scene where two characters argue. In a script, every line already has its speaker's name, so their voices have to do the rest.
+In make·words, open the Scripts tab and write a short scene where two characters argue. In a script, every line already has its speaker's name, so their voices have to do the rest.

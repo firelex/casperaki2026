@@ -87,7 +87,7 @@ An action beat is its own sentence, so it ends with a full stop, not a comma. "A
 
 # Things to try
 
-Read the five lines in "Speech marks in action" again. Then, in make·write, write five lines of your own about a different scene, using each rule at least once.
+Read the five lines in "Speech marks in action" again. Then, in make·words, write five lines of your own about a different scene, using each rule at least once.
 
 Write a short argument between two characters. Use "said" only once, and action beats for the rest.
 

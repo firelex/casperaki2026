@@ -1,4 +1,4 @@
-// make·write's rhyme suggester on a poem page: the marked word (selected, or the caret in it), asking the brain for its
+// make·words's rhyme suggester on a poem page: the marked word (selected, or the caret in it), asking the brain for its
 // rhymes (a mocked fetch) and showing them, perfect rhymes by syllables then near rhymes; a word the brain does not
 // know; and the poem's rhyme scheme. The web tests run in node without a DOM, so the work (wordAt, lookUpRhymes,
 // fetchRhymeScheme) and the page's markup for each state (PoemView) are tested apart.

@@ -1,4 +1,4 @@
-// POST /api/assistant/make-chat — the helper beside Casperaki 64's MAKE (make·music and make·write), for children
+// POST /api/assistant/make-chat — the helper beside Casperaki 64's MAKE (make·music and make·words), for children
 // aged 10 to 12. It explains and asks questions; it never makes the song or writes the text for the child.
 //
 // Body: { message, history: [{role, content}], part, work: { title, text } | null }

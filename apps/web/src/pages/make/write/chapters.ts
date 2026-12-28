@@ -1,4 +1,4 @@
-// The chapters of a book in make·write, found in its plain text. A chapter heading is a line of its own:
+// The chapters of a book in make·words, found in its plain text. A chapter heading is a line of its own:
 // "Chapter <number>", optionally followed by ": <title>" (for example "Chapter 3: Into the Woods"), at the start of the
 // text or after a blank line. The same convention is used when a book is imported from or exported to .docx and .pdf
 // (write/files.ts), so keep the two in step.

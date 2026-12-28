@@ -68,7 +68,7 @@ const docxRead = async (piece: PieceForFile) => {
   return { html, back: fromDocxHtml(html, piece.kind, 'whatever.docx') };
 };
 
-describe('make·write files: .txt and .fountain', () => {
+describe('make·words files: .txt and .fountain', () => {
   it.each(all)('a $kind comes back the same from its .txt', (piece) => {
     expect(fromTxt(toTxt(piece), piece.kind, `${piece.title} (1).txt`)).toEqual({ title: piece.title, text: piece.text });
   });
@@ -92,7 +92,7 @@ describe('make·write files: .txt and .fountain', () => {
   });
 });
 
-describe('make·write files: names and limits', () => {
+describe('make·words files: names and limits', () => {
   it('titles from file names, and file names from titles', () => {
     expect(titleFromFileName('The Cave.docx')).toBe('The Cave');
     expect(titleFromFileName('  notes.v2.txt')).toBe('notes.v2');
@@ -119,7 +119,7 @@ describe('make·write files: names and limits', () => {
   });
 });
 
-describe('make·write files: .docx', () => {
+describe('make·words files: .docx', () => {
   it('a story: the title, then the same paragraphs (a line break inside one kept)', async () => {
     const { html, back } = await docxRead(story);
     expect(htmlBlocks(html)[0]).toEqual({ tag: 'h1', cls: 'title', text: 'The Lost Kite' });
@@ -167,7 +167,7 @@ describe('make·write files: .docx', () => {
 const readPdf = async (data: ArrayBuffer) => pdfLines(data, pdfjs);
 const allText = (pages: PdfLine[][]) => pages.flat().map((l) => l.text);
 
-describe('make·write files: .pdf', () => {
+describe('make·words files: .pdf', () => {
   it('a story: the title and the text, read back as the same paragraphs', async () => {
     const pages = await readPdf(await toPdf(story));
     expect(allText(pages)[0]).toBe('The Lost Kite');

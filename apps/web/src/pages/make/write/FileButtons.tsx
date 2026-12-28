@@ -8,7 +8,7 @@ import './FileButtons.css';
 type Status = { kind: 'busy'; text: string } | { kind: 'note'; text: string } | { kind: 'problem'; text: string } | null;
 
 /**
- * make·write's Import and Export, in the left panel: Import turns a .txt, .docx or .pdf (and on Scripts a .fountain)
+ * make·words's Import and Export, in the left panel: Import turns a .txt, .docx or .pdf (and on Scripts a .fountain)
  * into a new piece of this tab's kind; Export downloads the open piece as a file. All in the browser (write/files.ts).
  */
 export function FileButtons({ tab, open, onImported }: { tab: WriteTab; open: Piece | null; onImported: (piece: Imported) => void }) {

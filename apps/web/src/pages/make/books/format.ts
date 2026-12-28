@@ -11,7 +11,7 @@
 //                     and "steps: 4" (steps per beat, 4 by default) before them
 //   ```listen effect=reverb   a before-and-after: the score (ABC) or drum grid below it, played with the effect on or
 //                     off (effects: EFFECTS below; "source=beat" when the body is a drum grid)
-// The writing books (make·write's shelf) have their own two kinds of example instead:
+// The writing books (make·words's shelf) have their own two kinds of example instead:
 //   ```sample A story opening   a passage to read, set apart like a printed page (its line breaks kept: poems and
 //                     scripts); the words after "sample" are its label (optional)
 //   ```rewrite        a before-and-after of some writing: the first version, a line "---", the better version
@@ -29,7 +29,7 @@ export type Block =
   | { kind: 'sample'; label: string | null; lines: string[] }
   | { kind: 'rewrite'; before: string[]; after: string[] };
 
-/** The two shelves: make·music's Learn and make·write's Learn. */
+/** The two shelves: make·music's Learn and make·words's Learn. */
 export const SHELVES = ['music', 'write'] as const;
 export type Shelf = (typeof SHELVES)[number];
 

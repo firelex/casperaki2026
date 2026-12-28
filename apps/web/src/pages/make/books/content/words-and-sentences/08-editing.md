@@ -73,7 +73,7 @@ Watch for each of these in the first version below.
 
 ## Your editing checklist
 
-Here is a checklist to use on anything you write, in any tab of make·write.
+Here is a checklist to use on anything you write, in any tab of make·words.
 
 ```sample My editing checklist
 1. Rest, then read it aloud.
@@ -88,7 +88,7 @@ Here is a checklist to use on anything you write, in any tab of make·write.
 10. Last of all: spelling, capital letters and full stops.
 ```
 
-You do not have to use all ten every time. Even one or two will make your writing better. And remember that the helper in make·write can ask you questions about your writing, but you are the writer. Every choice is yours.
+You do not have to use all ten every time. Even one or two will make your writing better. And remember that the helper in make·words can ask you questions about your writing, but you are the writer. Every choice is yours.
 
 # Things to try
 

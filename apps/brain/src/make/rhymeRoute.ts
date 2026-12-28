@@ -1,4 +1,4 @@
-// Rhymes for make·write's Poems tab (rhymes.ts). No model; the dictionary is loaded on the first request and answered
+// Rhymes for make·words's Poems tab (rhymes.ts). No model; the dictionary is loaded on the first request and answered
 // from memory after. Like every /api route, these need a signed-in user when the brain has sign-in (bootstrap.ts guards
 // all of /api). Nothing the child writes is logged.
 //

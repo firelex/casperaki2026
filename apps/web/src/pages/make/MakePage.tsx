@@ -13,9 +13,9 @@ import { MAKE_PROGRAMS, WRITE_TABS, type MakeProgramId, type ShelfBook } from '.
  *   /make/music          → make·music's Studio tab: your songs, the song you picked, the helper (the schools are
  *                          their own tabs, /schools/…)
  *   /make/music/learn    → make·music's bookshelf
- *   /make/write          → make·write's first tab, Stories
- *   /make/write/<tab>    → a make·write tab: your stories (poems...), the page, the helper
- *   /make/write/learn    → make·write's bookshelf; /make/<music|write>/learn/<book>(/<chapter>) a book
+ *   /make/write          → make·words's first tab, Stories
+ *   /make/write/<tab>    → a make·words tab: your stories (poems...), the page, the helper
+ *   /make/write/learn    → make·words's bookshelf; /make/<music|write>/learn/<book>(/<chapter>) a book
  * Public, like the start page: Studio and the schools ask to sign in. Any other address under /make says that MAKE has
  * no such page, naming it.
  */
