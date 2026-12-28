@@ -14,6 +14,6 @@ export default defineConfig({
     // The video engine (@casperaki/video/avatar, /live) is a git dependency whose pnpm folder name holds a "#", which
     // vite-node reads as a URL fragment: bundle it once into vite's cache (a path without "#") instead. The same for
     // Casperaki 64's book reader (@casperaki64/suite, from GitHub too; its menu and guard stand in: setup-header.ts).
-    deps: { optimizer: { ssr: { enabled: true, include: ['@casperaki/video/avatar', '@casperaki/video/live', '@casperaki64/suite/book.js'] } } },
+    deps: { optimizer: { ssr: { enabled: true, include: ['@casperaki/video/avatar', '@casperaki/video/live', '@casperaki64/suite/book.js', '@casperaki64/suite/helper.js'] } } },
   },
 });

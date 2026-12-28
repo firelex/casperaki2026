@@ -13,3 +13,4 @@ vi.mock('@casperaki64/suite/menu.js', () => ({}));
 vi.mock('@casperaki64/suite/suite.js', () => ({ suiteGuard: () => () => {} }));
 vi.mock('@casperaki64/suite/suite.css', () => ({}));
 vi.mock('@casperaki64/suite/book.css', () => ({}));
+vi.mock('@casperaki64/suite/helper.css', () => ({}));

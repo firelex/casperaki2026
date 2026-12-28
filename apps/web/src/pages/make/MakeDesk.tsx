@@ -1,11 +1,11 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChatThread } from '@teamsuzie/ui';
 
 import { useAuth } from '../../auth/AuthContext';
 import { Casperaki64Bar } from '../../layout/Casperaki64Bar';
 import { songsApi, songsQueryKeys, type Project } from '../../api/songs';
+import { Helper } from './Helper';
 import type { MakeProgramId, WriteTab } from './programs';
 import { PoemPage } from './write/PoemPage';
 import { ProsePage } from './write/ProsePage';
@@ -28,52 +28,6 @@ function Desk({ program, left, middle, right }: { program: MakeProgramId; left: 
         <aside className="make-panel make-right">{right}</aside>
       </main>
     </div>
-  );
-}
-
-/** ChatThread's theme tokens, in the panels' colours. */
-const CHAT_THEME = {
-  '--color-background': '#161b2e',
-  '--color-foreground': '#e6e7ea',
-  '--color-primary': '#c040ff',
-  '--color-border': '#2a3152',
-  '--color-muted': '#20263d',
-  '--color-muted-foreground': '#9aa3c0',
-  '--color-card': '#1d2238',
-} as CSSProperties;
-
-/** The right panel: the helper (POST /api/assistant/make-chat), which explains and asks, and never does the work. It
- *  is sent what is open as each message goes. Signed out it asks to sign in. The chat is not saved. */
-function Helper({ part, hello, work }: { part: string; hello: string; work: { title: string; text: string } | null }) {
-  const { user, signIn } = useAuth();
-  const extraBody = useMemo(() => ({ part, work }), [part, work]);
-  return (
-    <>
-      <h2 className="make-panel-title">
-        <i className="make-dot" aria-hidden="true" /> Ask for help
-      </h2>
-      {user ? (
-        <div className="make-chat" style={CHAT_THEME}>
-          <ChatThread
-            key={part}
-            endpoint="/api/assistant/make-chat"
-            chatId={null}
-            extraBody={extraBody}
-            initialMessages={[{ id: 'hello', role: 'assistant', content: hello }]}
-            placeholder="Type your question, then Enter"
-            renderToolCall={() => null}
-            className="casperaki-chat h-full"
-          />
-        </div>
-      ) : (
-        <div className="make-panel-body">
-          <p className="make-bubble">{hello}</p>
-          <button type="button" className="make-go" onClick={signIn}>
-            Sign in to ask
-          </button>
-        </div>
-      )}
-    </>
   );
 }
 

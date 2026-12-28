@@ -8,6 +8,23 @@ declare module '@casperaki64/suite/suite.js' {
 }
 declare module '@casperaki64/suite/suite.css';
 declare module '@casperaki64/suite/book.css';
+declare module '@casperaki64/suite/helper.css';
+declare module '@casperaki64/suite/helper.js' {
+  /** Casperaki 64's helper panel ("Ask for help"): the conversation and the question box; questions go to `ask`. */
+  export class HelperPanel {
+    constructor(root: HTMLElement, opts: { hello: string; ask(question: string): void; askable?: boolean; placeholder?: string; thinking?: string; title?: string });
+    question(text: string): void;
+    setBusy(busy: boolean): void;
+    partial(text: string): void;
+    answer(text: string): void;
+    problem(text: string): void;
+    add(node: HTMLElement): void;
+    focus(): void;
+  }
+  /** Asks a helper that answers as casperaki music's assistant routes do (server-sent chunk/done/error events). */
+  export function askStream(url: string, body: unknown, onText: (sofar: string) => void, signal?: AbortSignal): Promise<string>;
+  export function renderAnswer(text: string): string;
+}
 declare module '@casperaki64/suite/book.js' {
   /** A title as big as fits its box (from `largest` pixels down), no word broken. */
   export function fitWords(box: HTMLElement, largest: number): void;

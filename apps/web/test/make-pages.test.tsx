@@ -1,6 +1,6 @@
 // Casperaki 64's MAKE: make·music and make·write, laid out like casperaki code and chess (a panel on the left, the work
 // in the middle, the helper on the right), their bars and menu, the LEARN shelves, and make·write's shelf of pieces in
-// the browser. The chat thread is replaced by a recorder; signed in or out is set per test.
+// the browser. The helper is recorded; signed in or out is set per test.
 
 import { existsSync } from 'node:fs';
 import { createElement } from 'react';
@@ -11,12 +11,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ user: null as null | { id: string; email: string; name: string; isAdmin: boolean }, chats: [] as Record<string, unknown>[] }));
 vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: state.user, signIn: () => undefined, signOut: async () => undefined }) }));
-vi.mock('@teamsuzie/ui', () => ({
-  ChatThread: (props: Record<string, unknown>) => {
-    state.chats.push(props);
-    return null;
-  },
-}));
+// The helper (Casperaki 64's HelperPanel, filled in the browser) is recorded: what it is given, then drawn as it is.
+vi.mock('../src/pages/make/Helper', async () => {
+  const real = await vi.importActual<typeof import('../src/pages/make/Helper')>('../src/pages/make/Helper');
+  return {
+    Helper: (props: Parameters<typeof real.Helper>[0]) => {
+      state.chats.push(props);
+      return createElement(real.Helper, props);
+    },
+  };
+});
 
 import { MakeRoutes } from '../src/pages/make/MakePage';
 import { MAKE_PROGRAMS, WRITE_TABS } from '../src/pages/make/programs';
@@ -52,7 +56,7 @@ const tabs = (page: string, word: string) =>
     name: m[2],
     lit: m[1].includes('aria-current="page"'),
   }));
-const panels = (page: string) => [...page.matchAll(/<aside class="make-panel (make-left|make-right)"><h2 class="make-panel-title">(?:<i[^>]*><\/i> )?([^<]+)<\/h2>/gu)].map((m) => [m[1], m[2]]);
+const panels = (page: string) => [...page.matchAll(/<aside class="make-panel (make-left|make-right)"><h2 class="(?:make-panel-title|helper-title)">(?:<i[^>]*><\/i> )?([^<]+)<\/h2>/gu)].map((m) => [m[1], m[2]]);
 
 describe('make·music', () => {
   it('has the bar: LEARN, then Studio and the three schools; Studio lit', () => {
@@ -81,7 +85,7 @@ describe('make·music', () => {
     state.user = { id: 'u1', email: 'a@b.c', name: 'A', isAdmin: false };
     at('/make/music');
     expect(state.chats).toHaveLength(1);
-    expect(state.chats[0]).toMatchObject({ endpoint: '/api/assistant/make-chat', chatId: null, extraBody: { part: 'studio', work: null } });
+    expect(state.chats[0]).toMatchObject({ part: 'studio', work: null });
   });
 
   it('LEARN has MAKE\u2019s eight music books, read here, and Music from Code, read in casperaki code', () => {
@@ -124,7 +128,7 @@ describe('make·write', () => {
     expect(page).toContain('4 words');
     expect(page).not.toContain('The Lighthouse Cat');
     expect(page).not.toContain('Guest poem');
-    expect(state.chats[0]).toMatchObject({ extraBody: { part: 'poems', work: null } });
+    expect(state.chats[0]).toMatchObject({ part: 'poems', work: null });
   });
 
   it('a shelf that cannot be read is an error naming it', () => {
