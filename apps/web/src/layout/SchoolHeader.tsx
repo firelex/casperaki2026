@@ -1,7 +1,7 @@
 import { Casperaki64Bar } from './Casperaki64Bar';
 
-/** The schools' header: since 2026-12-21 the schools are part of Casperaki 64's MAKE, so they have its bar (the
- *  Casperaki 64 menu, MAKE's places with the school lit). */
+/** The schools' header: the schools are tabs of Casperaki 64's make·music, so they have its bar (the Casperaki 64
+ *  menu, make·music's tabs with the school lit). */
 export function SchoolHeader() {
-  return <Casperaki64Bar />;
+  return <Casperaki64Bar program="music" />;
 }

@@ -3,52 +3,32 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import { AccountMenu } from './AccountMenu';
-import { under } from './crossing';
+import { MAKE_PROGRAMS, tabIsHere, type MakeProgramId } from '../pages/make/programs';
+import { SUITE_APPS, SUITE_PARENT } from './suite';
 import { TasksMenu } from './TasksMenu';
 import './casperaki64.css';
 
-/** Where Casperaki 64 and its other programs live: the gateway, a host of its own (this app is casperaki.com). */
-export const CASPERAKI64 = 'https://datigator.tail705b8f.ts.net';
-
-/** Casperaki 64 and its programs (MAKE, BUILD, THINK, DISCOVER), as in the suite menu of the other programs (suite.js
- *  in firelex/casperaki64 packages/suite; change them together). In the menu each program is its verb (`label`, in its
- *  colour). Here Casperaki 64's home is its public page at /c64 (built in firelex/casperaki64 apps/site, served by the
- *  brain) and MAKE is this app's /make. */
-export const SUITE_APPS = [
-  { id: 'home', name: 'casperaki 64', label: 'casperaki 64', what: 'The computer: all four programs', href: '/c64' },
-  { id: 'music', name: 'casperaki music', label: 'make', what: 'Music: songs, piano, drums and mixing', href: '/make' },
-  { id: 'code', name: 'casperaki code', label: 'build', what: 'Code: your own games', href: `${CASPERAKI64}/code/` },
-  { id: 'chess', name: 'casperaki chess', label: 'think', what: 'Chess: puzzles, openings, games', href: `${CASPERAKI64}/chess/` },
-  { id: 'discover', name: 'casperaki discover', label: 'discover', what: 'An encyclopedia to explore', href: `${CASPERAKI64}/64/discover.html` },
-] as const;
-
-/** Casperaki 64's parent page (PIN-protected), the menu's last item below a hairline, as in suite.js. */
-export const SUITE_PARENT = { name: 'for parents', label: 'for parents', what: 'Time, apps and the helper', href: `${CASPERAKI64}/parent/` } as const;
-
-/** MAKE's places, in the bar. `match`: the addresses that light the link. */
-export const MAKE_LINKS = [
-  { name: 'Make', to: '/make', match: ['/make'] },
-  { name: 'Studio', to: '/studio', match: ['/studio'] },
-  { name: 'Piano', to: '/schools/piano', match: ['/schools/piano'] },
-  { name: 'Drums', to: '/schools/drums', match: ['/schools/drums'] },
-  { name: 'Production', to: '/schools/production', match: ['/schools/production'] },
-] as const;
-
 /**
- * The header of Casperaki 64's MAKE (the /make page and the schools): the Casperaki logo with "music", which opens the
- * menu of Casperaki 64's programs; MAKE's places; and on the right the tasks and the account menu when signed in, or
- * Sign in. Looks like the headers of casperaki code and chess.
+ * The header of Casperaki 64's MAKE, laid out like casperaki code's and chess's (owner, 2026-12-28): the Casperaki logo
+ * with "make·music" or "make·write", which opens the menu of Casperaki 64's programs; the LEARN tab (the program's
+ * bookshelf) as a button, like casperaki code's; the program's tabs; and on the right the tasks and the account menu
+ * when signed in, or Sign in.
  */
-export function Casperaki64Bar() {
+export function Casperaki64Bar({ program }: { program: MakeProgramId }) {
   const { pathname } = useLocation();
   const { user, signIn } = useAuth();
+  const p = MAKE_PROGRAMS[program];
+  const here = (t: (typeof p.tabs)[number]) => (tabIsHere(t, p, pathname) ? 'page' : undefined);
   return (
     <header className="c64-bar">
-      <SuiteMenu />
-      <nav aria-label="Make" className="c64-links">
-        {MAKE_LINKS.map((l) => (
-          <Link key={l.to} to={l.to} className="c64-link" aria-current={l.match.some((m) => under(pathname, m)) ? 'page' : undefined}>
-            {l.name}
+      <SuiteMenu program={program} />
+      <nav aria-label={`make ${p.word}`} className="c64-links">
+        <Link to={p.learn.to} className="c64-chip" aria-current={here(p.learn)}>
+          {p.learn.name}
+        </Link>
+        {p.tabs.map((t) => (
+          <Link key={t.to} to={t.to} className="c64-link" aria-current={here(t)}>
+            {t.name}
           </Link>
         ))}
       </nav>
@@ -68,8 +48,9 @@ export function Casperaki64Bar() {
   );
 }
 
-/** The brand button and its menu of Casperaki 64's programs; Esc or a click elsewhere closes it. */
-function SuiteMenu() {
+/** The brand button and its menu of Casperaki 64's programs, with MAKE's two in MAKE's place (the one you are in lit);
+ *  Esc or a click elsewhere closes it. */
+function SuiteMenu({ program }: { program: MakeProgramId }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -91,7 +72,10 @@ function SuiteMenu() {
     <div className="suite suite-music" ref={root}>
       <button type="button" className="suite-brand" title="The Casperaki apps" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <img src="/brand/casperaki-logo.svg" alt="Casperaki" />
-        <span>make</span>
+        <span>
+          make<span className="suite-dot">·</span>
+          {MAKE_PROGRAMS[program].word}
+        </span>
         <i className="suite-caret" aria-hidden="true" />
       </button>
       <div className="suite-menu" role="menu" hidden={!open}>
@@ -105,10 +89,19 @@ function SuiteMenu() {
         </div>
         {SUITE_APPS.map((a) =>
           a.id === 'music' ? (
-            <div key={a.id} className={`suite-item suite-item-${a.id} here`} role="menuitem">
-              <b>{a.label}</b>
-              <small>{a.what}</small>
-            </div>
+            Object.values(MAKE_PROGRAMS).map((m) =>
+              m.id === program ? (
+                <div key={m.id} className="suite-item suite-item-music here" role="menuitem">
+                  <b>make·{m.word}</b>
+                  <small>{m.what}</small>
+                </div>
+              ) : (
+                <Link key={m.id} className="suite-item suite-item-music" role="menuitem" to={m.home}>
+                  <b>make·{m.word}</b>
+                  <small>{m.what}</small>
+                </Link>
+              ),
+            )
           ) : (
             <a key={a.id} className={`suite-item suite-item-${a.id}`} role="menuitem" href={a.href}>
               <b>{a.label}</b>

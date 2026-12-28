@@ -12,7 +12,7 @@ import { SchoolExercisePage } from './SchoolExercisePage';
 import { SchoolPage } from './SchoolPage';
 import { SchoolVolumePage } from './SchoolVolumePage';
 
-/** Everything under /schools. /schools itself goes to MAKE (/make), where the schools are listed. An address that
+/** Everything under /schools. /schools itself goes to MAKE (/make), whose make·music has the schools as tabs. An address that
  *  names no volume or item shows an error naming it. */
 export function SchoolRoutes() {
   return (

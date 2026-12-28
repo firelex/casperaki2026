@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
@@ -14,7 +14,8 @@ import { TeachersPage } from '../src/pages/start/TeachersPage';
 import { FOUNDERS, TeamPage } from '../src/pages/start/TeamPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
-import { MakePage } from '../src/pages/make/MakePage';
+import { MakeRoutes } from '../src/pages/make/MakePage';
+import { MAKE_PROGRAMS, WRITE_TABS } from '../src/pages/make/programs';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
 import { VIDEOS } from '../src/pages/tv/videos';
 
@@ -152,28 +153,69 @@ describe('the school entries', () => {
 });
 
 describe('MAKE (Casperaki 64)', () => {
-  it('shows Studio first, then the three schools, each linking to its place, with pictures that exist', () => {
-    const page = html(MakePage);
-    expect(page).toContain('<h1 class="make-title">Make</h1>');
-    const cards = [...page.matchAll(/<a class="make-card[^"]*" href="([^"]+)"[^>]*>(?:<div class="make-card-tint">)?<img src="([^"]+)"/gu)];
-    expect(cards.map((m) => m[1])).toEqual(['/studio', '/schools/piano', '/schools/drums', '/schools/production']);
-    for (const [, , image] of cards) expect(existsSync(PUBLIC + image), image).toBe(true);
-    for (const action of ['Make a song', 'Learn piano', 'Learn drums', 'Learn to mix']) expect(page).toContain(`>${action}</span>`);
+  const at = (path: string) => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null, createElement(Route, { path: '/make/*', element: createElement(MakeRoutes) }))));
+  const tabs = (page: string, word: string) =>
+    [...(page.match(new RegExp(`<nav aria-label="make ${word}" class="c64-links">(.*?)</nav>`, 'u'))?.[1] ?? '').matchAll(/<a([^>]*)>([^<]+)<\/a>/gu)].map((m) => ({
+      href: /href="([^"]+)"/u.exec(m[1])?.[1],
+      name: m[2],
+      lit: m[1].includes('aria-current="page"'),
+    }));
+
+  it('is two programs laid out like casperaki code: make·music has LEARN, then Studio and the three schools', () => {
+    const page = at('/make/music');
+    expect(page).toContain('<header class="c64-bar">');
+    expect(page).toContain('make<span class="suite-dot">·</span>music');
+    expect(tabs(page, 'music')).toEqual([
+      { href: '/make/music/learn', name: 'Learn', lit: false },
+      { href: '/make/music', name: 'Studio', lit: true },
+      { href: '/schools/piano', name: 'Piano', lit: false },
+      { href: '/schools/drums', name: 'Drums', lit: false },
+      { href: '/schools/production', name: 'Production', lit: false },
+    ]);
+    // Studio's tab is the door to Studio, with a picture that exists.
+    expect(page).toContain('href="/studio"');
+    expect(page).toContain('>Make a song</span>');
+    expect(existsSync(PUBLIC + '/landing/studio-wide.webp')).toBe(true);
   });
 
-  it('has Casperaki 64’s bar: the menu of its programs (MAKE here, the others on the gateway) and MAKE’s places', () => {
-    const page = html(MakePage);
-    expect(page).toContain('<header class="c64-bar">');
-    expect(page).not.toContain('class="site-header"');
-    expect([...page.matchAll(/<a class="suite-item" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
+  it('make·music\u2019s LEARN shelf has Music from Code, read in casperaki code', () => {
+    const page = at('/make/music/learn');
+    expect(tabs(page, 'music').filter((t) => t.lit).map((t) => t.name)).toEqual(['Learn']);
+    expect(MAKE_PROGRAMS.music.books.map((b) => b.title)).toEqual(['Music from Code']);
+    expect(page).toContain('href="https://datigator.tail705b8f.ts.net/code/#learn/music-from-code"');
+  });
+
+  it('make·write has LEARN and Stories, Books, Poems and Scripts, each saying it is coming', () => {
+    expect(tabs(at('/make/write/poems'), 'write')).toEqual([
+      { href: '/make/write/learn', name: 'Learn', lit: false },
+      { href: '/make/write/stories', name: 'Stories', lit: false },
+      { href: '/make/write/books', name: 'Books', lit: false },
+      { href: '/make/write/poems', name: 'Poems', lit: true },
+      { href: '/make/write/scripts', name: 'Scripts', lit: false },
+    ]);
+    for (const t of WRITE_TABS) {
+      const page = at(t.to);
+      expect(page).toContain(`<h1 class="make-title">${t.name}</h1>`);
+      expect(page).toContain('Coming soon');
+    }
+    expect(at('/make/write/learn')).toContain('The first books are being written.');
+  });
+
+  it('has Casperaki 64\u2019s menu: the other programs on the gateway, and MAKE\u2019s two in MAKE\u2019s place', () => {
+    const page = at('/make/write/stories');
+    expect([...page.matchAll(/<a class="suite-item suite-item-(?:home|code|chess|discover)" role="menuitem" href="([^"]+)"/gu)].map((m) => m[1])).toEqual([
       '/c64',
       'https://datigator.tail705b8f.ts.net/code/',
       'https://datigator.tail705b8f.ts.net/chess/',
+      'https://datigator.tail705b8f.ts.net/64/discover.html',
     ]);
-    expect(page).toContain('<div class="suite-item here" role="menuitem"><b>casperaki music</b>');
-    const places = [...(page.match(/<nav aria-label="Make" class="c64-links">(.*?)<\/nav>/u)?.[1] ?? '').matchAll(/href="([^"]+)"/gu)].map((m) => m[1]);
-    expect(places).toEqual(['/make', '/studio', '/schools/piano', '/schools/drums', '/schools/production']);
+    expect(page).toContain('<a class="suite-item suite-item-music" role="menuitem" href="/make/music" data-discover="true"><b>make·music</b>');
+    expect(page).toContain('<div class="suite-item suite-item-music here" role="menuitem"><b>make·write</b>');
     expect(existsSync(PUBLIC + '/64/fonts/JeffPixel.woff2')).toBe(true);
+  });
+
+  it('names an address it has no page for', () => {
+    expect(at('/make/paint')).toContain('MAKE has no page at /make/paint.');
   });
 });
 

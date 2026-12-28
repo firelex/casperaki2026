@@ -66,7 +66,6 @@ a.suite-item:hover { background: #20252e; }
 .make-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; margin-bottom: 30px; }
 .make-title { margin: 0; font: clamp(44px, 6vw, 76px)/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 22px rgb(192 64 255 / 0.65); }
 .make-lead { margin: 0; max-width: 52ch; font-size: 18px; line-height: 1.5; color: #dfe5ff; }
-.make-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .make-card {
   position: relative; display: flex; flex-direction: column; overflow: hidden; border: 4px solid #c040ff; border-radius: 14px;
   background: rgb(8 10 30 / 0.7); color: #fff; text-decoration: none;
@@ -86,7 +85,6 @@ a.suite-item:hover { background: #20252e; }
   font: 16px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em;
 }
 @media (max-width: 900px) {
-  .make-grid { grid-template-columns: 1fr; }
   .make-card-studio { flex-direction: column; }
   .make-card-studio .make-card-picture { width: 100%; aspect-ratio: 16 / 9; }
 }
@@ -102,3 +100,45 @@ a.suite-item:hover { background: #20252e; }
 }
 /* A school page's heading in the pixel font, as the panels' headings in code and chess. */
 .school-title { margin: 0; font: 26px/1.1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
+
+/* ---- MAKE's two programs (owner, 2026-12-28), laid out like casperaki code and chess ---- */
+/* make·music / make·write beside the logo: the dot quieter. */
+.suite-dot { margin: 0 1px; opacity: 0.6; }
+/* LEARN as a button before the tabs, like casperaki code's LEARN; lit when its shelf is open. */
+.c64-chip {
+  margin-right: 10px; padding: 6px 14px 4px; border: 2px solid #c040ff; border-radius: 8px; white-space: nowrap; color: #e3b8ff;
+  font: 18px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em;
+  transition: color 150ms, background-color 150ms;
+}
+.c64-chip:hover { color: #fff; background: rgb(192 64 255 / 0.18); }
+.c64-chip[aria-current='page'] { color: #fff; background: #c040ff; }
+/* Studio's tab: its door, one wide card. */
+.make-main > .make-card-studio { min-height: 420px; }
+/* LEARN: a shelf of books, cover beside its text, two to a row. */
+.make-shelf { padding: 24px 28px 32px; border-radius: 14px; background: rgb(11 15 42 / 0.82); border: 1px solid #2a2f5c; }
+.make-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 40px; }
+.make-book { display: flex; gap: 24px; align-items: flex-start; }
+.make-cover {
+  flex-shrink: 0; width: 210px; aspect-ratio: 3 / 4.3; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 22px 14px 14px; border-radius: 4px 10px 10px 4px; text-align: center; text-decoration: none;
+  box-shadow: inset 8px 0 0 rgb(0 0 0 / 0.25), inset -6px 0 0 #f1e6c8, 0 10px 24px rgb(0 0 0 / 0.5); transition: transform 150ms;
+}
+.make-cover:hover, .make-cover:focus-visible { transform: translateY(-4px); outline: none; }
+.make-cover-number { padding: 4px 10px 2px; border-radius: 4px; background: #ffd23f; color: #1a1030; font: 14px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+.make-cover-title { font: 30px/1.05 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; }
+.make-cover-sub { margin-top: auto; font-size: 13px; line-height: 1.35; color: #fff; }
+.make-cover-series { font: 600 10px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.25em; text-transform: uppercase; color: rgb(255 255 255 / 0.7); }
+.make-book-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.make-book-title { margin: 0; font: 32px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.make-book-sub { margin: 0; color: #e3b8ff; font-size: 15px; }
+.make-book-blurb { margin: 0 0 6px; color: #c9cfee; font-size: 15px; line-height: 1.55; }
+.make-empty { margin: 12px 0 0; font-size: 18px; color: #dfe5ff; }
+/* A make·write tab that is not built yet. */
+.make-coming { max-width: 760px; padding: 28px 32px 32px; border-radius: 14px; background: rgb(11 15 42 / 0.82); border: 1px solid #2a2f5c; }
+.make-coming .make-head { margin-bottom: 18px; align-items: center; }
+.make-soon { padding: 6px 12px 4px; border-radius: 999px; border: 2px solid #c040ff; color: #e3b8ff; font: 14px/1 'Jeff Pixel', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; }
+.make-points { margin: 18px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 17px; line-height: 1.5; color: #dfe5ff; list-style: square; }
+.make-points li::marker { color: #c040ff; }
+.make-note { margin: 22px 0 0; font-size: 15px; color: #a9b0d6; }
+@media (max-width: 1100px) { .make-books { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .make-book { flex-direction: column; } }
