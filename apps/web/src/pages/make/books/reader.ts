@@ -40,11 +40,9 @@ const EFFECT_NAME: Record<Effect, string> = {
 };
 /** A score drawn large enough for a child to read, across its box (`width`: the box's inner width). */
 const SCALE = 1.3;
-/** A line longer than the page wraps onto the next, as in printed music (what still does not fit scrolls sideways). */
-const abcOptions = (width: number) => ({
-  add_classes: true, staffwidth: Math.max(160, (width - 8) / SCALE), scale: SCALE, paddingtop: 4, paddingbottom: 4, paddingleft: 0, paddingright: 0,
-  wrap: { minSpacing: 1.6, maxSpacing: 2.6, preferredMeasuresPerLine: 4 },
-});
+/** A score on one line, as written: one longer than the page scrolls sideways in its box. (abcjs's own line wrapping
+ *  made scores many lines tall, taller than the room left on a page, so they were cut off.) */
+const abcOptions = (width: number) => ({ add_classes: true, staffwidth: Math.max(160, (width - 8) / SCALE), scale: SCALE, paddingtop: 4, paddingbottom: 4, paddingleft: 0, paddingright: 0 });
 /** The score with its last line stretched across the staff too (abcjs stretches only lines that wrap). */
 const stretched = (abc: string) => abc.replace(/^(X:.*)$/mu, '$1\n%%stretchlast true');
 const LOOPS = 4;
