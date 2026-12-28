@@ -26,7 +26,8 @@ export interface Piece {
 
 export interface HenleLevel {
   readonly level: number
-  /** Henle's page for the edition that grades it. */
+  /** Henle's page for the edition that grades it: a record of the source, not shown (Casperaki 64 links to nothing
+   *  outside it). */
   readonly url: string
 }
 

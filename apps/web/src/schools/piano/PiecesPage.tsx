@@ -124,9 +124,7 @@ export function PiecesPage() {
       </div>
       <div className="-mt-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Henle level">
         <span className="mr-1 text-[14px] text-white/70">
-          <a href="https://www.henle.de/en/levels-of-difficulty/" target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:text-white">
-            Henle level
-          </a>
+          Henle level
         </span>
         {chip('any', 'Any')}
         {LEVELS.map((l) => chip(l, String(l), EAR_COLOUR[henleWord(l)]))}
@@ -255,9 +253,7 @@ function PieceView({ piece }: { piece: Piece }) {
         </p>
         <p className="mt-1 text-[13px] text-white/60">
           {piece.henle ? (
-            <a href={piece.henle.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:text-white">
-              Henle level {piece.henle.level} ({henleWord(piece.henle.level)})
-            </a>
+            `Henle level ${piece.henle.level} (${henleWord(piece.henle.level)})`
           ) : (
             'Not graded by Henle'
           )}
