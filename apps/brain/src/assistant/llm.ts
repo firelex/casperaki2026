@@ -52,8 +52,8 @@ export class OpenAiCompatibleLlm implements AssistantLlm {
         body: JSON.stringify({
           model: ep.model,
           messages,
-          tools,
-          tool_choice: 'auto',
+          // A call with no tools (MAKE's helper and checks) leaves them out: vLLM refuses an empty list.
+          ...(tools.length ? { tools, tool_choice: 'auto' } : {}),
           temperature: 0.3,
           ...(ep.thinkingSwitch === 'deepseek' ? { chat_template_kwargs: { thinking: false } } : ep.thinkingSwitch === 'low' ? { reasoning_effort: 'low' } : {}),
           stream: true,
