@@ -1,7 +1,8 @@
 // MAKE's class plays, kept in a SQLite file of their own (BRAIN_CLASS_PLAYS_DB, outside the repository; never the
-// songs database). A play belongs to one class of one school; its scenes are in order, each with its writers (pupils'
-// logins; none: open), its Fountain text and a version that goes up with every save. Every change is in the history
-// (who, what, when); teachers' comments are kept per scene.
+// songs database), which also keeps make·words's pieces of app logins and the take-home copies (migration 2). A play
+// belongs to one class of one school; its scenes are in order, each with its writers (pupils' logins; none: open), its
+// Fountain text and a version that goes up with every save. Every change is in the history (who, what, when);
+// teachers' comments are kept per scene.
 //
 // The schema is migrated by PRAGMA user_version: each entry of MIGRATIONS runs once, in order, in a transaction.
 
@@ -30,6 +31,14 @@ const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY, play_id TEXT NOT NULL REFERENCES class_plays(id) ON DELETE CASCADE,
      scene_id TEXT NOT NULL REFERENCES class_play_scenes(id) ON DELETE CASCADE, login TEXT NOT NULL, name TEXT NOT NULL,
      text TEXT NOT NULL, at INTEGER NOT NULL);`,
+  // make·words's solo pieces of Casperaki 64's app logins (make/pieces/store.ts), and the copies of a pupil's work taken
+  // home with a take-home letter (make/schoolWork/internal.ts), one row per (key, item): the same key copies once.
+  `CREATE TABLE make_pieces (
+     login TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('stories', 'books', 'poems', 'scripts')),
+     title TEXT NOT NULL, text TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (login, id));
+   CREATE TABLE work_copies (
+     copy_key TEXT NOT NULL, item_id TEXT NOT NULL, from_login TEXT NOT NULL, to_login TEXT NOT NULL,
+     new_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (copy_key, item_id));`,
 ];
 
 export interface PlayRow {

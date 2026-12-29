@@ -184,6 +184,10 @@ describe('the MAKE bridge for Casperaki 64\'s app accounts', () => {
     const cookie = cookieOf(await fetch(`${url}/api/c64/handoff?code=${CODE}`, from()));
     expect(await (await fetch(`${url}/api/auth/demo`, from({ cookie }))).json()).toEqual({ available: false });
     expect(await (await fetch(`${url}/api/parent/who`, from({ cookie }))).json()).toEqual({ login: 'c.brave-otter-07' });
+    // ...but the login is its own user, gateway:<login>, so the child's songs are kept (it was 401 before 2026-12-29).
+    expect((await (await fetch(`${url}/api/auth/me`, from({ cookie }))).json()).id).toBe('gateway:c.brave-otter-07');
+    expect((await fetch(`${url}/api/songs`, from({ cookie }))).status).toBe(200);
+    expect((await fetch(`${url}/api/songs`, from())).status).toBe(401);
   });
 
   it('refuses half its settings, an accounts server elsewhere, or a short key', () => {

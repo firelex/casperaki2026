@@ -352,10 +352,10 @@ describe('class plays: settings and data', () => {
   it('migrates its own database once, and deletes the plays of a deleted class', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'class-plays-')), 'plays.sqlite');
     const db = openClassPlaysDb(file);
-    expect(db.pragma('user_version', { simple: true })).toBe(1);
+    expect(db.pragma('user_version', { simple: true })).toBe(2);
     db.close();
     const again = openClassPlaysDb(file);
-    expect(again.pragma('user_version', { simple: true })).toBe(1);
+    expect(again.pragma('user_version', { simple: true })).toBe(2);
     const schools = fakeSchools();
     const plays = new ClassPlays(new ClassPlayStore(again), schools.accounts);
     await plays.create({ login: 't.ann', school: null }, { classId: 'robins', title: 'Kept', scenes: [] });

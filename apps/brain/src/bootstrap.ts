@@ -99,6 +99,9 @@ import { accountsAt, type Accounts } from './make/classPlays/accounts.js';
 import { createClassPlaysRouter } from './make/classPlays/route.js';
 import { ClassPlays } from './make/classPlays/service.js';
 import { ClassPlayStore, openClassPlaysDb } from './make/classPlays/store.js';
+import { createPiecesRouter } from './make/pieces/route.js';
+import { PieceStore } from './make/pieces/store.js';
+import { createSchoolWorkRouter } from './make/schoolWork/internal.js';
 
 /** How often the brain polls a running vocals-service job (ms). */
 const SING_POLL_MS = 2000;
@@ -278,7 +281,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     const needsGateway = config.demoLogin === 'gateway';
     console.warn(`[brain] BRAIN_DEMO_LOGIN=${needsGateway ? 'gateway' : '1'}: fake demo sign-in (demo@example.com)${needsGateway ? ' for gateway logins only' : ''}, OIDC is not used.`);
     app.use(attachDemoSession(demoSecret, needsGateway));
-    if (config.accounts) {
+    // App accounts (the MAKE bridge's logins and casperaki.com's accounts sessions) are their own users, gateway:<login>.
+    if (config.accounts || config.c64Bridge) {
       app.use(attachAccountUser());
       app.use('/api/auth', accountsAuthRouter(config.accounts, { isAdmin, returnPath: demoReturnPath }));
     }
@@ -690,8 +694,14 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (config.parentUrl && !config.classPlaysDbPath) throw new Error("BRAIN_CLASS_PLAYS_DB is not set: with BRAIN_PARENT_URL, MAKE's class plays are kept in that SQLite file (outside the repository)");
   if (config.classPlaysDbPath && !config.c64Bridge) throw new Error("BRAIN_CLASS_PLAYS_DB needs the MAKE bridge (BRAIN_C64_ACCOUNTS_URL and the rest): class plays ask Casperaki 64's accounts server who is in which class");
   let classPlays: ClassPlays | undefined;
+  let pieces: PieceStore | undefined;
   if (config.c64Bridge && config.classPlaysDbPath) {
     const playStore = new ClassPlayStore(openClassPlaysDb(config.classPlaysDbPath));
+    // make·words's pieces of app logins and the take-home copies are kept in the same file (make/pieces/store.ts).
+    pieces = new PieceStore(playStore.db);
+    // From school to home: Casperaki 64's accounts server asks for a pupil's work, copies it into a family's child and
+    // shows what a teacher chose, on 127.0.0.1 with the bridge's key (make/schoolWork/internal.ts).
+    app.use(createSchoolWorkRouter({ key: config.c64Bridge.key, songs: store, pieces, plays: playStore, renders, artwork }));
     disposers.push(() => { try { playStore.close(); } catch { /* best effort */ } });
     const plays = new ClassPlays(playStore, deps.c64Accounts ?? accountsAt(config.c64Bridge.accountsUrl));
     classPlays = plays;
@@ -708,6 +718,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     disposers.push(() => { clearTimeout(firstSweep); clearInterval(sweepTimer); });
   } else console.warn('[brain] BRAIN_CLASS_PLAYS_DB (with the MAKE bridge) not set — class plays answer 503.');
   app.use(createClassPlaysRouter({ plays: classPlays, llmFor: makeLlmFor ?? (async () => assistantLlm) }));
+  app.use(createPiecesRouter({ pieces }));
   app.use(createRhymeRouter());
   app.use(createSyllableRouter());
   app.use(createMakeCheckRouter({ llm: assistantLlm, llmFor: makeLlmFor }));

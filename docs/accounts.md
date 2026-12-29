@@ -44,8 +44,9 @@ The first that applies:
 3. **casperaki.com's accounts session** (`casperaki_account`).
 
 For 2 and 3 the brain's user is `gateway:<login>` (as the bridge's has been, so a family's songs are the same however
-they arrive), named with the account's name. With the demo sign-in, bridge logins stay as before (no user); an
-accounts session becomes the user.
+they arrive), named with the account's name, with the gateway's sign-in and with the demo sign-in alike. (Until
+2026-12-29 the demo sign-in, datigator's `BRAIN_DEMO_LOGIN=gateway`, gave bridge logins no user, so a pupil or child
+sent to MAKE there could not keep a song: every song address answered 401.)
 
 - **What it may use: `entitlements.make`** (a Casperaki or a Casperaki 64 subscription, or a school login). Without it,
   every `/api` address but `/api/auth/`, `/api/accounts/` and `/api/parent/` answers
@@ -91,6 +92,49 @@ The brain's (`~/.config/casperaki/brain.env` on datigator). Required, no default
 The accounts server needs, for casperaki.com: `SCHOOLS_CASPERAKI_SITE=https://casperaki.com`,
 `SCHOOLS_CASPERAKI_MAIL_FROM`, the Stripe settings and `BILLING_TRIAL_DAYS` (casperaki64's docs/schools.md, with
 where each value comes from). No key or secret is kept in the brain for this.
+
+## From school to home: MAKE's side (owner, 2026-12-29)
+
+A pupil's own MAKE work can go home with a take-home letter, and a teacher can show chosen work on a class showcase.
+Both are run by Casperaki 64's accounts server; the contract it calls is in casperaki64's docs/schools.md ("From
+school to home", "The contract between the accounts server and the programs that keep the work"). This brain's side
+is `apps/brain/src/make/schoolWork/internal.ts`, with its tests in `apps/brain/test/school-work.spec.ts`.
+
+- **What a pupil's own work is.** Songs: the login's projects in the songs database (owner `gateway:<login>`), item
+  `song:<project id>`. make·words's solo pieces (stories, books, poems, scripts), item `piece:<id>`. Class plays
+  (`play:<id>`) are the class's, never a pupil's own: they hold other pupils' words. They are never copied and are shown
+  only as the class's shared work (`/internal/class-work`). MAKE has no class musicals, so `musical:<id>` is never an
+  item.
+- **make·words's pieces of app logins are kept by the brain.** Until now every piece was kept only in the browser
+  (localStorage), so a pupil's writing stayed in a shared school browser and could not go home. Now a Casperaki 64 app
+  account's pieces (p., t., c. and f. logins, the bridge's or casperaki.com's accounts session's) are kept in MAKE's own
+  SQLite file (`BRAIN_CLASS_PLAYS_DB`, table `make_pieces`, migration 2). They are reached at `/api/make/pieces`
+  (`apps/brain/src/make/pieces/`). On opening make·words, the web app sends any shelf this browser still has for that
+  login to the brain, and clears it from the browser only once the brain has it. The brain keeps each piece's id, so
+  sending the shelf again after a reload partway through adds nothing twice. Changes are saved 0.7 seconds after
+  typing stops, and when the page goes. The household's logins and signed-out visitors keep their writing in the
+  browser, as before.
+- **The copy** (`/internal/copy-work`). Every id is checked as `from`'s own before anything is copied (404
+  otherwise). A song becomes the child's own project on the same song (songs are content-addressed, so a change on
+  either side makes a new version only that side moves to). It keeps its title, its Pro-mode mix, what its lyrics are
+  about and a copy of its artwork file. A piece becomes a new piece with a new id. Each (key, item) is recorded in
+  `work_copies` (same file): the same key copies once and answers the same new id. The same key with another `from`
+  or `to` is 409.
+- **The showcase** (`/internal/showcase-item`, `/internal/showcase-audio`). A piece's or a play's text. For a play,
+  the lines the brain writes when two saves crossed are left out, because they name pupils. A song's mastered MP3 is
+  served only when its server render is done. Otherwise the answer says why in plain words: never made into a
+  recording, still being made, failed, or this brain makes no recordings (the Mac's has no sample library). No answer
+  carries a pupil's name.
+- **Who may call.** Only a request from this computer (the loopback address, and no `X-Forwarded-For`, which the
+  gateway puts on every visitor's request) with the MAKE bridge's key in `X-C64-Bridge-Key`, compared in constant
+  time. With another origin the answer is 404, and without the key or with a wrong one it is 401. The key is the bridge's
+  `BRAIN_C64_BRIDGE_KEY`, not a new one: the same two servers on the same computer already share it as the accounts
+  server's `SCHOOLS_MAKE_BRIDGE_KEY`, and a second secret between the same two parties would separate nothing.
+- **Settings.** No new settings for the brain. The calls exist when the MAKE bridge's four settings and
+  `BRAIN_CLASS_PLAYS_DB` are set, which `BRAIN_PARENT_URL` already requires. The accounts server needs
+  `SCHOOLS_BRAIN_URL`: `http://127.0.0.1:16500` locally, and the brain's own 127.0.0.1 address on datigator
+  (`BRAIN_PORT` in brain.env, 16500 when unset; check it there), never casperaki.com.
+- **datigator.** Back up the plays' file (`BRAIN_CLASS_PLAYS_DB`): it now holds app accounts' writing too.
 
 ## The gateway and Cloudflare (datigator: to be done by the owner, nothing here changes them)
 

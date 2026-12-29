@@ -327,13 +327,14 @@ export function accountsAuthRouter(cfg: AccountsConfig | null, deps: { isAdmin: 
   return r;
 }
 
-/** For a sign-in mode whose own users are not app accounts (the demo sign-in): the accounts session's user, when the
- *  mode named none and neither the gateway nor the bridge names a login (the bridge's logins stay as that mode has
- *  them). */
+/** For a sign-in mode whose own users are not app accounts (the demo sign-in): the app account's user (the MAKE
+ *  bridge's login, else the accounts session's), gateway:<login> as with BRAIN_GATEWAY_LOGIN=1, when the mode named
+ *  none and the gateway names no login. (Until 2026-12-29 the bridge's logins got no user here, so on datigator's
+ *  BRAIN_DEMO_LOGIN=gateway a pupil or child sent to MAKE could not keep a song: every song address answered 401.) */
 export function attachAccountUser(): RequestHandler {
   return (req, _res, next) => {
     const a = req.user ? null : appAccount(req);
-    if (a?.via === 'accounts') req.user = { ...gatewayUser(a.login, a.name), accessToken: '' };
+    if (a) req.user = { ...gatewayUser(a.login, a.name), accessToken: '' };
     next();
   };
 }

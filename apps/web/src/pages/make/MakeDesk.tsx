@@ -127,7 +127,8 @@ const writePicture = (tab: WriteTab['id']) => `/make/write-${tab}.webp`;
 /** A make·words tab: your pieces of this kind on the left, the page in the middle, the helper. */
 export function WriteDesk({ tab }: { tab: WriteTab }) {
   const { user } = useAuth();
-  const { pieces, add, update, remove } = useShelf(user?.id ?? 'guest');
+  // A Casperaki 64 app account's writing is kept by the brain; the household's and visitors' in this browser.
+  const { pieces, add, update, remove, ready, error, where } = useShelf(user?.id ?? 'guest', Boolean(user?.account));
   const mine = pieces.filter((p) => p.kind === tab.id);
   const [openId, setOpenId] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
@@ -169,9 +170,10 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
             onNew={playList.data?.me.kind === 'teacher' ? () => (openPlay(null), setNewPlayFor({ classId: null })) : null}
           />
         )}
-        <button type="button" className="make-go make-new" onClick={() => openPiece(add(tab.id).id)}>
+        <button type="button" className="make-go make-new" disabled={!ready} onClick={() => openPiece(add(tab.id).id)}>
           + New {tab.one}
         </button>
+        {error && <p className="make-quiet" role="alert">{error}</p>}
         <FileButtons
           tab={tab}
           open={open}
@@ -181,7 +183,9 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
             openPiece(piece.id);
           }}
         />
-        {mine.length === 0 ? (
+        {!ready ? (
+          !error && <p className="make-quiet">Getting your {tab.name.toLowerCase()}…</p>
+        ) : mine.length === 0 ? (
           <p className="make-quiet">Nothing here yet. Start your first {tab.one}!</p>
         ) : (
           <ul className="make-list">
@@ -211,7 +215,7 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
           </ul>
         )}
         <ReadAboutIt tab={tab} />
-        <p className="make-quiet make-small">Kept on this computer, in this browser.</p>
+        <p className="make-quiet make-small">{where === 'brain' ? 'Kept in your Casperaki 64 account.' : 'Kept on this computer, in this browser.'}</p>
       </div>
     </>
   );
@@ -236,7 +240,7 @@ export function WriteDesk({ tab }: { tab: WriteTab }) {
         <div className="make-screen-text">
           <h1 className="make-screen-title">{tab.name}</h1>
           <p>{tab.lead}</p>
-          <button type="button" className="make-go" onClick={() => openPiece(add(tab.id).id)}>
+          <button type="button" className="make-go" disabled={!ready} onClick={() => openPiece(add(tab.id).id)}>
             New {tab.one}
           </button>
         </div>

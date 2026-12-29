@@ -24,7 +24,7 @@ vi.mock('../src/pages/make/Helper', async () => {
 
 import { MakeRoutes } from '../src/pages/make/MakePage';
 import { MAKE_PROGRAMS, WRITE_TABS } from '../src/pages/make/programs';
-import { readShelf, shelfKey } from '../src/pages/make/writings';
+import { openBrainShelf, readShelf, shelfKey, type Piece } from '../src/pages/make/writings';
 
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
@@ -134,6 +134,33 @@ describe('make·words', () => {
   it('a shelf that cannot be read is an error naming it', () => {
     localStorage.setItem(shelfKey('guest'), '{"not":"a list"}');
     expect(() => readShelf('guest')).toThrow(/casperaki\.make\.write\.v1:guest.*not a list/u);
+  });
+
+  it('keeps a Casperaki 64 account’s writing in the brain, not in the browser', () => {
+    state.user = { id: 'gateway:p.amy-fox-01', email: 'p.amy-fox-01@casperaki64.local', name: 'Amy', isAdmin: false, account: { login: 'p.amy-fox-01', kind: 'pupil', via: 'bridge', entitlements: { c64: true, casperaki: false, make: true } } } as never;
+    localStorage.setItem(shelfKey('gateway:p.amy-fox-01'), JSON.stringify([{ id: 'p1', kind: 'poems', title: 'Moon Song', text: '', updatedAt: '2026-12-28T10:00:00Z' }]));
+    const page = at('/make/write/poems');
+    // Until the brain answers: no pieces from the browser, and nothing new can be started.
+    expect(page).toContain('Getting your poems…');
+    expect(page).not.toContain('Moon Song');
+    expect(page).toMatch(/<button type="button" class="make-go make-new" disabled="">\+ New poem<\/button>/u);
+    expect(page).toContain('Kept in your Casperaki 64 account.');
+  });
+
+  it('brings the browser’s shelf to the brain once, and clears it here only when the brain has it', async () => {
+    const login = 'gateway:p.amy-fox-01';
+    const shelf: Piece[] = [{ id: 'p1', kind: 'poems', title: 'Moon Song', text: 'round', updatedAt: '2026-12-28T10:00:00Z' }];
+    const brought: Piece[][] = [];
+    const api = { list: async () => ({ pieces: [] as Piece[] }), bring: async (p: readonly Piece[]) => (brought.push([...p]), { pieces: [...p], added: p.length }) };
+    const down = { ...api, bring: async () => { throw new Error('The brain answered 502'); } };
+    localStorage.setItem(shelfKey(login), JSON.stringify(shelf));
+    await expect(openBrainShelf(login, down, localStorage)).rejects.toThrow(/502/u);
+    expect(readShelf(login)).toEqual(shelf);
+    expect(await openBrainShelf(login, api, localStorage)).toEqual(shelf);
+    expect(localStorage.getItem(shelfKey(login))).toBeNull();
+    // Next time there is nothing here to bring: the brain's list.
+    expect(await openBrainShelf(login, api, localStorage)).toEqual([]);
+    expect(brought).toEqual([shelf]);
   });
 });
 
