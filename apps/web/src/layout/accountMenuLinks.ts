@@ -4,13 +4,17 @@ export interface AccountMenuLink {
   readonly to: string;
 }
 
-/** The account menu's links: for admins, Suggestions and the sample catalog (the pages of each section are in the
- *  header, SiteHeader). */
-export function accountMenuLinks({ isAdmin }: { isAdmin: boolean }): AccountMenuLink[] {
-  return isAdmin
-    ? [
-        { label: 'Suggestions', to: '/suggestions' },
-        { label: 'Sample catalog', to: '/catalog' },
-      ]
-    : [];
+/** The account menu's links: Your account for the holder of a casperaki.com account (signed in here, not a child's
+ *  or a login through the MAKE bridge), and for admins, Suggestions and the sample catalog (the pages of each section
+ *  are in the header, SiteHeader). */
+export function accountMenuLinks({ isAdmin, accountHolder = false }: { isAdmin: boolean; accountHolder?: boolean }): AccountMenuLink[] {
+  return [
+    ...(accountHolder ? [{ label: 'Your account', to: '/account' }] : []),
+    ...(isAdmin
+      ? [
+          { label: 'Suggestions', to: '/suggestions' },
+          { label: 'Sample catalog', to: '/catalog' },
+        ]
+      : []),
+  ];
 }

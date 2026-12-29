@@ -22,6 +22,10 @@
 // (gateway:<login>). It is never the demo account (BRAIN_DEMO_LOGIN=gateway stays for the gateway's own logins). A login
 // the gateway names always wins over the cookie.
 //
+// The accounts server's answers also carry the login's name (shown as the user's name) and what it may use
+// (entitlements): a login without entitlements.make (a family whose subscription has ended) gets 402
+// subscription_needed from the brain's API (src/auth/accounts.ts), checked again with every session check.
+//
 // Settings (all four, or none: then there is no bridge):
 //   BRAIN_C64_ACCOUNTS_URL  Casperaki 64's accounts server, e.g. http://127.0.0.1:8811 on datigator
 //   BRAIN_C64_BRIDGE_KEY    the key shared with it (its SCHOOLS_MAKE_BRIDGE_KEY), at least 32 characters, outside git
@@ -34,6 +38,7 @@ import { isIP } from 'node:net';
 
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 
+import { readEntitlements, type Entitlements } from './accounts.js';
 import { gatewayLogin } from './demoAuth.js';
 import { buildCookie, readCookie } from './middleware.js';
 
@@ -42,10 +47,14 @@ declare global {
   namespace Express {
     interface Request {
       /** An app login from the MAKE bridge's cookie (set by attachC64Login); undefined when there is none. */
-      c64?: { login: string; schoolId: string | null };
+      c64?: BridgeWho;
     }
   }
 }
+
+/** Who a bridge login is, as the accounts server answers it: the login, its school, the name to show and what it may
+ *  use (casperaki64's docs/schools.md, "The session check"; src/auth/accounts.ts holds back what it may not). */
+export interface BridgeWho { login: string; schoolId: string | null; name: string; entitlements: Entitlements }
 
 export const MAKE_COOKIE = 'c64_make';
 /** How long this brain's cookie for an app login lasts (a pupil's app session lasts as long). */
@@ -53,9 +62,18 @@ export const MAKE_SESSION_MS = 12 * 60 * 60 * 1000;
 /** How long an answer from the accounts server about a session is used before asking again. */
 export const ALIVE_MS = 60_000;
 
-/** The Casperaki 64 login of a request: the gateway's (the household's), else the bridge's app login, else null. */
+/** The Casperaki 64 login of a request: the gateway's (the household's), else the bridge's app login, else
+ *  casperaki.com's own accounts session's when it is a Casperaki 64 account (entitlements.c64: a family with a
+ *  Casperaki 64 subscription, its children, a school login), else null. A Casperaki-only account is not one: it has no
+ *  parent controls, and Casperaki 64's parent server is never asked about it (src/auth/accounts.ts). */
 export function c64Login(req: Request): string | null {
-  return gatewayLogin(req) ?? req.c64?.login ?? null;
+  return gatewayLogin(req) ?? req.c64?.login ?? (req.account?.entitlements.c64 ? req.account.login : null);
+}
+
+/** {name, entitlements} of an answer of the accounts server about a bridge login, or null when they are unusable. */
+function whoParts(b: Record<string, unknown>): { name: string; entitlements: Entitlements } | null {
+  const entitlements = readEntitlements(b.entitlements);
+  return typeof b.name === 'string' && b.name !== '' && entitlements ? { name: b.name, entitlements } : null;
 }
 
 export interface C64BridgeConfig {
@@ -142,8 +160,8 @@ function page(res: Response, status: number, words: string, c64Url: string) {
 export function createC64Bridge(cfg: C64BridgeConfig, deps: { fetch?: typeof fetch; now?: () => number } = {}) {
   const fetchImpl = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
-  /** Answers about sessions, by cookie value and address: {login, schoolId}, or null for a pupil away from school. */
-  const alive = new Map<string, { at: number; who: { login: string; schoolId: string | null } | null }>();
+  /** Answers about sessions, by cookie value and address: who it is, or null for a pupil away from school. */
+  const alive = new Map<string, { at: number; who: BridgeWho | null }>();
 
   const ask = async (path: 'redeem' | 'alive', body: Record<string, unknown>) => {
     let r: globalThis.Response;
@@ -171,11 +189,12 @@ export function createC64Bridge(cfg: C64BridgeConfig, deps: { fetch?: typeof fet
       if (r.status === 403) return page(res, 403, String(r.body.error), cfg.c64Url);
       if (r.status !== 200) throw new Error(`Casperaki 64's accounts server answered ${r.status} to a MAKE handoff: ${r.text.slice(0, 300)}`);
       const { login, schoolId, session, to } = r.body;
-      if (typeof login !== 'string' || !LOGIN.test(login) || typeof session !== 'string' || (schoolId !== null && typeof schoolId !== 'string') || !isMakePath(to)) {
+      const parts = whoParts(r.body);
+      if (typeof login !== 'string' || !LOGIN.test(login) || typeof session !== 'string' || (schoolId !== null && typeof schoolId !== 'string') || !isMakePath(to) || !parts) {
         throw new Error(`Casperaki 64's accounts server named an unusable MAKE handoff: ${r.text.slice(0, 300)}`);
       }
       const value = makeCookieValue(cfg.key, { l: login, s: session, e: now() + MAKE_SESSION_MS });
-      alive.set(`${value}|${ip}`, { at: now(), who: { login, schoolId } });
+      alive.set(`${value}|${ip}`, { at: now(), who: { login, schoolId: schoolId as string | null, ...parts } });
       res.setHeader('Set-Cookie', buildCookie(MAKE_COOKIE, value, Math.floor(MAKE_SESSION_MS / 1000)));
       res.setHeader('cache-control', 'no-store');
       return res.redirect(303, to);
@@ -214,8 +233,9 @@ export function createC64Bridge(cfg: C64BridgeConfig, deps: { fetch?: typeof fet
       }
       if (r.status !== 200 && r.status !== 403) return res.status(502).json({ error: 'accounts_error', message: `Casperaki 64's accounts server answered ${r.status} to a session check: ${r.text.slice(0, 300)}` });
       const { login, schoolId } = r.body;
-      if (r.status === 200 && (login !== p.l || (schoolId !== null && typeof schoolId !== 'string'))) return res.status(502).json({ error: 'accounts_error', message: `Casperaki 64's accounts server named an unusable session: ${r.text.slice(0, 300)}` });
-      known = { at: t, who: r.status === 200 ? { login: p.l, schoolId: schoolId as string | null } : null };
+      const parts = r.status === 200 ? whoParts(r.body) : null;
+      if (r.status === 200 && (login !== p.l || (schoolId !== null && typeof schoolId !== 'string') || !parts)) return res.status(502).json({ error: 'accounts_error', message: `Casperaki 64's accounts server named an unusable session (it needs login, name, schoolId and entitlements): ${r.text.slice(0, 300)}` });
+      known = { at: t, who: parts ? { login: p.l, schoolId: schoolId as string | null, ...parts } : null };
       if (alive.size > 10_000) for (const [key, v] of alive) if (t - v.at >= ALIVE_MS) alive.delete(key);
       alive.set(k, known);
     }

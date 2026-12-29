@@ -7,6 +7,7 @@
 
 import { z } from 'zod';
 
+import { accountsFromEnv, type AccountsConfig } from './auth/accounts.js';
 import { c64BridgeFromEnv, type C64BridgeConfig } from './auth/c64Bridge.js';
 
 const ConfigSchema = z.object({
@@ -186,6 +187,8 @@ export type BrainConfig = z.infer<typeof ConfigSchema> & {
   /** The MAKE bridge for Casperaki 64's app accounts (src/auth/c64Bridge.ts: BRAIN_C64_ACCOUNTS_URL,
    *  BRAIN_C64_BRIDGE_KEY, BRAIN_C64_CLIENT_IP, BRAIN_C64_URL), or null without it. */
   c64Bridge: C64BridgeConfig | null;
+  /** casperaki.com's own accounts (src/auth/accounts.ts: BRAIN_ACCOUNTS=1, with the bridge's settings), or null. */
+  accounts: AccountsConfig | null;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
@@ -199,6 +202,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     throw new Error('CASPERAKI_SAMPLE_LIBRARY_ROOT is required in production (per-song rendering)');
   }
   const c64Bridge = c64BridgeFromEnv(env);
+  const accounts = accountsFromEnv(env, c64Bridge);
   const parsed = ConfigSchema.parse({
     port: env.BRAIN_PORT,
     host: env.BRAIN_HOST,
@@ -271,7 +275,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     demoLogin: env.BRAIN_DEMO_LOGIN || undefined,
     gatewayLogin: env.BRAIN_GATEWAY_LOGIN || undefined,
   });
-  return { ...parsed, c64Bridge };
+  return { ...parsed, c64Bridge, accounts };
 }
 
 /** OIDC is "configured" only when issuer + client id/secret are all present. */

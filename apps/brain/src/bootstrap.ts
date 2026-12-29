@@ -88,9 +88,10 @@ import { createMakeCheckRouter } from './make/checkRoute.js';
 import { householdLlm, readHelperModels } from './assistant/helperModels.js';
 import { attachGatewayUser, gatewayAuthRouter } from './auth/gatewayAuth.js';
 import { createC64Bridge } from './auth/c64Bridge.js';
+import { accountsAuthRouter, attachAccountSession, attachAccountUser, createAccountsForward, requireSubscription, SessionAnswers } from './auth/accounts.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
-import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
+import { attachDemoSession, demoAuthRouter, demoReturnPath, gatewayLogin } from './auth/demoAuth.js';
 import { optimizeForBrowser } from './casting/browserFiles.js';
 import { createShowcaseRouter } from './routes/showcase.js';
 import { createParentRouter } from './routes/parent.js';
@@ -173,6 +174,13 @@ function resolveDevSessionSecret(authDbPath: string): string {
 
 export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Express {
   const app = express();
+  // casperaki.com's own accounts (src/auth/accounts.ts): /api/accounts/ goes to Casperaki 64's accounts server with
+  // the visitor's body untouched, so before the JSON body parser.
+  const accountAnswers = new SessionAnswers();
+  if (config.accounts) {
+    app.use(createAccountsForward(config.accounts, { answers: accountAnswers }));
+    console.log(`[brain] casperaki.com's own accounts are on (BRAIN_ACCOUNTS=1, accounts server ${config.accounts.accountsUrl}).`);
+  } else console.warn("[brain] BRAIN_ACCOUNTS not set to 1 — casperaki.com's own accounts are off (no sign-up, /api/accounts/ is not forwarded).");
   // Songs are sent whole on save (PUT /api/songs/:id); a long song's JSON runs to
   // several hundred kB compact, so leave generous headroom.
   app.use(express.json({ limit: '16mb' }));
@@ -219,6 +227,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     const bridge = createC64Bridge(config.c64Bridge);
     app.use(bridge.router);
     app.use('/api', bridge.attach);
+    // casperaki.com's accounts session, after the bridge (whose login comes first: accounts.ts).
+    if (config.accounts) app.use('/api', attachAccountSession(config.accounts, { answers: accountAnswers }));
     console.log(`[brain] The MAKE bridge for Casperaki 64's app accounts is on (accounts server ${config.c64Bridge.accountsUrl}).`);
   } else console.warn('[brain] BRAIN_C64_ACCOUNTS_URL not set — Casperaki 64\'s app accounts cannot open MAKE here (no MAKE bridge).');
   // MAKE's parent settings: by the gateway's login, not a Casperaki session, so before the session check.
@@ -254,15 +264,25 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const isAdmin = (email: string) => admins.has(email.toLowerCase());
   const demoSecret = config.demoLogin ? config.sessionSecret || resolveDevSessionSecret(config.authDbPath) : null;
   if (config.gatewayLogin && config.demoLogin) throw new Error('BRAIN_GATEWAY_LOGIN and BRAIN_DEMO_LOGIN are both set: choose one way of signing in');
+  if (config.accounts && !config.gatewayLogin && !demoSecret) throw new Error("BRAIN_ACCOUNTS=1 works with BRAIN_GATEWAY_LOGIN=1 or BRAIN_DEMO_LOGIN, not with OIDC sign-in or none");
+  /** The sign-in page's ways for this visitor: the demo account (when offered) and casperaki.com's own accounts. */
+  const ways = (demo: boolean) => (_req: express.Request, res: express.Response) => res.json({ demo, accounts: Boolean(config.accounts) });
   if (config.gatewayLogin) {
     console.warn('[brain] BRAIN_GATEWAY_LOGIN=1: the login the gateway names (X-Gateway-Login) is trusted, OIDC is not used.');
     app.use(attachGatewayUser());
+    app.get('/api/auth/ways', ways(false));
+    if (config.accounts || config.c64Bridge) app.use('/api/auth', accountsAuthRouter(config.accounts, { isAdmin, returnPath: demoReturnPath }));
     app.use('/api/auth', gatewayAuthRouter({ isAdmin }));
     app.use('/api', requireSession());
   } else if (demoSecret) {
     const needsGateway = config.demoLogin === 'gateway';
     console.warn(`[brain] BRAIN_DEMO_LOGIN=${needsGateway ? 'gateway' : '1'}: fake demo sign-in (demo@example.com)${needsGateway ? ' for gateway logins only' : ''}, OIDC is not used.`);
     app.use(attachDemoSession(demoSecret, needsGateway));
+    if (config.accounts) {
+      app.use(attachAccountUser());
+      app.use('/api/auth', accountsAuthRouter(config.accounts, { isAdmin, returnPath: demoReturnPath }));
+    }
+    app.get('/api/auth/ways', (req, res) => ways(!needsGateway || gatewayLogin(req) !== null)(req, res));
     app.use('/api/auth', demoAuthRouter({ secret: demoSecret, needsGateway }));
     app.use('/api', requireSession());
   } else if (auth) {
@@ -271,6 +291,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     app.use(attachSession(auth.sessions, auth.oidc));
     // Auth endpoints mounted BEFORE the gate so login/callback/me/logout
     // are reachable unauthenticated.
+    app.get('/api/auth/ways', ways(false));
     app.use('/api/auth', authRouter({
       sessions: auth.sessions,
       oidc: auth.oidc,
@@ -286,7 +307,11 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     disposers.push(() => clearInterval(purgeTimer));
   } else {
     console.warn('[brain] OIDC not configured — auth routes and gate are DISABLED (dev mode).');
+    app.get('/api/auth/ways', ways(false));
   }
+  // An app account (the bridge's or casperaki.com's own) without a subscription that covers MAKE: 402 for the rest of
+  // /api (src/auth/accounts.ts). A gateway login is never asked.
+  if (config.accounts || config.c64Bridge) app.use('/api', requireSubscription());
 
   const renders =
     deps.renders ??

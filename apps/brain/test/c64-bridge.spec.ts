@@ -31,7 +31,8 @@ const listen = async (server: Server) => {
 type Asked = { path: string; key: string | undefined; body: Record<string, unknown> };
 /** A stand-in for Casperaki 64's accounts server: one code (CODE) for c.brave-otter-07, redeemed once. `state` says what
  *  its session checks answer. */
-async function accounts(state: { session: 'on' | 'ended' | 'away'; to: string; login?: string }) {
+async function accounts(state: { session: 'on' | 'ended' | 'away'; to: string; login?: string; make?: boolean }) {
+  const who = () => ({ name: 'Brave Otter', entitlements: { c64: state.make ?? true, casperaki: false, make: state.make ?? true } });
   const asked: Asked[] = [];
   let used = false;
   const url = await listen(createServer(async (req: IncomingMessage, res) => {
@@ -45,12 +46,12 @@ async function accounts(state: { session: 'on' | 'ended' | 'away'; to: string; l
       if (body.code !== CODE || used) return answer(404, { error: 'This link to MAKE has expired or was used already.' });
       used = true;
       if (state.session === 'away') return answer(403, { error: 'Casperaki 64 for your school only works at school.' });
-      return answer(200, { login: state.login ?? 'c.brave-otter-07', schoolId: null, session: SESSION, to: state.to });
+      return answer(200, { login: state.login ?? 'c.brave-otter-07', schoolId: null, session: SESSION, to: state.to, ...who() });
     }
     if (req.url === '/internal/make/alive') {
       if (state.session === 'ended' || body.session !== SESSION || body.login !== 'c.brave-otter-07') return answer(404, { error: 'That session has ended.' });
       if (state.session === 'away') return answer(403, { error: 'Casperaki 64 for your school only works at school.' });
-      return answer(200, { login: 'c.brave-otter-07', schoolId: null });
+      return answer(200, { login: 'c.brave-otter-07', schoolId: null, ...who() });
     }
     answer(404, { error: 'no such address' });
   }));
@@ -97,12 +98,38 @@ describe('the MAKE bridge for Casperaki 64\'s app accounts', () => {
     expect((await fetch(`${url}/api/parent/me`, from({ cookie }))).status).toBe(200);
     expect(parentAsked.at(-1)).toBe('c.brave-otter-07');
     // BRAIN_GATEWAY_LOGIN=1: the same user a gateway login of that name is.
-    expect(await (await fetch(`${url}/api/auth/me`, from({ cookie }))).json()).toMatchObject({ id: 'gateway:c.brave-otter-07' });
+    // ... named as the accounts server names it, with what it may use.
+    expect(await (await fetch(`${url}/api/auth/me`, from({ cookie }))).json()).toMatchObject({
+      id: 'gateway:c.brave-otter-07', name: 'Brave Otter',
+      account: { login: 'c.brave-otter-07', kind: 'child', via: 'bridge', entitlements: { c64: true, casperaki: false, make: true } },
+    });
+    expect((await fetch(`${url}/api/songs`, from({ cookie }))).status).toBe(200);
     // A second use of the code: the page that says so, and no cookie.
     const again = await fetch(`${url}/api/c64/handoff?code=${CODE}`, from());
     expect(again.status).toBe(410);
     expect(again.headers.get('set-cookie')).toBeNull();
     expect(await again.text()).toMatch(/expired or was used already[\s\S]*https:\/\/casperaki64\.com\/64\//);
+  });
+
+  it('holds back a login whose family has no subscription covering MAKE: 402, but still signed in and guarded', async () => {
+    const acc = await accounts({ session: 'on', to: '/make', make: false });
+    const { url } = await boot({ BRAIN_GATEWAY_LOGIN: '1', ...bridgeEnv(acc.url) });
+    const cookie = cookieOf(await fetch(`${url}/api/c64/handoff?code=${CODE}`, from()));
+    const songs = await fetch(`${url}/api/songs`, from({ cookie }));
+    expect(songs.status).toBe(402);
+    expect(await songs.json()).toMatchObject({ error: 'subscription_needed', kind: 'child' });
+    expect(await (await fetch(`${url}/api/auth/me`, from({ cookie }))).json()).toMatchObject({ account: { entitlements: { make: false } } });
+    expect(await (await fetch(`${url}/api/parent/who`, from({ cookie }))).json()).toEqual({ login: 'c.brave-otter-07' });
+  });
+
+  it('refuses an answer without the name or the entitlements', async () => {
+    // A stand-in that answers the old shape.
+    const old = await listen(createServer(async (req, res) => {
+      for await (const _ of req) void _;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ login: 'c.brave-otter-07', schoolId: null, session: SESSION, to: '/make' }));
+    }));
+    const b = await boot({ BRAIN_GATEWAY_LOGIN: '1', ...bridgeEnv(old) });
+    expect((await fetch(`${b.url}/api/c64/handoff?code=${CODE}`, from())).status).toBe(500);
   });
 
   it('lets a login the gateway names win over the cookie', async () => {

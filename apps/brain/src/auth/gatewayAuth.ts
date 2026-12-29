@@ -11,16 +11,20 @@
 
 import { Router, type RequestHandler } from 'express';
 
-import { c64Login } from './c64Bridge.js';
-import { demoReturnPath } from './demoAuth.js';
+import { appAccount } from './accounts.js';
+import { demoReturnPath, gatewayLogin } from './demoAuth.js';
 
-export const gatewayUser = (login: string) => ({ id: `gateway:${login}`, email: `${login}@casperaki64.local`, name: login });
+/** The user of a login: gateway:<login>, named `name` when the accounts server gave one (app accounts), else the login. */
+export const gatewayUser = (login: string, name?: string) => ({ id: `gateway:${login}`, email: `${login}@casperaki64.local`, name: name ?? login });
 
 export function attachGatewayUser(): RequestHandler {
   return (req, _res, next) => {
-    // The gateway's login, or an app account's from the MAKE bridge (c64Bridge.ts): the same user either way.
-    const login = c64Login(req);
-    if (login) req.user = { ...gatewayUser(login), accessToken: '' };
+    // The gateway's login, or an app account's (the MAKE bridge's, c64Bridge.ts, or casperaki.com's own accounts
+    // session, accounts.ts): the same user either way, with the account's name.
+    const gw = gatewayLogin(req);
+    const app = gw ? null : appAccount(req);
+    if (gw) req.user = { ...gatewayUser(gw), accessToken: '' };
+    else if (app) req.user = { ...gatewayUser(app.login, app.name), accessToken: '' };
     next();
   };
 }

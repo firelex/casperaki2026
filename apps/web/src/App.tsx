@@ -10,6 +10,10 @@ import { LandingPage } from './pages/landing/LandingPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { SchoolSignIn } from './pages/SchoolSignIn';
 import { SignInPage } from './pages/SignInPage';
+import { AccountPage } from './pages/account/AccountPage';
+import { ForgotPage, ResetPage, SignUpPage, VerifyPage } from './pages/account/AccountForms';
+import { mayUse, SubscribePage } from './pages/account/SubscribePage';
+import { TermsPage } from './pages/account/TermsPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
 import { MakeRoutes } from './pages/make/MakePage';
@@ -69,6 +73,15 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /editor/:songId/video      → Editor · Music Video tab
  *   /editor/:songId/structure  → redirects to the track view (Structure was folded in)
  *   /lab/hum                   → Hum lab (beat tracking test bench for "hum a song")
+ *   /account…                  → casperaki.com's own accounts (pages/account): /account/signup, /account/signin (as
+ *                                /sign-in), the emailed links /account/verify and /account/reset, /account/forgot,
+ *                                /account/terms (a draft), and /account (the account and its subscription)
+ *
+ * An app account (casperaki.com's own, or Casperaki 64's through the MAKE bridge: user.account) without
+ * entitlements.make (neither a Casperaki nor a Casperaki 64 subscription) sees the subscribe page (SubscribePage)
+ * instead of the paid pages (the brain answers 402 there). make·music is the Studio's own pages (MAKE's desk opens
+ * /studio and /editor), so a Casperaki 64 subscription opens them too. The gateway's (household's) logins, the demo
+ * account and OIDC users have no account and are never held back.
  *
  * Signed-out users see the public pages, a sign-in page for the schools, and
  * Studio's landing (LandingPage) at every other address. Signed-in users get the full route tree wrapped in
@@ -101,9 +114,36 @@ export function App() {
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/account/signin" element={<SignInPage />} />
+        <Route path="/account/signup" element={<SignUpPage />} />
+        <Route path="/account/verify" element={<VerifyPage />} />
+        <Route path="/account/forgot" element={<ForgotPage />} />
+        <Route path="/account/reset" element={<ResetPage />} />
+        <Route path="/account/terms" element={<TermsPage />} />
+        <Route path="/account" element={<Navigate to="/account/signin?return_to=%2Faccount" replace />} />
         {/* 1 in 360 Talent's details page; the Studio's is the landing page below. */}
         <Route path="/talent/*" element={<TalentInfoPage />} />
         <Route path="*" element={<LandingPage />} />
+      </Routes>
+    );
+  }
+
+  // An app account whose subscription covers nothing here: the public pages, its account and the subscribe page only
+  // (the brain refuses the rest with 402, so the session's background work is not started).
+  if (!mayUse(user.account)) {
+    return (
+      <Routes>
+        <Route path="/" element={<StartPage />} />
+        <Route path="/showcase" element={<TvPage />} />
+        <Route path="/showcase/:artist" element={<ArtistPage />} />
+        <Route path="/imprint" element={<LegalPage title="Imprint" />} />
+        <Route path="/privacy" element={<LegalPage title="Privacy" />} />
+        <Route path="/terms" element={<LegalPage title="Terms" />} />
+        <Route path="/teachers" element={<TeachersPage />} />
+        <Route path="/team" element={<TeamPage />} />
+        <Route path="/tv" element={<Navigate to="/showcase" replace />} />
+        {accountRoutes()}
+        <Route path="*" element={<SubscribePage />} />
       </Routes>
     );
   }
@@ -163,12 +203,26 @@ export function App() {
         {/* The Structure view was folded into the track view (sections are edited from the ruler). */}
         <Route path="/editor/:songId/structure" element={<StructureRedirect />} />
         <Route path="/sign-in" element={<Navigate to="/studio" replace />} />
+        {accountRoutes()}
         <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
       </Suspense>
       </SaverProvider>
     </SessionProvider>
   );
+}
+
+/** casperaki.com's account pages for a signed-in user (the emailed links work signed in too). */
+function accountRoutes() {
+  return [
+    <Route key="account" path="/account" element={<AccountPage />} />,
+    <Route key="signin" path="/account/signin" element={<Navigate to="/account" replace />} />,
+    <Route key="signup" path="/account/signup" element={<Navigate to="/account" replace />} />,
+    <Route key="verify" path="/account/verify" element={<VerifyPage />} />,
+    <Route key="reset" path="/account/reset" element={<ResetPage />} />,
+    <Route key="forgot" path="/account/forgot" element={<ForgotPage />} />,
+    <Route key="terms" path="/account/terms" element={<TermsPage />} />,
+  ];
 }
 
 function BootSplash() {

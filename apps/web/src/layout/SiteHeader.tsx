@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
+import { auth } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
 import { AccountMenu } from './AccountMenu';
 import { reloadsBetween, under } from './crossing';
@@ -18,6 +19,19 @@ export const SECTIONS = [
 
 export type SectionName = (typeof SECTIONS)[number]['name'];
 
+let accountsOn: Promise<boolean> | null = null;
+/** Whether the brain has casperaki.com's own accounts (GET /api/auth/ways), asked once per page load; undefined while
+ *  it is asked. A failure is shown in the console and offers no sign-up (the sign-in page says what failed). */
+function useAccountsOn(ask: boolean): boolean | undefined {
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!ask) return;
+    accountsOn ??= auth.ways().then((w) => w.accounts);
+    accountsOn.then(setOn, (err: unknown) => console.error('GET /api/auth/ways failed:', err));
+  }, [ask]);
+  return on;
+}
+
 /** The section an address belongs to; none for the start page, the legal pages and sign-in. */
 export function sectionOf(pathname: string): SectionName | undefined {
   return SECTIONS.find((s) => s.match.some((m) => under(pathname, m)))?.name;
@@ -33,6 +47,8 @@ export function SiteHeader({ overlay = false, solid = true, children }: { overla
   const { pathname } = useLocation();
   const { user, signIn } = useAuth();
   const current = sectionOf(pathname);
+  const signUp = useAccountsOn(!user) === true && pathname !== '/account/signup';
+  const onSignIn = pathname === '/sign-in' || pathname === '/account/signin';
   return (
     <header className="site-header" data-overlay={overlay ? 'true' : undefined} data-solid={!overlay || solid ? 'true' : undefined}>
       <div className="site-bar">
@@ -56,13 +72,24 @@ export function SiteHeader({ overlay = false, solid = true, children }: { overla
           <SectionsMenu current={current} />
           {user ? (
             <>
-              <TasksMenu />
+              {/* An app account without a subscription has no tasks (the brain answers 402 there). */}
+              {!user.account || user.account.entitlements.make ? <TasksMenu /> : null}
               <AccountMenu />
             </>
-          ) : pathname === '/sign-in' ? null : (
-            <button type="button" onClick={signIn} className="site-sign-in">
-              Sign in
-            </button>
+          ) : (
+            <>
+              {/* casperaki.com's own accounts: Sign up next to Sign in (pages/account). */}
+              {signUp ? (
+                <Link to="/account/signup" className="site-link">
+                  Sign up
+                </Link>
+              ) : null}
+              {onSignIn ? null : (
+                <button type="button" onClick={signIn} className="site-sign-in">
+                  Sign in
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>

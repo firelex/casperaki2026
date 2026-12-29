@@ -23,12 +23,14 @@ export function AccountMenu() {
   const { pathname } = useLocation();
   if (!user) return null;
   const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
-  const links = accountMenuLinks({ isAdmin: user.isAdmin });
+  // An app account's brain user has a made-up address (<login>@casperaki64.local): its name is shown instead.
+  const label = user.account ? user.name : user.email;
+  const links = accountMenuLinks({ isAdmin: user.isAdmin, accountHolder: user.account?.via === 'accounts' && user.account.kind === 'parent' });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex h-9 w-9 items-center justify-center rounded-full bg-panel-2 text-[14px] font-semibold text-white outline-none ring-white/60 hover:bg-line focus-visible:ring-2"
-        aria-label={`Account: ${user.email}`}
+        aria-label={`Account: ${label}`}
       >
         {initial}
       </DropdownMenuTrigger>
@@ -37,7 +39,7 @@ export function AccountMenu() {
         sideOffset={8}
         className="z-50 min-w-[220px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl"
       >
-        <DropdownMenuLabel className="px-3 py-2 text-[13px] font-normal text-white/60">{user.email}</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-3 py-2 text-[13px] font-normal text-white/60">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1 h-px bg-line" />
         {links.map((l) => (
           <DropdownMenuItem key={l.to} className={ITEM} onSelect={() => (reloadsBetween(pathname, l.to) ? window.location.assign(l.to) : navigate(l.to))}>
